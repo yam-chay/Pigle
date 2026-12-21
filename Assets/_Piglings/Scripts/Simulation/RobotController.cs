@@ -54,6 +54,8 @@ namespace Piglings.Simulation
         private Vector2 _perch;        // its breach slot on the perch (BarnTopZone)
         private BarnTopZone _breachZone;  // holds that slot until this robot is removed
         private float _jumpAway;       // +1 / -1: the side it jumps off
+        private Vector2 _knockDir;     // unit vector away from what knocked it loose; zero = no hitter (sweep, let go)
+        private float _knockSpeed;     // the hitter's speed at contact (0 for a bomb)
 
         private void Reset()
         {
@@ -73,12 +75,18 @@ namespace Piglings.Simulation
             SetState(RobotState.Climbing);
         }
 
-        /// <summary>Called by whatever hit this robot (a throwable, or another robot's ball).</summary>
-        public void LoseGrip(ChainId chain, Attribution cause)
+        /// <summary>
+        /// Called by whatever hit this robot (a throwable, another robot's ball, a bomb). <paramref name="knockDirection"/>
+        /// and <paramref name="knockSpeed"/> are only physics: the push its ball starts falling with (KnockPush). They
+        /// never change the chain, the attribution or the score. Leave them out for no push.
+        /// </summary>
+        public void LoseGrip(ChainId chain, Attribution cause, Vector2 knockDirection = default, float knockSpeed = 0f)
         {
             if (!CanLoseGrip) return;
             Chain = chain;
             Depth = cause.Depth;
+            _knockDir = knockDirection;
+            _knockSpeed = knockSpeed;
             _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
             SetState(RobotState.LosingGrip);
         }
@@ -158,7 +166,7 @@ namespace Piglings.Simulation
                     _stuckTimer = 0f;
                     gameObject.layer = LayerMask.NameToLayer(PhysicsLayers.RobotBall);
                     body.bodyType = RigidbodyType2D.Dynamic;
-                    body.angularVelocity = UnityEngine.Random.Range(-360f, 360f);
+                    StartFall();
                     break;
                 case RobotState.Breaching:
                     // Collider off: it can't be hit, can't hit anything and touches no zone, so it can never start
@@ -173,6 +181,32 @@ namespace Piglings.Simulation
                     body.linearVelocity = Vector2.zero;
                     break;
             }
+        }
+
+        // The ball leaves the wall carrying the hit (KnockPush, #83). Without a hitter (the sweep, a swept robot letting
+        // go) or with the asset's push at 0, the velocity isn't touched — the ball drops straight, as before #83.
+        // The push is applied here, when the ball starts to fall, not at the hit: during the break it is still holding on.
+        private void StartFall()
+        {
+            float speed = KnockPush.Speed(_knockSpeed, _def.KnockShare, _def.KnockMinSpeed, _def.KnockMaxSpeed);
+            Vector2 push = _knockDir * speed;
+            if (_knockDir != Vector2.zero && speed > 0f) body.linearVelocity = push;
+
+            body.angularVelocity = _def.RandomSpinOnFall
+                ? UnityEngine.Random.Range(-360f, 360f)
+                : KnockPush.RollSpin(push.x, _def.BallRadius);
+        }
+
+        /// <summary>
+        /// The knock a hitter passes to LoseGrip, from its collision with the robot: the direction it was travelling,
+        /// turned to point into the robot (KnockPush.Direction), and its speed at contact. relativeVelocity is the speed
+        /// before the bounce — the hitter's own velocity is already the bounced one inside OnCollisionEnter2D.
+        /// </summary>
+        public static void KnockFrom(Collision2D c, Vector2 hitterPosition, Vector2 robotPosition, out Vector2 direction, out float speed)
+        {
+            Vector2 v = c.relativeVelocity, away = robotPosition - hitterPosition;
+            speed = v.magnitude;
+            direction = KnockPush.Direction(v.x, v.y, away.x, away.y, out float dx, out float dy) ? new Vector2(dx, dy) : Vector2.zero;
         }
 
         private void Update()
@@ -230,7 +264,10 @@ namespace Piglings.Simulation
             // Only a falling ball carries a chain forward.
             if (State != RobotState.Falling) return;
             if (c.collider.TryGetComponent(out RobotController other) && other.CanLoseGrip)
-                other.LoseGrip(Chain, Attribution.FromRobotBall(Id, Depth));
+            {
+                KnockFrom(c, body.position, other.body.position, out var dir, out float speed);
+                other.LoseGrip(Chain, Attribution.FromRobotBall(Id, Depth), dir, speed);
+            }
         }
 
         private void OnTriggerEnter2D(Collider2D other)

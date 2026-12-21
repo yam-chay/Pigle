@@ -14,6 +14,8 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ThrowSolver.cs" />
     <!-- And the breach sequence's timeline (M7.3): checks that its parts always happen in order. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/BreachTiming.cs" />
+    <!-- And the knock-loose push (#83): no push by default, always away from the hitter, capped. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/KnockPush.cs" />
     <!-- And the pile layout every mirrored pile shares (stones, peg shelf). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/PileLayout.cs" />
     <!-- And the save file (temp + replace, .prev fallback, corrupt backups), run on a real temp folder. -->

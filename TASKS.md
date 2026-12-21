@@ -21,6 +21,8 @@
 - [x] Animator for WolfBot: Climb (loop), Break (≈0.6 s: flail → X eyes → limbs collapse). Rebuild from the Wolf-Bot Rig Tester keyframes.
 - [x] Animator for Pig: Idle (loop), Throw. From the Pig Rig Tester.
 - [ ] Tune `BreakDuration` — if chains feel slow, shorten the flail first.
+- [x] ☁ #83 Knock-loose push: the ball starts its fall carrying the hit (`KnockPush`; `RobotDefinition` ▸ Knock Share / Knock Min Speed / Knock Max Speed / Random Spin On Fall; defaults = no push). CoreCheck cases.
+  - [ ] 🖥 #84 Tune the push on `Robot_WolfBot`, retime `WolfBot_Break.anim` + Break Duration together (closes the item above and R's retime), before/after capture.
 
 ## M4 — Chains readable
 - [x] ☁ M4.1 Rules: combo multiplier by depth; publish a `ChainScored` event with the final value. Add CoreCheck cases.

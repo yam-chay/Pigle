@@ -21,6 +21,7 @@ static void Main(){
  NameClashChecks();
  ThrowChecks();
  BreachChecks();
+ KnockChecks();
  PileChecks();
  ComponentFileChecks();
  MasteryChecks();
@@ -506,6 +507,22 @@ static void BreachChecks(){
  BreachTiming.JumpOffset(1f,-1f,0.174f,out float dxl,out _);
  Check(dx0==0f && dy0==0f && dx1>0f && dxl<0f && dy1<0f,"jump: no pop at the start, ends out to its side and below the perch");
  Check(BreachTiming.Phase(10f,1f)==1f && BreachTiming.Phase(0f,0f)==1f,"phase is clamped; a zero-length breach is over at once (never stuck)");
+}
+// KnockPush (#83): the robot's ball leaves the wall carrying the hit. The asset's defaults (share 0, min 0) must mean no
+// push at all — the game as before #83 — and the push must never point back at the hitter or exceed its cap.
+static void KnockChecks(){
+ Check(KnockPush.Speed(12f,0f,0f,4f)==0f && KnockPush.Speed(0f,0f,0f,4f)==0f,"knock: the default settings (share 0, min 0) give no push, whatever hit it");
+ Check(MathF.Abs(KnockPush.Speed(4f,0.25f,0.5f,4f)-1.5f)<1e-5f,"knock: min + share x hitter speed (0.5 + 0.25 x 4 = 1.5)");
+ Check(KnockPush.Speed(100f,1f,0.5f,4f)==4f && KnockPush.Speed(100f,1f,0.5f,0f)==0f,"knock: capped at the max; a max of 0 turns it off");
+ Check(KnockPush.Speed(0f,0.5f,0.8f,4f)==0.8f,"knock: a bomb (no hitter speed) gives the minimum only");
+ Check(KnockPush.Speed(float.NaN,0.5f,0f,4f)==0f && KnockPush.Speed(-3f,0.5f,0f,4f)==0f,"knock: a bad hitter speed (NaN, negative) is no push, never a wild one");
+ // A stone moving right hits a robot to its right: pushed right. The contact's velocity can come with either sign.
+ Check(KnockPush.Direction(5f,0f,1f,0f,out float ax,out float ay) && MathF.Abs(ax-1f)<1e-5f && MathF.Abs(ay)<1e-5f,"knock direction: along the hitter's travel, into the robot");
+ Check(KnockPush.Direction(-5f,0f,1f,0f,out float bx,out _) && bx>0.99f,"knock direction: a flipped contact velocity still points away from the hitter");
+ Check(KnockPush.Direction(0f,-6f,0.3f,-1f,out float cx,out float cy) && cy<-0.99f && MathF.Abs(cx)<1e-5f,"knock direction: a ball falling onto a robot pushes it down, not sideways");
+ Check(KnockPush.Direction(0f,0f,0f,2f,out float dx,out float dy) && dx==0f && MathF.Abs(dy-1f)<1e-5f,"knock direction: no contact speed -> straight away from the hitter");
+ Check(!KnockPush.Direction(0f,0f,0f,0f,out float ex,out float ey) && ex==0f && ey==0f,"knock direction: nothing usable -> no push");
+ Check(KnockPush.RollSpin(2f,0.174f)<0f && KnockPush.RollSpin(-2f,0.174f)>0f && KnockPush.RollSpin(0f,0.174f)==0f,"knock spin: pushed right turns clockwise, left anticlockwise, no push no spin");
 }
 // PileLayout: the pyramid every mirrored pile uses (the stone pile's slots, unchanged by the M8.2 refactor).
 static void PileChecks(){

@@ -19,6 +19,20 @@ namespace Piglings.Definitions
         [Tooltip("Editor check only (never read in play): the robot's Break clip. A warning shows when its length differs " +
                  "from Break Duration, so the animation and the gameplay never drift apart silently.")]
         [SerializeField] private AnimationClip breakClip;
+
+        // The knock-loose push (#83, KnockPush): the ball starts its fall carrying the hit, away from what knocked it.
+        // Share and Min at 0 = no push, the game as it was before #83.
+        [Tooltip("Share of the hitter's speed at contact (stone, piece, falling ball) the robot keeps when its ball starts " +
+                 "to fall, pushed away from the hitter. 0 = no carry. A bomb has no speed: its victims get only Knock Min Speed.")]
+        [SerializeField, Range(0f, 1.5f)] private float knockShare = 0f;
+        [Tooltip("Push added to every knock (units/s), so even a slow hit visibly sends the ball away. Bomb victims get " +
+                 "only this, away from the bomb. 0 with Knock Share 0 = no push.")]
+        [SerializeField, Min(0f)] private float knockMinSpeed = 0f;
+        [Tooltip("Cap on the push (units/s), so a fast stone can't fling a ball out of the barn and off the chain.")]
+        [SerializeField, Min(0f)] private float knockMaxSpeed = 4f;
+        [Tooltip("On: the ball starts falling with a random spin (as before #83). Off: it spins the way the push rolls " +
+                 "it (no spin without a push), so the fall reads as carried by the hit.")]
+        [SerializeField] private bool randomSpinOnFall = true;
         [SerializeField, Min(0.01f)] private float ballRadius = 0.174f;      // 58 art px * 0.3 scale * 0.01
         [SerializeField, Min(0.01f)] private float ballMass = 1f;
         [SerializeField] private PhysicsMaterial2D ballMaterial;
@@ -39,6 +53,10 @@ namespace Piglings.Definitions
         public int ScoreValue => scoreValue;
         public float ClimbSpeed => climbSpeed;
         public float BreakDuration => breakDuration;
+        public float KnockShare => knockShare;
+        public float KnockMinSpeed => knockMinSpeed;
+        public float KnockMaxSpeed => knockMaxSpeed;
+        public bool RandomSpinOnFall => randomSpinOnFall;
         public float BallRadius => ballRadius;
         public float BallMass => ballMass;
         public PhysicsMaterial2D BallMaterial => ballMaterial;

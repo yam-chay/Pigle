@@ -63,7 +63,13 @@ namespace Piglings.Simulation
             var climbing = Physics2D.OverlapCircleAll(centre, radius, LayerMask.GetMask(PhysicsLayers.RobotClimbing));
             foreach (var hit in climbing)
                 if (hit.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
-                    robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth));
+                {
+                    // Pushed away from the bomb (#83). An explosion has no speed: the robot's asset decides the push
+                    // (Knock Min Speed). Physics only — the attribution above is unchanged.
+                    Vector2 away = (Vector2)robot.transform.position - centre;
+                    robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth),
+                        away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up, 0f);
+                }
 
             float impulse = peg.ImpulseAt(placed.Level);
             if (impulse <= 0f) return;
