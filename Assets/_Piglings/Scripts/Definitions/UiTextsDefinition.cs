@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Piglings.Definitions
 {
     /// <summary>
-    /// Every text the code writes into the UI (the night's scoreboard, the score popups, the post-run, the night sign), as
+    /// Every word the player reads in the UI — what the code writes (the night's scoreboard, the score popups, the post-run,
+    /// the night sign, the tutorial cards) and the fixed labels (titles, buttons, tags: see UiTextLabel) — as
     /// templates: words stay as written, {names} are filled in by the code — "HOUR {hour} · ×{mult}" shows "HOUR 3 · ×2".
     /// Leave a {name} out and that value doesn't show; a {name} the code doesn't fill stays as typed (so a typo is visible).
     /// Each field's tooltip lists the {names} it gets.
@@ -105,5 +106,103 @@ namespace Piglings.Definitions
         [Tooltip("{copies} (the next step) {count} (follow-ups in a row there)")]
         public string pegNextFollowUp = "{copies} = {count} in a row";
         public string pegAtMax = "max";
+
+        // Text pass 01 (#85): the words that lived elsewhere — in a view's Inspector, in code, or typed straight into a
+        // scene label — moved here so every word the player reads has one home (and one place to translate). Each default
+        // is today's text, so nothing changes on screen until the asset says otherwise.
+
+        [Header("Post-run ▸ buttons")]
+        [Tooltip("The button that replays the night (after a loss).")]
+        public string buttonRetry = "Retry night";
+        [Tooltip("The button that goes down to the barn.")]
+        public string buttonToBarn = "To the barn";
+        [Tooltip("The button that starts the next night (after a dawn in the campaign).")]
+        public string buttonNextNight = "Next night";
+
+        [Header("Tutorial cards (depth, hours)")]
+        [Tooltip("A depth row's multiplier: {mult}")]
+        public string depthCardMult = "×{mult}";
+        [Tooltip("A depth row's name: {depth}")]
+        public string depthCardDepth = "depth {depth}";
+        [Tooltip("The last depth row — that deep or deeper: {depth}")]
+        public string depthCardDeepest = "depth {depth}+";
+        [Tooltip("An hour dot's multiplier: {mult}")]
+        public string hoursCardMult = "×{mult}";
+        [Tooltip("An hour dot's number: {hour}")]
+        public string hoursCardHour = "{hour}";
+
+        [Header("Fixed labels (a UiTextLabel on the text picks one)")]
+        public string labelStartNight = "Start night";
+        public string labelBackToBarn = "Back to Barn";
+        public string labelLastThrows = "LAST THROWS";
+        public string labelBestTonight = "BEST TONIGHT";
+        public string labelRecordsTitle = "ALL-TIME RECORDS";
+        public string labelBestThrow = "best throw";
+        public string labelLongestChain = "longest chain";
+        public string labelDeepestChain = "deepest chain";
+        public string labelBestNight = "Best Night";
+        public string labelNewRecord = "NEW RECORD";
+        public string labelProgressTitle = "PROGRESS";
+        public string labelStones = "Stones";
+        public string labelBarnFooter = "Upgrades are waiting in the barn";
+        public string labelBestPerHour = "Best Score Per Hour";
+        public string labelHoursReached = "Hours Reached";
+        public string labelReady = "Ready";
+        public string labelLevelUp = "Level Up";
+        public string labelEvolved = "Evolved";
+
+        [Header("Title screen (its scene isn't built yet — M11.T8-c)")]
+        public string titlePlay = "Play";
+        public string titleContinue = "Continue";
+        public string titleResetSave = "Reset save";
+        public string titleResetQuestion = "Start over? Your progress is lost.";
+        public string titleResetConfirm = "Reset";
+        public string titleResetCancel = "Cancel";
+        public string titleNextTip = "Next";
+
+        /// <summary>The fixed label a UiTextLabel asked for.</summary>
+        public string Label(UiLabel key)
+        {
+            switch (key)
+            {
+                case UiLabel.StartNight: return labelStartNight;
+                case UiLabel.BackToBarn: return labelBackToBarn;
+                case UiLabel.LastThrows: return labelLastThrows;
+                case UiLabel.BestTonight: return labelBestTonight;
+                case UiLabel.RecordsTitle: return labelRecordsTitle;
+                case UiLabel.BestThrow: return labelBestThrow;
+                case UiLabel.LongestChain: return labelLongestChain;
+                case UiLabel.DeepestChain: return labelDeepestChain;
+                case UiLabel.BestNight: return labelBestNight;
+                case UiLabel.NewRecord: return labelNewRecord;
+                case UiLabel.ProgressTitle: return labelProgressTitle;
+                case UiLabel.Stones: return labelStones;
+                case UiLabel.BarnFooter: return labelBarnFooter;
+                case UiLabel.BestPerHour: return labelBestPerHour;
+                case UiLabel.HoursReached: return labelHoursReached;
+                case UiLabel.Ready: return labelReady;
+                case UiLabel.LevelUp: return labelLevelUp;
+                case UiLabel.Evolved: return labelEvolved;
+                case UiLabel.TitlePlay: return titlePlay;
+                case UiLabel.TitleContinue: return titleContinue;
+                case UiLabel.TitleResetSave: return titleResetSave;
+                case UiLabel.TitleResetQuestion: return titleResetQuestion;
+                case UiLabel.TitleResetConfirm: return titleResetConfirm;
+                case UiLabel.TitleResetCancel: return titleResetCancel;
+                case UiLabel.TitleNextTip: return titleNextTip;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Which fixed label a UiTextLabel shows. Saved in scenes as a number: only ever ADD at the end — inserting or
+    /// reordering would make every placed label show a different text.
+    /// </summary>
+    public enum UiLabel
+    {
+        StartNight, BackToBarn, LastThrows, BestTonight, RecordsTitle, BestThrow, LongestChain, DeepestChain, BestNight,
+        NewRecord, ProgressTitle, Stones, BarnFooter, BestPerHour, HoursReached, Ready, LevelUp, Evolved,
+        TitlePlay, TitleContinue, TitleResetSave, TitleResetQuestion, TitleResetConfirm, TitleResetCancel, TitleNextTip,
     }
 }
