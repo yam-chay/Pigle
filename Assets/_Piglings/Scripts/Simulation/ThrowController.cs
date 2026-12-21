@@ -50,7 +50,7 @@ namespace Piglings.Simulation
     ///    open (it pauses with the time scale). Outside those, this is the time scale's one owner.
     ///
     /// The chain-close hit-stop (Issue #76) lives here for the same reason: it is a time-scale write, and two writers would
-    /// fight every frame. A closed chain deep enough (Visuals ▸ Hit-stop) sets the scale to the stop's for a few real
+    /// fight every frame. A closed chain deep enough (Feel ▸ Hit-stop, on NightSession) sets the scale to the stop's for a few real
     /// seconds; when it ends, the scale is computed again from the right button — so fast-forward comes back by itself.
     /// </summary>
     public sealed class ThrowController : MonoBehaviour
@@ -156,18 +156,21 @@ namespace Piglings.Simulation
             _stopInForce = _hitStop.IsStopping;
 
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
-            float scale = _stopInForce ? session.Visuals.HitStopTimeScale : (fast ? fastForwardSpeed : 1f);
+            // A stop only starts with a Feel asset (OnChainClosed); checked again in case it was cleared in the Inspector mid-stop.
+            var feel = session.Feel;
+            float scale = _stopInForce && feel != null ? feel.HitStopTimeScale : (fast ? fastForwardSpeed : 1f);
             if (Time.timeScale != scale) Time.timeScale = scale;
             _lastScale = scale;
         }
 
-        // A deep chain lands with a beat (Issue #76). How deep and how long are the Visuals' (shared with the shake's sense
-        // of a big chain); overlapping closes keep the longest stop left, never the sum.
+        // A deep chain lands with a beat (Issue #76). How deep and how long are the Feel asset's; overlapping closes keep the
+        // longest stop left, never the sum. No Feel asset = no stop (warned once in Start).
         private void OnChainClosed(ChainClosed e)
         {
-            var v = session.Visuals;
-            _hitStop.Start(HitStopTimer.DurationFor(e.MaxDepth, v.HitStopMinDepth, v.HitStopBaseSeconds,
-                                                    v.HitStopSecondsPerDepth, v.HitStopMaxSeconds));
+            var f = session.Feel;
+            if (f == null) return;
+            _hitStop.Start(HitStopTimer.DurationFor(e.MaxDepth, f.HitStopMinDepth, f.HitStopBaseSeconds,
+                                                    f.HitStopSecondsPerDepth, f.HitStopMaxSeconds));
         }
 
         private bool IsAimAllowed() =>
@@ -208,6 +211,9 @@ namespace Piglings.Simulation
         {
             CheckHop();
             session.Bus.Subscribe<ChainClosed>(OnChainClosed);
+            if (session.Feel == null)
+                Debug.LogWarning($"{name}: NightSession has no Feel asset — the chain-close hit-stop is off. Create one " +
+                                 "(Create ▸ Piglings ▸ Feel) and assign it to NightSession ▸ Feel.", session);
         }
 
         // The hidden coupling (audit): the next stone hops to the hand after a throw; a hop as long as the cooldown or

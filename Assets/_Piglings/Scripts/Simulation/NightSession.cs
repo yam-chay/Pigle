@@ -56,6 +56,11 @@ namespace Piglings.Simulation
                  "every view. Empty = the built-in texts.")]
         [SerializeField] private UiTextsDefinition uiTexts;
 
+        [Header("Feel")]
+        [Tooltip("How moments land in the hands: the hit-stop when a deep chain closes (later shake and timing). Empty = no " +
+                 "hit-stop (ThrowController warns once at play start).")]
+        [SerializeField] private FeelDefinition feel;
+
         [Header("Balancing (M11.T3)")]
         [Tooltip("Global knobs over every night: wolf climb speed and spawn rate multipliers. Empty = 1 / 1.")]
         [SerializeField] private BalanceKnobsDefinition balanceKnobs;
@@ -123,6 +128,12 @@ namespace Piglings.Simulation
             }
         }
         private UiTextsDefinition _defaultTexts;
+
+        /// <summary>
+        /// The game-feel values (hit-stop). Null when none is assigned: unlike Visuals there are no silent defaults — a stop
+        /// nobody tuned should be off and say so, not play with numbers the Inspector doesn't show.
+        /// </summary>
+        public FeelDefinition Feel => feel;
 
         /// <summary>Every wolf's climb speed × this (Balance Knobs; 1 without).</summary>
         public float ClimbSpeedMultiplier => balanceKnobs != null ? balanceKnobs.ClimbSpeedMultiplier : 1f;

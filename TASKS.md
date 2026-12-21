@@ -166,8 +166,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] Waves: the night's spawn plan as a list of waves (delay between waves, robots per wave, spawn speed inside it, robot type per wave or a mix) on NightDefinition; RobotSpawner only plays it.
   - [x] Right-click cancels a throw while aiming (stone and peg; the peg's right-click still swaps when not aiming) — 2026-10-09, before the playtest build.
   - [x] Hold right-click (not aiming, not in a placement round) to fast-forward the game ×3 (ThrowController ▸ Fast Forward Speed) — 2026-10-09.
-  - [x] ☁ Chain-close hit-stop scaled by depth (Issue #76): a closed chain at or past Visuals ▸ Hit-stop ▸ Min Depth freezes the game for a beat (base + per depth, capped; overlaps keep the longest left); ThrowController applies it and restores fast-forward after — 2026-12-21.
-  - [ ] 🖥 #76 Tune the hit-stop values in Visuals ▸ Hit-stop in play mode + capture a deep chain closing, before/after (request Issue).
+  - [x] ☁ Chain-close hit-stop scaled by depth (Issue #76): a closed chain at or past Feel ▸ Hit-stop ▸ Min Depth (new `FeelDefinition` asset on NightSession ▸ Feel) freezes the game for a beat (base + per depth, capped; overlaps keep the longest left); ThrowController applies it and restores fast-forward after — 2026-12-21.
+  - [ ] 🖥 #77 Create the Feel asset (Create ▸ Piglings ▸ Feel), assign it on TestNight ▸ NightSession ▸ Feel, then tune Feel ▸ Hit-stop in play mode + capture a deep chain closing, before/after (request Issue).
   - [x] The debug panel moved F1 → F2 (DebugPanel ▸ Toggle Key; browsers take F1 for help); ChainDebugHUD deleted (Yam removed it from TestNight; the scoreboard and the F2 panel cover it) — 2026-10-09.
   - [x] Mult → colour mapping in the visual SO (Visuals ▸ Mult Bands) — done early, with the post-run colour rules (below).
   - [ ] Stone refill by weapon level, not by unlock count.

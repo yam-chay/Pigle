@@ -45,7 +45,5 @@ namespace Piglings.Simulation
         {
             if (realSeconds > 0f) Remaining = Math.Max(0f, Remaining - realSeconds);
         }
-
-        public void Clear() => Remaining = 0f;
     }
 }
