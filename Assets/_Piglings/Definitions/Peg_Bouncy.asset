@@ -21,8 +21,8 @@ MonoBehaviour:
   effect: 1
   settings:
     rid: 7123189532910682409
-  copyThresholds: 0a0000001e0000003c0000006400000096000000d200000018010000
-  maxCopies: 8
+  copyThresholds: 0a0000001e000000320000006400000096000000c80000002c01000090010000
+  maxCopies: 9
   followUpEveryCopies: 3
   references:
     version: 2

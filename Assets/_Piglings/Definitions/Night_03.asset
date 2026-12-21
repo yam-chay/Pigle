@@ -15,9 +15,9 @@ MonoBehaviour:
   id: night_03
   robot: {fileID: 11400000, guid: ee37ff9b637829446aa9eb6fed6a8e64, type: 2}
   wall: {fileID: 11400000, guid: ce9cccee93d7cf04d865dd675bc6bb58, type: 2}
-  spawnInterval: 1
-  thresholds: 8813000010270000a861000050c30000a0860100400d030020a10700
+  spawnInterval: 0.6
+  thresholds: c40900008813000010270000204e0000409c000060ea0000a0860100
   firstHourMultiplier: 1
   hourMultiplierStep: 0.5
-  refillPauseSeconds: 1
+  refillPauseSeconds: 1.5
   towerHeight: 4
