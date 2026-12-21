@@ -150,6 +150,8 @@ namespace Piglings.Definitions
         public string labelReady = "Ready";
         public string labelLevelUp = "Level Up";
         public string labelEvolved = "Evolved";
+        [Tooltip("The stone hits bar's tag when it fills. A full bar gives +1 stone (stones evolve, they never level), so it has its own key; the default is today's \"Level Up\" so nothing changes until the asset does.")]
+        public string labelStoneGained = "Level Up";
 
         [Header("Title screen (its scene isn't built yet — M11.T8-c)")]
         public string titlePlay = "Play";
@@ -190,6 +192,7 @@ namespace Piglings.Definitions
                 case UiLabel.TitleResetConfirm: return titleResetConfirm;
                 case UiLabel.TitleResetCancel: return titleResetCancel;
                 case UiLabel.TitleNextTip: return titleNextTip;
+                case UiLabel.StoneGained: return labelStoneGained;
                 default: return null;
             }
         }
@@ -204,5 +207,6 @@ namespace Piglings.Definitions
         StartNight, BackToBarn, LastThrows, BestTonight, RecordsTitle, BestThrow, LongestChain, DeepestChain, BestNight,
         NewRecord, ProgressTitle, Stones, BarnFooter, BestPerHour, HoursReached, Ready, LevelUp, Evolved,
         TitlePlay, TitleContinue, TitleResetSave, TitleResetQuestion, TitleResetConfirm, TitleResetCancel, TitleNextTip,
+        StoneGained,
     }
 }
