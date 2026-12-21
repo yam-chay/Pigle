@@ -86,6 +86,7 @@ GameObject:
   - component: {fileID: 8871013237625260919}
   - component: {fileID: 5073210242082038284}
   - component: {fileID: 1474436448792796009}
+  - component: {fileID: 4501903335325307874}
   m_Layer: 5
   m_Name: ReadyText
   m_TagString: Untagged
@@ -212,6 +213,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4501903335325307874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3932020125858881606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 15
+  label: {fileID: 1474436448792796009}
 --- !u!1 &5288632645227717955
 GameObject:
   m_ObjectHideFlags: 0

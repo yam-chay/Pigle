@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: UiTexts
   m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.UiTextsDefinition
   nothing: "\u2014"
-  oneWolf: 1 wolf
-  manyWolves: '{count} wolves'
-  hourTitle: "HOUR {hour} \xB7 \xD7{mult} mult"
-  dawnTitle: DAWN
-  hourGap: 'H{hour} goal: {from} to {to}'
+  oneWolf: 1 wolfbot
+  manyWolves: '{count} wolfbots'
+  hourTitle: "HOUR {hour} STRIKES \xB7 \xD7{mult}"
+  dawnTitle: I SEE DAWN!
+  hourGap: 'hour {hour}: {from} to {to}'
   scoreLine: '{score} / {target}'
   scoreAtDawn: '{score}'
   throwRow: "{score} \xD7 {mult} \xD7 H{hour}"
@@ -26,29 +26,64 @@ MonoBehaviour:
   bestResult: +{total}
   popupRobot: "{score} \xD7{mult}"
   popupPegMult: +{mult} mult
+  popupPegScore: +{score}
   popupPlainHold: +{score}
   popupChain: "{score} \xD7{mult} \xD7H{hour} = {total}"
-  nightSign: "NIGHT {night} \xB7 {hours} HOURS"
+  nightSign: "NIGHT {night} \xB7 {hours} HOURS TILL DAWN"
   nightTitle: NIGHT {night}
-  resultDawn: DAWN
-  resultOutOfStones: OUT OF STONES
+  resultDawn: I SEE DAWN!
+  resultOutOfStones: OUT OF STONES?!
   hourDot: '{hour}'
   hoursReached: '{reached} / {hours}'
-  totalScore: 'Total Score: {score}'
-  hourRow: H{hour}
+  totalScore: 'Score: {score}'
+  hourRow: Hour {hour}
   biggestChain: "{wolves} \xB7 depth {depth}"
-  stones: "{thrown} \xB7 {stolen}"
+  stones: "{thrown} thrown \xB7 {stolen} stolen"
   recordDepth: depth {depth}
   wolvesTonight: +{count}
-  wolvesTotal: '{count} all time'
+  wolvesTotal: '{count} in all'
   stoneHits: +{hits} hits
   stonesGrew: "{before} \u2192 {after} stones"
   stoneCount: '{count} stones'
-  fullyEvolved: fully evolved
-  nextEvolution: "next: {stones} \xB7 evolve"
+  fullyEvolved: as good as stones get
+  nextEvolution: evolves at {stones}
   evolutionPoint: '{stones}'
   copiesGrew: "{before} \u2192 {after}"
   copies: '{count}'
-  pegUnlocked: unlocked by dawn on night {night}
-  pegNextFollowUp: '{copies} = {count} in a row'
-  pegAtMax: max
+  pegUnlocked: earned at dawn, night {night}
+  pegNextFollowUp: '{copies} copies: {count} pegs in a row'
+  pegAtMax: full
+  buttonRetry: Try the night again
+  buttonToBarn: To the barn
+  buttonNextNight: Next night
+  depthCardMult: "\xD7{mult}"
+  depthCardDepth: depth {depth}
+  depthCardDeepest: depth {depth}+
+  hoursCardMult: "\xD7{mult}"
+  hoursCardHour: '{hour}'
+  labelStartNight: Let night fall
+  labelBackToBarn: Back to the barn
+  labelLastThrows: LAST THROWS
+  labelBestTonight: BEST TONIGHT
+  labelRecordsTitle: BARN RECORDS
+  labelBestThrow: Best throw
+  labelLongestChain: Longest chain
+  labelDeepestChain: Deepest chain
+  labelBestNight: Best night
+  labelNewRecord: NEW BEST EVER!
+  labelProgressTitle: THE HARVEST
+  labelStones: Stones
+  labelBarnFooter: Upgrades wait in the barn
+  labelBestPerHour: Best throw each hour
+  labelHoursReached: Hours held
+  labelReady: Ready
+  labelLevelUp: Level up
+  labelEvolved: It evolved
+  labelStoneGained: +1 stone
+  titlePlay: Play
+  titleContinue: Continue
+  titleResetSave: Reset save
+  titleResetQuestion: Start over? Your progress is lost.
+  titleResetConfirm: Reset
+  titleResetCancel: Cancel
+  titleNextTip: Next

@@ -500,6 +500,7 @@ GameObject:
   - component: {fileID: 82309735}
   - component: {fileID: 82309737}
   - component: {fileID: 82309736}
+  - component: {fileID: 82309738}
   m_Layer: 5
   m_Name: Label
   m_TagString: Untagged
@@ -626,6 +627,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 82309734}
   m_CullTransparentMesh: 1
+--- !u!114 &82309738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 82309734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 6
+  label: {fileID: 82309736}
 --- !u!1 &99004602
 GameObject:
   m_ObjectHideFlags: 0
@@ -745,6 +761,7 @@ GameObject:
   - component: {fileID: 111645223}
   - component: {fileID: 111645225}
   - component: {fileID: 111645224}
+  - component: {fileID: 111645226}
   m_Layer: 5
   m_Name: LastTitle
   m_TagString: Untagged
@@ -871,6 +888,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 111645222}
   m_CullTransparentMesh: 1
+--- !u!114 &111645226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 111645222}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 2
+  label: {fileID: 111645224}
 --- !u!1 &113442245
 GameObject:
   m_ObjectHideFlags: 0
@@ -1118,6 +1150,7 @@ GameObject:
   - component: {fileID: 157750153}
   - component: {fileID: 157750155}
   - component: {fileID: 157750154}
+  - component: {fileID: 157750156}
   m_Layer: 5
   m_Name: NEW RECORD
   m_TagString: Untagged
@@ -1244,6 +1277,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 157750152}
   m_CullTransparentMesh: 1
+--- !u!114 &157750156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 157750152}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 9
+  label: {fileID: 157750154}
 --- !u!1 &193214379
 GameObject:
   m_ObjectHideFlags: 0
@@ -1665,6 +1713,7 @@ GameObject:
   - component: {fileID: 249054841}
   - component: {fileID: 249054843}
   - component: {fileID: 249054842}
+  - component: {fileID: 249054844}
   m_Layer: 5
   m_Name: StoneTitle
   m_TagString: Untagged
@@ -1791,6 +1840,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 249054840}
   m_CullTransparentMesh: 1
+--- !u!114 &249054844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 249054840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 11
+  label: {fileID: 249054842}
 --- !u!1 &254521540
 GameObject:
   m_ObjectHideFlags: 0
@@ -1896,6 +1960,7 @@ GameObject:
   - component: {fileID: 266909757}
   - component: {fileID: 266909759}
   - component: {fileID: 266909758}
+  - component: {fileID: 266909760}
   m_Layer: 5
   m_Name: NEW RECORD
   m_TagString: Untagged
@@ -2022,6 +2087,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 266909756}
   m_CullTransparentMesh: 1
+--- !u!114 &266909760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 266909756}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 9
+  label: {fileID: 266909758}
 --- !u!1 &274273900
 GameObject:
   m_ObjectHideFlags: 0
@@ -2277,6 +2357,7 @@ GameObject:
   - component: {fileID: 296436549}
   - component: {fileID: 296436551}
   - component: {fileID: 296436550}
+  - component: {fileID: 296436552}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -2403,6 +2484,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 296436548}
   m_CullTransparentMesh: 1
+--- !u!114 &296436552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 296436548}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 0
+  label: {fileID: 296436550}
 --- !u!1 &299529637
 GameObject:
   m_ObjectHideFlags: 0
@@ -2608,6 +2704,7 @@ GameObject:
   - component: {fileID: 312246953}
   - component: {fileID: 312246955}
   - component: {fileID: 312246954}
+  - component: {fileID: 312246956}
   m_Layer: 5
   m_Name: NEW RECORD
   m_TagString: Untagged
@@ -2734,6 +2831,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 312246952}
   m_CullTransparentMesh: 1
+--- !u!114 &312246956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 312246952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 9
+  label: {fileID: 312246954}
 --- !u!1 &312580137
 GameObject:
   m_ObjectHideFlags: 0
@@ -2745,6 +2857,7 @@ GameObject:
   - component: {fileID: 312580138}
   - component: {fileID: 312580140}
   - component: {fileID: 312580139}
+  - component: {fileID: 312580141}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -2871,6 +2984,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 312580137}
   m_CullTransparentMesh: 1
+--- !u!114 &312580141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 312580137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 1
+  label: {fileID: 312580139}
 --- !u!1 &315329950
 GameObject:
   m_ObjectHideFlags: 0
@@ -3486,6 +3614,7 @@ GameObject:
   - component: {fileID: 447580733}
   - component: {fileID: 447580735}
   - component: {fileID: 447580734}
+  - component: {fileID: 447580736}
   m_Layer: 5
   m_Name: NEW RECORD
   m_TagString: Untagged
@@ -3612,6 +3741,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 447580732}
   m_CullTransparentMesh: 1
+--- !u!114 &447580736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447580732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 9
+  label: {fileID: 447580734}
 --- !u!1 &450052153
 GameObject:
   m_ObjectHideFlags: 0
@@ -4385,6 +4529,10 @@ PrefabInstance:
     - target: {fileID: 1474436448792796009, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
       propertyPath: m_fontSize
       value: 17.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 4501903335325307874, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
+      propertyPath: key
+      value: 16
       objectReference: {fileID: 0}
     - target: {fileID: 6027869943378334677, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
       propertyPath: m_Name
@@ -5354,6 +5502,7 @@ GameObject:
   - component: {fileID: 732625181}
   - component: {fileID: 732625183}
   - component: {fileID: 732625182}
+  - component: {fileID: 732625184}
   m_Layer: 5
   m_Name: HoursReached
   m_TagString: Untagged
@@ -5480,6 +5629,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 732625180}
   m_CullTransparentMesh: 1
+--- !u!114 &732625184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732625180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 14
+  label: {fileID: 732625182}
 --- !u!1 &748995733
 GameObject:
   m_ObjectHideFlags: 0
@@ -6061,6 +6225,7 @@ GameObject:
   - component: {fileID: 881122202}
   - component: {fileID: 881122204}
   - component: {fileID: 881122203}
+  - component: {fileID: 881122205}
   m_Layer: 5
   m_Name: BestHourlyScore
   m_TagString: Untagged
@@ -6187,6 +6352,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 881122201}
   m_CullTransparentMesh: 1
+--- !u!114 &881122205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881122201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 13
+  label: {fileID: 881122203}
 --- !u!1 &892160545
 GameObject:
   m_ObjectHideFlags: 0
@@ -7330,6 +7510,7 @@ GameObject:
   - component: {fileID: 1048582612}
   - component: {fileID: 1048582614}
   - component: {fileID: 1048582613}
+  - component: {fileID: 1048582615}
   m_Layer: 5
   m_Name: Footer
   m_TagString: Untagged
@@ -7456,6 +7637,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1048582611}
   m_CullTransparentMesh: 1
+--- !u!114 &1048582615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1048582611}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 12
+  label: {fileID: 1048582613}
 --- !u!1 &1064185508
 GameObject:
   m_ObjectHideFlags: 0
@@ -8452,6 +8648,7 @@ GameObject:
   - component: {fileID: 1232820923}
   - component: {fileID: 1232820925}
   - component: {fileID: 1232820924}
+  - component: {fileID: 1232820926}
   m_Layer: 5
   m_Name: Label
   m_TagString: Untagged
@@ -8578,6 +8775,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1232820922}
   m_CullTransparentMesh: 1
+--- !u!114 &1232820926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1232820922}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 7
+  label: {fileID: 1232820924}
 --- !u!1 &1238928881
 GameObject:
   m_ObjectHideFlags: 0
@@ -9905,9 +10117,6 @@ MonoBehaviour:
   progressPanel: {fileID: 418334114}
   primaryLabel: {fileID: 1745712812}
   secondaryLabel: {fileID: 1115031045}
-  retryText: Retry night
-  toBarnText: To the barn
-  nextNightText: Next night
 --- !u!114 &1429147789
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11818,6 +12027,7 @@ GameObject:
   - component: {fileID: 1788943200}
   - component: {fileID: 1788943202}
   - component: {fileID: 1788943201}
+  - component: {fileID: 1788943203}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -11944,6 +12154,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1788943199}
   m_CullTransparentMesh: 1
+--- !u!114 &1788943203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1788943199}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 10
+  label: {fileID: 1788943201}
 --- !u!1 &1795931994
 GameObject:
   m_ObjectHideFlags: 0
@@ -12092,6 +12317,7 @@ GameObject:
   - component: {fileID: 1809662529}
   - component: {fileID: 1809662531}
   - component: {fileID: 1809662530}
+  - component: {fileID: 1809662532}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -12218,6 +12444,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1809662528}
   m_CullTransparentMesh: 1
+--- !u!114 &1809662532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1809662528}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 4
+  label: {fileID: 1809662530}
 --- !u!1 &1810324880
 GameObject:
   m_ObjectHideFlags: 0
@@ -12229,6 +12470,7 @@ GameObject:
   - component: {fileID: 1810324881}
   - component: {fileID: 1810324883}
   - component: {fileID: 1810324882}
+  - component: {fileID: 1810324884}
   m_Layer: 5
   m_Name: Label
   m_TagString: Untagged
@@ -12355,6 +12597,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1810324880}
   m_CullTransparentMesh: 1
+--- !u!114 &1810324884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1810324880}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 5
+  label: {fileID: 1810324882}
 --- !u!1 &1828722307
 GameObject:
   m_ObjectHideFlags: 0
@@ -13357,6 +13614,7 @@ GameObject:
   - component: {fileID: 1959402900}
   - component: {fileID: 1959402902}
   - component: {fileID: 1959402901}
+  - component: {fileID: 1959402903}
   m_Layer: 5
   m_Name: BestTitle
   m_TagString: Untagged
@@ -13484,6 +13742,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1959402899}
   m_CullTransparentMesh: 1
+--- !u!114 &1959402903
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959402899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 3
+  label: {fileID: 1959402901}
 --- !u!1 &1974032110
 GameObject:
   m_ObjectHideFlags: 0
@@ -13732,6 +14005,10 @@ PrefabInstance:
     - target: {fileID: 1868039083316014195, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: 0.000061035156
+      objectReference: {fileID: 0}
+    - target: {fileID: 4501903335325307874, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
+      propertyPath: key
+      value: 17
       objectReference: {fileID: 0}
     - target: {fileID: 6027869943378334677, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
       propertyPath: m_Name
@@ -14670,6 +14947,7 @@ GameObject:
   - component: {fileID: 2057386206}
   - component: {fileID: 2057386208}
   - component: {fileID: 2057386207}
+  - component: {fileID: 2057386209}
   m_Layer: 5
   m_Name: Label
   m_TagString: Untagged
@@ -14796,6 +15074,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2057386205}
   m_CullTransparentMesh: 1
+--- !u!114 &2057386209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2057386205}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e522c56544e63242b4a5a761dad35d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.UiTextLabel
+  texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  key: 8
+  label: {fileID: 2057386207}
 --- !u!1 &2088537198
 GameObject:
   m_ObjectHideFlags: 0
@@ -15582,6 +15875,10 @@ PrefabInstance:
     - target: {fileID: 1474436448792796009, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
       propertyPath: m_fontSize
       value: 19.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4501903335325307874, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
+      propertyPath: key
+      value: 25
       objectReference: {fileID: 0}
     - target: {fileID: 6027869943378334677, guid: 998ffbe169dfdf74fa8595881727971f, type: 3}
       propertyPath: m_Name
