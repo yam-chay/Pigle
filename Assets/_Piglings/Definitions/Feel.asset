@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: abdd6594e84a11b489f4b323942c1472, type: 3}
   m_Name: Feel
   m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.FeelDefinition
-  hitStopMinDepth: 2
-  hitStopBaseSeconds: 0.06
-  hitStopSecondsPerDepth: 0.03
+  hitStopMinDepth: 3
+  hitStopBaseSeconds: 0.09
+  hitStopSecondsPerDepth: 0.05
   hitStopMaxSeconds: 0.25
   hitStopTimeScale: 0
