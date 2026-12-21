@@ -48,6 +48,10 @@ namespace Piglings.Simulation
     ///    time, so every rule, timer and the balance log stay as they are (only the wall gets there sooner). Not in a peg
     ///    placement round (there the right button swaps the peg in the hand — PegThrower), and never while the F2 panel is
     ///    open (it pauses with the time scale). Outside those, this is the time scale's one owner.
+    ///
+    /// The chain-close hit-stop (Issue #76) lives here for the same reason: it is a time-scale write, and two writers would
+    /// fight every frame. A closed chain deep enough (Visuals ▸ Hit-stop) sets the scale to the stop's for a few real
+    /// seconds; when it ends, the scale is computed again from the right button — so fast-forward comes back by itself.
     /// </summary>
     public sealed class ThrowController : MonoBehaviour
     {
@@ -72,6 +76,10 @@ namespace Piglings.Simulation
 
         private bool _cancelled;        // this left press was cancelled: no aim, no throw until it's released
         private bool _rightCancelled;   // this right press cancelled a throw: it doesn't also fast-forward
+
+        private readonly HitStopTimer _hitStop = new HitStopTimer();
+        private bool _stopInForce;      // last frame's scale was the stop's: the time since then counts down the stop
+        private float _lastScale = 1f;  // the scale this component last wrote, so OnDestroy undoes only its own
 
         /// <summary>The current aim, for TrajectoryView. Default (IsAiming false) when not aiming.</summary>
         public ThrowAim CurrentAim { get; private set; }
@@ -139,19 +147,38 @@ namespace Piglings.Simulation
                 _rightCancelled = true;
             }
 
-            if (session.GameplayInputBlocked) return;   // the F2 panel pauses through the time scale: leave it alone
+            // The F2 panel pauses through the time scale: leave it alone. The stop's clock waits too (it restores the scale
+            // it found, the stop's, and the stop goes on from there).
+            if (session.GameplayInputBlocked) return;
+
+            // Count only frames the stop was really in force, so its first frame (the chain closed after this ran) isn't lost.
+            if (_stopInForce) _hitStop.Advance(Time.unscaledDeltaTime);
+            _stopInForce = _hitStop.IsStopping;
+
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
-            float scale = fast ? fastForwardSpeed : 1f;
+            float scale = _stopInForce ? session.Visuals.HitStopTimeScale : (fast ? fastForwardSpeed : 1f);
             if (Time.timeScale != scale) Time.timeScale = scale;
+            _lastScale = scale;
+        }
+
+        // A deep chain lands with a beat (Issue #76). How deep and how long are the Visuals' (shared with the shake's sense
+        // of a big chain); overlapping closes keep the longest stop left, never the sum.
+        private void OnChainClosed(ChainClosed e)
+        {
+            var v = session.Visuals;
+            _hitStop.Start(HitStopTimer.DurationFor(e.MaxDepth, v.HitStopMinDepth, v.HitStopBaseSeconds,
+                                                    v.HitStopSecondsPerDepth, v.HitStopMaxSeconds));
         }
 
         private bool IsAimAllowed() =>
             session.State.CanThrow && Time.time >= readyAt && (pile == null || pile.HasStoneInHand);
 
-        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward must not start fast.
+        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward or mid hit-stop must not start
+        // fast or frozen. Only a scale this component wrote is undone (the F2 panel restores its own pause).
         private void OnDestroy()
         {
-            if (Time.timeScale > 1f) Time.timeScale = 1f;
+            if (session != null && session.Bus != null) session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
+            if (_lastScale != 1f && Time.timeScale == _lastScale) Time.timeScale = 1f;
         }
 
         private ThrowAim Solve(Vector2 from, Vector2 target)
@@ -177,7 +204,11 @@ namespace Piglings.Simulation
 
         private float readyAt;   // Time.time when the next aim is allowed
 
-        private void Start() => CheckHop();
+        private void Start()
+        {
+            CheckHop();
+            session.Bus.Subscribe<ChainClosed>(OnChainClosed);
+        }
 
         // The hidden coupling (audit): the next stone hops to the hand after a throw; a hop as long as the cooldown or
         // longer means the cooldown ends with an empty hand, and the wait reads as input lag. Warned in the editor (on

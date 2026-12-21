@@ -27,7 +27,8 @@ namespace Piglings.Definitions
     ///   in — NightGoal.ThrowQuality).
     /// - The night's hour colours, first → last, then the GOLD — dawn's colour, and every "gold" moment (a Bouncy bonus
     ///   ring, the stone pile's upgrade pulse, a broken record).
-    /// - Effects: what counts as a big chain (popup size, camera shake), the special peg's "+1 mult" popup.
+    /// - Effects: what counts as a big chain (popup size, camera shake), the special peg's "+1 mult" popup, and the hit-stop
+    ///   when a deep chain closes (read by ThrowController, the time scale's one owner).
     /// Unassigned = these defaults.
     /// </summary>
     [CreateAssetMenu(menuName = "Piglings/Visuals", fileName = "Visuals")]
@@ -70,6 +71,20 @@ namespace Piglings.Definitions
         [SerializeField, Min(1)] private int bigChainTotal = 300;
         [Tooltip("A special peg's \"+1 mult\" popup: its size (its colour and look come from the Mult Bands).")]
         [SerializeField, Min(0.01f)] private float pegMultScale = 0.7f;
+
+        [Header("Hit-stop (a chain closes)")]
+        [Tooltip("A closed chain this deep or deeper freezes the game for a beat, so a big chain lands. Shallower: no stop. " +
+                 "Depth 1 = a robot knocked loose by a falling ball. At least 1, so a miss never stops.")]
+        [SerializeField, Min(1)] private int hitStopMinDepth = 2;
+        [Tooltip("Real seconds of stop for a chain exactly at Min Depth.")]
+        [SerializeField, Min(0f)] private float hitStopBaseSeconds = 0.06f;
+        [Tooltip("Real seconds added for each depth past Min Depth.")]
+        [SerializeField, Min(0f)] private float hitStopSecondsPerDepth = 0.03f;
+        [Tooltip("The longest a stop can be, however deep the chain. Overlapping closes never add up: the longest one left wins.")]
+        [SerializeField, Min(0f)] private float hitStopMaxSeconds = 0.25f;
+        [Tooltip("The game's time scale during the stop. 0 = a full freeze; 0.05 = a crawl. After the stop, time goes back to " +
+                 "what it was (fast-forward stays fast).")]
+        [SerializeField, Range(0f, 1f)] private float hitStopTimeScale = 0f;
 
         [Header("Record bands (relative to your best)")]
         [Tooltip("Rising Min Quality = tonight ÷ your record before tonight (1 = matched or beaten). A value takes the last band " +
@@ -118,6 +133,11 @@ namespace Piglings.Definitions
         public Color Gold => gold;
         public int BigChainTotal => bigChainTotal;
         public float PegMultScale => pegMultScale;
+        public int HitStopMinDepth => hitStopMinDepth;
+        public float HitStopBaseSeconds => hitStopBaseSeconds;
+        public float HitStopSecondsPerDepth => hitStopSecondsPerDepth;
+        public float HitStopMaxSeconds => hitStopMaxSeconds;
+        public float HitStopTimeScale => hitStopTimeScale;
         public int DepthCount => depthColours.Count;
 
         /// <summary>Stops the hours are spread over: the hour colours + the gold (dawn).</summary>
