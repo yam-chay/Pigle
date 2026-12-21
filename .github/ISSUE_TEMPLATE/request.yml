@@ -1,0 +1,27 @@
+name: Request (other environment)
+description: Part of a task that can only be done in the other environment.
+labels: ["kind:request", "state:todo"]
+body:
+  - type: input
+    id: parent
+    attributes:
+      label: Parent Issue
+      placeholder: "#123"
+    validations: { required: true }
+  - type: dropdown
+    id: env
+    attributes:
+      label: Needs environment
+      options: [local, cloud]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What exactly is needed
+      description: Only the part that cannot be done where the parent task lives. Include file paths, scene names, values.
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+    validations: { required: true }

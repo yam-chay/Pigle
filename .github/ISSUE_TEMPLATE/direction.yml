@@ -1,0 +1,26 @@
+name: Direction (team or studio scope)
+description: A note from Yam that should outlive one Issue — becomes a team principle or a studio law after Yam approves the wording.
+labels: ["kind:direction", "state:needs-pass"]
+body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options: [team, studio]
+    validations: { required: true }
+  - type: dropdown
+    id: team
+    attributes:
+      label: Team (if team scope)
+      options: [gameplay, visual, ui-text, producer, n/a]
+  - type: textarea
+    id: yam
+    attributes:
+      label: Yam's words (verbatim)
+    validations: { required: true }
+  - type: textarea
+    id: wording
+    attributes:
+      label: Proposed wording
+      description: One testable sentence. Yam approves or edits it.
+    validations: { required: true }
