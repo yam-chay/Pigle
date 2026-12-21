@@ -1,0 +1,25 @@
+name: Discovery
+description: Something one team found that matters to another team. Informs, never assigns.
+labels: ["kind:discovery"]
+body:
+  - type: dropdown
+    id: for
+    attributes:
+      label: For team
+      multiple: true
+      options: [gameplay, visual, ui-text, producer]
+    validations: { required: true }
+  - type: textarea
+    id: found
+    attributes:
+      label: What was found
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters to them
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes:
+      label: Where (Issue, PR, file)
