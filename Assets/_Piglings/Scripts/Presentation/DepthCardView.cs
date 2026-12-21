@@ -25,13 +25,14 @@ namespace Piglings.Presentation
         private void Start()
         {
             var colours = session.Visuals;
+            var texts = session.Texts;
             var slots = TemplateList.Build(row, arrow, rows);
             for (int depth = 0; depth < slots.Count; depth++)
             {
                 var slot = slots[depth];
                 bool last = depth == slots.Count - 1;
-                slot.SetLabel($"×{session.DepthMultiplier(depth):0.##}");
-                slot.SetDetail(last && depth > 0 ? $"depth {depth}+" : $"depth {depth}");
+                slot.SetLabel(UiText.Fill(texts.depthCardMult, ("mult", Numbers.Mult(session.DepthMultiplier(depth)))));
+                slot.SetDetail(UiText.Fill(last && depth > 0 ? texts.depthCardDeepest : texts.depthCardDepth, ("depth", depth.ToString())));
                 if (slot.Label != null) slot.Label.color = colours.DepthColour(depth);
                 if (tintWolves) slot.Tint(colours.DepthColour(depth));
             }

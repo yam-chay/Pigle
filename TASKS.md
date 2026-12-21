@@ -141,6 +141,8 @@ Mastery from use: the stone levels up from the robots it knocks loose itself (50
 - [x] ☁ M11.d F1 ▸ THE NIGHT ▸ Lose night / Win night (`NightReferee.DebugEnd`, CoreCheck) — #61. *Note:* those nights bank, save and log like real ones; offered: tag them "(forced end)" in the CSV.
 - [x] ☁+🖥 M11.s The scoreboard in screen space (Yam, editor) + `NightHudFade`: shown only in the night (fades in on Start night, out for the post-run / the barn), each fade after its own delay — #58, #59.
 - [ ] ☁+🖥 *(after the playtest)* Wall slices: Yam's T2 pass (every phase, debug states) showed the slices are the least developed system — what each slice changes (material, holds, layout), why a player picks one. Plan before code.
+- [x] ☁ #85 Text pass 01, cloud half: audit of every player-facing string, glossary, two voice samples, old → new in `Docs/Text/text-pass-01.md`; every stray string moved into `UiTextsDefinition` (post-run buttons, tutorial cards, fixed labels via `UiTextLabel`, title texts) with today's text as defaults.
+  - [ ] 🖥 #86 After Yam picks the voice: enter the chosen texts in the UI Texts asset, add `UiTextLabel` to the fixed labels, screenshots at 1280×720.
 - [ ] 🖥 M11.W First WebGL build right after T1 — URP 2D, physics speed, the save in a browser — so problems show up early.
 
 ## R — Tuning surface refactor (2026-10-08)
