@@ -1,0 +1,48 @@
+name: Task
+description: One piece of work for one team, ending in a PR and a pass.
+labels: ["kind:task", "state:todo"]
+body:
+  - type: dropdown
+    id: team
+    attributes:
+      label: Team
+      options: [gameplay, visual, ui-text, producer]
+    validations: { required: true }
+  - type: dropdown
+    id: env
+    attributes:
+      label: Environment
+      options: [cloud, local, both]
+    validations: { required: true }
+  - type: input
+    id: project
+    attributes:
+      label: Project
+      placeholder: Pigle
+    validations: { required: true }
+  - type: textarea
+    id: direction
+    attributes:
+      label: Direction
+      description: Yam's direction, in his words where possible.
+    validations: { required: true }
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Testable against a capture. Mark producer guesses with "assumption:".
+      value: |
+        - [ ]
+    validations: { required: true }
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: At least one — a clip, a game and the moment in it, a screenshot.
+    validations: { required: true }
+  - type: dropdown
+    id: pass
+    attributes:
+      label: Pass type
+      options: [art, gameplay]
+    validations: { required: true }

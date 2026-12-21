@@ -19,5 +19,5 @@ MonoBehaviour:
   thresholds: f4010000e8030000d00700008813000010270000
   firstHourMultiplier: 1
   hourMultiplierStep: 0.5
-  refillPauseSeconds: 1
+  refillPauseSeconds: 1.5
   towerHeight: 2
