@@ -10,8 +10,9 @@ namespace Piglings.Presentation
     /// The bomb's impact frame (#98, Yam: a freeze frame with a change of light): the wall goes dark behind the robots and a
     /// light bursts from the bomb. Then the light spreads and both fade. Plain class owned by a view, like FxSprites.
     ///
-    /// First comes the mark: one white star with a dark outline over everything, alone on a darker wall. The blast itself (its
-    /// star and ring) waits until the mark is gone: all at once, with the score popups, the eye couldn't find the bomb.
+    /// First comes the mark: one white star with a dark outline over everything, on a darker wall. It slams in and starts with
+    /// its colours swapped, as in a hand-drawn impact frame. The blast itself (its star and ring) waits until the mark is
+    /// gone: all at once, with the score popups, the eye couldn't find the bomb.
     ///
     /// Runs on game time on purpose: the bomb's freeze stops it on its first, strongest frame, and the slow return
     /// to speed plays the spread slowly. The settings are the bomb's own (BombEffect ▸ Look).
@@ -20,13 +21,14 @@ namespace Piglings.Presentation
     public sealed class BlastFlash
     {
         private readonly Transform _parent;
-        private SpriteRenderer _dark, _mark, _outline;
+        private SpriteRenderer _dark, _mark, _outline, _back;
         private Light2D _light;
         private Texture2D _texture;
         private Sprite _sprite;
         private BombEffect _bomb;
         private float _radius, _age = -1f;
         private float _markLeft;      // game seconds the mark still shows; > 0 = showing, the blast waits
+        private float _markAge;       // real seconds: the mark moves while the freeze holds the game
         private int _startFrame;
         private Action _blast;
 
@@ -56,29 +58,44 @@ namespace Piglings.Presentation
         private void ShowMark(Vector3 at)
         {
             _markLeft = _bomb.markSeconds;
-            float scale = 2f * _radius * _bomb.markSize / _bomb.star.bounds.size.x;
+            _markAge = 0f;
             var layers = SortingLayer.layers;
             int top = layers[layers.Length - 1].id;   // over the robots and the score popups too
-            Set(_outline, _bomb.markOutline, scale * _bomb.markOutlineSize, 32000);
-            Set(_mark, _bomb.markColour, scale, 32001);
+            Set(_back, 32000);
+            Set(_outline, 32001);
+            Set(_mark, 32002);
+            _back.color = _bomb.colour;
+            // Half a point round, so the back star's points show between the front one's.
+            _back.transform.rotation = Quaternion.Euler(0f, 0f, 22.5f);
+            ApplyMark();
             _dark.color = new Color(0f, 0f, 0f, _bomb.markDarkness);
 
-            void Set(SpriteRenderer r, Color colour, float size, int order)
+            void Set(SpriteRenderer r, int order)
             {
                 r.sprite = _bomb.star;
-                r.color = colour;
                 r.transform.position = at;
-                r.transform.localScale = Vector3.one * size;
                 r.sortingLayerID = top;
                 r.sortingOrder = order;
                 r.enabled = true;
             }
         }
 
+        private void ApplyMark()
+        {
+            float t = _bomb.markSlamSeconds > 0f ? Mathf.Clamp01(_markAge / _bomb.markSlamSeconds) : 1f;
+            float scale = 2f * _radius * _bomb.markSize / _bomb.star.bounds.size.x * Mathf.Lerp(_bomb.markSlamScale, 1f, t);
+            _mark.transform.localScale = Vector3.one * scale;
+            _outline.transform.localScale = Vector3.one * (scale * _bomb.markOutlineSize);
+            _back.transform.localScale = Vector3.one * (scale * _bomb.markBackSize);
+            bool swapped = _markAge < _bomb.markSwapSeconds;
+            _mark.color = swapped ? _bomb.markOutline : _bomb.markColour;
+            _outline.color = swapped ? _bomb.markColour : _bomb.markOutline;
+        }
+
         private void EndMark()
         {
             _markLeft = 0f;
-            if (_mark != null) _mark.enabled = _outline.enabled = false;
+            if (_mark != null) _mark.enabled = _outline.enabled = _back.enabled = false;
             var blast = _blast;
             _blast = null;
             blast?.Invoke();
@@ -93,7 +110,9 @@ namespace Piglings.Presentation
             if (_markLeft > 0f)
             {
                 _markLeft -= deltaTime;
+                _markAge += Time.unscaledDeltaTime;
                 if (_markLeft <= 0f) EndMark();
+                else ApplyMark();
                 return;
             }
             _age += deltaTime;
@@ -130,6 +149,7 @@ namespace Piglings.Presentation
             _dark.transform.localScale = new Vector3(60f, 60f, 1f);   // past the camera's edges, wherever the bomb is
             _dark.sprite = _sprite;
 
+            _back = Star("Blast mark back");
             _outline = Star("Blast mark outline");
             _mark = Star("Blast mark");
 
