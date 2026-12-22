@@ -20,6 +20,7 @@ static void LightingChecks(){
  Check(Near(NightLightBlend.FloorLineIntensity(1.3f,0.45f),0.585f),"lighting: a floor line is its share of the danger line's intensity (1.3 x 0.45)");
  bool weaker=true; for(float s=-0.5f;s<=2f;s+=0.1f){ float f=NightLightBlend.FloorLineIntensity(1.3f,s); if(f<0f||f>1.3f*NightLightBlend.MaxFloorLineShare+1e-5f) weaker=false; }
  Check(weaker && NightLightBlend.MaxFloorLineShare<1f,"lighting: the floor lines can never reach the danger line's strength (share capped below 1, never negative)");
+ Check(Near(NightLightBlend.FloorLineIntensity(1.3f,0.45f,true),1.3f) && Near(NightLightBlend.FloorLineIntensity(1.3f,0.45f,false),0.585f),"lighting: Match Danger Line = exactly the danger line's intensity (no cap); off = the capped share");
  Check(NightLightBlend.FloorLineIntensity(-1f,0.5f)==0f,"lighting: a negative danger line intensity gives dark floor lines, not negative light");
 }
 }

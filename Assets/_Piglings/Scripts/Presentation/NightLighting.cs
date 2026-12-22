@@ -10,7 +10,7 @@ namespace Piglings.Presentation
     /// <summary>
     /// The night's lighting (#92, option B of the #81 spike): two global lights (the world, the actors) and four lights
     /// (moon, pig's hole, yard fire, danger line), all valued from the NightLightingDefinition — plus one floor line light
-    /// per built slice (Yam, 2026-12-22: the danger line's glow "on all the lines"), always weaker than the danger line.
+    /// per built slice (Yam, 2026-12-22: the danger line's glow "on all the lines"), by default exactly the danger line's light (Match Danger Line).
     ///
     /// What it does NOT do, unlike the spike: touch any sprite. The relief comes from generated normal maps attached to
     /// the art as `_NormalMap` secondary textures (Piglings ▸ Lighting ▸ Generate normal maps), so every sprite that uses
@@ -68,6 +68,7 @@ namespace Piglings.Presentation
         private readonly List<Light2D> _floorLines = new List<Light2D>();
         private int _linesForSlices = -1;   // the tower shape the floor lines were placed for
         private float _linesForTop = float.NaN;
+        private Vector2 _linesShape = new Vector2(float.NaN, float.NaN);   // the rectangle the clones were given last
 
         private float _dawnAt = -1f;   // Time.time of DawnReached; -1 = not yet
 
@@ -119,17 +120,33 @@ namespace Piglings.Presentation
             if (tower.SliceCount != _linesForSlices || tower.TopY != _linesForTop) PlaceFloorLines();
 
             bool on = definition.FloorLinesOn;
-            float intensity = NightLightBlend.FloorLineIntensity(definition.DangerLine.intensity, definition.FloorLineShare)
-                              * NightLightBlend.LightShare(w, definition.FloorLineAtDawn);
+            bool match = definition.FloorLinesMatchDangerLine;
+            var danger = definition.DangerLine;
+            float intensity = NightLightBlend.FloorLineIntensity(danger.intensity, definition.FloorLineShare, match)
+                              * NightLightBlend.LightShare(w, match ? danger.atDawn : definition.FloorLineAtDawn);
+            var colour = match ? danger.colour : definition.FloorLineColour;
+            float falloff = match ? definition.DangerLineFalloff : definition.FloorLineFalloff;
+
+            // Size: a rectangle, so the clones' shape is rewritten here (only when it changes) — no need to re-run step 3
+            // to switch between matching and not. Normal Map Distance can't be set at runtime (Light2D keeps it private):
+            // step 3 writes the floor value, 1, the same as the danger line's.
+            var shape = match ? definition.DangerLineSize : definition.FloorLineSize;
+            if (shape != _linesShape)
+            {
+                _linesShape = shape;
+                var h = shape * 0.5f;
+                var path = new[] { new Vector3(-h.x, -h.y), new Vector3(h.x, -h.y), new Vector3(h.x, h.y), new Vector3(-h.x, h.y) };
+                foreach (var line in _floorLines) line.SetShapePath(path);
+            }
             for (int i = 0; i < _floorLines.Count; i++)
             {
                 var light = _floorLines[i];
                 bool used = on && i < tower.SliceCount && tower.SliceLook(i) != null;
                 Enable(light, used);
                 if (!used) continue;
-                light.color = definition.FloorLineColour;
+                light.color = colour;
                 light.intensity = intensity;
-                light.shapeLightFalloffSize = definition.FloorLineFalloff;
+                light.shapeLightFalloffSize = falloff;
             }
         }
 
@@ -144,6 +161,7 @@ namespace Piglings.Presentation
                 light.name = $"Floor line {_floorLines.Count + 1}";
                 light.gameObject.SetActive(true);
                 _floorLines.Add(light);
+                _linesShape = new Vector2(float.NaN, float.NaN);   // a new clone has the template's shape: rewrite them all
             }
             float z = floorLineTemplate.transform.position.z;
             for (int i = 0; i < tower.SliceCount; i++)

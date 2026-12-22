@@ -94,6 +94,9 @@ namespace Piglings.Definitions
         [Tooltip("One warm line light on the trim at the bottom of every built slice (the white line between floors). " +
                  "The line under the top floor is the danger line's own light, so it gets none.")]
         [SerializeField] private bool floorLinesOn = true;
+        [Tooltip("On (Yam's director, 2026-12-22): every floor line gets exactly the danger line's light — colour, intensity, " +
+                 "dawn fade, size and falloff, copied every frame. The floor values below are used only when this is off.")]
+        [SerializeField] private bool floorLinesMatchDangerLine = true;
         [Tooltip("Warmer-yellow than the danger line's orange-red, so the danger line stays the one that reads as a warning.")]
         [SerializeField] private Color floorLineColour = new Color(1f, 0.68f, 0.38f);
         [Tooltip("A floor line's night intensity as a share of the danger line's (Danger Line ▸ Intensity). Capped at 0.8 " +
@@ -134,6 +137,7 @@ namespace Piglings.Definitions
         public Vector2 DangerLineSize => dangerLineSize;
         public float DangerLineFalloff => dangerLineFalloff;
         public bool FloorLinesOn => floorLinesOn;
+        public bool FloorLinesMatchDangerLine => floorLinesMatchDangerLine;
         public Color FloorLineColour => floorLineColour;
         public float FloorLineShare => floorLineShare;
         public float FloorLineAtDawn => floorLineAtDawn;
