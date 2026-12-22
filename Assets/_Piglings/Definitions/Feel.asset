@@ -19,9 +19,9 @@ MonoBehaviour:
   impactStopCooldown: 0.15
   impactStopMaxPerSecond: 3
   impactStopTimeScale: 0
-  bombStopSeconds: 0.3
-  bombReturnSeconds: 0.35
-  bombReturnFrom: 0.15
+  bombStopSeconds: 0.05
+  bombReturnSeconds: 0.6
+  bombReturnFrom: 0.2
   bombTrauma: 1
   chainCloseStop: 0
   hitStopMinDepth: 3
