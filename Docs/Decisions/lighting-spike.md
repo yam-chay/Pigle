@@ -1,6 +1,10 @@
 # Lighting spike: decision memo (#81)
 
+> **Decision (Yam, 2026-12-22): option B**, normal maps generated from the sprites' silhouettes. This memo recommended A; Yam chose B. The "don't change existing art" decision stays: no hand edits to the art. Roll-out: #92 (night scene, softer darkness), #94 (light on hits), #96 (menus).
+
 <div dir="rtl">
+
+**החלטה (ים, 22.12.2026): אופציה ב'**, מפות נורמל שנוצרות אוטומטית מצורת הספרייטים. המסמך הזה המליץ על א', וים בחר ב'. ההחלטה "לא משנים את האמנות הקיימת" נשארת. הפריסה: #92 (סצנת הלילה, חושך רך יותר), #94 (אור בפגיעות), #96 (מסכי התפריט).
 
 **ים, בקצרה:** בנינו שלוש אפשרויות תאורה לסצנת הלילה, בעותק של TestNight (#82).
 **A, אורות בלבד:** זו הקפיצה הגדולה. הרקע הופך לכחול-לילה, יש בריכת אור כתומה על קו הסכנה, והאסם מקבל קו ירח קר. האמנות לא משתנה, והעלות כמעט אפסית.
