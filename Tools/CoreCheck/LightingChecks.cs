@@ -1,5 +1,6 @@
 using System;
 using Piglings.Presentation;
+using Piglings.Simulation;
 using Piglings.Events; using Piglings.Rules; using Piglings.Runtime;
 
 // The night lighting (#92): night → dawn (DawnReached, faded) → day (the flow's Daylight). The weights must always add up
@@ -47,5 +48,25 @@ static void LightingChecks(){
  Check(NightLightBlend.ScreenFlash(-0.01f,0.08f,0.5f)==0f && NightLightBlend.ScreenFlash(0f,0.08f,0.5f)==1f && NightLightBlend.ScreenFlash(0.07f,0.08f,0.5f)==1f,"screen flash: pops to full at once and holds for Hold (short)");
  Check(Near(NightLightBlend.ScreenFlash(0.08f+0.25f,0.08f,0.5f),0.25f) && NightLightBlend.ScreenFlash(0.6f,0.08f,0.5f)==0f,"screen flash: then falls ease-out over Decay and is gone after Hold + Decay");
  Check(NightLightBlend.FloorLineIntensity(-1f,0.5f)==0f,"lighting: a negative danger line intensity gives dark floor lines, not negative light");
+ // The big combo's freeze (Yam's director, 2026-12-22): a short beat at the flash's milestones, eased back, never stacked.
+ Check(ComboMilestones.Tier(10,ms,5)==NightLightBlend.ComboTier(10,ms,5) && ComboMilestones.Tier(7,ms,5)==NightLightBlend.ComboTier(7,ms,5),"combo freeze: the flash and the freeze share one milestone rule");
+ Check(ComboFreeze.ScaleAt(0f,0.35f,0.15f,0f)==0f && ComboFreeze.ScaleAt(0.34f,0.35f,0.15f,0f)==0f,"combo freeze: stopped dead for the whole hold");
+ Check(Near(ComboFreeze.ScaleAt(0.35f+0.075f,0.35f,0.15f,0f),0.25f) && ComboFreeze.ScaleAt(0.5f,0.35f,0.15f,0f)==1f && ComboFreeze.ScaleAt(-1f,0.35f,0.15f,0f)==1f,"combo freeze: eases in back to full speed over Ease (a quarter halfway), full before and after");
+ Check(Near(ComboFreeze.ScaleAt(0.4f,0.35f,0f,0f),1f) && Near(ComboFreeze.ScaleAt(0.1f,0.35f,0.15f,0.05f),0.05f) && Near(ComboFreeze.ScaleAt(0.1f,0.35f,0.15f,2f),1f),"combo freeze: Ease 0 snaps back; a crawl scale holds; a scale over 1 is clamped (never a speed-up)");
+ {
+  // The screen flash must peak inside the freeze: its hold (0.08 s) ends before the freeze's 0.35 s does.
+  Check(NightLightBlend.ScreenFlash(0.2f,0.08f,0.5f)>0.4f && ComboFreeze.ScaleAt(0.2f,0.35f,0.15f,0f)==0f,"combo freeze: the big flash is still bright while the game is stopped");
+  var f=new ComboFreeze();
+  Check(!f.IsActive && f.Scale==1f,"combo freeze: idle = full speed");
+  Check(!f.TryStart(0f,0f,0.15f,0f,1.5f),"combo freeze: a tier with 0 seconds (the 5-chain) never freezes");
+  Check(f.TryStart(10f,0.35f,0.15f,0f,1.5f) && f.IsActive && f.Scale==0f,"combo freeze: the 10-chain starts a freeze");
+  Check(!f.TryStart(10.1f,0.35f,0.15f,0f,1.5f),"combo freeze: one under way is never restarted or lengthened");
+  bool ended=false; float t=0f; while(t<2f){ f.Advance(1f/60f); t+=1f/60f; if(!f.IsActive){ ended=true; break; } }
+  Check(ended && t>=0.5f-1e-3f && t<0.5f+0.02f && f.Scale==1f,"combo freeze: over after hold + ease (0.5 s real time), then full speed");
+  Check(!f.TryStart(11f,0.35f,0.15f,0f,1.5f),"combo freeze: a 15-chain 1 s later gets no second freeze (min gap 1.5 s), no stutter");
+  Check(f.TryStart(11.6f,0.35f,0.15f,0f,1.5f),"combo freeze: after the min gap the next big combo freezes again");
+  f.Advance(0f); f.Advance(-1f); Check(f.IsActive && f.Scale==0f,"combo freeze: no time passing (F2 pause) doesn't eat the freeze");
+  f.Stop(); Check(!f.IsActive && f.Scale==1f,"combo freeze: leaving Running stops it at once");
+ }
 }
 }

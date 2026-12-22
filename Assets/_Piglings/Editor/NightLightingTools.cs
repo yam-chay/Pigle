@@ -287,6 +287,17 @@ namespace Piglings.EditorTools
             so.FindProperty("floorLineTemplate").objectReferenceValue = floorLine;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            // The big combo's freeze (#92): ThrowController owns the time scale, and reads the freeze values and the
+            // milestones from this same asset, so the flash and the freeze always fire on the same wolfbot.
+            var thrower = One<ThrowController>();
+            if (thrower != null)
+            {
+                var tso = new SerializedObject(thrower);
+                tso.FindProperty("comboDefinition").objectReferenceValue = def;
+                tso.ApplyModifiedProperties();
+            }
+            else Debug.LogWarning("night lighting: no ThrowController in the scene — the big combo's freeze needs one (ThrowController ▸ Combo Definition)");
+
             // Things that are light themselves stay bright at night (the spike's "glow sprites"): the danger line's own
             // sprite and every one-shot effect (hit stars, sparkles, rings).
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitPath);

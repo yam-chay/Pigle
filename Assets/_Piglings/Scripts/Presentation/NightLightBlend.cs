@@ -88,14 +88,9 @@ namespace Piglings.Presentation
         /// equals (5 → 0, 10 → 1), or, past the last milestone, the last tier again every <paramref name="repeatEvery"/>
         /// more (15, 20…; 0 = no repeat). -1 = no flash. Milestones are expected in rising order.
         /// </summary>
-        public static int ComboTier(int dropped, int[] milestones, int repeatEvery)
-        {
-            if (milestones == null || milestones.Length == 0 || dropped <= 0) return -1;
-            for (int i = 0; i < milestones.Length; i++) if (milestones[i] == dropped) return i;
-            int last = milestones[milestones.Length - 1];
-            if (repeatEvery > 0 && dropped > last && (dropped - last) % repeatEvery == 0) return milestones.Length - 1;
-            return -1;
-        }
+        public static int ComboTier(int dropped, int[] milestones, int repeatEvery) =>
+            // One rule for the flash and the big combo's freeze (ThrowController): it lives in Simulation, which can't see us.
+            Piglings.Simulation.ComboMilestones.Tier(dropped, milestones, repeatEvery);
 
         /// <summary>
         /// The flash's shape, 0..1, <paramref name="t"/> seconds after it started: a linear rise over Attack, then a fall

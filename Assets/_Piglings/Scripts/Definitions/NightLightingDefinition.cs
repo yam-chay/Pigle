@@ -141,6 +141,20 @@ namespace Piglings.Definitions
         [SerializeField] private string comboScreenFlashLayer = "PopUp";
         [SerializeField] private int comboScreenFlashOrder = -100;
 
+        [Header("Big combo freeze (Yam's director, 2026-12-22: a short \"rage\" beat while the big light bursts, not a long stop)")]
+        [Tooltip("The game freezes for a beat at a combo milestone, then eases back. Read by ThrowController (the time scale's " +
+                 "owner) at the same milestones as the flash above. Only in the night's Running phase, never at dawn or in menus.")]
+        [SerializeField] private bool comboFreezeOn = true;
+        [Tooltip("Real seconds of freeze per tier (same order as Combo Milestones): 0 = no freeze. The 5-chain has none.")]
+        [SerializeField] private float[] comboFreezeSeconds = { 0f, 0.35f };
+        [Tooltip("Game speed during the freeze: 0 = stopped dead, 0.05 = a crawl.")]
+        [SerializeField, Range(0f, 1f)] private float comboFreezeTimeScale = 0f;
+        [Tooltip("Real seconds to ease back to full speed after the freeze (0 = snap back).")]
+        [SerializeField, Min(0f)] private float comboFreezeEaseSeconds = 0.15f;
+        [Tooltip("Real seconds from one freeze's start before another may start, so chains of 15 / 20 don't stutter " +
+                 "(their light still flashes).")]
+        [SerializeField, Min(0f)] private float comboFreezeMinGap = 1.5f;
+
         [Header("Floor lines (Yam, 2026-12-22: the danger line's glow on every line of the tower)")]
         [Tooltip("One warm line light on the trim at the bottom of every built slice (the white line between floors). " +
                  "The line under the top floor is the danger line's own light, so it gets none.")]
@@ -205,6 +219,11 @@ namespace Piglings.Definitions
         public float ComboExtraFloorLineBoost(int tier) => TierValue(comboExtraFloorLineBoost, tier);
         public string ComboScreenFlashLayer => comboScreenFlashLayer;
         public int ComboScreenFlashOrder => comboScreenFlashOrder;
+        public bool ComboFreezeOn => comboFreezeOn;
+        public float ComboFreezeSeconds(int tier) => TierValue(comboFreezeSeconds, tier);
+        public float ComboFreezeTimeScale => comboFreezeTimeScale;
+        public float ComboFreezeEaseSeconds => comboFreezeEaseSeconds;
+        public float ComboFreezeMinGap => comboFreezeMinGap;
         // A tier's entry; a missing one = 0 (no extra).
         private static float TierValue(float[] values, int tier) =>
             values != null && tier >= 0 && tier < values.Length ? values[tier] : 0f;
