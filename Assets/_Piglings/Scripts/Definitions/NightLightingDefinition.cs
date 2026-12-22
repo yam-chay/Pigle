@@ -17,7 +17,7 @@ namespace Piglings.Definitions
         [Tooltip("Point lights: no light past this radius (world units). Ignored by the danger line.")]
         [Min(0f)] public float outerRadius = 3f;
         [Tooltip("How far above the sprites the light sits for the normal maps (Light2D ▸ Normal Map ▸ Distance). " +
-                 "Lower = more grazing = more relief. Written into the scene by Piglings ▸ Lighting ▸ Add night lights.")]
+                 "Lower = more grazing = more relief. Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
         [Min(0.01f)] public float normalMapDistance = 1f;
         [Tooltip("Share of the night intensity left at the end of the dawn fade (0 = gone, 1 = unchanged). The descent to " +
                  "the barn then takes it to 0.")]
@@ -32,8 +32,11 @@ namespace Piglings.Definitions
     /// the lights and the normal maps from them.
     ///
     /// Two global lights, not one: the spike lit everything with one blue global light and the wolfbots went blue-grey
-    /// and dim against the wall. The world (barn, sky, pegs) gets the dark night tone; the actors' sorting layers (the
-    /// wolfbots) get their own, closer to white, so they read at least as clearly as before the lighting.
+    /// and dim against the wall. The world (barn, sky, placed pegs) gets the dark night tone; the actors' sorting layers
+    /// get their own, closer to white, so they read at least as clearly as before the lighting. The wolfbot, pig and stone
+    /// prefabs all sit in a SortingGroup on the `Pig` layer, so `Pig` lifts the wolfbots and broken wolfbots, and also the
+    /// pig, the stones and the shelf pegs. (Only the robots: move WolfBot's SortingGroup to `Wolf` and list `Wolf` here —
+    /// that also changes draw order, Wolf draws under Pig.)
     ///
     /// Three moments: night → dawn (DawnReached, over Dawn Seconds, so the dawn sweep plays in dawn colours) → day
     /// (NightFlow.Daylight, the descent to the barn). Day is plain white at 1, exactly the unlit look.
@@ -49,8 +52,9 @@ namespace Piglings.Definitions
         [SerializeField, Min(0f)] private float worldDawnIntensity = 0.9f;
 
         [Header("Actors global light (the sorting layers in Actor Layers)")]
-        [Tooltip("Sorting layers lit by the actors' own global light instead of the world's: the wolfbots, so they keep their readability.")]
-        [SerializeField] private string[] actorLayers = { "Wolf" };
+        [Tooltip("Sorting layers lit by the actors' own global light instead of the world's. `Pig` = the wolfbots (their " +
+                 "SortingGroup is on Pig), the pig, the stones and the shelf pegs.")]
+        [SerializeField] private string[] actorLayers = { "Pig" };
         [SerializeField] private Color actorNightColour = new Color(0.82f, 0.86f, 1f);
         [SerializeField, Min(0f)] private float actorNightIntensity = 0.9f;
         [SerializeField] private Color actorDawnColour = new Color(1f, 0.92f, 0.84f);
@@ -82,7 +86,7 @@ namespace Piglings.Definitions
         {
             colour = new Color(1f, 0.5f, 0.2f), intensity = 1.3f, normalMapDistance = 1f, atDawn = 0.3f,
         };
-        [Tooltip("The danger line's light: a flat rectangle (world units), with a soft edge.")]
+        [Tooltip("The danger line's light: a flat rectangle (world units). Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
         [SerializeField] private Vector2 dangerLineSize = new Vector2(4.6f, 0.16f);
         [SerializeField, Min(0f)] private float dangerLineFalloff = 0.8f;
 

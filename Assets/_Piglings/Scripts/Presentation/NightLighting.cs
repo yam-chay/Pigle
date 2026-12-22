@@ -18,7 +18,9 @@ namespace Piglings.Presentation
     ///
     /// Night → dawn starts at DawnReached and takes Dawn Seconds, so the dawn sweep plays in dawn colours; dawn → day is
     /// the flow's Daylight (the descent to the barn). Without a flow (a scene with no campaign) it stays night / dawn.
-    /// The asset's values are re-read every frame, so tuning it in Play mode shows at once.
+    /// Colours, intensities, radii, offsets, the danger line's falloff and the dawn timing are re-read from the asset every
+    /// frame, so tuning them in Play mode shows at once. Normal Map Distance, Normal Map Quality, the danger line's size and
+    /// the target sorting layers are written into the scene by Piglings ▸ Lighting ▸ 3 — run it again after changing them.
     /// Presentation only: it reads the night and the flow, it never changes them.
     /// </summary>
     public sealed class NightLighting : MonoBehaviour

@@ -91,7 +91,7 @@ namespace Piglings.EditorTools
             {
                 if (s == null || s.source == null) continue;
                 string artPath = AssetDatabase.GetAssetPath(s.source);
-                var src = Texture(artPath);
+                var src = MainTexture(artPath);
                 if (src == null) { Debug.LogError("night lighting: no texture in " + artPath); continue; }
                 // Rounded UP to a multiple of 4 (the spike left perch, sign and shelf at odd sizes, so they stayed
                 // uncompressed). Resampled, not padded: the map is read with the sprite's own UVs, so padding would slide
@@ -198,7 +198,7 @@ namespace Piglings.EditorTools
         }
 
         // The biggest texture in the asset: the .png itself, or a .psb's packed layer texture (what its sprites' UVs use).
-        private static Texture2D Texture(string path) =>
+        private static Texture2D MainTexture(string path) =>
             AssetDatabase.LoadAllAssetsAtPath(path).OfType<Texture2D>().OrderByDescending(t => t.width * t.height).FirstOrDefault();
 
         // Through the GPU, so the art doesn't need its Read/Write import setting changed. Also does the resampling.
@@ -242,8 +242,7 @@ namespace Piglings.EditorTools
 
             var actorLayers = def.ActorLayers ?? new string[0];
             var allLayers = SortingLayer.layers.Select(l => l.name).ToArray();
-            Undo.RecordObject(world, "Night lighting");
-            Layers(world, allLayers.Where(n => !actorLayers.Contains(n)).ToArray());   // two global lights may not share a layer
+            Layers(world, allLayers.Where(n => !actorLayers.Contains(n)).ToArray(), undo: true);   // two global lights may not share a layer
 
             var root = new GameObject(RootName); Undo.RegisterCreatedObjectUndo(root, "Night lighting");
             var actors = NewLight(root, "Actors Global Light", Light2D.LightType.Global);
@@ -313,12 +312,13 @@ namespace Piglings.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void Layers(Light2D l, string[] names)
+        // undo: the scene's own global light (Ctrl+Z restores its layers); the lights this tool creates are undone with their root.
+        private static void Layers(Light2D l, string[] names, bool undo = false)
         {
             var so = new SerializedObject(l); var p = so.FindProperty("m_ApplyToSortingLayers");
             p.arraySize = names.Length;
             for (int i = 0; i < names.Length; i++) p.GetArrayElementAtIndex(i).intValue = SortingLayer.NameToID(names[i]);
-            so.ApplyModifiedPropertiesWithoutUndo();
+            if (undo) so.ApplyModifiedProperties(); else so.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }
