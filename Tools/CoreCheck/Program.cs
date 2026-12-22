@@ -619,6 +619,13 @@ static void ImpactStopChecks(){
  Check(!g.TryStart(10.2f,0.1f,0.15f,3) && g.TryStart(10.28f,0.1f,0.15f,3),"impact gate: no new stop until the last one + cooldown is over (10 + 0.12 + 0.15)");
  Check(g.TryStart(10.6f,0.05f,0.15f,3) && !g.TryStart(10.9f,0.05f,0f,3) && g.TryStart(11.01f,0.05f,0f,3),"impact gate: at most max-per-second stops start in any second");
  Check(!new ImpactStopGate().TryStart(1f,0.1f,0f,0) && !new ImpactStopGate().TryStart(1f,0f,0f,3),"impact gate: max per second 0 or a 0 s stop never starts");
+ var b=new ImpactStopGate();
+ Check(b.TryStart(10f,0.05f,0.15f,3) && b.TryStart(10.1f,0.18f,0.15f,3,true),"impact gate: a bomb stops time even in the cooldown of the stone hit just before it");
+ Check(!b.TryStart(10.4f,0.1f,0.15f,3) && b.TryStart(10.44f,0.1f,0.15f,3),"impact gate: ...and the hits after it wait for the bomb's stop + cooldown");
+ Check(!b.TryStart(10.9f,0.18f,0.15f,3,true),"impact gate: a bomb still counts toward max per second");
+ var d=new ImpactStopGate();
+ Check(d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.1f,0.15f,3)
+   && d.TryStart(10.4f,0.1f,0f,3) && d.TryStart(10.6f,0.1f,0f,3),"impact gate: two bombs, or a bomb and a hit, in the same step are one stop");
 }
 // HitStopTimer (#76): a closed chain stops the game by its depth — none below the min, base at it, more per depth,
 // capped; a miss never stops; overlapping closes keep the longest stop left, never the sum.

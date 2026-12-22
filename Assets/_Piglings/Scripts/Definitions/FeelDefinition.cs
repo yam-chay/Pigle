@@ -29,6 +29,10 @@ namespace Piglings.Definitions
         [SerializeField, Min(0)] private int impactStopMaxPerSecond = 3;
         [Tooltip("The game's time scale during an impact stop. 0 = a full freeze; 0.05 = a crawl.")]
         [SerializeField, Range(0f, 1f)] private float impactStopTimeScale = 0f;
+        [Tooltip("Real seconds of stop when a Bomb goes off, however many robots it catches. Its victims are pushed, not hit, " +
+                 "so their Impact Speed is near 0 and would never stop time. Ignores the Cooldown (the stone often knocks a robot loose " +
+                 "just before it reaches the bomb), but counts toward Max Per Second. 0 = the bomb doesn't stop time.")]
+        [SerializeField, Min(0f)] private float bombStopSeconds = 0.18f;
 
         [Header("Hit-stop (a chain closes)")]
         [Tooltip("Off by default since round 2: it lands about a second after the cascade, on a calm board (Yam's return " +
@@ -54,6 +58,7 @@ namespace Piglings.Definitions
         public float ImpactStopCooldown => impactStopCooldown;
         public int ImpactStopMaxPerSecond => impactStopMaxPerSecond;
         public float ImpactStopTimeScale => impactStopTimeScale;
+        public float BombStopSeconds => bombStopSeconds;
         public bool ChainCloseStop => chainCloseStop;
         public int HitStopMinDepth => hitStopMinDepth;
         public float HitStopBaseSeconds => hitStopBaseSeconds;

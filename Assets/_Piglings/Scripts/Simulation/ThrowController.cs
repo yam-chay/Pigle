@@ -50,7 +50,7 @@ namespace Piglings.Simulation
     ///    open (it pauses with the time scale). Outside those, this is the time scale's one owner.
     ///
     /// The hit-stops (Issue #76) live here for the same reason: they are time-scale writes, and two writers would fight
-    /// every frame. A hard hit that knocks a robot loose (RobotKnocked, Feel ▸ Impact hit-stop) — and, if switched on, a
+    /// every frame. A hard hit that knocks a robot loose (RobotKnocked, Feel ▸ Impact hit-stop), a bomb (BombExploded) — and, if switched on, a
     /// deep chain closing (Feel ▸ Hit-stop) — sets the scale to the stop's for a few real seconds; when it ends, the scale
     /// is computed again from the right button — so fast-forward comes back by itself.
     /// </summary>
@@ -159,7 +159,7 @@ namespace Piglings.Simulation
             _stopInForce = _hitStop.IsStopping;
 
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
-            // A stop only starts with a Feel asset (OnChainClosed / OnRobotKnocked); checked again in case it was cleared in the Inspector mid-stop.
+            // A stop only starts with a Feel asset (OnChainClosed / OnRobotKnocked / OnBombExploded); checked again in case it was cleared in the Inspector mid-stop.
             var feel = session.Feel;
             float scale = _stopInForce && feel != null ? _stopScale : (fast ? fastForwardSpeed : 1f);
             if (Time.timeScale != scale) Time.timeScale = scale;
@@ -188,6 +188,15 @@ namespace Piglings.Simulation
                 StartStop(seconds, f.ImpactStopTimeScale);
         }
 
+        // A bomb gets its own stop (Yam, 2026-12-22): one per explosion, the same length whatever it catches.
+        private void OnBombExploded(BombExploded e)
+        {
+            var f = session.Feel;
+            if (f == null) return;
+            if (_impactGate.TryStart(Time.unscaledTime, f.BombStopSeconds, f.ImpactStopCooldown, f.ImpactStopMaxPerSecond, ignoreCooldown: true))
+                StartStop(f.BombStopSeconds, f.ImpactStopTimeScale);
+        }
+
         // The stop with the most time left decides the scale; a shorter one arriving during it changes nothing.
         private void StartStop(float seconds, float timeScale)
         {
@@ -207,6 +216,7 @@ namespace Piglings.Simulation
             {
                 session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
                 session.Bus.Unsubscribe<RobotKnocked>(OnRobotKnocked);
+                session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
             }
             if (_lastScale != 1f && Time.timeScale == _lastScale) Time.timeScale = 1f;
         }
@@ -239,6 +249,7 @@ namespace Piglings.Simulation
             CheckHop();
             session.Bus.Subscribe<ChainClosed>(OnChainClosed);
             session.Bus.Subscribe<RobotKnocked>(OnRobotKnocked);
+            session.Bus.Subscribe<BombExploded>(OnBombExploded);
             if (session.Feel == null)
                 Debug.LogWarning($"{name}: NightSession has no Feel asset — the hit-stops are off. Create one " +
                                  "(Create ▸ Piglings ▸ Feel) and assign it to NightSession ▸ Feel.", session);
