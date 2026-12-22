@@ -20,7 +20,7 @@ static void Main(){
  PegChecks();
  NameClashChecks();
  ThrowChecks();
- BreachChecks();
+ BreachChecks(); HitStopChecks();
  KnockChecks();
  PileChecks();
  ComponentFileChecks();
@@ -523,6 +523,22 @@ static void KnockChecks(){
  Check(KnockPush.Direction(0f,0f,0f,2f,out float dx,out float dy) && dx==0f && MathF.Abs(dy-1f)<1e-5f,"knock direction: no contact speed -> straight away from the hitter");
  Check(!KnockPush.Direction(0f,0f,0f,0f,out float ex,out float ey) && ex==0f && ey==0f,"knock direction: nothing usable -> no push");
  Check(KnockPush.RollSpin(2f,0.174f)<0f && KnockPush.RollSpin(-2f,0.174f)>0f && KnockPush.RollSpin(0f,0.174f)==0f,"knock spin: pushed right turns clockwise, left anticlockwise, no push no spin");
+}
+// HitStopTimer (#76): a closed chain stops the game by its depth — none below the min, base at it, more per depth,
+// capped; a miss never stops; overlapping closes keep the longest stop left, never the sum.
+static void HitStopChecks(){
+ bool Near(float a,float b)=>MathF.Abs(a-b)<1e-5f;
+ Check(HitStopTimer.DurationFor(1,2,0.06f,0.03f,0.25f)==0f && Near(HitStopTimer.DurationFor(2,2,0.06f,0.03f,0.25f),0.06f)
+   && Near(HitStopTimer.DurationFor(4,2,0.06f,0.03f,0.25f),0.12f),"hit-stop: none below min depth, base at it, + per depth past it");
+ Check(Near(HitStopTimer.DurationFor(50,2,0.06f,0.03f,0.25f),0.25f),"hit-stop: capped at max seconds however deep");
+ Check(HitStopTimer.DurationFor(0,0,0.06f,0.03f,0.25f)==0f,"hit-stop: a chain with no depth (a miss) never stops, even with min depth 0");
+ var t=new HitStopTimer();
+ t.Start(0.2f); t.Advance(0.05f); t.Start(0.1f);
+ Check(Near(t.Remaining,0.15f),"hit-stop: a shorter close during a stop doesn't extend it (longest left wins)");
+ t.Start(0.3f);
+ Check(Near(t.Remaining,0.3f),"hit-stop: a longer close replaces what's left, never adds to it");
+ t.Advance(1f);
+ Check(!t.IsStopping && t.Remaining==0f,"hit-stop: ends at 0, never negative");
 }
 // PileLayout: the pyramid every mirrored pile uses (the stone pile's slots, unchanged by the M8.2 refactor).
 static void PileChecks(){
