@@ -1,12 +1,17 @@
+using System;
 using Piglings.Definitions;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
 
 namespace Piglings.Presentation
 {
     /// <summary>
     /// The bomb's impact frame (#98, Yam: a freeze frame with a change of light): the wall goes dark behind the robots and a
     /// light bursts from the bomb. Then the light spreads and both fade. Plain class owned by a view, like FxSprites.
+    ///
+    /// First comes the mark: one white star with a dark outline over everything, alone on a darker wall. The blast itself (its
+    /// star and ring) waits until the mark is gone: all at once, with the score popups, the eye couldn't find the bomb.
     ///
     /// Runs on game time on purpose: the bomb's freeze stops it on its first, strongest frame, and the slow return
     /// to speed plays the spread slowly. The settings are the bomb's own (BombEffect ▸ Look).
@@ -15,19 +20,24 @@ namespace Piglings.Presentation
     public sealed class BlastFlash
     {
         private readonly Transform _parent;
-        private SpriteRenderer _dark;
+        private SpriteRenderer _dark, _mark, _outline;
         private Light2D _light;
         private Texture2D _texture;
         private Sprite _sprite;
         private BombEffect _bomb;
         private float _radius, _age = -1f;
+        private float _markLeft;      // game seconds the mark still shows; > 0 = showing, the blast waits
+        private int _startFrame;
+        private Action _blast;
 
         public BlastFlash(Transform parent) { _parent = parent; }
 
         /// <param name="darkOrder">Sorting order of the dark layer: above the wall and its pegs, below the robots and the blast.</param>
-        public void Play(BombEffect bomb, Vector3 at, float blastRadius, int sortingLayerId, int darkOrder)
+        /// <param name="blast">Shows the blast itself. Called when the mark is gone; at once if there is no mark.</param>
+        public void Play(BombEffect bomb, Vector3 at, float blastRadius, int sortingLayerId, int darkOrder, Action blast)
         {
-            if (!(bomb.flashSeconds > 0f)) return;
+            EndMark();   // another bomb during this one's mark: its blast must not get lost
+            if (!(bomb.flashSeconds > 0f)) { blast(); return; }
             if (_dark == null) Create();
             _bomb = bomb; _radius = blastRadius; _age = 0f;
             _dark.transform.position = at;
@@ -37,11 +47,55 @@ namespace Piglings.Presentation
             _light.color = bomb.lightColour;
             _dark.enabled = _light.enabled = true;
             Apply(0f);
+            _startFrame = Time.frameCount;
+            _blast = blast;
+            if (bomb.markSeconds > 0f && bomb.star != null) ShowMark(at);
+            else EndMark();
+        }
+
+        private void ShowMark(Vector3 at)
+        {
+            _markLeft = _bomb.markSeconds;
+            float scale = 2f * _radius * _bomb.markSize / _bomb.star.bounds.size.x;
+            var layers = SortingLayer.layers;
+            int top = layers[layers.Length - 1].id;   // over the robots and the score popups too
+            Set(_outline, _bomb.markOutline, scale * _bomb.markOutlineSize, 32000);
+            Set(_mark, _bomb.markColour, scale, 32001);
+            _dark.color = new Color(0f, 0f, 0f, _bomb.markDarkness);
+
+            void Set(SpriteRenderer r, Color colour, float size, int order)
+            {
+                r.sprite = _bomb.star;
+                r.color = colour;
+                r.transform.position = at;
+                r.transform.localScale = Vector3.one * size;
+                r.sortingLayerID = top;
+                r.sortingOrder = order;
+                r.enabled = true;
+            }
+        }
+
+        private void EndMark()
+        {
+            _markLeft = 0f;
+            if (_mark != null) _mark.enabled = _outline.enabled = false;
+            var blast = _blast;
+            _blast = null;
+            blast?.Invoke();
         }
 
         public void Update(float deltaTime)
         {
             if (_age < 0f) return;
+            // The blast comes in a physics step, before this frame's Update and before the freeze is in force: this frame's
+            // time passed before the blast, and counting it would skip the mark.
+            if (Time.frameCount == _startFrame) return;
+            if (_markLeft > 0f)
+            {
+                _markLeft -= deltaTime;
+                if (_markLeft <= 0f) EndMark();
+                return;
+            }
             _age += deltaTime;
             float t = Mathf.Clamp01(_age / _bomb.flashSeconds);
             Apply(t);
@@ -76,6 +130,9 @@ namespace Piglings.Presentation
             _dark.transform.localScale = new Vector3(60f, 60f, 1f);   // past the camera's edges, wherever the bomb is
             _dark.sprite = _sprite;
 
+            _outline = Star("Blast mark outline");
+            _mark = Star("Blast mark");
+
             _light = new GameObject("Blast light").AddComponent<Light2D>();
             _light.transform.SetParent(_parent, worldPositionStays: false);
             _light.lightType = Light2D.LightType.Point;
@@ -85,6 +142,14 @@ namespace Piglings.Presentation
             var ids = new int[layers.Length];
             for (int i = 0; i < ids.Length; i++) ids[i] = layers[i].id;
             _light.targetSortingLayers = ids;
+        }
+
+        private SpriteRenderer Star(string name)
+        {
+            var r = new GameObject(name).AddComponent<SpriteRenderer>();
+            r.transform.SetParent(_parent, worldPositionStays: false);
+            r.enabled = false;
+            return r;
         }
     }
 }

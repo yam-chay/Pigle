@@ -191,6 +191,18 @@ namespace Piglings.Definitions
         [Tooltip("The ring's end size is set from the radius; Seconds and Start Scale are used as is.")]
         public FxMotion ringMotion = new FxMotion { seconds = 0.45f, startScale = 0.2f, endScale = 1f };
         [Header("Look: the impact frame")]
+        [Tooltip("The mark: the Star, over everything, at the bomb. It shows through the bomb's freeze (Feel ▸ Bomb Stop Seconds) plus " +
+                 "these game seconds, and only then the blast's star and ring open. Time is slow right after the freeze, so 0.01 " +
+                 "game seconds is about 0.05 real ones. 0 = no mark, the blast opens at once.")]
+        [Min(0f)] public float markSeconds = 0.01f;
+        public Color markColour = Color.white;
+        public Color markOutline = new Color(0.1f, 0.05f, 0.1f, 1f);
+        [Tooltip("How far the mark's points reach, × the bomb's radius.")]
+        [Min(0f)] public float markSize = 1f;
+        [Tooltip("The dark outline's size, × the mark's.")]
+        [Min(1f)] public float markOutlineSize = 1.25f;
+        [Tooltip("How dark the wall gets while the mark shows (Darkness is for after it).")]
+        [Range(0f, 1f)] public float markDarkness = 0.85f;
         [Tooltip("Game seconds for the flash to spread and fade. It starts at full strength and holds there during the bomb's freeze " +
                  "(Feel ▸ Bomb Stop Seconds). 0 = no flash.")]
         [Min(0f)] public float flashSeconds = 0.35f;
