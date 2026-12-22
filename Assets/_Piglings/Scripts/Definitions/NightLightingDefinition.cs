@@ -90,6 +90,27 @@ namespace Piglings.Definitions
         [SerializeField] private Vector2 dangerLineSize = new Vector2(4.6f, 0.16f);
         [SerializeField, Min(0f)] private float dangerLineFalloff = 0.8f;
 
+        [Header("Floor lines (Yam, 2026-12-22: the danger line's glow on every line of the tower)")]
+        [Tooltip("One warm line light on the trim at the bottom of every built slice (the white line between floors). " +
+                 "The line under the top floor is the danger line's own light, so it gets none.")]
+        [SerializeField] private bool floorLinesOn = true;
+        [Tooltip("Warmer-yellow than the danger line's orange-red, so the danger line stays the one that reads as a warning.")]
+        [SerializeField] private Color floorLineColour = new Color(1f, 0.68f, 0.38f);
+        [Tooltip("A floor line's night intensity as a share of the danger line's (Danger Line ▸ Intensity). Capped at 0.8 " +
+                 "in code: the danger line carries gameplay meaning and must stay clearly the strongest.")]
+        [SerializeField, Range(0f, 0.8f)] private float floorLineShare = 0.45f;
+        [Tooltip("Share of the night intensity left at the end of the dawn fade (as the other lights' At Dawn).")]
+        [SerializeField, Range(0f, 1f)] private float floorLineAtDawn = 0.3f;
+        [Tooltip("The light's centre above the slice's bottom edge (world units). 0.09 = the middle of the slice art's " +
+                 "bottom trim (72 px at 400 ppu). Applied when the tower is (re)built.")]
+        [SerializeField] private float floorLineHeight = 0.09f;
+        [Tooltip("A flat rectangle (world units): the trim is 4.4 × 0.18. Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
+        [SerializeField] private Vector2 floorLineSize = new Vector2(4.4f, 0.18f);
+        [Tooltip("How far the glow spreads past the rectangle. Smaller than the danger line's, so its halo is the biggest.")]
+        [SerializeField, Min(0f)] private float floorLineFalloff = 0.55f;
+        [Tooltip("Light2D ▸ Normal Map ▸ Distance. Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
+        [SerializeField, Min(0.01f)] private float floorLineNormalMapDistance = 1f;
+
         [Header("Normal maps (generated from the sprites' silhouettes; Piglings ▸ Lighting ▸ Generate normal maps)")]
         [Tooltip("Each sprite texture (or .psb) that gets a generated normal map. The art itself is never edited: the map " +
                  "is a new file, attached to the sprite as its _NormalMap secondary texture.")]
@@ -112,6 +133,14 @@ namespace Piglings.Definitions
         public NightLightSettings DangerLine => dangerLine;
         public Vector2 DangerLineSize => dangerLineSize;
         public float DangerLineFalloff => dangerLineFalloff;
+        public bool FloorLinesOn => floorLinesOn;
+        public Color FloorLineColour => floorLineColour;
+        public float FloorLineShare => floorLineShare;
+        public float FloorLineAtDawn => floorLineAtDawn;
+        public float FloorLineHeight => floorLineHeight;
+        public Vector2 FloorLineSize => floorLineSize;
+        public float FloorLineFalloff => floorLineFalloff;
+        public float FloorLineNormalMapDistance => floorLineNormalMapDistance;
         public NormalMapSource[] NormalMaps => normalMaps;
 
         /// <summary>Editor seeding only (Piglings ▸ Lighting ▸ Create night lighting asset).</summary>

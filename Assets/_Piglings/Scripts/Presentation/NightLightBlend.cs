@@ -41,6 +41,17 @@ namespace Piglings.Presentation
         /// </summary>
         public static float LightShare(Weights w, float atDawn) => w.Night + w.Dawn * Clamp01(atDawn);
 
+        /// <summary>
+        /// The most a floor line may have of the danger line's strength. The danger line carries gameplay meaning (the
+        /// robots must not cross it), so the floor lines (Yam, 2026-12-22: "that kind of light on all the lines") are the
+        /// same family but always clearly weaker, whatever the asset says.
+        /// </summary>
+        public const float MaxFloorLineShare = 0.8f;
+
+        /// <summary>A floor line's night intensity: its share of the danger line's, capped at MaxFloorLineShare.</summary>
+        public static float FloorLineIntensity(float dangerLineIntensity, float share) =>
+            Math.Max(0f, dangerLineIntensity) * Math.Max(0f, Math.Min(MaxFloorLineShare, share));
+
         private static float Clamp01(float v) => Math.Max(0f, Math.Min(1f, v));
     }
 }

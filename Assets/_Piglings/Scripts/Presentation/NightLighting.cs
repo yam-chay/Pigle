@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
 using Piglings.Simulation;
@@ -8,12 +9,13 @@ namespace Piglings.Presentation
 {
     /// <summary>
     /// The night's lighting (#92, option B of the #81 spike): two global lights (the world, the actors) and four lights
-    /// (moon, pig's hole, yard fire, danger line), all valued from the NightLightingDefinition.
+    /// (moon, pig's hole, yard fire, danger line), all valued from the NightLightingDefinition — plus one floor line light
+    /// per built slice (Yam, 2026-12-22: the danger line's glow "on all the lines"), always weaker than the danger line.
     ///
     /// What it does NOT do, unlike the spike: touch any sprite. The relief comes from generated normal maps attached to
     /// the art as `_NormalMap` secondary textures (Piglings ▸ Lighting ▸ Generate normal maps), so every sprite that uses
     /// that art, spawned or swapped at any time, gets it with the default Sprite-Lit material. The only per-frame work is
-    /// these six lights: their blend between night, dawn and day, and following what they belong to (the tower grows, the
+    /// these lights: their blend between night, dawn and day, and following what they belong to (the tower grows, the
     /// camera moves).
     ///
     /// Night → dawn starts at DawnReached and takes Dawn Seconds, so the dawn sweep plays in dawn colours; dawn → day is
@@ -21,6 +23,12 @@ namespace Piglings.Presentation
     /// Colours, intensities, radii, offsets, the danger line's falloff and the dawn timing are re-read from the asset every
     /// frame, so tuning them in Play mode shows at once. Normal Map Distance, Normal Map Quality, the danger line's size and
     /// the target sorting layers are written into the scene by Piglings ▸ Lighting ▸ 3 — run it again after changing them.
+    ///
+    /// Floor lines: the tower is built at runtime (TowerBuilder, one slice per floor, 2–4 today), so step 3 can't place
+    /// them. It adds one inactive template light; here it is cloned once per slice and put on that slice's bottom trim,
+    /// from the TowerBuilder's own layout — only when the tower's slice count or height changes, never by scanning the
+    /// scene. Their colour and strength are re-read every frame like the other lights; their height on the trim is
+    /// applied when the tower is (re)built.
     /// Presentation only: it reads the night and the flow, it never changes them.
     /// </summary>
     public sealed class NightLighting : MonoBehaviour
@@ -30,7 +38,7 @@ namespace Piglings.Presentation
         [SerializeField] private NightFlow flow;
         [SerializeField] private NightLightingDefinition definition;
 
-        [Tooltip("Off = the unlit 'Before' look (white global lights at 1, the four lights off) — for Before/After captures.")]
+        [Tooltip("Off = the unlit 'Before' look (white global lights at 1, the four lights and the floor lines off) — for Before/After captures.")]
         [SerializeField] private bool lightingOn = true;
 
         [Header("Global lights (one per sorting layer set: Light2D ▸ Target Sorting Layers must not overlap)")]
@@ -50,6 +58,16 @@ namespace Piglings.Presentation
         [SerializeField] private Transform pigHoleTarget;
         [Tooltip("The danger line (DangerLine).")]
         [SerializeField] private Transform dangerLineTarget;
+
+        [Header("Floor lines (one per built slice)")]
+        [Tooltip("The night's tower: says how many slices there are and where their bottom edges sit.")]
+        [SerializeField] private TowerBuilder tower;
+        [Tooltip("An inactive Freeform Light2D (shape, layers, normal map set by step 3), cloned once per slice. Empty = no floor lines.")]
+        [SerializeField] private Light2D floorLineTemplate;
+
+        private readonly List<Light2D> _floorLines = new List<Light2D>();
+        private int _linesForSlices = -1;   // the tower shape the floor lines were placed for
+        private float _linesForTop = float.NaN;
 
         private float _dawnAt = -1f;   // Time.time of DawnReached; -1 = not yet
 
@@ -89,6 +107,47 @@ namespace Piglings.Presentation
             Apply(yardFire, definition.YardFire, w, cameraTransform, true);
             Apply(dangerLine, definition.DangerLine, w, dangerLineTarget, false);
             if (dangerLine != null) dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff;
+
+            ApplyFloorLines(w);
+        }
+
+        // One light per slice, re-placed only when the tower changes shape (the day phase can rebuild it); the per-frame
+        // part is only the colour and the night/dawn/day strength, as for the danger line.
+        private void ApplyFloorLines(NightLightBlend.Weights w)
+        {
+            if (floorLineTemplate == null || tower == null) return;
+            if (tower.SliceCount != _linesForSlices || tower.TopY != _linesForTop) PlaceFloorLines();
+
+            bool on = definition.FloorLinesOn;
+            float intensity = NightLightBlend.FloorLineIntensity(definition.DangerLine.intensity, definition.FloorLineShare)
+                              * NightLightBlend.LightShare(w, definition.FloorLineAtDawn);
+            for (int i = 0; i < _floorLines.Count; i++)
+            {
+                var light = _floorLines[i];
+                bool used = on && i < tower.SliceCount && tower.SliceLook(i) != null;
+                Enable(light, used);
+                if (!used) continue;
+                light.color = definition.FloorLineColour;
+                light.intensity = intensity;
+                light.shapeLightFalloffSize = definition.FloorLineFalloff;
+            }
+        }
+
+        private void PlaceFloorLines()
+        {
+            _linesForSlices = tower.SliceCount;
+            _linesForTop = tower.TopY;
+            var parent = floorLineTemplate.transform.parent;
+            while (_floorLines.Count < tower.SliceCount)
+            {
+                var light = Instantiate(floorLineTemplate, parent);
+                light.name = $"Floor line {_floorLines.Count + 1}";
+                light.gameObject.SetActive(true);
+                _floorLines.Add(light);
+            }
+            float z = floorLineTemplate.transform.position.z;
+            for (int i = 0; i < tower.SliceCount; i++)
+                _floorLines[i].transform.position = new Vector3(tower.CentreX, tower.SliceBottom(i) + definition.FloorLineHeight, z);
         }
 
         private static Color Mix(NightLightBlend.Weights w, Color night, Color dawn) =>
@@ -104,6 +163,7 @@ namespace Piglings.Presentation
         private void SetActive(bool on)
         {
             Enable(moon, on); Enable(pigHole, on); Enable(yardFire, on); Enable(dangerLine, on);
+            if (!on) foreach (var line in _floorLines) Enable(line, false);   // on: ApplyFloorLines decides per line
         }
 
         private static void Enable(Light2D light, bool on) { if (light != null && light.enabled != on) light.enabled = on; }

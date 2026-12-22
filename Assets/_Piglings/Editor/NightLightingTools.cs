@@ -18,7 +18,7 @@ namespace Piglings.EditorTools
     ///   1. Create night lighting asset — the NightLightingDefinition, seeded with the spike's 18 map sources.
     ///   2. Generate normal maps — a normal map per source, generated from the sprite's silhouette and flat tones, saved
     ///      as a NEW file and attached to the art as its `_NormalMap` secondary texture. The art's pixels are never edited.
-    ///   3. Add night lights to open scene — the two global lights, the four lights and the NightLighting component,
+    ///   3. Add night lights to open scene — the two global lights, the four lights, the floor-line template and the NightLighting component,
     ///      wired; the danger line and the effects are switched to the Unlit material.
     /// Every step is safe to run again. The generator is the spike's (LightingSpikeBuilder, option B), unchanged in its
     /// maths, with one fix: map sizes are rounded up to a multiple of 4 so every map compresses.
@@ -256,6 +256,17 @@ namespace Piglings.EditorTools
             danger.SetShapePath(new[] { new Vector3(-half.x, -half.y), new Vector3(half.x, -half.y), new Vector3(half.x, half.y), new Vector3(-half.x, half.y) });
             Normals(danger, def.DangerLine.normalMapDistance); Layers(danger, allLayers);
 
+            // Floor lines: the slices are built at runtime, so this is one inactive template that NightLighting clones per
+            // slice. Same family as the danger line (freeform rectangle, normal-mapped, every layer); its own size.
+            var floorLine = NewLight(root, "Floor line (template)", Light2D.LightType.Freeform);
+            var fh = def.FloorLineSize * 0.5f;
+            floorLine.SetShapePath(new[] { new Vector3(-fh.x, -fh.y), new Vector3(fh.x, -fh.y), new Vector3(fh.x, fh.y), new Vector3(-fh.x, fh.y) });
+            floorLine.color = def.FloorLineColour; floorLine.shapeLightFalloffSize = def.FloorLineFalloff;
+            Normals(floorLine, def.FloorLineNormalMapDistance); Layers(floorLine, allLayers);
+            floorLine.gameObject.SetActive(false);
+            var tower = One<TowerBuilder>();
+            if (tower == null) Debug.LogWarning("night lighting: no TowerBuilder in the scene — the floor lines need one (NightLighting ▸ Tower)");
+
             var lighting = root.AddComponent<NightLighting>();
             var so = new SerializedObject(lighting);
             so.FindProperty("session").objectReferenceValue = One<NightSession>();
@@ -270,6 +281,8 @@ namespace Piglings.EditorTools
             so.FindProperty("cameraTransform").objectReferenceValue = cam != null ? cam.transform : null;
             so.FindProperty("pigHoleTarget").objectReferenceValue = hole;
             so.FindProperty("dangerLineTarget").objectReferenceValue = line;
+            so.FindProperty("tower").objectReferenceValue = tower;
+            so.FindProperty("floorLineTemplate").objectReferenceValue = floorLine;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             // Things that are light themselves stay bright at night (the spike's "glow sprites"): the danger line's own

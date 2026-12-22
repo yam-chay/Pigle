@@ -177,7 +177,7 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [x] 🖥 V1-b Play-check the post-run and popups (steps in the PR); set the quality bands' rainbow start if 100% of an hour is too hard (e.g. 0.95).
 
 ## Studio passes (Sea Alive Studio Issues)
-- [x] ☁ #92 Lighting pass 01, cloud half: option B in code — `NightLightingDefinition` (every value), `NightLighting` (two global lights + moon, pig's hole, yard fire, danger line; night → dawn on `DawnReached` → day on `Daylight`; no sprite scan), `NightLightingTools` (seeded asset, normal-map generator → `_NormalMap` secondary textures, sizes ×4, lights added to the open scene), unlit `FxSprites` effects, `NightLightBlend` (CoreCheck). Spike memo with Yam's decision (B).
+- [x] ☁ #92 Lighting pass 01, cloud half: option B in code — `NightLightingDefinition` (every value), `NightLighting` (two global lights + moon, pig's hole, yard fire, danger line; night → dawn on `DawnReached` → day on `Daylight`; no sprite scan), `NightLightingTools` (seeded asset, normal-map generator → `_NormalMap` secondary textures, sizes ×4, lights added to the open scene), unlit `FxSprites` effects, `NightLightBlend` (CoreCheck). Spike memo with Yam's decision (B). Floor lines (Yam, 2026-12-22, after seeing B): the danger line's warm glow on every slice's bottom trim, one light per slice, always weaker than the danger line.
 - [ ] 🖥 #93 Lighting pass 01, local half: run the three menu items in TestNight, tune the darkness, WebGL + editor cost Before/After, captures (Before → After chain, dawn fade, stills).
 
 ## Open design questions (from the GDD — don't implement until decided)

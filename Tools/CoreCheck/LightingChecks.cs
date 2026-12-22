@@ -17,5 +17,9 @@ static void LightingChecks(){
  Check(NightLightBlend.DawnProgress(0.1f,0f)==1f,"lighting: Dawn Seconds 0 = dawn at once (no divide by zero)");
  Check(Near(NightLightBlend.LightShare(n,0.3f),1f) && Near(NightLightBlend.LightShare(d,0.3f),0.3f) && Near(NightLightBlend.LightShare(day,0.3f),0f),
    "lighting: a light is full at night, its At Dawn share at dawn, off by day");
+ Check(Near(NightLightBlend.FloorLineIntensity(1.3f,0.45f),0.585f),"lighting: a floor line is its share of the danger line's intensity (1.3 x 0.45)");
+ bool weaker=true; for(float s=-0.5f;s<=2f;s+=0.1f){ float f=NightLightBlend.FloorLineIntensity(1.3f,s); if(f<0f||f>1.3f*NightLightBlend.MaxFloorLineShare+1e-5f) weaker=false; }
+ Check(weaker && NightLightBlend.MaxFloorLineShare<1f,"lighting: the floor lines can never reach the danger line's strength (share capped below 1, never negative)");
+ Check(NightLightBlend.FloorLineIntensity(-1f,0.5f)==0f,"lighting: a negative danger line intensity gives dark floor lines, not negative light");
 }
 }
