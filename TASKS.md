@@ -186,6 +186,11 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [x] ☁ V1.1 The post-run hour bar = the hour's best throw ÷ that hour's target (was ÷ the night's best, so the best hour was always full) — Yam, 2026-10-08.
   - [x] 🖥 V1-b Play-check the post-run and popups (steps in the PR); set the quality bands' rainbow start if 100% of an hour is too hard (e.g. 0.95).
 
+## Art pass 1 + art language (not planned yet)
+Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):
+- [ ] The bomb's impact frame (#101). Today's version is approved to move on, but it is a stand-in made from a generic star. Design the
+  impact frame as part of the art language, together with the lighting (#92, #94) and, later, sound (M11.T7).
+
 ## Open design questions (from the GDD — don't implement until decided)
 - One robot line per run vs. mixed swarm.
 - House modification mid-run vs. between runs.
