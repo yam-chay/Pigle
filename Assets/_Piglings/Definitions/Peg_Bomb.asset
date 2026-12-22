@@ -61,7 +61,7 @@ MonoBehaviour:
         ring: {fileID: 21300000, guid: a47aa05c22925d145a3deb34bad83512, type: 3}
         ringMotion:
           seconds: 0.45
-          startScale: 0.2
+          startScale: 2.2
           endScale: 1
           rise: 0
           spin: 0
