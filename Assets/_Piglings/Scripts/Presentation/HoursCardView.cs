@@ -32,8 +32,8 @@ namespace Piglings.Presentation
             for (int i = 0; i < slots.Count; i++)
             {
                 int h = i + 1;
-                slots[i].SetLabel($"×{session.HourMultiplierAt(h):0.##}");
-                slots[i].SetDetail($"{h}");
+                slots[i].SetLabel(UiText.Fill(session.Texts.hoursCardMult, ("mult", Numbers.Mult(session.HourMultiplierAt(h)))));
+                slots[i].SetDetail(UiText.Fill(session.Texts.hoursCardHour, ("hour", h.ToString())));
                 slots[i].Tint(session.HourColour(h));
             }
         }

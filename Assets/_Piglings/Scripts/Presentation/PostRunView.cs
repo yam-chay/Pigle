@@ -62,12 +62,9 @@ namespace Piglings.Presentation
         [SerializeField] private PostRunRecordsPanel recordsPanel;
         [SerializeField] private PostRunProgressPanel progressPanel;
 
-        [Header("Button labels (the slots are PostRunButtons')")]
+        [Header("Button labels (the slots are PostRunButtons'; the words are UI Texts ▸ Post-run ▸ buttons)")]
         [SerializeField] private TMP_Text primaryLabel;
         [SerializeField] private TMP_Text secondaryLabel;
-        [SerializeField] private string retryText = "Retry night";
-        [SerializeField] private string toBarnText = "To the barn";
-        [SerializeField] private string nextNightText = "Next night ▸";
 
         private bool _filled;
         private float _alpha;
@@ -128,11 +125,12 @@ namespace Piglings.Presentation
 
         private string Label(PostRunAction action)
         {
+            var texts = session.Texts;
             switch (action)
             {
-                case PostRunAction.Retry: return retryText;
-                case PostRunAction.ToBarn: return toBarnText;
-                case PostRunAction.NextNight: return nextNightText;
+                case PostRunAction.Retry: return texts.buttonRetry;
+                case PostRunAction.ToBarn: return texts.buttonToBarn;
+                case PostRunAction.NextNight: return texts.buttonNextNight;
                 default: return "";
             }
         }
