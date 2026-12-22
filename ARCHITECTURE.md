@@ -55,7 +55,7 @@ Every tunable value has **one owner**, and the Inspector shows only what matters
 | **Entity SOs** (Robot, Peg, Throwable, WallSlice) | How a thing behaves and what it's worth | robot value, peg value + cooldown, stone levels and evolutions |
 | **Scoring** | Only the global formula | how multipliers combine, depth curve |
 | **One visual SO** | Every colour and effect the whole game shares | hour palette, score colours, gold, popup styles |
-| **Feel** (`FeelDefinition`, on NightSession ▸ Feel) | How moments land in the hands: hit-stops now; shake and timing curves move here when they're next touched | impact stop speeds, seconds, cooldown, max per second; bomb stop seconds; chain-close stop on/off, depth, seconds |
+| **Feel** (`FeelDefinition`, on NightSession ▸ Feel) | How moments land in the hands: hit-stops now; shake and timing curves move here when they're next touched | impact stop speeds, seconds, cooldown, max per second; bomb stop seconds and shake; chain-close stop on/off, depth, seconds |
 | **A peg's effect class** | Its own numbers AND its own look (R4c) | Bomb radius / cooldown + its star, ring, colour; Splitter pieces + its flash, sparkles |
 | **Scene components** | Wiring and framing only | references, positions, containers |
 

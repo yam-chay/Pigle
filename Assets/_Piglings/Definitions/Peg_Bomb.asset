@@ -37,25 +37,25 @@ MonoBehaviour:
           multBonus: 0
           bombRadius: 1
           cooldownSeconds: 9
-          impulse: 0.5
+          impulse: 6
         - masteryWeight: 0
           scoreValue: 10
           multBonus: 0
           bombRadius: 1.4
           cooldownSeconds: 6
-          impulse: 0.75
+          impulse: 7
         - masteryWeight: 0
           scoreValue: 15
           multBonus: 0
           bombRadius: 1.8
           cooldownSeconds: 3
-          impulse: 1
+          impulse: 8
         colour: {r: 1, g: 0.55, b: 0.15, a: 1}
         star: {fileID: 21300000, guid: b082a797dbf35f9468158263d0235eca, type: 3}
         starMotion:
           seconds: 0.3
-          startScale: 0.8
-          endScale: 1.6
+          startScale: 3
+          endScale: 3.8
           rise: 0
           spin: 60
         ring: {fileID: 21300000, guid: a47aa05c22925d145a3deb34bad83512, type: 3}

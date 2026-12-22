@@ -33,6 +33,9 @@ namespace Piglings.Definitions
                  "so their Impact Speed is near 0 and would never stop time. Ignores the Cooldown (the stone often knocks a robot loose " +
                  "just before it reaches the bomb), but counts toward Max Per Second. 0 = the bomb doesn't stop time.")]
         [SerializeField, Min(0f)] private float bombStopSeconds = 0.18f;
+        [Tooltip("Shake (trauma, 0..1) a Bomb adds to the camera. The shake is trauma squared, so 0.4 is barely visible and 1 is " +
+                 "the full kick. It plays when the freeze ends. How far and how fast it shakes is on the camera (Camera Shake).")]
+        [SerializeField, Range(0f, 1f)] private float bombTrauma = 0.4f;
 
         [Header("Hit-stop (a chain closes)")]
         [Tooltip("Off by default since round 2: it lands about a second after the cascade, on a calm board (Yam's return " +
@@ -59,6 +62,7 @@ namespace Piglings.Definitions
         public int ImpactStopMaxPerSecond => impactStopMaxPerSecond;
         public float ImpactStopTimeScale => impactStopTimeScale;
         public float BombStopSeconds => bombStopSeconds;
+        public float BombTrauma => bombTrauma;
         public bool ChainCloseStop => chainCloseStop;
         public int HitStopMinDepth => hitStopMinDepth;
         public float HitStopBaseSeconds => hitStopBaseSeconds;
