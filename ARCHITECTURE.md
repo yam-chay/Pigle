@@ -25,7 +25,7 @@ Presentation  Unity. Views, rigs, animation, HUD. Reads state and reacts to even
 | Piglings.Definitions | Events (shared enums only, e.g. `PegEffect`) | yes |
 | Piglings.Simulation | Events, Runtime, Rules, Meta, Definitions | yes |
 | Piglings.Presentation | Events, Runtime, Meta, Definitions, Simulation | yes |
-| Piglings.Editor | — (editor-only tooling) | yes, Editor platform only |
+| Piglings.Editor | Definitions, Simulation, Presentation, URP (+ its 2D runtime), 2D Sprite editor (editor-only tooling) | yes, Editor platform only |
 
 - No game assembly may reference `Piglings.Editor`.
 
@@ -316,6 +316,13 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
 
 ## Background
 `BackgroundNight` (`ScrollingBackground`: endless tiled scroll) with child `BackgroundDay` (`DayNightBackground`: fades in on `NightEnded`). Presentation only.
+
+## Night lighting (#92, option B of the #81 spike)
+- **Normal maps are part of the art's import, not a runtime swap.** `Piglings ▸ Lighting ▸ 2. Generate normal maps` (editor, `NightLightingTools`) makes one map per source in `NightLightingDefinition ▸ Normal Maps` from the sprite's silhouette and flat tones, saves it as a new file in `Art/Lighting/Normals/`, and attaches it to the art as its `_NormalMap` **secondary texture**. The art's pixels are never edited (the "don't change existing art" decision). Every sprite of that texture — spawned, pooled or swapped at any time — gets the relief with the default Sprite-Lit material, so no code ever looks for sprites. Map sizes are rounded up to a multiple of 4 (resampled, not padded: the map is read with the sprite's own UVs) so every map compresses. Art that changes needs the menu run again.
+- **`NightLighting` (Presentation)** owns the night's six lights and nothing else: the world global light (every sorting layer but the actors'), an actors global light (`Actor Layers`, the wolfbots: kept near white so they read as well as unlit), and four normal-mapped lights — moon and yard fire follow the camera, the pig's hole follows HoleMask, the danger line follows DangerLine. Per frame it only blends these lights; the values are re-read from the asset each frame so Play-mode tuning shows at once.
+- **Night → dawn → day**: `DawnReached` starts the dawn fade (`Dawn Seconds`, `Dawn Curve`), so the dawn sweep plays in dawn colours; `NightFlow.Daylight` (the descent) then takes everything to plain day (white, 1 — the unlit look). The blend is engine-free (`NightLightBlend`, CoreCheck). A loss stays night.
+- **Light sources stay unlit**: the danger line's sprite and every `FxSprites` effect (the views' `Fx Material` = Sprite-Unlit-Default), so the night never dims a hit star. The trajectory line and the stone trail were already unlit.
+- Every value lives in the `NightLightingDefinition` asset (`Piglings ▸ Night Lighting`). `NightLighting ▸ Lighting On` off = the Before look, for captures.
 
 ## Scale convention
 

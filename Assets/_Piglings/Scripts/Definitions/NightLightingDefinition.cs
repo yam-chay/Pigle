@@ -1,0 +1,130 @@
+using System;
+using UnityEngine;
+
+namespace Piglings.Definitions
+{
+    /// <summary>
+    /// One light of the night rig (#92, option B): its look at night, how much of it is left at dawn, and where it sits
+    /// relative to what it follows. Shared by the moon, the pig's hole, the yard fire and the danger line.
+    /// </summary>
+    [Serializable]
+    public sealed class NightLightSettings
+    {
+        public Color colour = Color.white;
+        [Min(0f)] public float intensity = 1f;
+        [Tooltip("Point lights: full strength inside this radius (world units). Ignored by the danger line.")]
+        [Min(0f)] public float innerRadius = 0.5f;
+        [Tooltip("Point lights: no light past this radius (world units). Ignored by the danger line.")]
+        [Min(0f)] public float outerRadius = 3f;
+        [Tooltip("How far above the sprites the light sits for the normal maps (Light2D ▸ Normal Map ▸ Distance). " +
+                 "Lower = more grazing = more relief. Written into the scene by Piglings ▸ Lighting ▸ Add night lights.")]
+        [Min(0.01f)] public float normalMapDistance = 1f;
+        [Tooltip("Share of the night intensity left at the end of the dawn fade (0 = gone, 1 = unchanged). The descent to " +
+                 "the barn then takes it to 0.")]
+        [Range(0f, 1f)] public float atDawn = 0.3f;
+        [Tooltip("Where the light sits relative to what it follows (world units).")]
+        public Vector2 offset;
+    }
+
+    /// <summary>
+    /// The night lighting (#92, option B of the #81 spike): every value the night's lights use, in one place, so Yam
+    /// tunes them here and not in code. NightLighting (Presentation) applies them; Piglings ▸ Lighting (editor) builds
+    /// the lights and the normal maps from them.
+    ///
+    /// Two global lights, not one: the spike lit everything with one blue global light and the wolfbots went blue-grey
+    /// and dim against the wall. The world (barn, sky, pegs) gets the dark night tone; the actors' sorting layers (the
+    /// wolfbots) get their own, closer to white, so they read at least as clearly as before the lighting.
+    ///
+    /// Three moments: night → dawn (DawnReached, over Dawn Seconds, so the dawn sweep plays in dawn colours) → day
+    /// (NightFlow.Daylight, the descent to the barn). Day is plain white at 1, exactly the unlit look.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Piglings/Night Lighting", fileName = "NightLighting")]
+    public sealed class NightLightingDefinition : ScriptableObject
+    {
+        [Header("World global light (barn, sky, pegs, stones)")]
+        [SerializeField] private Color worldNightColour = new Color(0.40f, 0.45f, 0.72f);
+        [Tooltip("The softer darkness (#92): between A's 0.85 and the spike B's 0.5. Yam sets the final value on the capture.")]
+        [SerializeField, Min(0f)] private float worldNightIntensity = 0.65f;
+        [SerializeField] private Color worldDawnColour = new Color(1f, 0.80f, 0.66f);
+        [SerializeField, Min(0f)] private float worldDawnIntensity = 0.9f;
+
+        [Header("Actors global light (the sorting layers in Actor Layers)")]
+        [Tooltip("Sorting layers lit by the actors' own global light instead of the world's: the wolfbots, so they keep their readability.")]
+        [SerializeField] private string[] actorLayers = { "Wolf" };
+        [SerializeField] private Color actorNightColour = new Color(0.82f, 0.86f, 1f);
+        [SerializeField, Min(0f)] private float actorNightIntensity = 0.9f;
+        [SerializeField] private Color actorDawnColour = new Color(1f, 0.92f, 0.84f);
+        [SerializeField, Min(0f)] private float actorDawnIntensity = 1f;
+
+        [Header("Dawn")]
+        [Tooltip("Seconds from DawnReached (the last threshold) to the full dawn look.")]
+        [SerializeField, Min(0.01f)] private float dawnSeconds = 2.5f;
+        [Tooltip("The fade's shape over Dawn Seconds (0..1 in, 0..1 out).")]
+        [SerializeField] private AnimationCurve dawnCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+
+        [Header("The four lights (spike B values; the normal-mapped lights need ~1.7× the flat ones)")]
+        [SerializeField] private NightLightSettings moon = new NightLightSettings
+        {
+            colour = new Color(0.62f, 0.76f, 1f), intensity = 2.1f, innerRadius = 3f, outerRadius = 17f,
+            normalMapDistance = 3.2f, atDawn = 0.2f, offset = new Vector2(-6f, 5.4f),
+        };
+        [SerializeField] private NightLightSettings pigHole = new NightLightSettings
+        {
+            colour = new Color(1f, 0.74f, 0.42f), intensity = 1.6f, innerRadius = 0.4f, outerRadius = 2.6f,
+            normalMapDistance = 1.6f, atDawn = 0.4f,
+        };
+        [SerializeField] private NightLightSettings yardFire = new NightLightSettings
+        {
+            colour = new Color(1f, 0.62f, 0.34f), intensity = 1.0f, innerRadius = 0.5f, outerRadius = 6.5f,
+            normalMapDistance = 2.6f, atDawn = 0.3f, offset = new Vector2(0f, -5.6f),
+        };
+        [SerializeField] private NightLightSettings dangerLine = new NightLightSettings
+        {
+            colour = new Color(1f, 0.5f, 0.2f), intensity = 1.3f, normalMapDistance = 1f, atDawn = 0.3f,
+        };
+        [Tooltip("The danger line's light: a flat rectangle (world units), with a soft edge.")]
+        [SerializeField] private Vector2 dangerLineSize = new Vector2(4.6f, 0.16f);
+        [SerializeField, Min(0f)] private float dangerLineFalloff = 0.8f;
+
+        [Header("Normal maps (generated from the sprites' silhouettes; Piglings ▸ Lighting ▸ Generate normal maps)")]
+        [Tooltip("Each sprite texture (or .psb) that gets a generated normal map. The art itself is never edited: the map " +
+                 "is a new file, attached to the sprite as its _NormalMap secondary texture.")]
+        [SerializeField] private NormalMapSource[] normalMaps = Array.Empty<NormalMapSource>();
+
+        public Color WorldNightColour => worldNightColour;
+        public float WorldNightIntensity => worldNightIntensity;
+        public Color WorldDawnColour => worldDawnColour;
+        public float WorldDawnIntensity => worldDawnIntensity;
+        public string[] ActorLayers => actorLayers;
+        public Color ActorNightColour => actorNightColour;
+        public float ActorNightIntensity => actorNightIntensity;
+        public Color ActorDawnColour => actorDawnColour;
+        public float ActorDawnIntensity => actorDawnIntensity;
+        public float DawnSeconds => dawnSeconds;
+        public AnimationCurve DawnCurve => dawnCurve;
+        public NightLightSettings Moon => moon;
+        public NightLightSettings PigHole => pigHole;
+        public NightLightSettings YardFire => yardFire;
+        public NightLightSettings DangerLine => dangerLine;
+        public Vector2 DangerLineSize => dangerLineSize;
+        public float DangerLineFalloff => dangerLineFalloff;
+        public NormalMapSource[] NormalMaps => normalMaps;
+
+        /// <summary>Editor seeding only (Piglings ▸ Lighting ▸ Create night lighting asset).</summary>
+        public void SetNormalMaps(NormalMapSource[] sources) => normalMaps = sources;
+    }
+
+    /// <summary>One sprite texture the generator makes a normal map for, with the spike's per-family shape values.</summary>
+    [Serializable]
+    public sealed class NormalMapSource
+    {
+        [Tooltip("The sprite's texture (.png) or rig (.psb).")]
+        public UnityEngine.Object source;
+        [Tooltip("Map size as a share of the texture's size. Rounded UP to a multiple of 4 so the map compresses.")]
+        [Range(0.1f, 1f)] public float scale = 1f;
+        [Tooltip("How far in from the silhouette the edge rounds off (map pixels). Bigger = a softer, wider bevel.")]
+        [Min(1f)] public float bevel = 14f;
+        [Tooltip("How much the flat inner tones count as height (0 = silhouette only).")]
+        [Range(0f, 1f)] public float tones = 0.3f;
+    }
+}

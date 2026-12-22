@@ -49,6 +49,9 @@ namespace Piglings.Presentation
         [Tooltip("Where the ring centres, from the pile's origin (the middle of the bottom row).")]
         [SerializeField] private Vector3 ringOffset = new Vector3(0f, 0.15f, 0f);
 
+        [Tooltip("The effects' material: Sprite-Unlit-Default, so the night lighting (#92) never dims them. Empty = the default (lit).")]
+        [SerializeField] private Material fxMaterial;
+
         private FxSprites _fx;
         private float _nextGlintAt;
         private bool _pulsing;
@@ -56,7 +59,7 @@ namespace Piglings.Presentation
         private readonly List<Throwable> _tinted = new List<Throwable>();
         private readonly List<Throwable> _now = new List<Throwable>();
 
-        private void Awake() => _fx = new FxSprites(transform);
+        private void Awake() => _fx = new FxSprites(transform, fxMaterial);
 
         // Start, not Awake: the session's bus is created in its Awake.
         private void Start()
