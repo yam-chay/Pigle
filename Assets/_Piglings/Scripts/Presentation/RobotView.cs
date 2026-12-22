@@ -25,6 +25,7 @@ namespace Piglings.Presentation
         private SpriteRenderer[] _renderers;
         private Color[] _breachColors;   // each part's colour when the breach started, already faded; null until then
         private Color[] _placementColors; // each part's colour when a placement round started; null outside a round
+        private float _limbsLeft = -1f;   // a ball breaking in flight: seconds until its limbs go (< 0 = nothing pending)
 
         // Cached before anything is parented to the robot, so a stolen stone riding on it is never faded.
         private void Awake() => _renderers = GetComponentsInChildren<SpriteRenderer>(includeInactive: true);
@@ -42,6 +43,14 @@ namespace Piglings.Presentation
         // so frozen robots don't keep pedalling in place. A breaching robot isn't paused (it finishes its sequence).
         private void Update()
         {
+            // A knocked ball breaks while it flies: its limbs go when the Break clip has collapsed them, not when it leaves
+            // the wall. Scaled time, like the Animator, so an impact freeze holds the crack and the limbs together.
+            if (_limbsLeft >= 0f)
+            {
+                _limbsLeft -= Time.deltaTime;
+                if (_limbsLeft < 0f) HideLimbs();
+            }
+
             if (animator == null || robot.Session == null) return;
             bool paused = !robot.Session.WallMoving && robot.State == RobotState.Climbing;
             animator.speed = paused ? 0f : 1f;
@@ -80,6 +89,12 @@ namespace Piglings.Presentation
             }
         }
 
+        private void HideLimbs()
+        {
+            _limbsLeft = -1f;
+            foreach (var d in detachables) if (d) d.SetActive(false);
+        }
+
         // Every robot hears every danger event; it only reacts to its own. A few dozen a night.
         private void OnEnteredDanger(RobotEnteredDangerZone e)
         {
@@ -102,7 +117,15 @@ namespace Piglings.Presentation
                     if (animator) animator.SetTrigger(BreakTrigger);   // the clip itself swaps eyes to X at the crack
                     break;
                 case RobotState.Falling:
-                    foreach (var d in detachables) if (d) d.SetActive(false);
+                    // Knocked loose (#83 round 2, option (d)): no hold on the wall, so the Break clip starts here and plays
+                    // on the flying, spinning ball (it animates the rig's children, which ride on the ball). The sweep
+                    // already played it during its hold, so its limbs go now, as before.
+                    if (r.BreaksInFlight)
+                    {
+                        if (animator) animator.SetTrigger(BreakTrigger);
+                        _limbsLeft = r.BreakSeconds;
+                    }
+                    else HideLimbs();
                     break;
                 case RobotState.Breaching:
                     // "Not a target": the robot is already out of play (no collider); fading it says so.

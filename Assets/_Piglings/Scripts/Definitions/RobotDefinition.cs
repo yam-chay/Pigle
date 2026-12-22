@@ -13,8 +13,9 @@ namespace Piglings.Definitions
                  "Also what the dawn sweep scores for it, flat. (Moved here from the Scoring asset's Wolf Value, R2.)")]
         [SerializeField, Min(0)] private int scoreValue = 10;
         [SerializeField, Min(0f)] private float climbSpeed = 0.35f;         // units / second
-        [Tooltip("Gameplay truth: how long a hit robot holds on before its ball drops (the Break state). The Break clip " +
-                 "is timed to this, never the other way round.")]
+        [Tooltip("Gameplay truth: the Break clip's length. A robot knocked loose by a hit leaves at once and the clip plays " +
+                 "on its flying ball (limbs go when it ends); the dawn sweep holds on this long before its ball drops. The " +
+                 "Break clip is timed to this, never the other way round.")]
         [SerializeField, Min(0f)] private float breakDuration = 0.6f;
         [Tooltip("Editor check only (never read in play): the robot's Break clip. A warning shows when its length differs " +
                  "from Break Duration, so the animation and the gameplay never drift apart silently.")]
@@ -50,28 +51,6 @@ namespace Piglings.Definitions
                  "hit's spin reads; 0 = only the hit decides.")]
         [SerializeField, Range(0f, 1f)] private float knockRandomSpinShare = 0.25f;
 
-        // The instant recoil (#83 round 2, Yam's option (c)): the push waits for the Break hold, so on the hit itself the
-        // robot gives way, leans and starts turning — scaled by the same push and spin (KnockRecoil). Bombs: none (#98 first).
-        [Tooltip("On: during the Break hold the robot gives way a little along the hit's push, leans with it and starts " +
-                 "turning the way the hit spins it, from the very frame of the hit. Off: it hangs still until the ball drops.")]
-        [SerializeField] private bool knockRecoil = true;
-        [Tooltip("How far it gives way (units) per unit/s of push. 0.02 × a 3 u/s push = 0.06 (about a third of the ball's radius).")]
-        [SerializeField, Min(0f)] private float knockRecoilPerSpeed = 0.02f;
-        [Tooltip("The most it gives way (units), however hard the hit.")]
-        [SerializeField, Min(0f)] private float knockRecoilMaxDistance = 0.12f;
-        [Tooltip("How far it leans (degrees) per unit/s of sideways push: a push to the right leans its top to the right.")]
-        [SerializeField, Min(0f)] private float knockRecoilTiltPerSpeed = 4f;
-        [Tooltip("The most it leans (degrees).")]
-        [SerializeField, Min(0f)] private float knockRecoilMaxTilt = 20f;
-        [Tooltip("Seconds for the give-way and the lean to reach their full size (eased out). Keep it well under Break Duration.")]
-        [SerializeField, Min(0f)] private float knockRecoilSeconds = 0.08f;
-        [Tooltip("Share of the give-way and lean shown on the hit's very first frame, so it already reads through an impact " +
-                 "freeze. 1 = all at once; 0 = it only starts moving after the freeze.")]
-        [SerializeField, Range(0f, 1f)] private float knockRecoilSnap = 0.5f;
-        [Tooltip("During the hold the robot turns at this share of the spin the hit gives its ball, so the spin starts on the " +
-                 "hit and the full spin takes over at the drop. 0 = no turning before the drop.")]
-        [SerializeField, Range(0f, 1f)] private float knockSpinOnsetShare = 0.15f;
-
         [Header("Ball")]
         [SerializeField, Min(0.01f)] private float ballRadius = 0.174f;      // 58 art px * 0.3 scale * 0.01
         [SerializeField, Min(0.01f)] private float ballMass = 1f;
@@ -102,14 +81,6 @@ namespace Piglings.Definitions
         public float KnockCeilingSpeed => knockCeilingSpeed;
         public float KnockSpinShare => knockSpinShare;
         public float KnockMaxSpin => knockMaxSpin;
-        public bool KnockRecoilEnabled => knockRecoil;
-        public float KnockRecoilPerSpeed => knockRecoilPerSpeed;
-        public float KnockRecoilMaxDistance => knockRecoilMaxDistance;
-        public float KnockRecoilTiltPerSpeed => knockRecoilTiltPerSpeed;
-        public float KnockRecoilMaxTilt => knockRecoilMaxTilt;
-        public float KnockRecoilSeconds => knockRecoilSeconds;
-        public float KnockRecoilSnap => knockRecoilSnap;
-        public float KnockSpinOnsetShare => knockSpinOnsetShare;
         public float BallRadius => ballRadius;
         public float BallMass => ballMass;
         public PhysicsMaterial2D BallMaterial => ballMaterial;

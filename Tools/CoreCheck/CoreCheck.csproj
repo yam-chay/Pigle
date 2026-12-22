@@ -16,8 +16,6 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/BreachTiming.cs" />
     <!-- And the knock-loose reaction (#83): push and spin from the contact point and the hit's strength; no push by default. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/KnockPush.cs" />
-    <!-- And the instant recoil during the Break hold (#83 round 2, option (c)): give-way, lean, spin onset. -->
-    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/KnockRecoil.cs" />
     <!-- And the impact hit-stop's length + limiter (#76 round 2): ease-in curve, cooldown, cap per second. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ImpactStopGate.cs" />
     <!-- And the pile layout every mirrored pile shares (stones, peg shelf). -->

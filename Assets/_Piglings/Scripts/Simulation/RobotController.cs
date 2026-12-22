@@ -9,8 +9,9 @@ namespace Piglings.Simulation
     {
         Spawned,     // instantiated, not initialized
         Climbing,    // kinematic, moving up the wall
-        LosingGrip,  // break clip playing (flail -> crack -> collapse); still kinematic
-        Falling,     // dynamic ball, bouncing through the holds; can knock others loose
+        LosingGrip,  // the sweep / a swept robot letting go: break clip playing (flail -> crack -> collapse); still kinematic
+        Falling,     // dynamic ball, bouncing through the holds; can knock others loose. Knocked loose = straight here,
+                     // the Break clip plays in flight (BreaksInFlight)
         Breaching,   // got to the roof: climbs onto the perch, takes the stone, jumps off; collider off, hard time limit
         Removed      // hit the ground / timed out / breach over; about to be destroyed
     }
@@ -66,6 +67,16 @@ namespace Piglings.Simulation
         /// <summary>The breach sequence's length (RobotDefinition). StonePile times the stolen stone's hop from it.</summary>
         public float BreachSeconds => _def != null ? _def.BreachSeconds : 0f;
 
+        /// <summary>
+        /// True when this ball was knocked loose by a hit and went straight to Falling with no hold (#83 round 2, Yam's
+        /// option (d)): RobotView plays the Break clip on the flying ball. False for the sweep and a swept robot letting
+        /// go — they hold on for the Break clip first (LosingGrip), as before.
+        /// </summary>
+        public bool BreaksInFlight { get; private set; }
+
+        /// <summary>The Break clip's length (RobotDefinition ▸ Break Duration). RobotView hides the limbs after it in flight.</summary>
+        public float BreakSeconds => _def != null ? _def.BreakDuration : 0f;
+
         // For views on the robot prefab: they can't hold a scene reference to the NightSession,
         // so they reach the bus through their robot. Null until Initialize.
         public NightSession Session => _session;
@@ -85,9 +96,6 @@ namespace Piglings.Simulation
         private BarnTopZone _breachZone;  // holds that slot until this robot is removed
         private float _jumpAway;       // +1 / -1: the side it jumps off
         private KnockResult _knock;    // the hit's push and spin, worked out at the hit; default = no hitter (sweep, let go)
-        private bool _recoil;          // this hit recoils during the hold (a body hit with a push; not a bomb, not the sweep)
-        private Vector2 _gripPos;      // where it was hit: the recoil is an offset from here
-        private float _gripAngle;      // its turn when it was hit (degrees)
 
         private void Reset()
         {
@@ -111,23 +119,27 @@ namespace Piglings.Simulation
         /// Called by whatever hit this robot (a throwable, another robot's ball, a bomb). <paramref name="impact"/> is only
         /// physics: where and how hard it was hit, which decides the push and spin its ball starts falling with
         /// (KnockPush) and the impact hit-stop (RobotKnocked). It never changes the chain, the attribution or the score.
+        /// No hold (#83 round 2, Yam's option (d), 2026-12-22): the ball leaves on the hit frame with the full push and spin,
+        /// and the Break clip plays while it flies. Every hitter goes this way — stone, piece, falling ball and bomb.
         /// </summary>
         public void LoseGrip(ChainId chain, Attribution cause, in RobotImpact impact)
         {
             if (!CanLoseGrip) return;
             Chain = chain;
             Depth = cause.Depth;
-            // Worked out now, at the hit, while the contact point is still on the robot; applied when the ball starts to fall.
+            // Worked out now, at the hit, while the contact point is still on the robot; applied as the ball starts to fall.
             _knock = KnockFor(impact);
-            // Bombs keep their old hold for now: Yam decides on the bomb's impact after the #98 captures.
-            _recoil = !impact.IsBlast && _def.KnockRecoilEnabled && _knock.HasPush;
-            _gripPos = transform.position;
-            _gripAngle = transform.eulerAngles.z;
+            BreaksInFlight = true;
+            // The events first, as before the hold was removed: the chain counts this robot (RobotLostGrip) and the impact
+            // hit-stop starts (RobotKnocked) before the ball moves. Neither depends on how long the robot held on.
             _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
             _session.Bus.Publish(new RobotKnocked(Id, chain, _knock.ImpactSpeed, _knock.Speed,
                                                   impact.IsBlast ? body.position.x : impact.Point.x,
                                                   impact.IsBlast ? body.position.y : impact.Point.y));
-            SetState(RobotState.LosingGrip);
+            // Straight to the ball. Usually called from the hitter's OnCollisionEnter2D, which Unity runs after the physics
+            // step, so changing the body type here is safe. Through an impact freeze (time scale 0) the ball waits at the
+            // contact with its velocity set and leaves on the first physics step after it.
+            SetState(RobotState.Falling);
         }
 
         private KnockResult KnockFor(in RobotImpact impact)
@@ -237,36 +249,17 @@ namespace Piglings.Simulation
 
         // The ball leaves the wall with the hit's push and spin (KnockPush, #83 round 2). Without a hitter (the sweep, a
         // swept robot letting go) or with the asset's push at 0, the velocity isn't touched and the spin is the old random
-        // one — the fall before #83. Applied here, when the ball starts to fall, not at the hit: during the break it is
-        // still holding on.
+        // one — the fall before #83. A knocked robot gets here on the hit frame itself (no hold); the sweep after its hold.
         private void StartFall()
         {
             float random = _def.RandomSpinOnFall ? UnityEngine.Random.Range(-360f, 360f) : 0f;
-            if (!_knock.HasPush) { body.angularVelocity = random; return; }
+            // No push: it just drops. Zeroed because a robot knocked straight off the wall may still carry its kinematic
+            // climb velocity (the sweep's hold already zeroed it).
+            if (!_knock.HasPush) { body.linearVelocity = Vector2.zero; body.angularVelocity = random; return; }
 
             body.linearVelocity = new Vector2(_knock.VelocityX, _knock.VelocityY);
             body.angularVelocity = _knock.SpinDegrees + random * _def.KnockRandomSpinShare;
         }
-
-        // The instant recoil (KnockRecoil): during the hold the robot gives way along the push, leans and starts turning.
-        // Here in Update, not FixedUpdate, and on the transform: the first rendered frame after the hit already shows it
-        // (elapsed ≈ 0 = the Snap share), even through an impact freeze (time scale 0 runs no FixedUpdate, and a
-        // Rigidbody2D.position set would only reach the screen after the next physics step). The body is kinematic with
-        // full kinematic contacts here, so moving its transform is a teleport that shoves nothing, not a physics change —
-        // EnterState stays the only place that changes body type and layer. The Break clip animates the rig's children,
-        // never this root, so the two don't fight. The ball then drops from the recoiled pose, already turning.
-        private void StepRecoil(float elapsed)
-        {
-            var pose = KnockRecoil.At(elapsed, _knock, CurrentRecoilSettings());
-            transform.SetPositionAndRotation(
-                new Vector3(_gripPos.x + pose.OffsetX, _gripPos.y + pose.OffsetY, transform.position.z),
-                Quaternion.Euler(0f, 0f, _gripAngle + pose.AngleDegrees));
-        }
-
-        private RecoilSettings CurrentRecoilSettings() =>
-            new RecoilSettings(_def.KnockRecoilEnabled, _def.KnockRecoilPerSpeed, _def.KnockRecoilMaxDistance,
-                               _def.KnockRecoilTiltPerSpeed, _def.KnockRecoilMaxTilt, _def.KnockRecoilSeconds,
-                               _def.KnockRecoilSnap, _def.KnockSpinOnsetShare);
 
         private void Update()
         {
@@ -274,7 +267,6 @@ namespace Piglings.Simulation
             {
                 _breakTimer -= Time.deltaTime;
                 if (_breakTimer <= 0f) SetState(RobotState.Falling);
-                else if (_recoil) StepRecoil(_def.BreakDuration - _breakTimer);
             }
             else if (State == RobotState.Falling)
             {
