@@ -160,16 +160,21 @@ namespace Piglings.Presentation
             if (bomb != null)
             {
                 // Dark over the wall and its pegs; the star and ring (+3) and the robots stay bright on top of it.
-                _flash.Play(bomb, at, def.BombRadiusAt(e.Level), peg.sortingLayerID, peg.sortingOrder + 2);
-                _fx.Spawn(bomb.star, at, bomb.colour, bomb.starMotion, peg.sortingLayerID, peg.sortingOrder + 3);
-                if (bomb.ring != null && bomb.ring.bounds.size.x > 0f)
-                {
-                    var ring = bomb.ringMotion;
-                    ring.endScale = 2f * def.BombRadiusAt(e.Level) / bomb.ring.bounds.size.x;   // the ring's outer edge ends on the radius
-                    _fx.Spawn(bomb.ring, at, bomb.colour, ring, peg.sortingLayerID, peg.sortingOrder + 3);
-                }
+                _flash.Play(bomb, at, def.BombRadiusAt(e.Level), peg.sortingLayerID, peg.sortingOrder + 2,
+                            blast: () => ShowBlast(bomb, at, def.BombRadiusAt(e.Level), peg.sortingLayerID, peg.sortingOrder + 3));
             }
             Refresh(e.Socket);   // spent look
+        }
+
+        private void ShowBlast(BombEffect bomb, Vector3 at, float radius, int sortingLayerId, int sortingOrder)
+        {
+            _fx.Spawn(bomb.star, at, bomb.colour, bomb.starMotion, sortingLayerId, sortingOrder);
+            if (bomb.ring != null && bomb.ring.bounds.size.x > 0f)
+            {
+                var ring = bomb.ringMotion;
+                ring.endScale = 2f * radius / bomb.ring.bounds.size.x;   // the ring's outer edge ends on the radius
+                _fx.Spawn(bomb.ring, at, bomb.colour, ring, sortingLayerId, sortingOrder);
+            }
         }
 
         private void OnPegRecharged(PegRecharged e)

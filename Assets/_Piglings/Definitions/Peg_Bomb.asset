@@ -67,6 +67,12 @@ MonoBehaviour:
           endScale: 1
           rise: 0
           spin: 0
+        markSeconds: 0.01
+        markColour: {r: 1, g: 1, b: 1, a: 1}
+        markOutline: {r: 0.1, g: 0.05, b: 0.1, a: 1}
+        markSize: 1
+        markOutlineSize: 1.25
+        markDarkness: 0.85
         flashSeconds: 0.35
         darkness: 0.65
         lightColour: {r: 1, g: 0.8, b: 0.45, a: 1}
