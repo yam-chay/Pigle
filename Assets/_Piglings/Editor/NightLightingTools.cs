@@ -283,6 +283,7 @@ namespace Piglings.EditorTools
             so.FindProperty("dangerLineTarget").objectReferenceValue = line;
             so.FindProperty("tower").objectReferenceValue = tower;
             so.FindProperty("spawner").objectReferenceValue = One<RobotSpawner>();
+            so.FindProperty("screenFlashMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(UnlitPath);
             so.FindProperty("floorLineTemplate").objectReferenceValue = floorLine;
             so.ApplyModifiedPropertiesWithoutUndo();
 

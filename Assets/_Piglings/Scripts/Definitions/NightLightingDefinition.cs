@@ -124,6 +124,23 @@ namespace Piglings.Definitions
         [Tooltip("Seconds to fade out after the peak (ease-out).")]
         [SerializeField, Min(0f)] private float comboDecay = 0.45f;
 
+        [Header("Big combo (Yam's director, 2026-12-22: the 10-chain flash must be strong, \"loud\")")]
+        [Tooltip("Peak alpha of a full-screen warm-white flash, per tier (same order as Combo Milestones): 0 = none. " +
+                 "The 5-chain stays gentle (no overlay); the 10-chain pops the whole screen.")]
+        [SerializeField] private float[] comboScreenFlashAlpha = { 0f, 0.6f };
+        [SerializeField] private Color comboScreenFlashColour = new Color(1f, 0.95f, 0.82f);
+        [Tooltip("Seconds the screen flash holds at its peak (keep it short so the wolfbots stay readable).")]
+        [SerializeField, Min(0f)] private float comboScreenFlashHold = 0.08f;
+        [Tooltip("Seconds the screen flash fades out after the hold (ease-out).")]
+        [SerializeField, Min(0f)] private float comboScreenFlashDecay = 0.5f;
+        [Tooltip("Extra world-light intensity per tier, on top of Combo World Boost (fades with the combo flash).")]
+        [SerializeField] private float[] comboExtraWorldBoost = { 0f, 1f };
+        [Tooltip("Extra floor-line flare per tier, on top of Combo Floor Line Boost (2 = +200%).")]
+        [SerializeField] private float[] comboExtraFloorLineBoost = { 0f, 2f };
+        [Tooltip("The overlay's sorting layer and order: over the world and the robots, under the score popups.")]
+        [SerializeField] private string comboScreenFlashLayer = "PopUp";
+        [SerializeField] private int comboScreenFlashOrder = -100;
+
         [Header("Floor lines (Yam, 2026-12-22: the danger line's glow on every line of the tower)")]
         [Tooltip("One warm line light on the trim at the bottom of every built slice (the white line between floors). " +
                  "The line under the top floor is the danger line's own light, so it gets none.")]
@@ -180,6 +197,17 @@ namespace Piglings.Definitions
         public float ComboFloorLineBoost => comboFloorLineBoost;
         public float ComboAttack => comboAttack;
         public float ComboDecay => comboDecay;
+        public float ComboScreenFlashAlpha(int tier) => TierValue(comboScreenFlashAlpha, tier);
+        public Color ComboScreenFlashColour => comboScreenFlashColour;
+        public float ComboScreenFlashHold => comboScreenFlashHold;
+        public float ComboScreenFlashDecay => comboScreenFlashDecay;
+        public float ComboExtraWorldBoost(int tier) => TierValue(comboExtraWorldBoost, tier);
+        public float ComboExtraFloorLineBoost(int tier) => TierValue(comboExtraFloorLineBoost, tier);
+        public string ComboScreenFlashLayer => comboScreenFlashLayer;
+        public int ComboScreenFlashOrder => comboScreenFlashOrder;
+        // A tier's entry; a missing one = 0 (no extra).
+        private static float TierValue(float[] values, int tier) =>
+            values != null && tier >= 0 && tier < values.Length ? values[tier] : 0f;
         public bool DangerWarningOn => dangerWarningOn;
         public float DangerWarningStartDistance => dangerWarningStartDistance;
         public Color DangerWarningColour => dangerWarningColour;

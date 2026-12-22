@@ -111,6 +111,20 @@ namespace Piglings.Presentation
             return k * k;
         }
 
+        /// <summary>
+        /// The big combo's full-screen flash, 0..1: it pops to full at once, holds for <paramref name="hold"/> seconds,
+        /// then falls ease-out over <paramref name="decay"/>. Before the start = 0.
+        /// </summary>
+        public static float ScreenFlash(float t, float hold, float decay)
+        {
+            if (t < 0f) return 0f;
+            if (t < hold) return 1f;
+            float d = t - Math.Max(0f, hold);
+            if (decay <= 0f || d >= decay) return 0f;
+            float k = 1f - d / decay;
+            return k * k;
+        }
+
         private static float Clamp01(float v) => Math.Max(0f, Math.Min(1f, v));
     }
 }

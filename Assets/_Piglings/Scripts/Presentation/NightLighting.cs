@@ -59,6 +59,8 @@ namespace Piglings.Presentation
         [Tooltip("The danger line (DangerLine).")]
         [SerializeField] private Transform dangerLineTarget;
 
+        [Tooltip("An UNLIT sprite material for the big combo's full-screen flash (step 3 sets Sprite-Unlit-Default). Empty = no screen flash.")]
+        [SerializeField] private Material screenFlashMaterial;
         [Tooltip("The robot spawner: its highest climbing robot drives the danger line's warning. Empty = no warning.")]
         [SerializeField] private RobotSpawner spawner;
 
@@ -76,6 +78,9 @@ namespace Piglings.Presentation
         private float _dawnAt = -1f;   // Time.time of DawnReached; -1 = not yet
         private float _flashAt = float.NegativeInfinity;   // unscaled time of the last combo flash (plays through hit-stop)
         private float _flashStrength;
+        private int _flashTier = -1;
+        private SpriteRenderer _screenFlash;   // the big combo's full-screen overlay, made once in Start
+        private Camera _camera;
         private float _warning;   // the danger warning this frame, 0..1: the danger warning wins over a combo flash
 
         public bool LightingOn { get => lightingOn; set => lightingOn = value; }
@@ -83,6 +88,7 @@ namespace Piglings.Presentation
         // Start, not Awake: NightSession creates the bus in its Awake.
         private void Start()
         {
+            MakeScreenFlash();
             if (session == null) return;
             session.Bus.Subscribe<DawnReached>(OnDawn);
             session.Bus.Subscribe<ChainGained>(OnChainGained);
@@ -104,6 +110,40 @@ namespace Piglings.Presentation
             if (tier < 0) return;
             _flashAt = Time.unscaledTime;
             _flashStrength = definition.ComboTierStrength(tier);
+            _flashTier = tier;
+        }
+
+        // One camera-sized white sprite, child of this object, unlit so the night never dims it; hidden until a big combo.
+        private void MakeScreenFlash()
+        {
+            if (screenFlashMaterial == null || cameraTransform == null || !cameraTransform.TryGetComponent(out _camera)) return;
+            var go = new GameObject("Combo screen flash");
+            go.transform.SetParent(transform, false);
+            _screenFlash = go.AddComponent<SpriteRenderer>();
+            var white = Texture2D.whiteTexture;
+            _screenFlash.sprite = Sprite.Create(white, new Rect(0f, 0f, white.width, white.height), new Vector2(0.5f, 0.5f), white.width);
+            _screenFlash.sharedMaterial = screenFlashMaterial;
+            if (definition != null)
+            {
+                _screenFlash.sortingLayerName = definition.ComboScreenFlashLayer;
+                _screenFlash.sortingOrder = definition.ComboScreenFlashOrder;
+            }
+            _screenFlash.enabled = false;
+        }
+
+        private void ApplyScreenFlash(float alpha)
+        {
+            if (_screenFlash == null) return;
+            bool on = alpha > 0.001f;
+            if (_screenFlash.enabled != on) _screenFlash.enabled = on;
+            if (!on) return;
+            var c = definition.ComboScreenFlashColour; c.a = Mathf.Clamp01(alpha);
+            _screenFlash.color = c;
+            // Follow and fill the camera (it moves and can zoom); a 1-unit sprite scaled to the view.
+            float h = _camera.orthographicSize * 2f;
+            var p = cameraTransform.position;
+            _screenFlash.transform.position = new Vector3(p.x, p.y, 0f);
+            _screenFlash.transform.localScale = new Vector3(h * _camera.aspect * 1.05f, h * 1.05f, 1f);
         }
 
         private void OnDawn(DawnReached e) { if (_dawnAt < 0f) _dawnAt = Time.time; }
@@ -117,6 +157,7 @@ namespace Piglings.Presentation
                 SetGlobal(worldGlobal, Color.white, 1f);
                 SetGlobal(actorsGlobal, Color.white, 1f);
                 SetActive(false);
+                ApplyScreenFlash(0f);
                 return;
             }
             SetActive(true);
@@ -140,15 +181,21 @@ namespace Piglings.Presentation
 
             // Combo flash: night only (× the night weight), on the world light only (the actors keep their contrast, the
             // danger line is never flashed), and the danger warning wins: the closer a robot is to the line, the less flash.
-            float flash = _flashStrength * w.Night * (1f - _warning)
-                          * NightLightBlend.FlashEnvelope(Time.unscaledTime - _flashAt, definition.ComboAttack, definition.ComboDecay);
-            if (flash > 0f && worldGlobal != null)
+            // The big tier adds the extra world boost, the extra floor flare and the full-screen flash (new fields, so an
+            // existing asset gets them without edits).
+            float since = Time.unscaledTime - _flashAt;
+            float env = w.Night * (1f - _warning)
+                        * NightLightBlend.FlashEnvelope(since, definition.ComboAttack, definition.ComboDecay);
+            if (env > 0f && worldGlobal != null)
             {
-                worldGlobal.intensity += definition.ComboWorldBoost * flash;
-                worldGlobal.color = Color.Lerp(worldGlobal.color, definition.ComboFlashColour, flash);
+                worldGlobal.intensity += (definition.ComboWorldBoost * _flashStrength + definition.ComboExtraWorldBoost(_flashTier)) * env;
+                worldGlobal.color = Color.Lerp(worldGlobal.color, definition.ComboFlashColour, Mathf.Clamp01(env * _flashStrength));
             }
+            float floorFlare = 1f + (definition.ComboFloorLineBoost * _flashStrength + definition.ComboExtraFloorLineBoost(_flashTier)) * env;
+            ApplyScreenFlash(definition.ComboScreenFlashAlpha(_flashTier) * w.Night * (1f - _warning)
+                             * NightLightBlend.ScreenFlash(since, definition.ComboScreenFlashHold, definition.ComboScreenFlashDecay));
 
-            ApplyFloorLines(w, flash);
+            ApplyFloorLines(w, floorFlare);
         }
 
         // On top of Apply: as the highest climbing robot nears the line, only the danger line's light brightens, pulses and
@@ -169,7 +216,7 @@ namespace Piglings.Presentation
 
         // One light per slice, re-placed only when the tower changes shape (the day phase can rebuild it); the per-frame
         // part is only the colour and the night/dawn/day strength, as for the danger line.
-        private void ApplyFloorLines(NightLightBlend.Weights w, float flash)
+        private void ApplyFloorLines(NightLightBlend.Weights w, float flare)
         {
             if (floorLineTemplate == null || tower == null) return;
             if (tower.SliceCount != _linesForSlices || tower.TopY != _linesForTop) PlaceFloorLines();
@@ -179,7 +226,7 @@ namespace Piglings.Presentation
             var danger = definition.DangerLine;
             float intensity = NightLightBlend.FloorLineIntensity(danger.intensity, definition.FloorLineShare, match)
                               * NightLightBlend.LightShare(w, match ? danger.atDawn : definition.FloorLineAtDawn)
-                              * (1f + definition.ComboFloorLineBoost * flash);
+                              * flare;
             var colour = match ? danger.colour : definition.FloorLineColour;
             float falloff = match ? definition.DangerLineFalloff : definition.FloorLineFalloff;
 

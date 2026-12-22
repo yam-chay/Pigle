@@ -44,6 +44,8 @@ static void LightingChecks(){
  Check(NightLightBlend.FlashEnvelope(-0.1f,0.06f,0.45f)==0f && Near(NightLightBlend.FlashEnvelope(0.03f,0.06f,0.45f),0.5f) && Near(NightLightBlend.FlashEnvelope(0.06f,0.06f,0.45f),1f),"combo flash: rises linearly over Attack to full");
  Check(Near(NightLightBlend.FlashEnvelope(0.06f+0.225f,0.06f,0.45f),0.25f) && NightLightBlend.FlashEnvelope(0.6f,0.06f,0.45f)==0f,"combo flash: falls ease-out over Decay (a quarter left halfway), then gone");
  Check(Near(NightLightBlend.FlashEnvelope(0f,0f,0.45f),1f) && NightLightBlend.FlashEnvelope(0.1f,0.06f,0f)==0f,"combo flash: Attack 0 = full at once; Decay 0 = gone after the attack");
+ Check(NightLightBlend.ScreenFlash(-0.01f,0.08f,0.5f)==0f && NightLightBlend.ScreenFlash(0f,0.08f,0.5f)==1f && NightLightBlend.ScreenFlash(0.07f,0.08f,0.5f)==1f,"screen flash: pops to full at once and holds for Hold (short)");
+ Check(Near(NightLightBlend.ScreenFlash(0.08f+0.25f,0.08f,0.5f),0.25f) && NightLightBlend.ScreenFlash(0.6f,0.08f,0.5f)==0f,"screen flash: then falls ease-out over Decay and is gone after Hold + Decay");
  Check(NightLightBlend.FloorLineIntensity(-1f,0.5f)==0f,"lighting: a negative danger line intensity gives dark floor lines, not negative light");
 }
 }
