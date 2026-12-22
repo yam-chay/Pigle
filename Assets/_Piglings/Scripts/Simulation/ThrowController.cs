@@ -49,9 +49,10 @@ namespace Piglings.Simulation
     ///    placement round (there the right button swaps the peg in the hand — PegThrower), and never while the F2 panel is
     ///    open (it pauses with the time scale). Outside those, this is the time scale's one owner.
     ///
-    /// The chain-close hit-stop (Issue #76) lives here for the same reason: it is a time-scale write, and two writers would
-    /// fight every frame. A closed chain deep enough (Feel ▸ Hit-stop, on NightSession) sets the scale to the stop's for a few real
-    /// seconds; when it ends, the scale is computed again from the right button — so fast-forward comes back by itself.
+    /// The hit-stops (Issue #76) live here for the same reason: they are time-scale writes, and two writers would fight
+    /// every frame. A hard hit that knocks a robot loose (RobotKnocked, Feel ▸ Impact hit-stop) — and, if switched on, a
+    /// deep chain closing (Feel ▸ Hit-stop) — sets the scale to the stop's for a few real seconds; when it ends, the scale
+    /// is computed again from the right button — so fast-forward comes back by itself.
     /// </summary>
     public sealed class ThrowController : MonoBehaviour
     {
@@ -78,6 +79,8 @@ namespace Piglings.Simulation
         private bool _rightCancelled;   // this right press cancelled a throw: it doesn't also fast-forward
 
         private readonly HitStopTimer _hitStop = new HitStopTimer();
+        private readonly ImpactStopGate _impactGate = new ImpactStopGate();
+        private float _stopScale;       // the time scale of the stop with the most time left (impact and chain-close have their own)
         private bool _stopInForce;      // last frame's scale was the stop's: the time since then counts down the stop
         private float _lastScale = 1f;  // the scale this component last wrote, so OnDestroy undoes only its own
 
@@ -156,21 +159,41 @@ namespace Piglings.Simulation
             _stopInForce = _hitStop.IsStopping;
 
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
-            // A stop only starts with a Feel asset (OnChainClosed); checked again in case it was cleared in the Inspector mid-stop.
+            // A stop only starts with a Feel asset (OnChainClosed / OnRobotKnocked); checked again in case it was cleared in the Inspector mid-stop.
             var feel = session.Feel;
-            float scale = _stopInForce && feel != null ? feel.HitStopTimeScale : (fast ? fastForwardSpeed : 1f);
+            float scale = _stopInForce && feel != null ? _stopScale : (fast ? fastForwardSpeed : 1f);
             if (Time.timeScale != scale) Time.timeScale = scale;
             _lastScale = scale;
         }
 
-        // A deep chain lands with a beat (Issue #76). How deep and how long are the Feel asset's; overlapping closes keep the
-        // longest stop left, never the sum. No Feel asset = no stop (warned once in Start).
+        // A deep chain lands with a beat (Issue #76) — optional since round 2 (Feel ▸ Chain Close Stop). How deep and how
+        // long are the Feel asset's; overlapping stops keep the longest left, never the sum. No Feel asset = no stop.
         private void OnChainClosed(ChainClosed e)
         {
             var f = session.Feel;
+            if (f == null || !f.ChainCloseStop) return;
+            StartStop(HitStopTimer.DurationFor(e.MaxDepth, f.HitStopMinDepth, f.HitStopBaseSeconds,
+                                               f.HitStopSecondsPerDepth, f.HitStopMaxSeconds), f.HitStopTimeScale);
+        }
+
+        // A hard hit stops time for a moment, longer the harder it was (Issue #76 round 2). The gate keeps a chain of hits
+        // from stuttering: a cooldown after each stop and a cap per second. A refused hit just plays on.
+        private void OnRobotKnocked(RobotKnocked e)
+        {
+            var f = session.Feel;
             if (f == null) return;
-            _hitStop.Start(HitStopTimer.DurationFor(e.MaxDepth, f.HitStopMinDepth, f.HitStopBaseSeconds,
-                                                    f.HitStopSecondsPerDepth, f.HitStopMaxSeconds));
+            float seconds = ImpactStopGate.DurationFor(e.ImpactSpeed, f.ImpactStopMinSpeed, f.ImpactStopFullSpeed,
+                                                       f.ImpactStopMinSeconds, f.ImpactStopMaxSeconds);
+            if (_impactGate.TryStart(Time.unscaledTime, seconds, f.ImpactStopCooldown, f.ImpactStopMaxPerSecond))
+                StartStop(seconds, f.ImpactStopTimeScale);
+        }
+
+        // The stop with the most time left decides the scale; a shorter one arriving during it changes nothing.
+        private void StartStop(float seconds, float timeScale)
+        {
+            if (seconds <= _hitStop.Remaining) return;
+            _stopScale = timeScale;
+            _hitStop.Start(seconds);
         }
 
         private bool IsAimAllowed() =>
@@ -180,7 +203,11 @@ namespace Piglings.Simulation
         // fast or frozen. Only a scale this component wrote is undone (the F2 panel restores its own pause).
         private void OnDestroy()
         {
-            if (session != null && session.Bus != null) session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
+            if (session != null && session.Bus != null)
+            {
+                session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
+                session.Bus.Unsubscribe<RobotKnocked>(OnRobotKnocked);
+            }
             if (_lastScale != 1f && Time.timeScale == _lastScale) Time.timeScale = 1f;
         }
 
@@ -211,8 +238,9 @@ namespace Piglings.Simulation
         {
             CheckHop();
             session.Bus.Subscribe<ChainClosed>(OnChainClosed);
+            session.Bus.Subscribe<RobotKnocked>(OnRobotKnocked);
             if (session.Feel == null)
-                Debug.LogWarning($"{name}: NightSession has no Feel asset — the chain-close hit-stop is off. Create one " +
+                Debug.LogWarning($"{name}: NightSession has no Feel asset — the hit-stops are off. Create one " +
                                  "(Create ▸ Piglings ▸ Feel) and assign it to NightSession ▸ Feel.", session);
         }
 

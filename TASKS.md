@@ -23,6 +23,8 @@
 - [x] Tune `BreakDuration` — if chains feel slow, shorten the flail first.
 - [x] ☁ #83 Knock-loose push: the ball starts its fall carrying the hit (`KnockPush`; `RobotDefinition` ▸ Knock Share / Knock Min Speed / Knock Max Speed / Random Spin On Fall; defaults = no push). CoreCheck cases.
   - [x] 🖥 #84 Tune the push on `Robot_WolfBot`, retime `WolfBot_Break.anim` + Break Duration together (closes the item above and R's retime), before/after capture.
+- [x] ☁ #76 + #83 round 2 (Yam returned both, 2026-12-22: "where the hit lands and how hard"): the impact reaction. `KnockPush` from the contact (normal + graze, mass factor, soft cap Knee/Ceiling instead of the hard cap, spin from r × J); `RobotImpact` passed to `LoseGrip`; bomb victims pushed by the blast's impulse × falloff; new `RobotKnocked` event; impact hit-stop by energy with cooldown + max per second (`ImpactStopGate`, Feel ▸ Impact hit-stop); the chain-close stop now optional, off by default. CoreCheck cases.
+  - [ ] 🖥 Tune Robot_WolfBot ▸ Knock-loose reaction and Feel ▸ Impact hit-stop in play; same-throw before/after, slow-motion off-centre spin, centre-vs-edge comparison (request Issue).
 
 ## M4 — Chains readable
 - [x] ☁ M4.1 Rules: combo multiplier by depth; publish a `ChainScored` event with the final value. Add CoreCheck cases.

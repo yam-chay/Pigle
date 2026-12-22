@@ -157,12 +157,9 @@ namespace Piglings.Simulation
 
         private void OnCollisionEnter2D(Collision2D c)
         {
+            // The impact is physics only (#83): where and how hard this hit decides the robot's push, spin and hit-stop.
             if (c.collider.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
-            {
-                // The knock is physics only (#83): the robot's ball will start its fall carrying this hit.
-                RobotController.KnockFrom(c, body.position, robot.transform.position, out var dir, out float speed);
-                robot.LoseGrip(Chain, Attribution.FromThrowable(Id), dir, speed);
-            }
+                robot.LoseGrip(Chain, Attribution.FromThrowable(Id), RobotImpact.FromCollision(c, body.position, body.mass));
         }
 
         private void OnTriggerEnter2D(Collider2D other)

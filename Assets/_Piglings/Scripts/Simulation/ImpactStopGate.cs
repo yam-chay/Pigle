@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+
+namespace Piglings.Simulation
+{
+    /// <summary>
+    /// The impact hit-stop's length and its limiter (#76 round 2, Yam: the stop should come from the hit itself).
+    ///
+    /// Length: a hit below Min Speed doesn't stop time; from there it grows with the hit's ENERGY (speed squared) up to
+    /// Max Seconds at Full Speed — so a hard stone hit holds visibly longer than a medium one, and a soft ball tap is free.
+    ///
+    /// Limiter: a deep chain is many hits in a row. Without a limit every link would stop the game and the chain would
+    /// stutter. So a new stop needs the last one to be over plus a cooldown, and at most Max Per Second stops start in any
+    /// one second of real time. A refused hit is simply not stopped — it never queues for later.
+    ///
+    /// Real seconds (Time.unscaledTime): the stop slows game time itself. Engine-free so Tools/CoreCheck can check it.
+    /// </summary>
+    public sealed class ImpactStopGate
+    {
+        private readonly Queue<float> _starts = new Queue<float>();
+        private float _readyAt = float.NegativeInfinity;
+        private float _lastStart = float.NegativeInfinity, _lastSeconds;
+
+        /// <summary>
+        /// Real seconds a hit of <paramref name="impactSpeed"/> stops the game: 0 below <paramref name="minSpeed"/>; from
+        /// <paramref name="minSeconds"/> there to <paramref name="maxSeconds"/> at <paramref name="fullSpeed"/> and above,
+        /// along the energy curve (the share of the way, squared).
+        /// </summary>
+        public static float DurationFor(float impactSpeed, float minSpeed, float fullSpeed, float minSeconds, float maxSeconds)
+        {
+            if (!(impactSpeed >= minSpeed) || !(impactSpeed > 0f) || !(maxSeconds > 0f)) return 0f;
+            float lo = Math.Max(0f, minSeconds), hi = Math.Max(lo, maxSeconds);
+            float t = fullSpeed > minSpeed ? Math.Min(1f, (impactSpeed - minSpeed) / (fullSpeed - minSpeed)) : 1f;
+            return lo + (hi - lo) * t * t;
+        }
+
+        /// <summary>
+        /// Asks to start a stop of <paramref name="seconds"/> at real time <paramref name="now"/>. True = start it (and it
+        /// is counted); false = too soon after the last one, or this second already had <paramref name="maxPerSecond"/>.
+        /// </summary>
+        public bool TryStart(float now, float seconds, float cooldown, int maxPerSecond)
+        {
+            if (!(seconds > 0f) || maxPerSecond <= 0) return false;
+
+            // Several hits in the same physics step arrive at the same real time: the hardest one sets the stop, and
+            // it is still one stop (not counted again).
+            if (now == _lastStart && seconds > _lastSeconds)
+            {
+                _lastSeconds = seconds;
+                _readyAt = now + seconds + Math.Max(0f, cooldown);
+                return true;
+            }
+            if (now < _readyAt) return false;
+            while (_starts.Count > 0 && now - _starts.Peek() >= 1f) _starts.Dequeue();
+            if (_starts.Count >= maxPerSecond) return false;
+
+            _starts.Enqueue(now);
+            _lastStart = now; _lastSeconds = seconds;
+            _readyAt = now + seconds + Math.Max(0f, cooldown);
+            return true;
+        }
+    }
+}

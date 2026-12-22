@@ -57,8 +57,8 @@ namespace Piglings.Simulation
         [SerializeField] private UiTextsDefinition uiTexts;
 
         [Header("Feel")]
-        [Tooltip("How moments land in the hands: the hit-stop when a deep chain closes (later shake and timing). Empty = no " +
-                 "hit-stop (ThrowController warns once at play start).")]
+        [Tooltip("How moments land in the hands: the impact hit-stop on hard hits, the optional chain-close stop (later " +
+                 "shake and timing). Empty = no hit-stops (ThrowController warns once at play start).")]
         [SerializeField] private FeelDefinition feel;
 
         [Header("Balancing (M11.T3)")]

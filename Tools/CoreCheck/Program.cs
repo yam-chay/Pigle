@@ -21,7 +21,7 @@ static void Main(){
  NameClashChecks();
  ThrowChecks();
  BreachChecks(); HitStopChecks();
- KnockChecks();
+ KnockChecks(); ImpactStopChecks();
  PileChecks();
  ComponentFileChecks();
  MasteryChecks();
@@ -508,21 +508,71 @@ static void BreachChecks(){
  Check(dx0==0f && dy0==0f && dx1>0f && dxl<0f && dy1<0f,"jump: no pop at the start, ends out to its side and below the perch");
  Check(BreachTiming.Phase(10f,1f)==1f && BreachTiming.Phase(0f,0f)==1f,"phase is clamped; a zero-length breach is over at once (never stuck)");
 }
-// KnockPush (#83): the robot's ball leaves the wall carrying the hit. The asset's defaults (share 0, min 0) must mean no
-// push at all — the game as before #83 — and the push must never point back at the hitter or exceed its cap.
+// KnockPush (#83, round 2: "where the hit lands and how hard"): the robot reacts to the contact — head-on pushes straight
+// through with no spin, a graze pushes along the graze and spins, harder hits push harder with no flat cap, heavier hitters
+// push harder. Share and Min at 0 must still mean no push at all (the fall before #83). Robot at the origin, radius 0.174.
 static void KnockChecks(){
- Check(KnockPush.Speed(12f,0f,0f,4f)==0f && KnockPush.Speed(0f,0f,0f,4f)==0f,"knock: the default settings (share 0, min 0) give no push, whatever hit it");
- Check(MathF.Abs(KnockPush.Speed(4f,0.25f,0.5f,4f)-1.5f)<1e-5f,"knock: min + share x hitter speed (0.5 + 0.25 x 4 = 1.5)");
- Check(KnockPush.Speed(100f,1f,0.5f,4f)==4f && KnockPush.Speed(100f,1f,0.5f,0f)==0f,"knock: capped at the max; a max of 0 turns it off");
- Check(KnockPush.Speed(0f,0.5f,0.8f,4f)==0.8f,"knock: a bomb (no hitter speed) gives the minimum only");
- Check(KnockPush.Speed(float.NaN,0.5f,0f,4f)==0f && KnockPush.Speed(-3f,0.5f,0f,4f)==0f,"knock: a bad hitter speed (NaN, negative) is no push, never a wild one");
- // A stone moving right hits a robot to its right: pushed right. The contact's velocity can come with either sign.
- Check(KnockPush.Direction(5f,0f,1f,0f,out float ax,out float ay) && MathF.Abs(ax-1f)<1e-5f && MathF.Abs(ay)<1e-5f,"knock direction: along the hitter's travel, into the robot");
- Check(KnockPush.Direction(-5f,0f,1f,0f,out float bx,out _) && bx>0.99f,"knock direction: a flipped contact velocity still points away from the hitter");
- Check(KnockPush.Direction(0f,-6f,0.3f,-1f,out float cx,out float cy) && cy<-0.99f && MathF.Abs(cx)<1e-5f,"knock direction: a ball falling onto a robot pushes it down, not sideways");
- Check(KnockPush.Direction(0f,0f,0f,2f,out float dx,out float dy) && dx==0f && MathF.Abs(dy-1f)<1e-5f,"knock direction: no contact speed -> straight away from the hitter");
- Check(!KnockPush.Direction(0f,0f,0f,0f,out float ex,out float ey) && ex==0f && ey==0f,"knock direction: nothing usable -> no push");
- Check(KnockPush.RollSpin(2f,0.174f)<0f && KnockPush.RollSpin(-2f,0.174f)>0f && KnockPush.RollSpin(0f,0.174f)==0f,"knock spin: pushed right turns clockwise, left anticlockwise, no push no spin");
+ const float R=0.174f;
+ bool Near(float a,float b,float eps=1e-4f)=>MathF.Abs(a-b)<eps;
+ var off=new KnockSettings(0f,0.5f,0f,3f,8f,0.5f,1080f);
+ var s=new KnockSettings(0.4f,0.5f,1f,3f,8f,0.5f,1080f);           // the tuned round-1 share/min + round-2 defaults
+ var lin=new KnockSettings(0.5f,0.5f,0f,100f,200f,1f,100000f);      // no soft cap, full spin: the plain physics
+ // Head-on from the left: contact on the robot's left rim, stone moving right at 5.
+ var off1=KnockPush.FromContact(-R,0f,0f,0f,5f,0f,1f,1f,R,off);
+ Check(!off1.HasPush && off1.SpinDegrees==0f && Near(off1.ImpactSpeed,5f),"knock: share 0 + min 0 = no push and no spin (the fall before #83), but the impact speed is still measured");
+ var head=KnockPush.FromContact(-R,0f,0f,0f,5f,0f,1f,1f,R,lin);
+ Check(Near(head.VelocityX,2.5f) && Near(head.VelocityY,0f) && Near(head.SpinDegrees,0f),"knock: head-on = share x closing speed, straight through, no spin");
+ var flip=KnockPush.FromContact(-R,0f,0f,0f,-5f,0f,1f,1f,R,lin);
+ Check(Near(flip.VelocityX,2.5f),"knock: Collision2D's relative velocity can come with either sign: the push still points into the robot");
+ // Graze over the top: contact at the top of the rim, stone moving right — all tangential.
+ var graze=KnockPush.FromContact(0f,R,0f,0f,5f,0f,1f,1f,R,lin);
+ Check(Near(graze.VelocityX,1.25f) && Near(graze.VelocityY,0f),"knock: a graze pushes along the graze by Tangent Ratio x Share (0.5 x 0.5 x 5)");
+ Check(graze.SpinDegrees<0f && Near(graze.SpinDegrees,-2f*R*1.25f/(R*R)*57.29578f,0.5f),"knock: a graze over the top to the right spins clockwise, by the disc's r x J / I");
+ var under=KnockPush.FromContact(0f,-R,0f,0f,5f,0f,1f,1f,R,lin);
+ Check(under.SpinDegrees>0f,"knock: the same graze under the robot spins it anticlockwise");
+ // Centre vs edge: the same stone at the same speed, hitting a bit off centre (45 degrees on the rim).
+ float d=R*0.70710678f;
+ var edge=KnockPush.FromContact(-d,d,0f,0f,5f,0f,1f,1f,R,lin);
+ Check(MathF.Abs(edge.SpinDegrees)>MathF.Abs(head.SpinDegrees)+100f && edge.VelocityY<0f && edge.VelocityX>0f,"knock: an off-centre hit spins and is deflected away from the contact (down-right for a hit high on the left)");
+ Check(edge.VelocityX*0.70710678f-edge.VelocityY*0.70710678f>=0f,"knock: the push never points back at the hitter (it has a share along the normal into the robot)");
+ // Strength: harder always pushes harder, no flat cap.
+ float p5=KnockPush.FromContact(-R,0f,0f,0f,5f,0f,1f,1f,R,s).Speed, p10=KnockPush.FromContact(-R,0f,0f,0f,10f,0f,1f,1f,R,s).Speed,
+       p15=KnockPush.FromContact(-R,0f,0f,0f,15f,0f,1f,1f,R,s).Speed, p40=KnockPush.FromContact(-R,0f,0f,0f,40f,0f,1f,1f,R,s).Speed;
+ Check(Near(p5,3f) && p10>p5+1f && p15>p10+0.5f && p40<8f,"knock: below the knee min + share x speed (1 + 0.4 x 5 = 3); above it harder still pushes harder, never past the ceiling ("+p5.ToString("0.00")+" / "+p10.ToString("0.00")+" / "+p15.ToString("0.00")+" / "+p40.ToString("0.00")+")");
+ Check(KnockPush.SoftCap(2f,3f,8f)==2f && KnockPush.SoftCap(100f,3f,8f)<=8f && KnockPush.SoftCap(9f,3f,8f)<8f && KnockPush.SoftCap(100f,3f,8f)>7.9f && KnockPush.SoftCap(5f,8f,4f)==4f
+   && KnockPush.SoftCap(5f,3f,0f)==0f && KnockPush.SoftCap(float.NaN,3f,8f)==0f,"knock soft cap: exact below the knee, bends toward the ceiling, knee past the ceiling = hard cap, ceiling 0 or NaN = no push");
+ Check(MathF.Abs(KnockPush.SoftCap(3.001f,3f,8f)-3.001f)<1e-3f,"knock soft cap: no jump at the knee (slope 1 there)");
+ // Mass: equal masses = factor 1; a heavier hitter pushes harder, a lighter one softer.
+ Check(Near(KnockPush.MassFactor(1f,1f),1f) && KnockPush.MassFactor(3f,1f)>1.4f && KnockPush.MassFactor(0.25f,1f)<0.5f && KnockPush.MassFactor(0f,1f)==1f,"knock mass: 2·m_h/(m_h+m_r): 1 equal, more for heavy, less for light, bad mass = 1");
+ var heavy=KnockPush.FromContact(-R,0f,0f,0f,5f,0f,3f,1f,R,lin);
+ Check(heavy.VelocityX>head.VelocityX && heavy.ImpactSpeed>head.ImpactSpeed,"knock mass: a heavier stone at the same speed pushes harder and hits harder");
+ // A falling ball landing on top of a robot pushes it down (head-on from above), not sideways.
+ var fromAbove=KnockPush.FromContact(0f,R,0f,0f,0f,-6f,1f,1f,R,s);
+ Check(fromAbove.VelocityY<0f && Near(fromAbove.VelocityX,0f) && Near(fromAbove.SpinDegrees,0f),"knock: a ball dropping straight onto the top pushes down with no spin");
+ // Blast: straight from the bomb, no spin, closer = harder; share doesn't scale it.
+ var b0=KnockPush.FromBlast(1f,0f,0f,s); var b1=KnockPush.FromBlast(3f,0f,0.5f,s);
+ Check(Near(b0.VelocityX,1f) && b0.SpinDegrees==0f && Near(b1.VelocityX,1.5f) && Near(b1.VelocityY,0f),"knock blast: min speed + the blast's own velocity change, away from the bomb, no spin");
+ Check(!KnockPush.FromBlast(1f,0f,2f,off).HasPush,"knock blast: share 0 + min 0 = no push");
+ // Bad input never gives a wild push.
+ var bad=KnockPush.FromContact(0f,0f,0f,0f,float.NaN,0f,1f,1f,R,s);
+ Check(!float.IsNaN(bad.VelocityX) && !float.IsNaN(bad.SpinDegrees),"knock: NaN velocity / contact at the centre never gives NaN");
+ Check(KnockPush.Spin(0f,R,100f,0f,R,1f,1080f)==-1080f && KnockPush.Spin(0f,R,1f,0f,0f,1f,1080f)==0f,"knock spin: capped at Max Spin; radius 0 = no spin");
+}
+// ImpactStopGate (#76 round 2): a hard hit stops time by its energy; soft hits don't; a chain of hits can't stutter
+// (cooldown after each stop, a cap per second); hits in the same physics step make one stop, the hardest one's.
+static void ImpactStopChecks(){
+ bool Near(float a,float b)=>MathF.Abs(a-b)<1e-5f;
+ Check(ImpactStopGate.DurationFor(4.9f,5f,14f,0.035f,0.1f)==0f && Near(ImpactStopGate.DurationFor(5f,5f,14f,0.035f,0.1f),0.035f)
+   && Near(ImpactStopGate.DurationFor(14f,5f,14f,0.035f,0.1f),0.1f) && Near(ImpactStopGate.DurationFor(40f,5f,14f,0.035f,0.1f),0.1f),"impact stop: none below min speed; min seconds at it; max seconds at full speed and above");
+ float mid=ImpactStopGate.DurationFor(9.5f,5f,14f,0.035f,0.1f);
+ Check(Near(mid,0.035f+0.065f*0.25f),"impact stop: half way in speed = a quarter of the way in seconds (energy, speed squared)");
+ Check(ImpactStopGate.DurationFor(10f,5f,14f,0.035f,0f)==0f && ImpactStopGate.DurationFor(float.NaN,5f,14f,0.035f,0.1f)==0f && ImpactStopGate.DurationFor(0f,0f,14f,0.035f,0.1f)==0f,"impact stop: max 0 = off; NaN or a zero hit never stops");
+ var g=new ImpactStopGate();
+ Check(g.TryStart(10f,0.1f,0.15f,3),"impact gate: the first hard hit stops");
+ Check(g.TryStart(10f,0.12f,0.15f,3) && !g.TryStart(10f,0.05f,0.15f,3),"impact gate: a harder hit in the same step takes over the stop, a softer one doesn't");
+ Check(!g.TryStart(10.2f,0.1f,0.15f,3) && g.TryStart(10.28f,0.1f,0.15f,3),"impact gate: no new stop until the last one + cooldown is over (10 + 0.12 + 0.15)");
+ Check(g.TryStart(10.6f,0.05f,0.15f,3) && !g.TryStart(10.9f,0.05f,0f,3) && g.TryStart(11.01f,0.05f,0f,3),"impact gate: at most max-per-second stops start in any second");
+ Check(!new ImpactStopGate().TryStart(1f,0.1f,0f,0) && !new ImpactStopGate().TryStart(1f,0f,0f,3),"impact gate: max per second 0 or a 0 s stop never starts");
 }
 // HitStopTimer (#76): a closed chain stops the game by its depth — none below the min, base at it, more per depth,
 // capped; a miss never stops; overlapping closes keep the longest stop left, never the sum.

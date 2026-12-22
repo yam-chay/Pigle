@@ -60,18 +60,19 @@ namespace Piglings.Simulation
             Vector2 centre = transform.position;
             float radius = peg.BombRadiusAt(placed.Level);
 
+            float impulse = peg.ImpulseAt(placed.Level);
             var climbing = Physics2D.OverlapCircleAll(centre, radius, LayerMask.GetMask(PhysicsLayers.RobotClimbing));
             foreach (var hit in climbing)
                 if (hit.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
                 {
-                    // Pushed away from the bomb (#83). An explosion has no speed: the robot's asset decides the push
-                    // (Knock Min Speed). Physics only — the attribution above is unchanged.
+                    // Pushed away from the bomb (#83), harder the closer it was — the same falloff and impulse as the
+                    // push on loose balls below, plus the robot's Knock Min Speed. Physics only: the attribution is unchanged.
                     Vector2 away = (Vector2)robot.transform.position - centre;
+                    float falloff = 1f - Mathf.Clamp01(away.magnitude / Mathf.Max(0.0001f, radius));
                     robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth),
-                        away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up, 0f);
+                        RobotImpact.Blast(away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up, Mathf.Max(0f, impulse) * falloff));
                 }
 
-            float impulse = peg.ImpulseAt(placed.Level);
             if (impulse <= 0f) return;
             var loose = Physics2D.OverlapCircleAll(centre, radius, LayerMask.GetMask(PhysicsLayers.RobotBall, PhysicsLayers.Throwable));
             foreach (var hit in loose)
