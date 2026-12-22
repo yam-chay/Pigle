@@ -6,8 +6,9 @@ namespace Piglings.Simulation
     /// <summary>
     /// The impact hit-stop's length and its limiter (#76 round 2, Yam: the stop should come from the hit itself).
     ///
-    /// Length: a hit below Min Speed doesn't stop time; from there it grows with the hit's ENERGY (speed squared) up to
-    /// Max Seconds at Full Speed — so a hard stone hit holds visibly longer than a medium one, and a soft ball tap is free.
+    /// Length: a hit below Min Speed doesn't stop time; from there it grows along an ease-in curve (the share of the way
+    /// from Min Speed to Full Speed, squared) up to Max Seconds at Full Speed — so a hard stone hit holds visibly longer
+    /// than a medium one, and a soft ball tap is free. (Not kinetic energy: that would be v², not the share squared.)
     ///
     /// Limiter: a deep chain is many hits in a row. Without a limit every link would stop the game and the chain would
     /// stutter. So a new stop needs the last one to be over plus a cooldown, and at most Max Per Second stops start in any
@@ -24,7 +25,7 @@ namespace Piglings.Simulation
         /// <summary>
         /// Real seconds a hit of <paramref name="impactSpeed"/> stops the game: 0 below <paramref name="minSpeed"/>; from
         /// <paramref name="minSeconds"/> there to <paramref name="maxSeconds"/> at <paramref name="fullSpeed"/> and above,
-        /// along the energy curve (the share of the way, squared).
+        /// along an ease-in curve (the share of the way, squared).
         /// </summary>
         public static float DurationFor(float impactSpeed, float minSpeed, float fullSpeed, float minSeconds, float maxSeconds)
         {

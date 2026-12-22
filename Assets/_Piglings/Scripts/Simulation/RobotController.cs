@@ -85,6 +85,9 @@ namespace Piglings.Simulation
         private BarnTopZone _breachZone;  // holds that slot until this robot is removed
         private float _jumpAway;       // +1 / -1: the side it jumps off
         private KnockResult _knock;    // the hit's push and spin, worked out at the hit; default = no hitter (sweep, let go)
+        private bool _recoil;          // this hit recoils during the hold (a body hit with a push; not a bomb, not the sweep)
+        private Vector2 _gripPos;      // where it was hit: the recoil is an offset from here
+        private float _gripAngle;      // its turn when it was hit (degrees)
 
         private void Reset()
         {
@@ -116,6 +119,10 @@ namespace Piglings.Simulation
             Depth = cause.Depth;
             // Worked out now, at the hit, while the contact point is still on the robot; applied when the ball starts to fall.
             _knock = KnockFor(impact);
+            // Bombs keep their old hold for now: Yam decides on the bomb's impact after the #98 captures.
+            _recoil = !impact.IsBlast && _def.KnockRecoilEnabled && _knock.HasPush;
+            _gripPos = transform.position;
+            _gripAngle = transform.eulerAngles.z;
             _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
             _session.Bus.Publish(new RobotKnocked(Id, chain, _knock.ImpactSpeed, _knock.Speed,
                                                   impact.IsBlast ? body.position.x : impact.Point.x,
@@ -241,12 +248,33 @@ namespace Piglings.Simulation
             body.angularVelocity = _knock.SpinDegrees + random * _def.KnockRandomSpinShare;
         }
 
+        // The instant recoil (KnockRecoil): during the hold the robot gives way along the push, leans and starts turning.
+        // Here in Update, not FixedUpdate, and on the transform: the first rendered frame after the hit already shows it
+        // (elapsed ≈ 0 = the Snap share), even through an impact freeze (time scale 0 runs no FixedUpdate, and a
+        // Rigidbody2D.position set would only reach the screen after the next physics step). The body is kinematic with
+        // full kinematic contacts here, so moving its transform is a teleport that shoves nothing, not a physics change —
+        // EnterState stays the only place that changes body type and layer. The Break clip animates the rig's children,
+        // never this root, so the two don't fight. The ball then drops from the recoiled pose, already turning.
+        private void StepRecoil(float elapsed)
+        {
+            var pose = KnockRecoil.At(elapsed, _knock, CurrentRecoilSettings());
+            transform.SetPositionAndRotation(
+                new Vector3(_gripPos.x + pose.OffsetX, _gripPos.y + pose.OffsetY, transform.position.z),
+                Quaternion.Euler(0f, 0f, _gripAngle + pose.AngleDegrees));
+        }
+
+        private RecoilSettings CurrentRecoilSettings() =>
+            new RecoilSettings(_def.KnockRecoilEnabled, _def.KnockRecoilPerSpeed, _def.KnockRecoilMaxDistance,
+                               _def.KnockRecoilTiltPerSpeed, _def.KnockRecoilMaxTilt, _def.KnockRecoilSeconds,
+                               _def.KnockRecoilSnap, _def.KnockSpinOnsetShare);
+
         private void Update()
         {
             if (State == RobotState.LosingGrip)
             {
                 _breakTimer -= Time.deltaTime;
                 if (_breakTimer <= 0f) SetState(RobotState.Falling);
+                else if (_recoil) StepRecoil(_def.BreakDuration - _breakTimer);
             }
             else if (State == RobotState.Falling)
             {

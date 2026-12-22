@@ -557,15 +557,64 @@ static void KnockChecks(){
  var bad=KnockPush.FromContact(0f,0f,0f,0f,float.NaN,0f,1f,1f,R,s);
  Check(!float.IsNaN(bad.VelocityX) && !float.IsNaN(bad.SpinDegrees),"knock: NaN velocity / contact at the centre never gives NaN");
  Check(KnockPush.Spin(0f,R,100f,0f,R,1f,1080f)==-1080f && KnockPush.Spin(0f,R,1f,0f,0f,1f,1080f)==0f,"knock spin: capped at Max Spin; radius 0 = no spin");
+ // No contact point reported: the hitter's centre stands in, past the rim. The spin must stay the rim's, not (R + r)/R more.
+ Check(Near(KnockPush.Spin(0f,2f*R,1f,0f,R,1f,100000f),KnockPush.Spin(0f,R,1f,0f,R,1f,100000f),1e-2f)
+   && Near(KnockPush.Spin(0f,0.5f*R,1f,0f,R,1f,100000f),0.5f*KnockPush.Spin(0f,R,1f,0f,R,1f,100000f),1e-2f),"knock spin: r past the rim is clamped to R (a stand-in contact point); inside the rim it's left as is");
+ RecoilChecks(head,edge,s);
+ RobotKnockedChecks();
 }
-// ImpactStopGate (#76 round 2): a hard hit stops time by its energy; soft hits don't; a chain of hits can't stutter
+// KnockRecoil (#83 round 2, Yam's option (c)): during the Break hold the robot gives way along the push, leans and starts
+// turning — from the hit's first frame, bigger for a harder hit, turning only for an off-centre one, nothing when off.
+static void RecoilChecks(KnockResult head,KnockResult edge,KnockSettings s){
+ const float R=0.174f;
+ bool Near(float a,float b,float eps=1e-4f)=>MathF.Abs(a-b)<eps;
+ var on=new RecoilSettings(true,0.02f,0.12f,4f,20f,0.08f,0.5f,0.15f);
+ var offR=new RecoilSettings(false,0.02f,0.12f,4f,20f,0.08f,0.5f,0.15f);
+ var p0=KnockRecoil.At(0f,head,on); var pEnd=KnockRecoil.At(0.08f,head,on); var pLate=KnockRecoil.At(0.3f,head,on);
+ Check(p0.OffsetX>0f && Near(p0.OffsetX,0.5f*pEnd.OffsetX) && Near(p0.OffsetY,0f),"recoil: on the hit's first frame (elapsed 0, e.g. through a full freeze) the Snap share already shows, along the push");
+ Check(Near(pEnd.OffsetX,0.02f*head.Speed) && Near(pLate.OffsetX,pEnd.OffsetX),"recoil: reaches Per Speed x push by Recoil Seconds, then holds there until the drop");
+ Check(KnockRecoil.Ease(0.04f,0.08f,0.5f)>0.5f+0.5f*0.5f,"recoil: eased out (more than half of the rest by half the time)");
+ Check(p0.AngleDegrees<0f && Near(KnockRecoil.At(0.08f,head,on).AngleDegrees,-4f*head.VelocityX),"recoil: a push to the right leans the top to the right (clockwise), by Tilt Per Speed x sideways push");
+ Check(Near(pLate.AngleDegrees,pEnd.AngleDegrees),"recoil: a head-on hit (no spin) leans but doesn't keep turning");
+ var e1=KnockRecoil.At(0.1f,edge,on); var e2=KnockRecoil.At(0.3f,edge,on);
+ Check(MathF.Sign(e2.AngleDegrees-e1.AngleDegrees)==MathF.Sign(edge.SpinDegrees) && Near(e2.AngleDegrees-e1.AngleDegrees,edge.SpinDegrees*0.15f*0.2f,1e-2f),"recoil: an off-centre hit starts turning the way its ball will spin, at Spin Onset Share of it");
+ var soft=KnockPush.FromContact(-R,0f,0f,0f,5f,0f,1f,1f,R,s); var hard=KnockPush.FromContact(-R,0f,0f,0f,15f,0f,1f,1f,R,s);
+ Check(KnockRecoil.At(0.1f,hard,on).OffsetX>KnockRecoil.At(0.1f,soft,on).OffsetX+0.02f,"recoil: a harder hit gives way visibly further");
+ var huge=new KnockResult(100f,0f,0f,100f);
+ Check(Near(KnockRecoil.At(1f,huge,on).OffsetX,0.12f) && Near(KnockRecoil.At(1f,huge,on).AngleDegrees,-20f),"recoil: capped at Max Distance and Max Tilt");
+ Check(KnockRecoil.At(0.1f,head,offR).IsZero && KnockRecoil.At(0.1f,default(KnockResult),on).IsZero && KnockRecoil.At(float.NaN,head,on).IsZero,"recoil: off, no push (the sweep / push off) or a bad time = no recoil at all");
+ Check(KnockRecoil.Ease(0f,0f,0f)==1f && KnockRecoil.Ease(0f,0.08f,0f)==0f && KnockRecoil.Ease(5f,0.08f,0.3f)==1f,"recoil ease: seconds 0 = all at once; snap 0 starts from nothing; done = 1");
+}
+// RobotKnocked (#76/#83 round 2): an immutable event for feel and views. Its fields round-trip, and publishing it changes
+// nothing in the Rules — the chain, the attribution and the score stay RobotLostGrip's job.
+static void RobotKnockedChecks(){
+ var ids0=new IdAllocator(); var r0=ids0.Next(); var c0=new ChainId(ids0.Next());
+ var k=new RobotKnocked(r0,c0,7.5f,3.25f,-1.5f,2.25f);
+ Check(k.Robot.Equals(r0) && k.Chain.Equals(c0) && k.ImpactSpeed==7.5f && k.KnockSpeed==3.25f && k.X==-1.5f && k.Y==2.25f,"RobotKnocked: fields round-trip");
+ int Run(bool withKnocked,out int gains,out ChainClosed? closed){
+  var bus=new EventBus(); var st=new NightState(); var ids=new IdAllocator(); var tr=new ChainTracker(bus,st);
+  int g=0; ChainClosed? cl=null; bus.Subscribe<ChainGained>(e=>g++); bus.Subscribe<ChainClosed>(e=>cl=e);
+  var chain=new ChainId(ids.Next()); var stone=ids.Next(); var a=ids.Next(); var b=ids.Next();
+  bus.Publish(new ThrowReleased(chain,stone,"stone"));
+  bus.Publish(new RobotLostGrip(a,chain,Attribution.FromThrowable(stone)));
+  if(withKnocked) bus.Publish(new RobotKnocked(a,chain,12f,4f,0f,0f));
+  bus.Publish(new RobotLostGrip(b,chain,Attribution.FromRobotBall(a,0)));
+  if(withKnocked) bus.Publish(new RobotKnocked(b,chain,3f,2f,0f,0f));
+  bus.Publish(new ThrowableRemoved(stone,chain)); bus.Publish(new RobotRemoved(a,chain,RemovalReason.HitGround)); bus.Publish(new RobotRemoved(b,chain,RemovalReason.HitGround));
+  tr.Dispose(); gains=g; closed=cl; return st.Score;
+ }
+ int s0=Run(false,out int g0,out var cl0), s1=Run(true,out int g1,out var cl1);
+ Check(s0==s1 && g0==g1 && cl0.HasValue && cl1.HasValue && cl0.Value.RobotsDropped==cl1.Value.RobotsDropped && cl0.Value.MaxDepth==cl1.Value.MaxDepth,
+   $"RobotKnocked: the Rules ignore it — same score ({s0} / {s1}), same gains, same chain close with or without it");
+}
+// ImpactStopGate (#76 round 2): a hard hit stops time longer, along an ease-in curve; soft hits don't; a chain of hits can't stutter
 // (cooldown after each stop, a cap per second); hits in the same physics step make one stop, the hardest one's.
 static void ImpactStopChecks(){
  bool Near(float a,float b)=>MathF.Abs(a-b)<1e-5f;
  Check(ImpactStopGate.DurationFor(4.9f,5f,14f,0.035f,0.1f)==0f && Near(ImpactStopGate.DurationFor(5f,5f,14f,0.035f,0.1f),0.035f)
    && Near(ImpactStopGate.DurationFor(14f,5f,14f,0.035f,0.1f),0.1f) && Near(ImpactStopGate.DurationFor(40f,5f,14f,0.035f,0.1f),0.1f),"impact stop: none below min speed; min seconds at it; max seconds at full speed and above");
  float mid=ImpactStopGate.DurationFor(9.5f,5f,14f,0.035f,0.1f);
- Check(Near(mid,0.035f+0.065f*0.25f),"impact stop: half way in speed = a quarter of the way in seconds (energy, speed squared)");
+ Check(Near(mid,0.035f+0.065f*0.25f),"impact stop: half way from min to full speed = a quarter of the way in seconds (ease-in: the share of the way, squared)");
  Check(ImpactStopGate.DurationFor(10f,5f,14f,0.035f,0f)==0f && ImpactStopGate.DurationFor(float.NaN,5f,14f,0.035f,0.1f)==0f && ImpactStopGate.DurationFor(0f,0f,14f,0.035f,0.1f)==0f,"impact stop: max 0 = off; NaN or a zero hit never stops");
  var g=new ImpactStopGate();
  Check(g.TryStart(10f,0.1f,0.15f,3),"impact gate: the first hard hit stops");

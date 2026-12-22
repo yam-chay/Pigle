@@ -16,8 +16,8 @@ namespace Piglings.Definitions
         [Tooltip("Hits slower than this (units/s: closing speed along the contact × the mass factor) don't stop time. " +
                  "Set it above a typical ball-on-ball link, so only real hits stop and a chain doesn't stutter.")]
         [SerializeField, Min(0f)] private float impactStopMinSpeed = 5f;
-        [Tooltip("A hit this fast or faster gets the longest stop (Max Seconds). In between, the stop grows with the hit's " +
-                 "energy (speed squared), so a hard stone holds clearly longer than a medium one.")]
+        [Tooltip("A hit this fast or faster gets the longest stop (Max Seconds). In between, the stop grows on an ease-in " +
+                 "curve (the share of the way from Min to Full Speed, squared): slow at first, so a hard stone holds clearly longer than a medium one.")]
         [SerializeField, Min(0f)] private float impactStopFullSpeed = 14f;
         [Tooltip("Real seconds of stop for a hit right at Min Speed.")]
         [SerializeField, Min(0f)] private float impactStopMinSeconds = 0.035f;

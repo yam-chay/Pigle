@@ -145,10 +145,14 @@ namespace Piglings.Simulation
         /// The spin a push at the contact gives a disc: (r × Δv) · m / I with I = ½·m·R², so 2·(r × Δv) / R², in degrees/s,
         /// times <paramref name="share"/> (1 = a fully gripping contact; less = some of it slips), capped at ± max.
         /// A push through the centre (head-on) has r parallel to it: no spin. Positive = anticlockwise.
+        /// r is clamped to the rim: a hit always lands on the disc's edge, but with no contact point reported the hitter's
+        /// centre stands in (|r| = R + the hitter's radius), which would inflate the spin by (R + r) / R.
         /// </summary>
         public static float Spin(float rx, float ry, float pushX, float pushY, float radius, float share, float maxDegrees)
         {
             if (!(radius > Epsilon) || !(share > 0f) || !(maxDegrees > 0f)) return 0f;
+            float r = MathF.Sqrt(rx * rx + ry * ry);
+            if (r > radius) { rx *= radius / r; ry *= radius / r; }
             float cross = rx * pushY - ry * pushX;
             float deg = 2f * cross / (radius * radius) * RadToDeg * share;
             if (!IsFinite(deg)) return 0f;
