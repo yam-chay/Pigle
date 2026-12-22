@@ -83,6 +83,34 @@ namespace Piglings.Presentation
             return 1f + Math.Max(0f, maxBoost) * w * wave;
         }
 
+        /// <summary>
+        /// Which combo flash a chain's running robot count earns (Yam's director, 2026-12-22): the index of the milestone it
+        /// equals (5 → 0, 10 → 1), or, past the last milestone, the last tier again every <paramref name="repeatEvery"/>
+        /// more (15, 20…; 0 = no repeat). -1 = no flash. Milestones are expected in rising order.
+        /// </summary>
+        public static int ComboTier(int dropped, int[] milestones, int repeatEvery)
+        {
+            if (milestones == null || milestones.Length == 0 || dropped <= 0) return -1;
+            for (int i = 0; i < milestones.Length; i++) if (milestones[i] == dropped) return i;
+            int last = milestones[milestones.Length - 1];
+            if (repeatEvery > 0 && dropped > last && (dropped - last) % repeatEvery == 0) return milestones.Length - 1;
+            return -1;
+        }
+
+        /// <summary>
+        /// The flash's shape, 0..1, <paramref name="t"/> seconds after it started: a linear rise over Attack, then a fall
+        /// (ease-out: fast at first) over Decay, then 0. Before the start = 0.
+        /// </summary>
+        public static float FlashEnvelope(float t, float attack, float decay)
+        {
+            if (t < 0f) return 0f;
+            if (t < attack) return t / attack;
+            float d = t - Math.Max(0f, attack);
+            if (decay <= 0f || d >= decay) return 0f;
+            float k = 1f - d / decay;
+            return k * k;
+        }
+
         private static float Clamp01(float v) => Math.Max(0f, Math.Min(1f, v));
     }
 }

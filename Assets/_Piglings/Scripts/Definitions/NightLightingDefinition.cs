@@ -105,6 +105,25 @@ namespace Piglings.Definitions
         [Tooltip("How far the pulse dips (0 = a steady glow, 1 = down to the resting light).")]
         [SerializeField, Range(0f, 1f)] private float dangerWarningPulseDepth = 0.5f;
 
+        [Header("Combo flash (Yam's director, 2026-12-22: a flash of light at 5 and 10 wolves in a row)")]
+        [Tooltip("A quick warm flash of the world light when one chain reaches a milestone count of knocked-loose wolfbots. Night only.")]
+        [SerializeField] private bool comboFlashOn = true;
+        [Tooltip("Robots knocked loose in ONE chain that flash, rising (5 = small, 10 = big). Same count the chain popups use.")]
+        [SerializeField] private int[] comboMilestones = { 5, 10 };
+        [Tooltip("Strength of each milestone's flash, 0..1 of the boosts below (same order as Combo Milestones; missing = 1).")]
+        [SerializeField] private float[] comboTierStrength = { 0.5f, 1f };
+        [Tooltip("Past the last milestone, the last flash again every this many more (15, 20…). 0 = never.")]
+        [SerializeField, Min(0)] private int comboRepeatEvery = 5;
+        [SerializeField] private Color comboFlashColour = new Color(1f, 0.86f, 0.62f);
+        [Tooltip("Added to the WORLD light's intensity at full strength. The actors' light is never flashed, so the wolfbots keep their contrast.")]
+        [SerializeField, Min(0f)] private float comboWorldBoost = 0.45f;
+        [Tooltip("Floor lines' extra intensity at full strength (1 = double). The danger line is never flashed.")]
+        [SerializeField, Min(0f)] private float comboFloorLineBoost = 1f;
+        [Tooltip("Seconds to full flash (fast).")]
+        [SerializeField, Min(0f)] private float comboAttack = 0.06f;
+        [Tooltip("Seconds to fade out after the peak (ease-out).")]
+        [SerializeField, Min(0f)] private float comboDecay = 0.45f;
+
         [Header("Floor lines (Yam, 2026-12-22: the danger line's glow on every line of the tower)")]
         [Tooltip("One warm line light on the trim at the bottom of every built slice (the white line between floors). " +
                  "The line under the top floor is the danger line's own light, so it gets none.")]
@@ -151,6 +170,16 @@ namespace Piglings.Definitions
         public NightLightSettings DangerLine => dangerLine;
         public Vector2 DangerLineSize => dangerLineSize;
         public float DangerLineFalloff => dangerLineFalloff;
+        public bool ComboFlashOn => comboFlashOn;
+        public int[] ComboMilestones => comboMilestones;
+        public int ComboRepeatEvery => comboRepeatEvery;
+        public float ComboTierStrength(int tier) =>
+            comboTierStrength != null && tier >= 0 && tier < comboTierStrength.Length ? comboTierStrength[tier] : 1f;
+        public Color ComboFlashColour => comboFlashColour;
+        public float ComboWorldBoost => comboWorldBoost;
+        public float ComboFloorLineBoost => comboFloorLineBoost;
+        public float ComboAttack => comboAttack;
+        public float ComboDecay => comboDecay;
         public bool DangerWarningOn => dangerWarningOn;
         public float DangerWarningStartDistance => dangerWarningStartDistance;
         public Color DangerWarningColour => dangerWarningColour;

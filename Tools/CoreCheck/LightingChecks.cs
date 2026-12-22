@@ -1,5 +1,6 @@
 using System;
 using Piglings.Presentation;
+using Piglings.Events; using Piglings.Rules; using Piglings.Runtime;
 
 // The night lighting (#92): night → dawn (DawnReached, faded) → day (the flow's Daylight). The weights must always add up
 // to one look, day must always win, and a light keeps its At Dawn share at dawn and goes out by day.
@@ -25,6 +26,24 @@ static void LightingChecks(){
  Check(Near(NightLightBlend.DangerWarning(6f,4.75f,2.5f),0.5f) && NightLightBlend.DangerWarning(6f,6.3f,2.5f)==1f,"lighting: the warning rises linearly as the highest robot nears the line, full at and above it");
  Check(NightLightBlend.DangerBoost(0f,1.2f,1f,0.5f)==1f,"lighting: no warning = the danger line's own intensity, unboosted");
  Check(Near(NightLightBlend.DangerBoost(1f,1.2f,1f,0.5f),2.2f) && Near(NightLightBlend.DangerBoost(1f,1.2f,0f,0.5f),1.6f),"lighting: full warning pulses between 1 + boost x (1 - depth) and 1 + boost");
+ { // the combo flash reads the chain's own count: ChainTracker.DroppedIn, as each wolf's ChainGained is published
+  var bus=new EventBus(); var st=new NightState(); var ids=new IdAllocator(); var tr=new ChainTracker(bus,st);
+  var ch=new ChainId(ids.Next()); var stone=ids.Next(); var seen=new System.Collections.Generic.List<int>();
+  bus.Subscribe<ChainGained>(e=>{ if(e.Cause==ChainGainCause.Wolf) seen.Add(tr.DroppedIn(e.Chain)); });
+  bus.Publish(new ThrowReleased(ch,stone,"stone"));
+  for(int i=0;i<5;i++) bus.Publish(new RobotLostGrip(ids.Next(),ch,Attribution.FromThrowable(stone)));
+  Check(string.Join(",",seen)=="1,2,3,4,5","combo flash: each wolf's ChainGained sees the chain's running count 1..5 (the 5th flashes)");
+  Check(tr.DroppedIn(ChainId.None)==0 && tr.DroppedIn(new ChainId(ids.Next()))==0,"combo flash: no chain / a closed chain counts 0");
+  tr.Dispose();
+ }
+ var ms=new[]{5,10};
+ Check(NightLightBlend.ComboTier(5,ms,5)==0 && NightLightBlend.ComboTier(10,ms,5)==1,"combo flash: 5 in a chain = the small flash, 10 = the big one");
+ Check(NightLightBlend.ComboTier(4,ms,5)==-1 && NightLightBlend.ComboTier(7,ms,5)==-1 && NightLightBlend.ComboTier(0,ms,5)==-1,"combo flash: counts between milestones flash nothing");
+ Check(NightLightBlend.ComboTier(15,ms,5)==1 && NightLightBlend.ComboTier(20,ms,5)==1 && NightLightBlend.ComboTier(15,ms,0)==-1,"combo flash: past the last milestone the big flash repeats every Repeat Every (0 = never)");
+ Check(NightLightBlend.ComboTier(5,null,5)==-1 && NightLightBlend.ComboTier(5,new int[0],5)==-1,"combo flash: no milestones = no flash");
+ Check(NightLightBlend.FlashEnvelope(-0.1f,0.06f,0.45f)==0f && Near(NightLightBlend.FlashEnvelope(0.03f,0.06f,0.45f),0.5f) && Near(NightLightBlend.FlashEnvelope(0.06f,0.06f,0.45f),1f),"combo flash: rises linearly over Attack to full");
+ Check(Near(NightLightBlend.FlashEnvelope(0.06f+0.225f,0.06f,0.45f),0.25f) && NightLightBlend.FlashEnvelope(0.6f,0.06f,0.45f)==0f,"combo flash: falls ease-out over Decay (a quarter left halfway), then gone");
+ Check(Near(NightLightBlend.FlashEnvelope(0f,0f,0.45f),1f) && NightLightBlend.FlashEnvelope(0.1f,0.06f,0f)==0f,"combo flash: Attack 0 = full at once; Decay 0 = gone after the attack");
  Check(NightLightBlend.FloorLineIntensity(-1f,0.5f)==0f,"lighting: a negative danger line intensity gives dark floor lines, not negative light");
 }
 }

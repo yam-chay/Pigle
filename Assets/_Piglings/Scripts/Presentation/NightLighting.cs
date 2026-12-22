@@ -74,12 +74,37 @@ namespace Piglings.Presentation
         private Vector2 _linesShape = new Vector2(float.NaN, float.NaN);   // the rectangle the clones were given last
 
         private float _dawnAt = -1f;   // Time.time of DawnReached; -1 = not yet
+        private float _flashAt = float.NegativeInfinity;   // unscaled time of the last combo flash (plays through hit-stop)
+        private float _flashStrength;
+        private float _warning;   // the danger warning this frame, 0..1: the danger warning wins over a combo flash
 
         public bool LightingOn { get => lightingOn; set => lightingOn = value; }
 
         // Start, not Awake: NightSession creates the bus in its Awake.
-        private void Start() { if (session != null) session.Bus.Subscribe<DawnReached>(OnDawn); }
-        private void OnDestroy() { if (session != null && session.Bus != null) session.Bus.Unsubscribe<DawnReached>(OnDawn); }
+        private void Start()
+        {
+            if (session == null) return;
+            session.Bus.Subscribe<DawnReached>(OnDawn);
+            session.Bus.Subscribe<ChainGained>(OnChainGained);
+        }
+
+        private void OnDestroy()
+        {
+            if (session == null || session.Bus == null) return;
+            session.Bus.Unsubscribe<DawnReached>(OnDawn);
+            session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+        }
+
+        // A wolfbot knocked loose in a chain: read the chain's own running count (ChainTracker, via the session) — no
+        // counter of our own.
+        private void OnChainGained(ChainGained e)
+        {
+            if (e.Cause != ChainGainCause.Wolf || definition == null || !definition.ComboFlashOn) return;
+            int tier = NightLightBlend.ComboTier(session.ChainDropped(e.Chain), definition.ComboMilestones, definition.ComboRepeatEvery);
+            if (tier < 0) return;
+            _flashAt = Time.unscaledTime;
+            _flashStrength = definition.ComboTierStrength(tier);
+        }
 
         private void OnDawn(DawnReached e) { if (_dawnAt < 0f) _dawnAt = Time.time; }
 
@@ -113,16 +138,28 @@ namespace Piglings.Presentation
             if (dangerLine != null) dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff;
             ApplyDangerWarning();
 
-            ApplyFloorLines(w);
+            // Combo flash: night only (× the night weight), on the world light only (the actors keep their contrast, the
+            // danger line is never flashed), and the danger warning wins: the closer a robot is to the line, the less flash.
+            float flash = _flashStrength * w.Night * (1f - _warning)
+                          * NightLightBlend.FlashEnvelope(Time.unscaledTime - _flashAt, definition.ComboAttack, definition.ComboDecay);
+            if (flash > 0f && worldGlobal != null)
+            {
+                worldGlobal.intensity += definition.ComboWorldBoost * flash;
+                worldGlobal.color = Color.Lerp(worldGlobal.color, definition.ComboFlashColour, flash);
+            }
+
+            ApplyFloorLines(w, flash);
         }
 
         // On top of Apply: as the highest climbing robot nears the line, only the danger line's light brightens, pulses and
         // turns redder. The floor lines read the definition, not this light, so they stay at the resting look.
         private void ApplyDangerWarning()
         {
+            _warning = 0f;
             if (dangerLine == null || spawner == null || dangerLineTarget == null || !definition.DangerWarningOn) return;
             float warning = NightLightBlend.DangerWarning(dangerLineTarget.position.y, spawner.HighestClimbingY,
                 definition.DangerWarningStartDistance);
+            _warning = warning;
             if (warning <= 0f) return;
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * definition.DangerWarningPulseSpeed * 2f * Mathf.PI);
             dangerLine.intensity *= NightLightBlend.DangerBoost(warning, definition.DangerWarningMaxBoost, pulse,
@@ -132,7 +169,7 @@ namespace Piglings.Presentation
 
         // One light per slice, re-placed only when the tower changes shape (the day phase can rebuild it); the per-frame
         // part is only the colour and the night/dawn/day strength, as for the danger line.
-        private void ApplyFloorLines(NightLightBlend.Weights w)
+        private void ApplyFloorLines(NightLightBlend.Weights w, float flash)
         {
             if (floorLineTemplate == null || tower == null) return;
             if (tower.SliceCount != _linesForSlices || tower.TopY != _linesForTop) PlaceFloorLines();
@@ -141,7 +178,8 @@ namespace Piglings.Presentation
             bool match = definition.FloorLinesMatchDangerLine;
             var danger = definition.DangerLine;
             float intensity = NightLightBlend.FloorLineIntensity(danger.intensity, definition.FloorLineShare, match)
-                              * NightLightBlend.LightShare(w, match ? danger.atDawn : definition.FloorLineAtDawn);
+                              * NightLightBlend.LightShare(w, match ? danger.atDawn : definition.FloorLineAtDawn)
+                              * (1f + definition.ComboFloorLineBoost * flash);
             var colour = match ? danger.colour : definition.FloorLineColour;
             float falloff = match ? definition.DangerLineFalloff : definition.FloorLineFalloff;
 
