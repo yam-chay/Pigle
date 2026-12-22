@@ -80,6 +80,9 @@ namespace Piglings.Simulation
 
         private readonly HitStopTimer _hitStop = new HitStopTimer();
         private readonly ImpactStopGate _impactGate = new ImpactStopGate();
+        private readonly SlowReturn _slowReturn = new SlowReturn();   // after a bomb's stop: slow, easing back to normal
+        private bool _returnInForce;    // last frame's scale was slowed by it
+        private float _baseFixedStep;   // the physics step at normal speed; 0 = untouched
         private float _stopScale;       // the time scale of the stop with the most time left (impact and chain-close have their own)
         private bool _stopInForce;      // last frame's scale was the stop's: the time since then counts down the stop
         private float _lastScale = 1f;  // the scale this component last wrote, so OnDestroy undoes only its own
@@ -155,13 +158,18 @@ namespace Piglings.Simulation
             if (session.GameplayInputBlocked) return;
 
             // Count only frames the stop was really in force, so its first frame (the chain closed after this ran) isn't lost.
+            // The slow return waits behind a stop: it starts when the stop is over.
             if (_stopInForce) _hitStop.Advance(Time.unscaledDeltaTime);
+            else if (_returnInForce) _slowReturn.Advance(Time.unscaledDeltaTime);
             _stopInForce = _hitStop.IsStopping;
+            _returnInForce = !_stopInForce && _slowReturn.IsReturning;
 
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
             // A stop only starts with a Feel asset (OnChainClosed / OnRobotKnocked / OnBombExploded); checked again in case it was cleared in the Inspector mid-stop.
             var feel = session.Feel;
-            float scale = _stopInForce && feel != null ? _stopScale : (fast ? fastForwardSpeed : 1f);
+            float slow = _returnInForce ? _slowReturn.Scale : 1f;
+            float scale = _stopInForce && feel != null ? _stopScale : (fast ? fastForwardSpeed : 1f) * slow;
+            SetPhysicsStep(slow);
             if (Time.timeScale != scale) Time.timeScale = scale;
             _lastScale = scale;
         }
@@ -193,8 +201,27 @@ namespace Piglings.Simulation
         {
             var f = session.Feel;
             if (f == null) return;
-            if (_impactGate.TryStart(Time.unscaledTime, f.BombStopSeconds, f.ImpactStopCooldown, f.ImpactStopMaxPerSecond, ignoreCooldown: true))
-                StartStop(f.BombStopSeconds, f.ImpactStopTimeScale);
+            // The cooldown covers the slow return too, so the hits it causes don't cut it up with stops of their own.
+            if (!_impactGate.TryStart(Time.unscaledTime, f.BombStopSeconds, f.ImpactStopCooldown + f.BombReturnSeconds,
+                                      f.ImpactStopMaxPerSecond, ignoreCooldown: true)) return;
+            StartStop(f.BombStopSeconds, f.ImpactStopTimeScale);
+            _slowReturn.Start(f.BombReturnSeconds, f.BombReturnFrom);
+        }
+
+        // Bodies move once per physics step. In slow motion the usual step comes only every few frames and the balls would
+        // jerk along, so the step shrinks with the speed and goes back to normal after.
+        private void SetPhysicsStep(float slow)
+        {
+            if (slow < 1f)
+            {
+                if (_baseFixedStep <= 0f) _baseFixedStep = Time.fixedDeltaTime;
+                Time.fixedDeltaTime = _baseFixedStep * slow;
+            }
+            else if (_baseFixedStep > 0f)
+            {
+                Time.fixedDeltaTime = _baseFixedStep;
+                _baseFixedStep = 0f;
+            }
         }
 
         // The stop with the most time left decides the scale; a shorter one arriving during it changes nothing.
@@ -219,6 +246,7 @@ namespace Piglings.Simulation
                 session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
             }
             if (_lastScale != 1f && Time.timeScale == _lastScale) Time.timeScale = 1f;
+            SetPhysicsStep(1f);
         }
 
         private ThrowAim Solve(Vector2 from, Vector2 target)

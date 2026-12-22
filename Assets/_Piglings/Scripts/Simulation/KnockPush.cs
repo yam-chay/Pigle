@@ -117,6 +117,26 @@ namespace Piglings.Simulation
         }
 
         /// <summary>
+        /// Which way a blast throws a robot that is <paramref name="awayX"/>/<paramref name="awayY"/> from it: away, bent
+        /// upward by <paramref name="lift"/> (0 = straight away, 1 = halfway between away and up). Without it a robot below the bomb
+        /// is thrown straight down, which looks like just falling (Yam, 2026-12-22). A robot exactly below with full lift
+        /// has no sideways to go to: it goes to <paramref name="side"/> (−1 / 1). On the bomb itself = up.
+        /// </summary>
+        public static void BlastDirection(float awayX, float awayY, float lift, float side, out float dx, out float dy)
+        {
+            if (!Normalize(awayX, awayY, out float ax, out float ay)) { dx = 0f; dy = 1f; return; }
+            if (Normalize(ax, ay + Math.Max(0f, Math.Min(lift, 1f)), out dx, out dy)) return;
+            dx = side < 0f ? -1f : 1f; dy = 0f;
+        }
+
+        /// <summary>The blast's push at a share of its radius (0 = at the bomb, 1 = the edge): full there, Edge Share here.</summary>
+        public static float BlastFalloff(float shareOfRadius, float edgeShare)
+        {
+            float t = Math.Max(0f, Math.Min(shareOfRadius, 1f));
+            return 1f + (Math.Max(0f, Math.Min(edgeShare, 1f)) - 1f) * t;
+        }
+
+        /// <summary>
         /// How much of the hit the robot takes by mass: 2·m_h / (m_h + m_r). 1 for equal masses (the push is then the
         /// share of the hitter's speed, as in round 1), up to 2 for a very heavy hitter. Bad masses count as equal.
         /// </summary>

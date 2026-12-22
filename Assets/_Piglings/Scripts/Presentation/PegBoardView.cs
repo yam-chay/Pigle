@@ -12,7 +12,7 @@ namespace Piglings.Presentation
     ///    collider, which lives on the Hold's own object;
     ///  - Bouncy: every hit makes the peg pop (squash-stretch); a stone or ball that gives its chain the bonus also gets a small gold ring;
     ///  - Splitter: when it splits a stone, the needle flashes and sparkles burst out of it;
-    ///  - Bomb: going off = a star and an orange ring as wide as its radius; then the spent sprite until it recharges,
+    ///  - Bomb: going off = the impact frame (BlastFlash: the wall dark, a burst of light), a star and an orange ring as wide as its radius; then the spent sprite until it recharges,
     ///    when a few sparkles fizz on the fuse and the sprite swaps back;
     ///  - during a placement round, the sockets the held peg can go into (empty, or a same-type peg it can merge with)
     ///    get the highlight overlay, pulsing; placed pegs it can't go on fade out — the throw ignores them.
@@ -65,7 +65,13 @@ namespace Piglings.Presentation
         }
         private FxSprites _fx;
 
-        private void Awake() => _fx = new FxSprites(transform);
+        private BlastFlash _flash;
+
+        private void Awake()
+        {
+            _fx = new FxSprites(transform);
+            _flash = new BlastFlash(transform);
+        }
 
         // Start, not Awake: the session's bus and state are created in its Awake.
         private void Start()
@@ -108,6 +114,7 @@ namespace Piglings.Presentation
 
         private void OnDestroy()
         {
+            _flash?.Dispose();
             if (board != null) board.Rebuilt -= BindSockets;
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<PegPlaced>(OnPegPlaced);
@@ -152,6 +159,8 @@ namespace Piglings.Presentation
             var bomb = def != null ? def.Settings as BombEffect : null;
             if (bomb != null)
             {
+                // Dark over the wall and its pegs; the star and ring (+3) and the robots stay bright on top of it.
+                _flash.Play(bomb, at, def.BombRadiusAt(e.Level), peg.sortingLayerID, peg.sortingOrder + 2);
                 _fx.Spawn(bomb.star, at, bomb.colour, bomb.starMotion, peg.sortingLayerID, peg.sortingOrder + 3);
                 if (bomb.ring != null && bomb.ring.bounds.size.x > 0f)
                 {
@@ -251,6 +260,7 @@ namespace Piglings.Presentation
                 Pop(s);
             }
             _fx.Update(Time.deltaTime);
+            _flash.Update(Time.deltaTime);
         }
 
         // The split flash: the needle jumps to the flash colour and fades back to what it was.

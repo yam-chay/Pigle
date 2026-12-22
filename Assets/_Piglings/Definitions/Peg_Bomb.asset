@@ -37,19 +37,21 @@ MonoBehaviour:
           multBonus: 0
           bombRadius: 1
           cooldownSeconds: 9
-          impulse: 6
+          impulse: 10
         - masteryWeight: 0
           scoreValue: 10
           multBonus: 0
           bombRadius: 1.4
           cooldownSeconds: 6
-          impulse: 7
+          impulse: 11
         - masteryWeight: 0
           scoreValue: 15
           multBonus: 0
           bombRadius: 1.8
           cooldownSeconds: 3
-          impulse: 8
+          impulse: 12
+        flingEdgeShare: 0.6
+        flingLift: 0.9
         colour: {r: 1, g: 0.55, b: 0.15, a: 1}
         star: {fileID: 21300000, guid: b082a797dbf35f9468158263d0235eca, type: 3}
         starMotion:
@@ -65,6 +67,12 @@ MonoBehaviour:
           endScale: 1
           rise: 0
           spin: 0
+        flashSeconds: 0.35
+        darkness: 0.65
+        lightColour: {r: 1, g: 0.8, b: 0.45, a: 1}
+        lightIntensity: 3
+        lightStartRadius: 1.8
+        lightEndRadius: 5
         spentTint: {r: 0.45, g: 0.45, b: 0.45, a: 1}
         rechargeSparkle: {fileID: 0}
         fuseOffset: {x: 0.05, y: 0.12}

@@ -21,7 +21,7 @@ static void Main(){
  NameClashChecks();
  ThrowChecks();
  BreachChecks(); HitStopChecks();
- KnockChecks(); ImpactStopChecks();
+ KnockChecks(); ImpactStopChecks(); BombFeelChecks();
  PileChecks();
  ComponentFileChecks();
  MasteryChecks();
@@ -626,6 +626,20 @@ static void ImpactStopChecks(){
  var d=new ImpactStopGate();
  Check(d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.1f,0.15f,3)
    && d.TryStart(10.4f,0.1f,0f,3) && d.TryStart(10.6f,0.1f,0f,3),"impact gate: two bombs, or a bomb and a hit, in the same step are one stop");
+}
+// The bomb's throw and slow return (#98): away from it but never just down, the edge still gets a push; time eases back to normal.
+static void BombFeelChecks(){
+ bool Near(float a,float b)=>MathF.Abs(a-b)<1e-4f;
+ KnockPush.BlastDirection(3f,0f,0f,1f,out float x,out float y); Check(Near(x,1f)&&Near(y,0f),"blast direction: lift 0 = straight away from the bomb");
+ KnockPush.BlastDirection(0.1f,-1f,1f,1f,out x,out y); Check(x>0.99f&&y>=0f,"blast direction: full lift throws a robot below sideways, on its own side");
+ KnockPush.BlastDirection(-0.1f,-1f,1f,1f,out x,out y); Check(x<-0.99f,"blast direction: ...and to the left if it was left of the bomb");
+ KnockPush.BlastDirection(0f,-1f,1f,-1f,out x,out y); Check(Near(x,-1f)&&Near(y,0f),"blast direction: exactly below with full lift goes to the given side");
+ KnockPush.BlastDirection(0f,0f,1f,1f,out x,out y); Check(Near(x,0f)&&Near(y,1f),"blast direction: on the bomb itself = up");
+ Check(Near(KnockPush.BlastFalloff(0f,0.6f),1f)&&Near(KnockPush.BlastFalloff(1f,0.6f),0.6f)&&Near(KnockPush.BlastFalloff(2f,0.6f),0.6f)&&Near(KnockPush.BlastFalloff(1f,0f),0f),"blast falloff: full at the bomb, Edge Share at the edge and past it");
+ var r=new SlowReturn(); Check(!r.IsReturning&&r.Scale==1f,"slow return: normal speed when nothing is returning");
+ r.Start(0.4f,0.2f); Check(Near(r.Scale,0.2f),"slow return: starts at From"); r.Advance(0.2f); Check(Near(r.Scale,0.4f),"slow return: half way = a quarter of the way up (ease-in)");
+ r.Advance(0.3f); Check(!r.IsReturning&&r.Scale==1f,"slow return: ends at normal speed"); r.Start(0f,0.2f); Check(!r.IsReturning&&r.Scale==1f,"slow return: 0 s = snap back");
+ r.Start(1f,0f); Check(r.Scale>0f,"slow return: never a freeze of its own");
 }
 // HitStopTimer (#76): a closed chain stops the game by its depth — none below the min, base at it, more per depth,
 // capped; a miss never stops; overlapping closes keep the longest stop left, never the sum.

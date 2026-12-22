@@ -81,12 +81,14 @@ namespace Piglings.Simulation
             foreach (var hit in climbing)
                 if (hit.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
                 {
-                    // Pushed away from the bomb (#83), harder the closer it was — the same falloff and impulse as the
-                    // push on loose balls above, plus the robot's Knock Min Speed. Physics only: the attribution is unchanged.
+                    // Thrown clear of the bomb (#83, #98): harder the closer it was, but even the edge gets its share, and bent
+                    // upward so nobody just drops. Plus the robot's Knock Min Speed. Physics only: the attribution is unchanged.
                     Vector2 away = (Vector2)robot.transform.position - centre;
-                    float falloff = 1f - Mathf.Clamp01(away.magnitude / Mathf.Max(0.0001f, radius));
+                    float falloff = KnockPush.BlastFalloff(away.magnitude / Mathf.Max(0.0001f, radius), peg.FlingEdgeShare);
+                    // Exactly below the bomb: toward the middle of the wall, where there's room to fly.
+                    KnockPush.BlastDirection(away.x, away.y, peg.FlingLift, -centre.x, out float dx, out float dy);
                     robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth),
-                        RobotImpact.Blast(away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up, Mathf.Max(0f, impulse) * falloff));
+                        RobotImpact.Blast(new Vector2(dx, dy), Mathf.Max(0f, impulse) * falloff));
                 }
         }
 

@@ -173,6 +173,12 @@ namespace Piglings.Definitions
         [Tooltip("How it looks while spent (after going off, until it recharges). Empty = its sprite, tinted Spent Tint.")]
         public Sprite spentSprite;
         public List<BombLevel> levels = new List<BombLevel> { new BombLevel() };
+        [Tooltip("The push on a climbing robot at the very edge of the radius, as a share of the push right at the bomb. 0 = nothing at " +
+                 "the edge (it just drops); 1 = everyone is thrown as hard.")]
+        [Range(0f, 1f)] public float flingEdgeShare = 0.6f;
+        [Tooltip("Bends the throw upward: 0 = straight away from the bomb (a robot below it is thrown down); 1 = halfway between away " +
+                 "and up, so a robot below is thrown sideways.")]
+        [Range(0f, 1f)] public float flingLift = 0.9f;
 
         [Header("Look")]
         [Tooltip("The explosion's colour: its star, its ring and the recharge sparkles.")]
@@ -184,6 +190,18 @@ namespace Piglings.Definitions
         public Sprite ring;
         [Tooltip("The ring's end size is set from the radius; Seconds and Start Scale are used as is.")]
         public FxMotion ringMotion = new FxMotion { seconds = 0.45f, startScale = 0.2f, endScale = 1f };
+        [Header("Look: the impact frame")]
+        [Tooltip("Game seconds for the flash to spread and fade. It starts at full strength and holds there during the bomb's freeze " +
+                 "(Feel ▸ Bomb Stop Seconds). 0 = no flash.")]
+        [Min(0f)] public float flashSeconds = 0.35f;
+        [Tooltip("How dark the wall gets behind the robots (0 = not at all, 1 = black).")]
+        [Range(0f, 1f)] public float darkness = 0.65f;
+        public Color lightColour = new Color(1f, 0.8f, 0.45f, 1f);
+        [Min(0f)] public float lightIntensity = 3f;
+        [Tooltip("The light's radius at the start, × the bomb's radius.")]
+        [Min(0f)] public float lightStartRadius = 1.8f;
+        [Tooltip("...and when it has spread, × the bomb's radius.")]
+        [Min(0f)] public float lightEndRadius = 5f;
         [Tooltip("A spent bomb without a Spent Sprite is tinted this instead.")]
         public Color spentTint = new Color(0.45f, 0.45f, 0.45f, 1f);
         [Tooltip("fx_sparkle: fizzes on the fuse when it recharges. Empty = none.")]
