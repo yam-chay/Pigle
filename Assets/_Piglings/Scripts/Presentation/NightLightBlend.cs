@@ -59,6 +59,30 @@ namespace Piglings.Presentation
         public static float FloorLineIntensity(float dangerLineIntensity, float share, bool matchDangerLine) =>
             matchDangerLine ? Math.Max(0f, dangerLineIntensity) : FloorLineIntensity(dangerLineIntensity, share);
 
+        /// <summary>
+        /// The danger line's warning, 0..1: 0 while the highest climbing robot is Start Distance or more below the line,
+        /// rising linearly to 1 at the line (and above it). No robot = -infinity = 0.
+        /// </summary>
+        public static float DangerWarning(float lineY, float highestRobotY, float startDistance)
+        {
+            if (float.IsNegativeInfinity(highestRobotY) || float.IsNaN(highestRobotY)) return 0f;
+            float below = lineY - highestRobotY;
+            if (below <= 0f) return 1f;
+            if (startDistance <= 0f) return 0f;
+            return Clamp01(1f - below / startDistance);
+        }
+
+        /// <summary>
+        /// The warned danger line's intensity multiplier: 1 at rest; with a warning, up to 1 + maxBoost, pulsing.
+        /// <paramref name="pulse"/> is 0..1 (a sine of time); <paramref name="pulseDepth"/> is how far the pulse dips.
+        /// </summary>
+        public static float DangerBoost(float warning, float maxBoost, float pulse, float pulseDepth)
+        {
+            float w = Clamp01(warning);
+            float wave = 1f - Clamp01(pulseDepth) * (1f - Clamp01(pulse));
+            return 1f + Math.Max(0f, maxBoost) * w * wave;
+        }
+
         private static float Clamp01(float v) => Math.Max(0f, Math.Min(1f, v));
     }
 }

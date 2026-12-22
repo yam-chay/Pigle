@@ -21,6 +21,10 @@ static void LightingChecks(){
  bool weaker=true; for(float s=-0.5f;s<=2f;s+=0.1f){ float f=NightLightBlend.FloorLineIntensity(1.3f,s); if(f<0f||f>1.3f*NightLightBlend.MaxFloorLineShare+1e-5f) weaker=false; }
  Check(weaker && NightLightBlend.MaxFloorLineShare<1f,"lighting: the floor lines can never reach the danger line's strength (share capped below 1, never negative)");
  Check(Near(NightLightBlend.FloorLineIntensity(1.3f,0.45f,true),1.3f) && Near(NightLightBlend.FloorLineIntensity(1.3f,0.45f,false),0.585f),"lighting: Match Danger Line = exactly the danger line's intensity (no cap); off = the capped share");
+ Check(NightLightBlend.DangerWarning(6f,float.NegativeInfinity,2.5f)==0f && NightLightBlend.DangerWarning(6f,3f,2.5f)==0f,"lighting: no climbing robot, or one far below, = no danger warning (the danger line looks like the floor lines)");
+ Check(Near(NightLightBlend.DangerWarning(6f,4.75f,2.5f),0.5f) && NightLightBlend.DangerWarning(6f,6.3f,2.5f)==1f,"lighting: the warning rises linearly as the highest robot nears the line, full at and above it");
+ Check(NightLightBlend.DangerBoost(0f,1.2f,1f,0.5f)==1f,"lighting: no warning = the danger line's own intensity, unboosted");
+ Check(Near(NightLightBlend.DangerBoost(1f,1.2f,1f,0.5f),2.2f) && Near(NightLightBlend.DangerBoost(1f,1.2f,0f,0.5f),1.6f),"lighting: full warning pulses between 1 + boost x (1 - depth) and 1 + boost");
  Check(NightLightBlend.FloorLineIntensity(-1f,0.5f)==0f,"lighting: a negative danger line intensity gives dark floor lines, not negative light");
 }
 }

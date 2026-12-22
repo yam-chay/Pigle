@@ -90,6 +90,21 @@ namespace Piglings.Definitions
         [SerializeField] private Vector2 dangerLineSize = new Vector2(4.6f, 0.16f);
         [SerializeField, Min(0f)] private float dangerLineFalloff = 0.8f;
 
+        [Header("Danger line warning (Yam's director, 2026-12-22: the lines look alike, so the danger line warns)")]
+        [Tooltip("The danger line's light (only it) brightens, pulses and turns redder as the highest climbing robot nears " +
+                 "it. With no robot near it looks exactly like the floor lines.")]
+        [SerializeField] private bool dangerWarningOn = true;
+        [Tooltip("How far below the danger line (world units) the warning starts; full at the line. 1.6 = one slice.")]
+        [SerializeField, Min(0.01f)] private float dangerWarningStartDistance = 2.4f;
+        [Tooltip("The colour at full warning (blended from the danger line's own colour).")]
+        [SerializeField] private Color dangerWarningColour = new Color(1f, 0.16f, 0.1f);
+        [Tooltip("Extra intensity at full warning, on top of the danger line's: 1.2 = up to 2.2×.")]
+        [SerializeField, Min(0f)] private float dangerWarningMaxBoost = 1.2f;
+        [Tooltip("Pulses per second.")]
+        [SerializeField, Min(0f)] private float dangerWarningPulseSpeed = 2.5f;
+        [Tooltip("How far the pulse dips (0 = a steady glow, 1 = down to the resting light).")]
+        [SerializeField, Range(0f, 1f)] private float dangerWarningPulseDepth = 0.5f;
+
         [Header("Floor lines (Yam, 2026-12-22: the danger line's glow on every line of the tower)")]
         [Tooltip("One warm line light on the trim at the bottom of every built slice (the white line between floors). " +
                  "The line under the top floor is the danger line's own light, so it gets none.")]
@@ -136,6 +151,12 @@ namespace Piglings.Definitions
         public NightLightSettings DangerLine => dangerLine;
         public Vector2 DangerLineSize => dangerLineSize;
         public float DangerLineFalloff => dangerLineFalloff;
+        public bool DangerWarningOn => dangerWarningOn;
+        public float DangerWarningStartDistance => dangerWarningStartDistance;
+        public Color DangerWarningColour => dangerWarningColour;
+        public float DangerWarningMaxBoost => dangerWarningMaxBoost;
+        public float DangerWarningPulseSpeed => dangerWarningPulseSpeed;
+        public float DangerWarningPulseDepth => dangerWarningPulseDepth;
         public bool FloorLinesOn => floorLinesOn;
         public bool FloorLinesMatchDangerLine => floorLinesMatchDangerLine;
         public Color FloorLineColour => floorLineColour;

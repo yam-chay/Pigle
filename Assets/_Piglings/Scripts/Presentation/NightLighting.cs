@@ -59,6 +59,9 @@ namespace Piglings.Presentation
         [Tooltip("The danger line (DangerLine).")]
         [SerializeField] private Transform dangerLineTarget;
 
+        [Tooltip("The robot spawner: its highest climbing robot drives the danger line's warning. Empty = no warning.")]
+        [SerializeField] private RobotSpawner spawner;
+
         [Header("Floor lines (one per built slice)")]
         [Tooltip("The night's tower: says how many slices there are and where their bottom edges sit.")]
         [SerializeField] private TowerBuilder tower;
@@ -108,8 +111,23 @@ namespace Piglings.Presentation
             Apply(yardFire, definition.YardFire, w, cameraTransform, true);
             Apply(dangerLine, definition.DangerLine, w, dangerLineTarget, false);
             if (dangerLine != null) dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff;
+            ApplyDangerWarning();
 
             ApplyFloorLines(w);
+        }
+
+        // On top of Apply: as the highest climbing robot nears the line, only the danger line's light brightens, pulses and
+        // turns redder. The floor lines read the definition, not this light, so they stay at the resting look.
+        private void ApplyDangerWarning()
+        {
+            if (dangerLine == null || spawner == null || dangerLineTarget == null || !definition.DangerWarningOn) return;
+            float warning = NightLightBlend.DangerWarning(dangerLineTarget.position.y, spawner.HighestClimbingY,
+                definition.DangerWarningStartDistance);
+            if (warning <= 0f) return;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * definition.DangerWarningPulseSpeed * 2f * Mathf.PI);
+            dangerLine.intensity *= NightLightBlend.DangerBoost(warning, definition.DangerWarningMaxBoost, pulse,
+                definition.DangerWarningPulseDepth);
+            dangerLine.color = Color.Lerp(dangerLine.color, definition.DangerWarningColour, warning);
         }
 
         // One light per slice, re-placed only when the tower changes shape (the day phase can rebuild it); the per-frame
