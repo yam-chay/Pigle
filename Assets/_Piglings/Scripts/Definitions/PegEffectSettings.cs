@@ -203,6 +203,14 @@ namespace Piglings.Definitions
         [Min(1f)] public float markOutlineSize = 1.25f;
         [Tooltip("How dark the wall gets while the mark shows (Darkness is for after it).")]
         [Range(0f, 1f)] public float markDarkness = 0.85f;
+        [Tooltip("A second star in the bomb's Colour behind the mark, its points between the mark's. Size × the mark's; 0 = none.")]
+        [Min(0f)] public float markBackSize = 1.6f;
+        [Tooltip("Real seconds at the start with the mark's two colours swapped (dark star, white outline). 0 = never.")]
+        [Min(0f)] public float markSwapSeconds = 0.035f;
+        [Tooltip("The mark slams in: it starts this many times its size...")]
+        [Min(0f)] public float markSlamScale = 1.4f;
+        [Tooltip("...and reaches its size in this many real seconds. 0 = no slam.")]
+        [Min(0f)] public float markSlamSeconds = 0.06f;
         [Tooltip("Game seconds for the flash to spread and fade. It starts at full strength and holds there during the bomb's freeze " +
                  "(Feel ▸ Bomb Stop Seconds). 0 = no flash.")]
         [Min(0f)] public float flashSeconds = 0.35f;

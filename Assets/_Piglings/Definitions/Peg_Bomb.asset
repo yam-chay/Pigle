@@ -73,6 +73,10 @@ MonoBehaviour:
         markSize: 1
         markOutlineSize: 1.25
         markDarkness: 0.85
+        markBackSize: 1.6
+        markSwapSeconds: 0.035
+        markSlamScale: 1.4
+        markSlamSeconds: 0.06
         flashSeconds: 0.35
         darkness: 0.65
         lightColour: {r: 1, g: 0.8, b: 0.45, a: 1}
