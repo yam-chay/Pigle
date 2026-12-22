@@ -63,9 +63,13 @@ namespace Piglings.Presentation
             var state = session.State.Sockets[socket];
             return state.IsEmpty ? null : session.FindPeg(state.PegId)?.Settings as T;
         }
+
+        [Tooltip("The effects' material: Sprite-Unlit-Default, so the night lighting (#92) never dims them (also the placement round's socket highlight). Empty = the default (lit).")]
+        [SerializeField] private Material fxMaterial;
+
         private FxSprites _fx;
 
-        private void Awake() => _fx = new FxSprites(transform);
+        private void Awake() => _fx = new FxSprites(transform, fxMaterial);
 
         // Start, not Awake: the session's bus and state are created in its Awake.
         private void Start()
@@ -100,6 +104,8 @@ namespace Piglings.Presentation
                     s.Level = CreateOverlay(s.Peg.transform, body, 2, "Level");
                     s.Highlight = CreateOverlay(hold.transform, body, 3, "Highlight");
                     s.Highlight.sprite = socketHighlight;
+                    // A gameplay cue, not world art: the night lighting (#92) must not dim it.
+                    if (fxMaterial != null) s.Highlight.sharedMaterial = fxMaterial;
                 }
                 _sockets[i] = s;
                 Refresh(i);

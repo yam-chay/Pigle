@@ -30,6 +30,21 @@ namespace Piglings.Simulation
         // Raised after Initialize, so the robot already has its Id.
         public event System.Action<RobotController> Spawned;
 
+        /// <summary>
+        /// The world y of the highest robot still climbing (it can lose its grip), or -infinity if none. Read by the
+        /// night lighting's danger-line warning. A loop over this spawner's own robots (a dozen or two), not a scene search.
+        /// </summary>
+        public float HighestClimbingY
+        {
+            get
+            {
+                float top = float.NegativeInfinity;
+                foreach (var robot in _spawned)
+                    if (robot != null && robot.CanLoseGrip && robot.transform.position.y > top) top = robot.transform.position.y;
+                return top;
+            }
+        }
+
         // Start, not Awake: the session's bus is created in its Awake.
         private void Start() => session.Bus.Subscribe<NightPhaseChanged>(OnPhaseChanged);
 

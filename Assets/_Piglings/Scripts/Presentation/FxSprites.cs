@@ -18,9 +18,12 @@ namespace Piglings.Presentation
         }
 
         private readonly Transform _parent;
+        private readonly Material _material;
         private readonly List<Live> _live = new List<Live>();
 
-        public FxSprites(Transform parent) { _parent = parent; }
+        /// <param name="material">The effects' material, or null for the default sprite material. Effects are light
+        /// themselves, so at night (#92) the views pass an Unlit one: the night's darkness must not dim a hit star.</param>
+        public FxSprites(Transform parent, Material material = null) { _parent = parent; _material = material; }
 
         /// <param name="drift">World units it travels sideways/outward over its life, on top of Rise (a burst flies apart).</param>
         public void Spawn(Sprite sprite, Vector3 position, Color colour, FxMotion motion, int sortingLayerId, int sortingOrder,
@@ -33,6 +36,7 @@ namespace Piglings.Presentation
             go.transform.localScale = Vector3.one * motion.startScale;
             go.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));   // no two stars alike
             var sr = go.AddComponent<SpriteRenderer>();
+            if (_material != null) sr.sharedMaterial = _material;
             sr.sprite = sprite;
             sr.color = colour;
             sr.sortingLayerID = sortingLayerId;

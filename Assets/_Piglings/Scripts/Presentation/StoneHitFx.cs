@@ -38,12 +38,16 @@ namespace Piglings.Presentation
         [SerializeField] private int sortingOrder = -1;   // just under the score popups, which say more
 
         private readonly Dictionary<GameId, Transform> _robots = new Dictionary<GameId, Transform>();
+
+        [Tooltip("The effects' material: Sprite-Unlit-Default, so the night lighting (#92) never dims them. Empty = the default (lit).")]
+        [SerializeField] private Material fxMaterial;
+
         private FxSprites _fx;
         private int _layerId;
 
         private void Awake()
         {
-            _fx = new FxSprites(transform);
+            _fx = new FxSprites(transform, fxMaterial);
             _layerId = SortingLayer.NameToID(sortingLayer);
         }
 
