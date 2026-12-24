@@ -83,23 +83,46 @@ namespace Piglings.Presentation
         private Camera _camera;
         private float _warning;   // the danger warning this frame, 0..1: the danger warning wins over a combo flash
 
+        // #110 subtle combo styles. Robots by id, so the impact wave starts where the last knocked wolfbot is (ChainGained
+        // carries an id, not a position — same pattern as ScorePopupSpawner).
+        private readonly Dictionary<GameId, Transform> _robots = new Dictionary<GameId, Transform>();
+        private Vector3 _waveAt;
+        private bool _hasWaveAt;
+        private SpriteRenderer _edge, _wave;   // made once in Start, hidden until a combo
+        private Texture2D _edgeTexture, _waveTexture;
+        private Sprite _edgeSprite, _waveSprite;
+        private Vector3 _edgeKey = new Vector3(float.NaN, 0f, 0f);   // the values the edge texture was drawn with
+        private Vector2 _waveKey = new Vector2(float.NaN, 0f);       // the values the ring texture was drawn with
+
         public bool LightingOn { get => lightingOn; set => lightingOn = value; }
 
         // Start, not Awake: NightSession creates the bus in its Awake.
         private void Start()
         {
             MakeScreenFlash();
+            MakeComboSprites();
             if (session == null) return;
             session.Bus.Subscribe<DawnReached>(OnDawn);
             session.Bus.Subscribe<ChainGained>(OnChainGained);
+            session.Bus.Subscribe<RobotRemoved>(OnRobotRemoved);
         }
+
+        private void OnEnable() { if (spawner != null) spawner.Spawned += OnSpawned; }
+        private void OnDisable() { if (spawner != null) spawner.Spawned -= OnSpawned; }
 
         private void OnDestroy()
         {
+            // Textures and sprites made here must be freed here (the renderers go with this object).
+            DestroyMade(ref _edgeSprite, ref _edgeTexture);
+            DestroyMade(ref _waveSprite, ref _waveTexture);
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
             session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+            session.Bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
         }
+
+        private void OnSpawned(RobotController robot) => _robots[robot.Id] = robot.transform;
+        private void OnRobotRemoved(RobotRemoved e) => _robots.Remove(e.Robot);
 
         // A wolfbot knocked loose in a chain: read the chain's own running count (ChainTracker, via the session) — no
         // counter of our own.
@@ -108,9 +131,20 @@ namespace Piglings.Presentation
             if (e.Cause != ChainGainCause.Wolf || definition == null || !definition.ComboFlashOn) return;
             int tier = NightLightBlend.ComboTier(session.ChainDropped(e.Chain), definition.ComboMilestones, definition.ComboRepeatEvery);
             if (tier < 0) return;
+            // Photosensitivity (#110): one pulse per milestone and never more than 3 a second. A milestone inside the gap
+            // starts nothing new; if it is a higher tier it takes over the running pulse without restarting it, so the
+            // light never jumps back up from zero.
+            if (!NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _flashAt, definition.ComboPulseMinGap))
+            {
+                if (tier > _flashTier) { _flashTier = tier; _flashStrength = definition.ComboTierStrength(tier); }
+                return;
+            }
             _flashAt = Time.unscaledTime;
             _flashStrength = definition.ComboTierStrength(tier);
             _flashTier = tier;
+            // The bus is synchronous: the robot that made this milestone is still exactly where it was knocked loose.
+            _hasWaveAt = _robots.TryGetValue(e.Source, out var robot) && robot != null;
+            if (_hasWaveAt) _waveAt = robot.position;
         }
 
         // One camera-sized white sprite, child of this object, unlit so the night never dims it; hidden until a big combo.
@@ -146,6 +180,101 @@ namespace Piglings.Presentation
             _screenFlash.transform.localScale = new Vector3(h * _camera.aspect * 1.05f, h * 1.05f, 1f);
         }
 
+        // The subtle styles' two sprites (#110): drawn at runtime (a cloud session can't add art assets), on the same
+        // UNLIT material as the screen flash, so the night never dims them. No material = no subtle styles.
+        private void MakeComboSprites()
+        {
+            if (screenFlashMaterial == null || _camera == null || definition == null) return;
+            _edge = MakeOverlay("Combo edge glow", definition.ComboEdgeOrder);
+            _wave = MakeOverlay("Combo impact wave", definition.ComboWaveOrder);
+        }
+
+        private SpriteRenderer MakeOverlay(string name, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var r = go.AddComponent<SpriteRenderer>();
+            r.sharedMaterial = screenFlashMaterial;
+            r.sortingLayerName = definition.ComboScreenFlashLayer;
+            r.sortingOrder = order;
+            r.enabled = false;
+            return r;
+        }
+
+        // The edge glow: transparent in the middle, warm at the edges. alpha 0 = hidden; scale above 1 = the glow sits past
+        // the screen's edges (open), 1 = closed in.
+        private void ApplyEdge(float alpha, float scale)
+        {
+            if (_edge == null) return;
+            bool on = alpha > 0.001f;
+            if (_edge.enabled != on) _edge.enabled = on;
+            if (!on) return;
+            // Redrawn only when its shape values change (tuning in Play mode), never per frame.
+            var key = new Vector3(definition.ComboEdgeInner, definition.ComboEdgeShape, definition.ComboEdgeSoftness);
+            if (key != _edgeKey)
+            {
+                _edgeKey = key;
+                DestroyMade(ref _edgeSprite, ref _edgeTexture);
+                _edgeTexture = DrawTexture(128, (u, v) => NightLightBlend.EdgeGlow(u, v, key.x, key.y, key.z));
+                _edgeSprite = Sprite.Create(_edgeTexture, new Rect(0f, 0f, 128f, 128f), new Vector2(0.5f, 0.5f), 128f, 0, SpriteMeshType.FullRect);
+                _edge.sprite = _edgeSprite;
+            }
+            var c = definition.ComboEdgeColour; c.a = Mathf.Clamp01(alpha);
+            _edge.color = c;
+            float h = _camera.orthographicSize * 2f;
+            var p = cameraTransform.position;
+            _edge.transform.position = new Vector3(p.x, p.y, 0f);
+            _edge.transform.localScale = new Vector3(h * _camera.aspect * scale, h * scale, 1f);
+        }
+
+        // The impact wave: a thin hollow ring at the last knocked wolfbot, radius in world units.
+        private void ApplyWave(float alpha, float radius)
+        {
+            if (_wave == null) return;
+            bool on = alpha > 0.001f && radius > 0f;
+            if (_wave.enabled != on) _wave.enabled = on;
+            if (!on) return;
+            var key = new Vector2(definition.ComboWaveThickness, definition.ComboWaveSoftness);
+            if (key != _waveKey)
+            {
+                _waveKey = key;
+                DestroyMade(ref _waveSprite, ref _waveTexture);
+                _waveTexture = DrawTexture(256, (u, v) => NightLightBlend.RingAlpha(Mathf.Sqrt(u * u + v * v), key.x, key.y));
+                _waveSprite = Sprite.Create(_waveTexture, new Rect(0f, 0f, 256f, 256f), new Vector2(0.5f, 0.5f), 256f, 0, SpriteMeshType.FullRect);
+                _wave.sprite = _waveSprite;
+            }
+            var c = definition.ComboWaveColour; c.a = Mathf.Clamp01(alpha);
+            _wave.color = c;
+            _wave.transform.position = new Vector3(_waveAt.x, _waveAt.y, 0f);
+            _wave.transform.localScale = Vector3.one * (2f * radius);   // a 1-unit sprite: diameter = 2 × radius
+        }
+
+        // A white texture whose alpha is alphaAt(u, v), u and v from -1 to 1 across it. The colour comes from the renderer.
+        private static Texture2D DrawTexture(int size, System.Func<float, float, float> alphaAt)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Combo fx (runtime)",
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(alphaAt(u, v)) * 255f));
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);   // no longer readable: frees the CPU copy (FullRect sprites below don't need to read it)
+            return tex;
+        }
+
+        private static void DestroyMade(ref Sprite sprite, ref Texture2D texture)
+        {
+            if (sprite != null) Destroy(sprite);
+            if (texture != null) Destroy(texture);
+            sprite = null; texture = null;
+        }
+
         private void OnDawn(DawnReached e) { if (_dawnAt < 0f) _dawnAt = Time.time; }
 
         private void LateUpdate()
@@ -158,6 +287,8 @@ namespace Piglings.Presentation
                 SetGlobal(actorsGlobal, Color.white, 1f);
                 SetActive(false);
                 ApplyScreenFlash(0f);
+                ApplyEdge(0f, 1f);
+                ApplyWave(0f, 0f);
                 return;
             }
             SetActive(true);
@@ -184,16 +315,39 @@ namespace Piglings.Presentation
             // The big tier adds the extra world boost, the extra floor flare and the full-screen flash (new fields, so an
             // existing asset gets them without edits).
             float since = Time.unscaledTime - _flashAt;
-            float env = w.Night * (1f - _warning)
-                        * NightLightBlend.FlashEnvelope(since, definition.ComboAttack, definition.ComboDecay);
+            float gate = w.Night * (1f - _warning);
+            float env = gate * NightLightBlend.FlashEnvelope(since, definition.ComboAttack, definition.ComboDecay);
+            var style = definition.ComboFlashStyle;
+            bool full = style == ComboFlashStyle.FullScreenFlash;
+            // The subtle styles (#110) keep only a share of the world boost and none of the big tier's extras: raising the
+            // whole world light is itself a full-screen brightness jump, the thing Yam found too much.
+            float worldBoost = full
+                ? definition.ComboWorldBoost * _flashStrength + definition.ComboExtraWorldBoost(_flashTier)
+                : definition.ComboWorldBoost * _flashStrength * definition.SubtleWorldBoostShare;
+            float floorBoost = full
+                ? definition.ComboFloorLineBoost * _flashStrength + definition.ComboExtraFloorLineBoost(_flashTier)
+                : definition.ComboFloorLineBoost * _flashStrength * definition.SubtleFloorLineShare;
             if (env > 0f && worldGlobal != null)
             {
-                worldGlobal.intensity += (definition.ComboWorldBoost * _flashStrength + definition.ComboExtraWorldBoost(_flashTier)) * env;
-                worldGlobal.color = Color.Lerp(worldGlobal.color, definition.ComboFlashColour, Mathf.Clamp01(env * _flashStrength));
+                worldGlobal.intensity += worldBoost * env;
+                float tint = full ? 1f : definition.SubtleWorldBoostShare;
+                worldGlobal.color = Color.Lerp(worldGlobal.color, definition.ComboFlashColour, Mathf.Clamp01(env * _flashStrength * tint));
             }
-            float floorFlare = 1f + (definition.ComboFloorLineBoost * _flashStrength + definition.ComboExtraFloorLineBoost(_flashTier)) * env;
-            ApplyScreenFlash(definition.ComboScreenFlashAlpha(_flashTier) * w.Night * (1f - _warning)
-                             * NightLightBlend.ScreenFlash(since, definition.ComboScreenFlashHold, definition.ComboScreenFlashDecay));
+            float floorFlare = 1f + floorBoost * env;
+            ApplyScreenFlash(full
+                ? definition.ComboScreenFlashAlpha(_flashTier) * gate
+                  * NightLightBlend.ScreenFlash(since, definition.ComboScreenFlashHold, definition.ComboScreenFlashDecay)
+                : 0f);
+
+            bool edge = style == ComboFlashStyle.EdgeBoost || style == ComboFlashStyle.EdgeAndWave;
+            bool wave = style == ComboFlashStyle.ImpactWave || style == ComboFlashStyle.EdgeAndWave;
+            float pulse = NightLightBlend.SoftPulse(since, definition.ComboEdgeAttack, definition.ComboEdgeHold, definition.ComboEdgeRelease);
+            ApplyEdge(edge ? definition.ComboEdgeAlpha(_flashTier) * gate * pulse : 0f,
+                      Mathf.Lerp(definition.ComboEdgeOpenScale, 1f, pulse));
+            ApplyWave(wave && _hasWaveAt ? definition.ComboWaveAlpha(_flashTier) * gate
+                                           * NightLightBlend.WaveStrength(since, definition.ComboWaveSeconds, definition.ComboWaveRise) : 0f,
+                      Mathf.Lerp(definition.ComboWaveStartRadius, definition.ComboWaveEndRadius(_flashTier),
+                                 NightLightBlend.WaveSpread(since, definition.ComboWaveSeconds)));
 
             ApplyFloorLines(w, floorFlare);
         }

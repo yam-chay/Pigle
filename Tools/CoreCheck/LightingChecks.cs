@@ -48,6 +48,23 @@ static void LightingChecks(){
  Check(NightLightBlend.ScreenFlash(-0.01f,0.08f,0.5f)==0f && NightLightBlend.ScreenFlash(0f,0.08f,0.5f)==1f && NightLightBlend.ScreenFlash(0.07f,0.08f,0.5f)==1f,"screen flash: pops to full at once and holds for Hold (short)");
  Check(Near(NightLightBlend.ScreenFlash(0.08f+0.25f,0.08f,0.5f),0.25f) && NightLightBlend.ScreenFlash(0.6f,0.08f,0.5f)==0f,"screen flash: then falls ease-out over Decay and is gone after Hold + Decay");
  Check(NightLightBlend.FloorLineIntensity(-1f,0.5f)==0f,"lighting: a negative danger line intensity gives dark floor lines, not negative light");
+ // #110 subtle combo styles: photosensitivity, the edge glow and the impact wave ring.
+ Check(NightLightBlend.ComboPulseAllowed(0f,float.NegativeInfinity,0.5f) && !NightLightBlend.ComboPulseAllowed(10.3f,10f,0.5f) && NightLightBlend.ComboPulseAllowed(10.5f,10f,0.5f),"combo pulse: the first is always allowed; the next waits Min Gap");
+ Check(!NightLightBlend.ComboPulseAllowed(10.3f,10f,0f) && NightLightBlend.ComboPulseAllowed(10.34f,10f,0f),"combo pulse: never closer than 1/3 s whatever the asset says (at most 3 a second)");
+ {
+  int pulses=0; float last=float.NegativeInfinity; for(int i=0;i<600;i++){ float now=i/60f; if(NightLightBlend.ComboPulseAllowed(now,last,0.34f)){ pulses++; last=now; } }
+  Check(pulses<=30,"combo pulse: a milestone every frame for 10 s still gives at most 3 pulses a second");
+ }
+ Check(NightLightBlend.SoftPulse(-0.1f,0.22f,0.12f,0.7f)==0f && NightLightBlend.SoftPulse(0f,0.22f,0.12f,0.7f)==0f && Near(NightLightBlend.SoftPulse(0.11f,0.22f,0.12f,0.7f),0.5f),"edge boost: starts at 0 and rises smoothly (half at half the attack), no pop");
+ Check(NightLightBlend.SoftPulse(0.3f,0.22f,0.12f,0.7f)==1f && Near(NightLightBlend.SoftPulse(0.34f+0.35f,0.22f,0.12f,0.7f),0.25f) && NightLightBlend.SoftPulse(1.1f,0.22f,0.12f,0.7f)==0f,"edge boost: holds, then falls ease-out over Release, then gone");
+ Check(NightLightBlend.EdgeGlow(0f,0f,0.55f,5f,1.6f)==0f && NightLightBlend.EdgeGlow(0.5f,0.3f,0.55f,5f,1.6f)==0f,"edge boost: the middle of the screen is never covered");
+ Check(Near(NightLightBlend.EdgeGlow(1f,0f,0.55f,5f,1.6f),1f) && Near(NightLightBlend.EdgeGlow(0f,-1f,0.55f,5f,1.6f),1f),"edge boost: full at the screen's edges");
+ Check(NightLightBlend.EdgeGlow(0.8f,0f,0.55f,5f,1f)<NightLightBlend.EdgeGlow(0.9f,0f,0.55f,5f,1f),"edge boost: grows toward the edge");
+ Check(NightLightBlend.RingAlpha(0f,0.05f,0.04f)==0f && NightLightBlend.RingAlpha(0.5f,0.05f,0.04f)==0f,"impact wave: hollow — nothing inside the line (not the bomb's filled burst)");
+ Check(NightLightBlend.RingAlpha(1f-0.04f-0.025f,0.05f,0.04f)==1f && NightLightBlend.RingAlpha(1f,0.05f,0.04f)<0.01f,"impact wave: a full thin line just inside the edge, faded to nothing at the edge");
+ Check(NightLightBlend.WaveSpread(0f,1f)==0f && NightLightBlend.WaveSpread(0.5f,1f)>0.5f && NightLightBlend.WaveSpread(1f,1f)==1f,"impact wave: spreads ease-out (fast start, slow soft end)");
+ Check(NightLightBlend.WaveStrength(0f,1f,0.08f)==0f && Near(NightLightBlend.WaveStrength(0.04f,1f,0.08f),0.5f) && NightLightBlend.WaveStrength(1f,1f,0.08f)==0f,"impact wave: fades in over Rise (no pop) and is gone at Seconds");
+ Check(NightLightBlend.WaveStrength(0.5f,1f,0.08f)<NightLightBlend.WaveStrength(0.2f,1f,0.08f),"impact wave: fades as it spreads");
  // The big combo's freeze (Yam's director, 2026-12-22): a short beat at the flash's milestones, eased back, never stacked.
  Check(ComboMilestones.Tier(10,ms,5)==NightLightBlend.ComboTier(10,ms,5) && ComboMilestones.Tier(7,ms,5)==NightLightBlend.ComboTier(7,ms,5),"combo freeze: the flash and the freeze share one milestone rule");
  Check(ComboFreeze.ScaleAt(0f,0.35f,0.15f,0f)==0f && ComboFreeze.ScaleAt(0.34f,0.35f,0.15f,0f)==0f,"combo freeze: stopped dead for the whole hold");

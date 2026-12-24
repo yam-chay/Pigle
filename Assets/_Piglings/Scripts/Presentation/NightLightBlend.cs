@@ -120,6 +120,82 @@ namespace Piglings.Presentation
             return k * k;
         }
 
+        /// <summary>
+        /// Photosensitivity floor (#110): combo pulses never come closer than this, whatever the asset says, so there are
+        /// never more than 3 a second (the common guideline for flashing content).
+        /// </summary>
+        public const float MinComboPulseGap = 1f / 3f;
+
+        /// <summary>Whether a new combo pulse may start now: the last one started at least the gap ago (never below the floor).</summary>
+        public static bool ComboPulseAllowed(float now, float lastStart, float configuredGap) =>
+            float.IsNegativeInfinity(lastStart) || now - lastStart >= Math.Max(MinComboPulseGap, configuredGap);
+
+        /// <summary>
+        /// A soft pulse, 0..1 (#110, the edge boost): a smooth rise over Attack (no pop), a hold at full, then an ease-out
+        /// fall over Release. Before the start = 0.
+        /// </summary>
+        public static float SoftPulse(float t, float attack, float hold, float release)
+        {
+            if (t < 0f) return 0f;
+            if (t < attack) { float x = t / attack; return x * x * (3f - 2f * x); }
+            t -= Math.Max(0f, attack);
+            if (t < hold) return 1f;
+            t -= Math.Max(0f, hold);
+            if (release <= 0f || t >= release) return 0f;
+            float k = 1f - t / release;
+            return k * k;
+        }
+
+        /// <summary>The impact wave's radius progress, 0..1: ease-out (fast start, slow soft end), 1 after Seconds.</summary>
+        public static float WaveSpread(float t, float seconds)
+        {
+            if (t <= 0f) return 0f;
+            if (seconds <= 0f || t >= seconds) return 1f;
+            float k = 1f - t / seconds;
+            return 1f - k * k * k;
+        }
+
+        /// <summary>The impact wave's strength, 0..1: fades in over Rise, then out to 0 at Seconds. 0 outside.</summary>
+        public static float WaveStrength(float t, float seconds, float rise)
+        {
+            if (t < 0f || t >= seconds) return 0f;
+            if (rise > 0f && t < rise) return t / rise;
+            float span = seconds - Math.Max(0f, rise);
+            if (span <= 0f) return 0f;
+            float k = 1f - (t - Math.Max(0f, rise)) / span;
+            return k * Math.Max(0f, k);
+        }
+
+        /// <summary>
+        /// The edge glow's alpha at a point of its texture, 0..1: (u, v) are -1..1 from the centre. The distance is a
+        /// superellipse (Shape 2 = oval, higher = the screen's rectangle); 0 inside Inner, rising to 1 at the edge, ramped
+        /// by Softness. The centre is always 0: the glow never covers the middle of the screen.
+        /// </summary>
+        public static float EdgeGlow(float u, float v, float inner, float shape, float softness)
+        {
+            double p = Math.Max(2f, shape);
+            float r = (float)Math.Pow(Math.Pow(Math.Abs(u), p) + Math.Pow(Math.Abs(v), p), 1.0 / p);
+            if (r <= inner) return 0f;
+            float x = Clamp01((r - inner) / Math.Max(0.0001f, 1f - inner));
+            return (float)Math.Pow(x, Math.Max(0.01f, softness));
+        }
+
+        /// <summary>
+        /// The impact wave ring's alpha at radius <paramref name="r"/> of its texture (0 = centre, 1 = the texture's edge):
+        /// a hollow line of width Thickness whose outer soft edge ends at 1, with Softness of fade on each side.
+        /// Everything inside the line is 0 — a ring, never a filled burst like the bomb's.
+        /// </summary>
+        public static float RingAlpha(float r, float thickness, float softness)
+        {
+            float soft = Math.Max(0.0001f, softness);
+            float half = Math.Max(0f, thickness) * 0.5f;
+            float centre = 1f - soft - half;
+            float d = Math.Abs(r - centre) - half;
+            if (d <= 0f) return 1f;
+            float x = Clamp01(1f - d / soft);
+            return x * x * (3f - 2f * x);
+        }
+
         private static float Clamp01(float v) => Math.Max(0f, Math.Min(1f, v));
     }
 }
