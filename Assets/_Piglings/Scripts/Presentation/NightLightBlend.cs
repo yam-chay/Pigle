@@ -167,32 +167,56 @@ namespace Piglings.Presentation
         }
 
         /// <summary>
-        /// The edge glow's alpha at a point of its texture, 0..1: (u, v) are -1..1 from the centre. The distance is a
-        /// superellipse (Shape 2 = oval, higher = the screen's rectangle); 0 inside Inner, rising to 1 at the edge, ramped
-        /// by Softness. The centre is always 0: the glow never covers the middle of the screen.
+        /// The edge glow's alpha at a point of the screen, 0..1: (u, v) are -1..1 across it, <paramref name="aspect"/> is
+        /// width ÷ height. The band is measured on the screen's SHORT side — (1 − Inner) of half of it — so it is equally
+        /// thick on every edge in landscape and portrait (#110 review: a stretched band covered the pig's hole in portrait).
+        /// Shape rounds the corners (2 = round, higher = sharper); Softness ramps it toward the edge. The middle is always 0.
         /// </summary>
-        public static float EdgeGlow(float u, float v, float inner, float shape, float softness)
+        public static float EdgeGlow(float u, float v, float aspect, float inner, float shape, float softness)
         {
+            float a = aspect > 0f ? aspect : 1f;
+            float hx = a >= 1f ? a : 1f, hy = a >= 1f ? 1f : 1f / a;   // half sizes, the short half = 1
+            float band = Math.Max(0.0001f, 1f - Clamp01(inner));
+            float ex = Clamp01(1f - (hx - Math.Abs(u) * hx) / band);
+            float ey = Clamp01(1f - (hy - Math.Abs(v) * hy) / band);
+            if (ex <= 0f && ey <= 0f) return 0f;
             double p = Math.Max(2f, shape);
-            float r = (float)Math.Pow(Math.Pow(Math.Abs(u), p) + Math.Pow(Math.Abs(v), p), 1.0 / p);
-            if (r <= inner) return 0f;
-            float x = Clamp01((r - inner) / Math.Max(0.0001f, 1f - inner));
-            return (float)Math.Pow(x, Math.Max(0.01f, softness));
+            float r = Math.Min(1f, (float)Math.Pow(Math.Pow(ex, p) + Math.Pow(ey, p), 1.0 / p));
+            return (float)Math.Pow(r, Math.Max(0.01f, softness));
+        }
+
+        /// <summary>The impact wave line's width (world units) as it spreads: thick at the start, thin at the end, like a shockwave.</summary>
+        public static float WaveWidth(float spread, float widthStart, float widthEnd) =>
+            Math.Max(0f, widthStart + (widthEnd - widthStart) * Clamp01(spread));
+
+        /// <summary>The four radii of the wave's ring mesh: transparent → full → full → transparent. Never below 0.</summary>
+        public readonly struct RingEdges
+        {
+            public readonly float InnerFade, Inner, Outer, OuterFade;
+            public RingEdges(float innerFade, float inner, float outer, float outerFade)
+            { InnerFade = innerFade; Inner = inner; Outer = outer; OuterFade = outerFade; }
         }
 
         /// <summary>
-        /// The impact wave ring's alpha at radius <paramref name="r"/> of its texture (0 = centre, 1 = the texture's edge):
-        /// a hollow line of width Thickness whose outer soft edge ends at 1, with Softness of fade on each side.
-        /// Everything inside the line is 0 — a ring, never a filled burst like the bomb's.
+        /// The ring at <paramref name="radius"/>: a full line <paramref name="width"/> wide, fading over Softness × width on
+        /// each side. It is a hollow band, so the inside is never filled (unlike the bomb's burst).
         /// </summary>
-        public static float RingAlpha(float r, float thickness, float softness)
+        public static RingEdges Ring(float radius, float width, float softness)
         {
-            float soft = Math.Max(0.0001f, softness);
-            float half = Math.Max(0f, thickness) * 0.5f;
-            float centre = 1f - soft - half;
-            float d = Math.Abs(r - centre) - half;
-            if (d <= 0f) return 1f;
-            float x = Clamp01(1f - d / soft);
+            float half = Math.Max(0f, width) * 0.5f, soft = Math.Max(0f, width) * Math.Max(0f, softness);
+            float r = Math.Max(0f, radius);
+            return new RingEdges(Math.Max(0f, r - half - soft), Math.Max(0f, r - half), r + half, r + half + soft);
+        }
+
+        /// <summary>
+        /// How far a higher tier has taken over a running pulse, 0..1 (smooth), <paramref name="t"/> real seconds after it
+        /// came. Seconds 0 = at once.
+        /// </summary>
+        public static float TierBlend(float t, float seconds)
+        {
+            if (seconds <= 0f || t >= seconds) return 1f;
+            if (t <= 0f) return 0f;
+            float x = t / seconds;
             return x * x * (3f - 2f * x);
         }
 

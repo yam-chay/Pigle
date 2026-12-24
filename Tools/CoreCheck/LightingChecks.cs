@@ -57,11 +57,31 @@ static void LightingChecks(){
  }
  Check(NightLightBlend.SoftPulse(-0.1f,0.22f,0.12f,0.7f)==0f && NightLightBlend.SoftPulse(0f,0.22f,0.12f,0.7f)==0f && Near(NightLightBlend.SoftPulse(0.11f,0.22f,0.12f,0.7f),0.5f),"edge boost: starts at 0 and rises smoothly (half at half the attack), no pop");
  Check(NightLightBlend.SoftPulse(0.3f,0.22f,0.12f,0.7f)==1f && Near(NightLightBlend.SoftPulse(0.34f+0.35f,0.22f,0.12f,0.7f),0.25f) && NightLightBlend.SoftPulse(1.1f,0.22f,0.12f,0.7f)==0f,"edge boost: holds, then falls ease-out over Release, then gone");
- Check(NightLightBlend.EdgeGlow(0f,0f,0.55f,5f,1.6f)==0f && NightLightBlend.EdgeGlow(0.5f,0.3f,0.55f,5f,1.6f)==0f,"edge boost: the middle of the screen is never covered");
- Check(Near(NightLightBlend.EdgeGlow(1f,0f,0.55f,5f,1.6f),1f) && Near(NightLightBlend.EdgeGlow(0f,-1f,0.55f,5f,1.6f),1f),"edge boost: full at the screen's edges");
- Check(NightLightBlend.EdgeGlow(0.8f,0f,0.55f,5f,1f)<NightLightBlend.EdgeGlow(0.9f,0f,0.55f,5f,1f),"edge boost: grows toward the edge");
- Check(NightLightBlend.RingAlpha(0f,0.05f,0.04f)==0f && NightLightBlend.RingAlpha(0.5f,0.05f,0.04f)==0f,"impact wave: hollow — nothing inside the line (not the bomb's filled burst)");
- Check(NightLightBlend.RingAlpha(1f-0.04f-0.025f,0.05f,0.04f)==1f && NightLightBlend.RingAlpha(1f,0.05f,0.04f)<0.01f,"impact wave: a full thin line just inside the edge, faded to nothing at the edge");
+ Check(NightLightBlend.EdgeGlow(0f,0f,16f/9f,0.7f,5f,1.6f)==0f && NightLightBlend.EdgeGlow(0f,0f,9f/16f,0.7f,5f,1.6f)==0f && NightLightBlend.EdgeGlow(0.5f,0.3f,16f/9f,0.7f,5f,1.6f)==0f,"edge boost: the middle of the screen is never covered, either orientation");
+ Check(Near(NightLightBlend.EdgeGlow(1f,0f,16f/9f,0.7f,5f,1.6f),1f) && Near(NightLightBlend.EdgeGlow(0f,-1f,9f/16f,0.7f,5f,1.6f),1f),"edge boost: full at the screen's edges");
+ Check(NightLightBlend.EdgeGlow(0.8f,0f,1f,0.55f,5f,1f)<NightLightBlend.EdgeGlow(0.9f,0f,1f,0.55f,5f,1f),"edge boost: grows toward the edge");
+ {
+  // Aspect-correct: in portrait (9:16, short side = width) the top band is as thick in screen units as the side band.
+  // Side: x from the edge inward over half-width (=1 short unit); top: y from the edge over half-height (=16/9 short units).
+  float a=9f/16f, side=NightLightBlend.EdgeGlow(1f-0.15f,0f,a,0.7f,5f,1f), top=NightLightBlend.EdgeGlow(0f,1f-0.15f*a,a,0.7f,5f,1f);
+  Check(Near(side,top) && side>0f,"edge boost: same band thickness on every edge in portrait (the top band doesn't grow over the pig's hole)");
+  float l=16f/9f, side2=NightLightBlend.EdgeGlow(1f-0.15f/l,0f,l,0.7f,5f,1f), top2=NightLightBlend.EdgeGlow(0f,1f-0.15f,l,0.7f,5f,1f);
+  Check(Near(side2,top2) && side2>0f,"edge boost: same band thickness on every edge in landscape");
+  Check(NightLightBlend.EdgeGlow(0f,1f-0.31f*a,a,0.7f,5f,1f)==0f,"edge boost: Inner 0.7 = a band 30% of the short half, nothing past it");
+ }
+ {
+  // WCAG area: at default Inner 0.7 / alpha 0.3 the area brightened noticeably stays under a quarter of the screen.
+  int hit=0,all=0; for(int y=0;y<128;y++) for(int x=0;x<128;x++){ float u=(x+0.5f)/64f-1f, v=(y+0.5f)/64f-1f; all++; if(0.3f*NightLightBlend.EdgeGlow(u,v,16f/9f,0.7f,5f,1.6f)>=0.1f) hit++; }
+  Check(hit<all/4,"edge boost: at the defaults (Inner 0.7, alpha 0.3) under 25% of the screen gets a noticeable lift (not a WCAG general flash)");
+ }
+ Check(NightLightBlend.WaveWidth(0f,0.3f,0.05f)==0.3f && Near(NightLightBlend.WaveWidth(1f,0.3f,0.05f),0.05f) && NightLightBlend.WaveWidth(0.5f,0.3f,0.05f)<0.3f,"impact wave: the line starts thick and ends thin (a shockwave)");
+ {
+  var r=NightLightBlend.Ring(2f,0.2f,0.5f);
+  Check(Near(r.Inner,1.9f) && Near(r.Outer,2.1f) && Near(r.InnerFade,1.8f) && Near(r.OuterFade,2.2f),"impact wave: a full line Width wide, soft for Softness × Width on each side");
+  Check(r.InnerFade>0f,"impact wave: hollow — the ring's inside is empty (not the bomb's filled burst)");
+  var z=NightLightBlend.Ring(0.05f,0.3f,0.6f); Check(z.InnerFade==0f && z.Inner==0f,"impact wave: a ring smaller than its line never goes inside out");
+ }
+ Check(NightLightBlend.TierBlend(float.PositiveInfinity,0.2f)==1f && NightLightBlend.TierBlend(0f,0.2f)==0f && Near(NightLightBlend.TierBlend(0.1f,0.2f),0.5f) && NightLightBlend.TierBlend(0.05f,0f)==1f,"combo takeover: a higher tier blends in smoothly (no radius or alpha jump); 0 s = at once");
  Check(NightLightBlend.WaveSpread(0f,1f)==0f && NightLightBlend.WaveSpread(0.5f,1f)>0.5f && NightLightBlend.WaveSpread(1f,1f)==1f,"impact wave: spreads ease-out (fast start, slow soft end)");
  Check(NightLightBlend.WaveStrength(0f,1f,0.08f)==0f && Near(NightLightBlend.WaveStrength(0.04f,1f,0.08f),0.5f) && NightLightBlend.WaveStrength(1f,1f,0.08f)==0f,"impact wave: fades in over Rise (no pop) and is gone at Seconds");
  Check(NightLightBlend.WaveStrength(0.5f,1f,0.08f)<NightLightBlend.WaveStrength(0.2f,1f,0.08f),"impact wave: fades as it spreads");
