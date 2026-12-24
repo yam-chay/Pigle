@@ -108,7 +108,9 @@ namespace Piglings.Definitions
         [Header("Combo flash (Yam's director, 2026-12-22: a flash of light at 5 and 10 wolves in a row)")]
         [Tooltip("A quick warm flash of the world light when one chain reaches a milestone count of knocked-loose wolfbots. Night only.")]
         [SerializeField] private bool comboFlashOn = true;
-        [Tooltip("Robots knocked loose in ONE chain that flash, rising (5 = small, 10 = big). Same count the chain popups use.")]
+        [Tooltip("Robots knocked loose in ONE chain. The flash plays once, when the chain closes: below the first milestone " +
+                 "nothing, at the first a gentle flash, rising to the big one at the last (#110). Same count the chain popups use; " +
+                 "the big combo freeze (ThrowController) still reads these mid-chain.")]
         [SerializeField] private int[] comboMilestones = { 5, 10 };
         [Tooltip("Strength of each milestone's flash, 0..1 of the boosts below (same order as Combo Milestones; missing = 1).")]
         [SerializeField] private float[] comboTierStrength = { 0.5f, 1f };
@@ -140,6 +142,94 @@ namespace Piglings.Definitions
         [Tooltip("The overlay's sorting layer and order: over the world and the robots, under the score popups.")]
         [SerializeField] private string comboScreenFlashLayer = "PopUp";
         [SerializeField] private int comboScreenFlashOrder = -100;
+
+        [Header("Combo flash style (#110, Yam 2026-12-24: the full-screen flash is too bright — subtle options to compare)")]
+        [Tooltip("How a combo milestone shows. Switch it live in Play mode to compare.\n" +
+                 "Full Screen Flash = the #105 flash (whole screen goes warm white), kept for comparison.\n" +
+                 "Edge Boost = a warm glow closes in from the screen's edges, then opens. The centre is never touched.\n" +
+                 "Impact Wave = a thin light ring spreads slowly from the last wolfbot knocked loose.\n" +
+                 "Edge And Wave = both.\n" +
+                 "The subtle three never use the full-screen overlay and use only a share of the world boost (below).")]
+        [SerializeField] private ComboFlashStyle comboFlashStyle = ComboFlashStyle.EdgeAndWave;
+        [Tooltip("Photosensitivity: real seconds from one combo pulse to the next, whatever the style. A milestone inside this " +
+                 "window starts no new pulse (a higher tier takes over the running one without restarting it). " +
+                 "Never below 1/3 s (code floor: at most 3 pulses a second).")]
+        [SerializeField, Min(0.34f)] private float comboPulseMinGap = 0.5f;
+        [Tooltip("Subtle styles: share of the world-light boost (Combo World Boost) they keep. The big tier's Extra World Boost " +
+                 "is not used: lifting the whole world light is itself a full-screen brightness jump.")]
+        [SerializeField, Range(0f, 1f)] private float subtleWorldBoostShare = 0.25f;
+        [Tooltip("Subtle styles: share of the floor-line flare (Combo Floor Line Boost) they keep; the Extra Floor Line Boost is not used.")]
+        [SerializeField, Range(0f, 1f)] private float subtleFloorLineShare = 0.5f;
+
+        [Header("Combo flash at the chain's close (Yam, 2026-12-24: once per chain, when it ends, only if it was big)")]
+        [Tooltip("How the flash grows from the first milestone (gentle: the per-tier values' first entry) to the top one " +
+                 "(the last entry): 1 = evenly, 2 = slow at first then faster, like the camera shake's trauma².")]
+        [SerializeField, Range(0.5f, 4f)] private float comboCloseRisePower = 2f;
+        [Tooltip("Past the top milestone the flash keeps growing slowly, up to this many times its top values (1 = no growth). " +
+                 "The edge glow's alpha never grows past its top value (screen-area safety).")]
+        [SerializeField, Min(1f)] private float comboCloseGrowthCap = 1.3f;
+        [Tooltip("Robots past the top milestone to get about two thirds of the way to the cap (bigger = slower growth).")]
+        [SerializeField, Min(0.5f)] private float comboCloseGrowthRobots = 10f;
+
+        [Header("Combo style ▸ Edge Boost (a warm glow closes in from the edges, then opens)")]
+        [Tooltip("Warm gold: yellower and paler than the bomb's orange (1, 0.55, 0.15).")]
+        [SerializeField] private Color comboEdgeColour = new Color(1f, 0.80f, 0.40f);
+        [Tooltip("Peak alpha at the screen's very edge, per tier (same order as Combo Milestones). The centre stays at 0. " +
+                 "Kept low with Inner 0.7 so the area that brightens noticeably stays under a quarter of the screen (WCAG's " +
+                 "\"general flash\" area).")]
+        [SerializeField] private float[] comboEdgeAlpha = { 0.2f, 0.3f };
+        [Tooltip("Where the glow starts, measured on the screen's SHORT side: the band is (1 − Inner) of half the short side, " +
+                 "the same thickness on every edge in either orientation. 0.7 = a band 30% of the way to the centre.")]
+        [SerializeField, Range(0f, 0.95f)] private float comboEdgeInner = 0.7f;
+        [Tooltip("The corners: 2 = round, higher = sharper (closer to the screen's rectangle).")]
+        [SerializeField, Range(2f, 12f)] private float comboEdgeShape = 5f;
+        [Tooltip("How the glow ramps toward the edge: 1 = linear, higher = more of it hugs the edge.")]
+        [SerializeField, Range(0.5f, 4f)] private float comboEdgeSoftness = 1.6f;
+        [Tooltip("The glow's size when it starts and when it ends, as a multiple of the screen: above 1 its glow is past the " +
+                 "edges (open). It closes in to 1 at the peak, then opens back out.")]
+        [SerializeField, Min(1f)] private float comboEdgeOpenScale = 1.4f;
+        [Tooltip("Seconds to close in (smooth).")]
+        [SerializeField, Min(0f)] private float comboEdgeAttack = 0.22f;
+        [Tooltip("Seconds it stays closed at the peak.")]
+        [SerializeField, Min(0f)] private float comboEdgeHold = 0.12f;
+        [Tooltip("Seconds to open and fade (ease-out).")]
+        [SerializeField, Min(0f)] private float comboEdgeRelease = 0.7f;
+        [SerializeField] private int comboEdgeOrder = -101;
+
+        [Header("Combo style ▸ Impact Wave (a thin light ring from the last wolfbot knocked loose)")]
+        [Tooltip("Pale gold, not the bomb's orange (1, 0.55, 0.15).")]
+        [SerializeField] private Color comboWaveColour = new Color(1f, 0.92f, 0.66f);
+        [Tooltip("Peak alpha of the ring, per tier (same order as Combo Milestones).")]
+        [SerializeField] private float[] comboWaveAlpha = { 0.55f, 0.8f };
+        [Tooltip("The ring's radius when it starts (world units).")]
+        [SerializeField, Min(0f)] private float comboWaveStartRadius = 0.3f;
+        [Tooltip("The ring's radius at the end, per tier (world units). Bigger than the bomb's blast, so it reads as a wave, not a hit.")]
+        [SerializeField] private float[] comboWaveEndRadius = { 2.8f, 4.5f };
+        [Tooltip("Seconds the ring spreads (ease-out, slow at the end). The bomb's ring takes 0.45 s; this is deliberately slower.")]
+        [SerializeField, Min(0.05f)] private float comboWaveSeconds = 1.0f;
+        [Tooltip("Seconds the ring takes to fade in (no pop).")]
+        [SerializeField, Min(0f)] private float comboWaveRise = 0.08f;
+        [Tooltip("The line's full width when the ring starts (world units): a shockwave starts thick…")]
+        [SerializeField, Min(0f)] private float comboWaveWidthStart = 0.3f;
+        [Tooltip("…and ends thin (world units).")]
+        [SerializeField, Min(0f)] private float comboWaveWidthEnd = 0.05f;
+        [Tooltip("Soft fade on each side of the line, as a share of its width (0 = hard edge).")]
+        [SerializeField, Range(0f, 2f)] private float comboWaveSoftness = 0.6f;
+        [SerializeField] private int comboWaveOrder = -99;
+        [Tooltip("How the ring is drawn. Mesh = a runtime ring mesh (smooth thick-to-thin). Sprite = a fallback if the mesh " +
+                 "doesn't show with the sprite material: a few runtime ring textures of different widths, swapped as it spreads.")]
+        [SerializeField] private ComboWaveRenderer comboWaveRenderer = ComboWaveRenderer.Mesh;
+        [Tooltip("Sprite fallback only: the line widths drawn as textures, each a share of the ring's radius (thick to thin). " +
+                 "The closest one to the current width is shown. Drawn in Start.")]
+        [SerializeField] private float[] comboWaveSpriteWidths = { 0.4f, 0.2f, 0.1f, 0.04f };
+        [Tooltip("When the chain's last wolfbot was knocked loose by a BOMB, its ring would start where the bomb's orange ring was. " +
+                 "Skip = no wave (the edge glow still plays), Delay = start it Bomb Delay later, Same = no change.")]
+        [SerializeField] private ComboWaveBombRule comboWaveWhenBombCaused = ComboWaveBombRule.Delay;
+        [Tooltip("Real seconds the wave waits when Combo Wave When Bomb Caused = Delay.")]
+        [SerializeField, Min(0f)] private float comboWaveBombDelay = 0.25f;
+        [Tooltip("Real seconds a bigger chain takes to take over a pulse still running (two chains closing within the gap): " +
+                 "its alpha and the ring's end radius blend over this instead of jumping.")]
+        [SerializeField, Min(0f)] private float comboTierBlendSeconds = 0.2f;
 
         [Header("Big combo freeze (Yam's director, 2026-12-22: a short \"rage\" beat while the big light bursts, not a long stop)")]
         [Tooltip("The game freezes for a beat at a combo milestone, then eases back. Read by ThrowController (the time scale's " +
@@ -219,6 +309,38 @@ namespace Piglings.Definitions
         public float ComboExtraFloorLineBoost(int tier) => TierValue(comboExtraFloorLineBoost, tier);
         public string ComboScreenFlashLayer => comboScreenFlashLayer;
         public int ComboScreenFlashOrder => comboScreenFlashOrder;
+        public ComboFlashStyle ComboFlashStyle => comboFlashStyle;
+        public float ComboCloseRisePower => comboCloseRisePower;
+        public float ComboCloseGrowthCap => comboCloseGrowthCap;
+        public float ComboCloseGrowthRobots => comboCloseGrowthRobots;
+        public float ComboPulseMinGap => comboPulseMinGap;
+        public float SubtleWorldBoostShare => subtleWorldBoostShare;
+        public float SubtleFloorLineShare => subtleFloorLineShare;
+        public Color ComboEdgeColour => comboEdgeColour;
+        public float ComboEdgeAlpha(int tier) => TierValue(comboEdgeAlpha, tier);
+        public float ComboEdgeInner => comboEdgeInner;
+        public float ComboEdgeShape => comboEdgeShape;
+        public float ComboEdgeSoftness => comboEdgeSoftness;
+        public float ComboEdgeOpenScale => comboEdgeOpenScale;
+        public float ComboEdgeAttack => comboEdgeAttack;
+        public float ComboEdgeHold => comboEdgeHold;
+        public float ComboEdgeRelease => comboEdgeRelease;
+        public int ComboEdgeOrder => comboEdgeOrder;
+        public Color ComboWaveColour => comboWaveColour;
+        public float ComboWaveAlpha(int tier) => TierValue(comboWaveAlpha, tier);
+        public float ComboWaveStartRadius => comboWaveStartRadius;
+        public float ComboWaveEndRadius(int tier) => TierValue(comboWaveEndRadius, tier);
+        public float ComboWaveSeconds => comboWaveSeconds;
+        public float ComboWaveRise => comboWaveRise;
+        public float ComboWaveWidthStart => comboWaveWidthStart;
+        public float ComboWaveWidthEnd => comboWaveWidthEnd;
+        public float ComboWaveSoftness => comboWaveSoftness;
+        public int ComboWaveOrder => comboWaveOrder;
+        public ComboWaveRenderer ComboWaveRenderer => comboWaveRenderer;
+        public float[] ComboWaveSpriteWidths => comboWaveSpriteWidths;
+        public ComboWaveBombRule ComboWaveWhenBombCaused => comboWaveWhenBombCaused;
+        public float ComboWaveBombDelay => comboWaveBombDelay;
+        public float ComboTierBlendSeconds => comboTierBlendSeconds;
         public bool ComboFreezeOn => comboFreezeOn;
         public float ComboFreezeSeconds(int tier) => TierValue(comboFreezeSeconds, tier);
         public float ComboFreezeTimeScale => comboFreezeTimeScale;
@@ -246,6 +368,30 @@ namespace Piglings.Definitions
 
         /// <summary>Editor seeding only (Piglings ▸ Lighting ▸ Create night lighting asset).</summary>
         public void SetNormalMaps(NormalMapSource[] sources) => normalMaps = sources;
+    }
+
+    /// <summary>How a combo milestone shows (#110). Full Screen Flash is the #105 look, kept for comparison.</summary>
+    public enum ComboFlashStyle
+    {
+        FullScreenFlash = 0,
+        EdgeBoost = 1,
+        ImpactWave = 2,
+        EdgeAndWave = 3,
+    }
+
+    /// <summary>How the impact wave ring is drawn (#110 review): a mesh, or ring textures on a sprite as a fallback.</summary>
+    public enum ComboWaveRenderer
+    {
+        Mesh = 0,
+        Sprite = 1,
+    }
+
+    /// <summary>What the impact wave does when its wolfbot was knocked loose by a bomb (#110 review: the rings would overlap).</summary>
+    public enum ComboWaveBombRule
+    {
+        Skip = 0,
+        Delay = 1,
+        Same = 2,
     }
 
     /// <summary>One sprite texture the generator makes a normal map for, with the spike's per-family shape values.</summary>
