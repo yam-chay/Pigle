@@ -70,6 +70,10 @@ namespace Piglings.Rules
         public int StonesInFlight(ChainId chain) =>
             !chain.IsNone && _open.TryGetValue(chain.Id, out var c) ? c.Stones.Count : 0;
 
+        /// <summary>How many robots this chain has knocked loose so far (its running count), or 0 if it isn't open.</summary>
+        public int DroppedIn(ChainId chain) =>
+            !chain.IsNone && _open.TryGetValue(chain.Id, out var c) ? c.Dropped : 0;
+
         /// <summary>A robot's depth in this chain (from its RobotLostGrip), or -1 if it isn't one of the chain's robots.</summary>
         public int DepthOf(ChainId chain, GameId robot) =>
             !chain.IsNone && _open.TryGetValue(chain.Id, out var c) && c.Depths.TryGetValue(robot, out int d) ? d : -1;

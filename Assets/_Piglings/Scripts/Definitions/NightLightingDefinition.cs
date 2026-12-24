@@ -1,0 +1,264 @@
+using System;
+using UnityEngine;
+
+namespace Piglings.Definitions
+{
+    /// <summary>
+    /// One light of the night rig (#92, option B): its look at night, how much of it is left at dawn, and where it sits
+    /// relative to what it follows. Shared by the moon, the pig's hole, the yard fire and the danger line.
+    /// </summary>
+    [Serializable]
+    public sealed class NightLightSettings
+    {
+        public Color colour = Color.white;
+        [Min(0f)] public float intensity = 1f;
+        [Tooltip("Point lights: full strength inside this radius (world units). Ignored by the danger line.")]
+        [Min(0f)] public float innerRadius = 0.5f;
+        [Tooltip("Point lights: no light past this radius (world units). Ignored by the danger line.")]
+        [Min(0f)] public float outerRadius = 3f;
+        [Tooltip("How far above the sprites the light sits for the normal maps (Light2D ▸ Normal Map ▸ Distance). " +
+                 "Lower = more grazing = more relief. Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
+        [Min(0.01f)] public float normalMapDistance = 1f;
+        [Tooltip("Share of the night intensity left at the end of the dawn fade (0 = gone, 1 = unchanged). The descent to " +
+                 "the barn then takes it to 0.")]
+        [Range(0f, 1f)] public float atDawn = 0.3f;
+        [Tooltip("Where the light sits relative to what it follows (world units).")]
+        public Vector2 offset;
+    }
+
+    /// <summary>
+    /// The night lighting (#92, option B of the #81 spike): every value the night's lights use, in one place, so Yam
+    /// tunes them here and not in code. NightLighting (Presentation) applies them; Piglings ▸ Lighting (editor) builds
+    /// the lights and the normal maps from them.
+    ///
+    /// Two global lights, not one: the spike lit everything with one blue global light and the wolfbots went blue-grey
+    /// and dim against the wall. The world (barn, sky, placed pegs) gets the dark night tone; the actors' sorting layers
+    /// get their own, closer to white, so they read at least as clearly as before the lighting. The wolfbot, pig and stone
+    /// prefabs all sit in a SortingGroup on the `Pig` layer, so `Pig` lifts the wolfbots and broken wolfbots, and also the
+    /// pig, the stones and the shelf pegs. (Only the robots: move WolfBot's SortingGroup to `Wolf` and list `Wolf` here —
+    /// that also changes draw order, Wolf draws under Pig.)
+    ///
+    /// Three moments: night → dawn (DawnReached, over Dawn Seconds, so the dawn sweep plays in dawn colours) → day
+    /// (NightFlow.Daylight, the descent to the barn). Day is plain white at 1, exactly the unlit look.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Piglings/Night Lighting", fileName = "NightLighting")]
+    public sealed class NightLightingDefinition : ScriptableObject
+    {
+        [Header("World global light (barn, sky, pegs, stones)")]
+        [SerializeField] private Color worldNightColour = new Color(0.40f, 0.45f, 0.72f);
+        [Tooltip("The softer darkness (#92): between A's 0.85 and the spike B's 0.5. Yam sets the final value on the capture.")]
+        [SerializeField, Min(0f)] private float worldNightIntensity = 0.65f;
+        [SerializeField] private Color worldDawnColour = new Color(1f, 0.80f, 0.66f);
+        [SerializeField, Min(0f)] private float worldDawnIntensity = 0.9f;
+
+        [Header("Actors global light (the sorting layers in Actor Layers)")]
+        [Tooltip("Sorting layers lit by the actors' own global light instead of the world's. `Pig` = the wolfbots (their " +
+                 "SortingGroup is on Pig), the pig, the stones and the shelf pegs.")]
+        [SerializeField] private string[] actorLayers = { "Pig" };
+        [SerializeField] private Color actorNightColour = new Color(0.82f, 0.86f, 1f);
+        [SerializeField, Min(0f)] private float actorNightIntensity = 0.9f;
+        [SerializeField] private Color actorDawnColour = new Color(1f, 0.92f, 0.84f);
+        [SerializeField, Min(0f)] private float actorDawnIntensity = 1f;
+
+        [Header("Dawn")]
+        [Tooltip("Seconds from DawnReached (the last threshold) to the full dawn look.")]
+        [SerializeField, Min(0.01f)] private float dawnSeconds = 2.5f;
+        [Tooltip("The fade's shape over Dawn Seconds (0..1 in, 0..1 out).")]
+        [SerializeField] private AnimationCurve dawnCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+
+        [Header("The four lights (spike B values; the normal-mapped lights need ~1.7× the flat ones)")]
+        [SerializeField] private NightLightSettings moon = new NightLightSettings
+        {
+            colour = new Color(0.62f, 0.76f, 1f), intensity = 2.1f, innerRadius = 3f, outerRadius = 17f,
+            normalMapDistance = 3.2f, atDawn = 0.2f, offset = new Vector2(-6f, 5.4f),
+        };
+        [SerializeField] private NightLightSettings pigHole = new NightLightSettings
+        {
+            colour = new Color(1f, 0.74f, 0.42f), intensity = 1.6f, innerRadius = 0.4f, outerRadius = 2.6f,
+            normalMapDistance = 1.6f, atDawn = 0.4f,
+        };
+        [SerializeField] private NightLightSettings yardFire = new NightLightSettings
+        {
+            colour = new Color(1f, 0.62f, 0.34f), intensity = 1.0f, innerRadius = 0.5f, outerRadius = 6.5f,
+            normalMapDistance = 2.6f, atDawn = 0.3f, offset = new Vector2(0f, -5.6f),
+        };
+        [SerializeField] private NightLightSettings dangerLine = new NightLightSettings
+        {
+            colour = new Color(1f, 0.5f, 0.2f), intensity = 1.3f, normalMapDistance = 1f, atDawn = 0.3f,
+        };
+        [Tooltip("The danger line's light: a flat rectangle (world units). Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
+        [SerializeField] private Vector2 dangerLineSize = new Vector2(4.6f, 0.16f);
+        [SerializeField, Min(0f)] private float dangerLineFalloff = 0.8f;
+
+        [Header("Danger line warning (Yam's director, 2026-12-22: the lines look alike, so the danger line warns)")]
+        [Tooltip("The danger line's light (only it) brightens, pulses and turns redder as the highest climbing robot nears " +
+                 "it. With no robot near it looks exactly like the floor lines.")]
+        [SerializeField] private bool dangerWarningOn = true;
+        [Tooltip("How far below the danger line (world units) the warning starts; full at the line. 1.6 = one slice.")]
+        [SerializeField, Min(0.01f)] private float dangerWarningStartDistance = 2.4f;
+        [Tooltip("The colour at full warning (blended from the danger line's own colour).")]
+        [SerializeField] private Color dangerWarningColour = new Color(1f, 0.16f, 0.1f);
+        [Tooltip("Extra intensity at full warning, on top of the danger line's: 1.2 = up to 2.2×.")]
+        [SerializeField, Min(0f)] private float dangerWarningMaxBoost = 1.2f;
+        [Tooltip("Pulses per second.")]
+        [SerializeField, Min(0f)] private float dangerWarningPulseSpeed = 2.5f;
+        [Tooltip("How far the pulse dips (0 = a steady glow, 1 = down to the resting light).")]
+        [SerializeField, Range(0f, 1f)] private float dangerWarningPulseDepth = 0.5f;
+
+        [Header("Combo flash (Yam's director, 2026-12-22: a flash of light at 5 and 10 wolves in a row)")]
+        [Tooltip("A quick warm flash of the world light when one chain reaches a milestone count of knocked-loose wolfbots. Night only.")]
+        [SerializeField] private bool comboFlashOn = true;
+        [Tooltip("Robots knocked loose in ONE chain that flash, rising (5 = small, 10 = big). Same count the chain popups use.")]
+        [SerializeField] private int[] comboMilestones = { 5, 10 };
+        [Tooltip("Strength of each milestone's flash, 0..1 of the boosts below (same order as Combo Milestones; missing = 1).")]
+        [SerializeField] private float[] comboTierStrength = { 0.5f, 1f };
+        [Tooltip("Past the last milestone, the last flash again every this many more (15, 20…). 0 = never.")]
+        [SerializeField, Min(0)] private int comboRepeatEvery = 5;
+        [SerializeField] private Color comboFlashColour = new Color(1f, 0.86f, 0.62f);
+        [Tooltip("Added to the WORLD light's intensity at full strength. The actors' light is never flashed, so the wolfbots keep their contrast.")]
+        [SerializeField, Min(0f)] private float comboWorldBoost = 0.45f;
+        [Tooltip("Floor lines' extra intensity at full strength (1 = double). The danger line is never flashed.")]
+        [SerializeField, Min(0f)] private float comboFloorLineBoost = 1f;
+        [Tooltip("Seconds to full flash (fast).")]
+        [SerializeField, Min(0f)] private float comboAttack = 0.06f;
+        [Tooltip("Seconds to fade out after the peak (ease-out).")]
+        [SerializeField, Min(0f)] private float comboDecay = 0.45f;
+
+        [Header("Big combo (Yam's director, 2026-12-22: the 10-chain flash must be strong, \"loud\")")]
+        [Tooltip("Peak alpha of a full-screen warm-white flash, per tier (same order as Combo Milestones): 0 = none. " +
+                 "The 5-chain stays gentle (no overlay); the 10-chain pops the whole screen.")]
+        [SerializeField] private float[] comboScreenFlashAlpha = { 0f, 0.6f };
+        [SerializeField] private Color comboScreenFlashColour = new Color(1f, 0.95f, 0.82f);
+        [Tooltip("Seconds the screen flash holds at its peak (keep it short so the wolfbots stay readable).")]
+        [SerializeField, Min(0f)] private float comboScreenFlashHold = 0.08f;
+        [Tooltip("Seconds the screen flash fades out after the hold (ease-out).")]
+        [SerializeField, Min(0f)] private float comboScreenFlashDecay = 0.5f;
+        [Tooltip("Extra world-light intensity per tier, on top of Combo World Boost (fades with the combo flash).")]
+        [SerializeField] private float[] comboExtraWorldBoost = { 0f, 1f };
+        [Tooltip("Extra floor-line flare per tier, on top of Combo Floor Line Boost (2 = +200%).")]
+        [SerializeField] private float[] comboExtraFloorLineBoost = { 0f, 2f };
+        [Tooltip("The overlay's sorting layer and order: over the world and the robots, under the score popups.")]
+        [SerializeField] private string comboScreenFlashLayer = "PopUp";
+        [SerializeField] private int comboScreenFlashOrder = -100;
+
+        [Header("Big combo freeze (Yam's director, 2026-12-22: a short \"rage\" beat while the big light bursts, not a long stop)")]
+        [Tooltip("The game freezes for a beat at a combo milestone, then eases back. Read by ThrowController (the time scale's " +
+                 "owner) at the same milestones as the flash above. Only in the night's Running phase, never at dawn or in menus.")]
+        [SerializeField] private bool comboFreezeOn = true;
+        [Tooltip("Real seconds of freeze per tier (same order as Combo Milestones): 0 = no freeze. The 5-chain has none.")]
+        [SerializeField] private float[] comboFreezeSeconds = { 0f, 0.35f };
+        [Tooltip("Game speed during the freeze: 0 = stopped dead, 0.05 = a crawl.")]
+        [SerializeField, Range(0f, 1f)] private float comboFreezeTimeScale = 0f;
+        [Tooltip("Real seconds to ease back to full speed after the freeze (0 = snap back).")]
+        [SerializeField, Min(0f)] private float comboFreezeEaseSeconds = 0.15f;
+        [Tooltip("Real seconds from one freeze's start before another may start, so chains of 15 / 20 don't stutter " +
+                 "(their light still flashes).")]
+        [SerializeField, Min(0f)] private float comboFreezeMinGap = 1.5f;
+
+        [Header("Floor lines (Yam, 2026-12-22: the danger line's glow on every line of the tower)")]
+        [Tooltip("One warm line light on the trim at the bottom of every built slice (the white line between floors). " +
+                 "The line under the top floor is the danger line's own light, so it gets none.")]
+        [SerializeField] private bool floorLinesOn = true;
+        [Tooltip("On (Yam's director, 2026-12-22): every floor line gets exactly the danger line's light — colour, intensity, " +
+                 "dawn fade, size and falloff, copied every frame. The floor values below are used only when this is off.")]
+        [SerializeField] private bool floorLinesMatchDangerLine = true;
+        [Tooltip("Warmer-yellow than the danger line's orange-red, so the danger line stays the one that reads as a warning.")]
+        [SerializeField] private Color floorLineColour = new Color(1f, 0.68f, 0.38f);
+        [Tooltip("A floor line's night intensity as a share of the danger line's (Danger Line ▸ Intensity). Capped at 0.8 " +
+                 "in code: the danger line carries gameplay meaning and must stay clearly the strongest.")]
+        [SerializeField, Range(0f, 0.8f)] private float floorLineShare = 0.45f;
+        [Tooltip("Share of the night intensity left at the end of the dawn fade (as the other lights' At Dawn).")]
+        [SerializeField, Range(0f, 1f)] private float floorLineAtDawn = 0.3f;
+        [Tooltip("The light's centre above the slice's bottom edge (world units). 0.09 = the middle of the slice art's " +
+                 "bottom trim (72 px at 400 ppu). Applied when the tower is (re)built.")]
+        [SerializeField] private float floorLineHeight = 0.09f;
+        [Tooltip("A flat rectangle (world units): the trim is 4.4 × 0.18. Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
+        [SerializeField] private Vector2 floorLineSize = new Vector2(4.4f, 0.18f);
+        [Tooltip("How far the glow spreads past the rectangle. Smaller than the danger line's, so its halo is the biggest.")]
+        [SerializeField, Min(0f)] private float floorLineFalloff = 0.55f;
+        [Tooltip("Light2D ▸ Normal Map ▸ Distance. Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
+        [SerializeField, Min(0.01f)] private float floorLineNormalMapDistance = 1f;
+
+        [Header("Normal maps (generated from the sprites' silhouettes; Piglings ▸ Lighting ▸ Generate normal maps)")]
+        [Tooltip("Each sprite texture (or .psb) that gets a generated normal map. The art itself is never edited: the map " +
+                 "is a new file, attached to the sprite as its _NormalMap secondary texture.")]
+        [SerializeField] private NormalMapSource[] normalMaps = Array.Empty<NormalMapSource>();
+
+        public Color WorldNightColour => worldNightColour;
+        public float WorldNightIntensity => worldNightIntensity;
+        public Color WorldDawnColour => worldDawnColour;
+        public float WorldDawnIntensity => worldDawnIntensity;
+        public string[] ActorLayers => actorLayers;
+        public Color ActorNightColour => actorNightColour;
+        public float ActorNightIntensity => actorNightIntensity;
+        public Color ActorDawnColour => actorDawnColour;
+        public float ActorDawnIntensity => actorDawnIntensity;
+        public float DawnSeconds => dawnSeconds;
+        public AnimationCurve DawnCurve => dawnCurve;
+        public NightLightSettings Moon => moon;
+        public NightLightSettings PigHole => pigHole;
+        public NightLightSettings YardFire => yardFire;
+        public NightLightSettings DangerLine => dangerLine;
+        public Vector2 DangerLineSize => dangerLineSize;
+        public float DangerLineFalloff => dangerLineFalloff;
+        public bool ComboFlashOn => comboFlashOn;
+        public int[] ComboMilestones => comboMilestones;
+        public int ComboRepeatEvery => comboRepeatEvery;
+        public float ComboTierStrength(int tier) =>
+            comboTierStrength != null && tier >= 0 && tier < comboTierStrength.Length ? comboTierStrength[tier] : 1f;
+        public Color ComboFlashColour => comboFlashColour;
+        public float ComboWorldBoost => comboWorldBoost;
+        public float ComboFloorLineBoost => comboFloorLineBoost;
+        public float ComboAttack => comboAttack;
+        public float ComboDecay => comboDecay;
+        public float ComboScreenFlashAlpha(int tier) => TierValue(comboScreenFlashAlpha, tier);
+        public Color ComboScreenFlashColour => comboScreenFlashColour;
+        public float ComboScreenFlashHold => comboScreenFlashHold;
+        public float ComboScreenFlashDecay => comboScreenFlashDecay;
+        public float ComboExtraWorldBoost(int tier) => TierValue(comboExtraWorldBoost, tier);
+        public float ComboExtraFloorLineBoost(int tier) => TierValue(comboExtraFloorLineBoost, tier);
+        public string ComboScreenFlashLayer => comboScreenFlashLayer;
+        public int ComboScreenFlashOrder => comboScreenFlashOrder;
+        public bool ComboFreezeOn => comboFreezeOn;
+        public float ComboFreezeSeconds(int tier) => TierValue(comboFreezeSeconds, tier);
+        public float ComboFreezeTimeScale => comboFreezeTimeScale;
+        public float ComboFreezeEaseSeconds => comboFreezeEaseSeconds;
+        public float ComboFreezeMinGap => comboFreezeMinGap;
+        // A tier's entry; a missing one = 0 (no extra).
+        private static float TierValue(float[] values, int tier) =>
+            values != null && tier >= 0 && tier < values.Length ? values[tier] : 0f;
+        public bool DangerWarningOn => dangerWarningOn;
+        public float DangerWarningStartDistance => dangerWarningStartDistance;
+        public Color DangerWarningColour => dangerWarningColour;
+        public float DangerWarningMaxBoost => dangerWarningMaxBoost;
+        public float DangerWarningPulseSpeed => dangerWarningPulseSpeed;
+        public float DangerWarningPulseDepth => dangerWarningPulseDepth;
+        public bool FloorLinesOn => floorLinesOn;
+        public bool FloorLinesMatchDangerLine => floorLinesMatchDangerLine;
+        public Color FloorLineColour => floorLineColour;
+        public float FloorLineShare => floorLineShare;
+        public float FloorLineAtDawn => floorLineAtDawn;
+        public float FloorLineHeight => floorLineHeight;
+        public Vector2 FloorLineSize => floorLineSize;
+        public float FloorLineFalloff => floorLineFalloff;
+        public float FloorLineNormalMapDistance => floorLineNormalMapDistance;
+        public NormalMapSource[] NormalMaps => normalMaps;
+
+        /// <summary>Editor seeding only (Piglings ▸ Lighting ▸ Create night lighting asset).</summary>
+        public void SetNormalMaps(NormalMapSource[] sources) => normalMaps = sources;
+    }
+
+    /// <summary>One sprite texture the generator makes a normal map for, with the spike's per-family shape values.</summary>
+    [Serializable]
+    public sealed class NormalMapSource
+    {
+        [Tooltip("The sprite's texture (.png) or rig (.psb).")]
+        public UnityEngine.Object source;
+        [Tooltip("Map size as a share of the texture's size. Rounded UP to a multiple of 4 so the map compresses.")]
+        [Range(0.1f, 1f)] public float scale = 1f;
+        [Tooltip("How far in from the silhouette the edge rounds off (map pixels). Bigger = a softer, wider bevel.")]
+        [Min(1f)] public float bevel = 14f;
+        [Tooltip("How much the flat inner tones count as height (0 = silhouette only).")]
+        [Range(0f, 1f)] public float tones = 0.3f;
+    }
+}

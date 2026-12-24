@@ -1,3 +1,4 @@
+using Piglings.Definitions;
 using Piglings.Events;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -48,6 +49,12 @@ namespace Piglings.Simulation
     ///    time, so every rule, timer and the balance log stay as they are (only the wall gets there sooner). Not in a peg
     ///    placement round (there the right button swaps the peg in the hand — PegThrower), and never while the F2 panel is
     ///    open (it pauses with the time scale). Outside those, this is the time scale's one owner.
+    ///
+    /// The big combo's freeze (Yam's director, 2026-12-22) lives here for the same reason: it is a time-scale write, and two
+    /// writers would fight every frame. At a combo milestone (the flash's own milestones, NightLightingDefinition) the
+    /// game stops for a beat and eases back (ComboFreeze); the right button's speed is multiplied in, so fast-forward comes
+    /// back by itself. Input keeps working during it, like the F2-free rest of play: an aim still shows, and a stone thrown
+    /// in the freeze leaves the hand when time runs again.
     /// </summary>
     public sealed class ThrowController : MonoBehaviour
     {
@@ -67,6 +74,15 @@ namespace Piglings.Simulation
 
         [Tooltip("Hold the right mouse button (not aiming) to run the game this many times faster. 1 = off.")]
         [SerializeField, Range(1f, 5f)] private float fastForwardSpeed = 3f;
+
+        [Tooltip("The night lighting asset: its combo milestones and Big combo freeze values. Wired by Piglings ▸ Lighting ▸ 3. " +
+                 "Empty = no combo freeze.")]
+        [SerializeField] private NightLightingDefinition comboDefinition;
+
+        private readonly ComboFreeze _comboFreeze = new ComboFreeze();
+        private bool _freezeInForce;    // last frame's scale included the freeze: the time since then counts it down
+        private float _baseFixedStep;   // the physics step at normal speed while the ease shrinks it; 0 = untouched
+        private float _lastScale = 1f;  // the scale this component last wrote, so OnDestroy undoes only its own
 
         public event System.Action<Vector2> Thrown;       // Presentation hooks the pig's throw anim here
 
@@ -139,19 +155,65 @@ namespace Piglings.Simulation
                 _rightCancelled = true;
             }
 
-            if (session.GameplayInputBlocked) return;   // the F2 panel pauses through the time scale: leave it alone
+            // The F2 panel pauses through the time scale: leave it alone. The freeze's clock waits too.
+            if (session.GameplayInputBlocked) return;
+
+            // Count only frames the freeze was really in force, so its first frame (the milestone came after this ran) isn't
+            // lost. Leaving Running (a peg round, the night's end) ends it at once: never a freeze over a menu.
+            if (session.State.Phase != NightPhase.Running) _comboFreeze.Stop();
+            if (_freezeInForce) _comboFreeze.Advance(Time.unscaledDeltaTime);
+            _freezeInForce = _comboFreeze.IsActive;
+
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
-            float scale = fast ? fastForwardSpeed : 1f;
+            float freeze = _freezeInForce ? _comboFreeze.Scale : 1f;
+            float scale = (fast ? fastForwardSpeed : 1f) * freeze;
+            SetPhysicsStep(freeze);
             if (Time.timeScale != scale) Time.timeScale = scale;
+            _lastScale = scale;
+        }
+
+        // A wolfbot knocked loose: if its chain's running count hits a milestone whose tier has a freeze, the game stops for
+        // a beat (the light flashes at the same moment — NightLighting hears the same event). The count is the chain's own
+        // (ChainTracker via the session); no counter here.
+        private void OnChainGained(ChainGained e)
+        {
+            var d = comboDefinition;
+            if (e.Cause != ChainGainCause.Wolf || d == null || !d.ComboFreezeOn) return;
+            // Only in play: never at dawn (the night is won, the sweep runs), in a peg round, after the end or with F2 open.
+            if (session.State.Phase != NightPhase.Running || session.State.Dawn || session.GameplayInputBlocked) return;
+            int tier = ComboMilestones.Tier(session.ChainDropped(e.Chain), d.ComboMilestones, d.ComboRepeatEvery);
+            if (tier < 0) return;
+            _comboFreeze.TryStart(Time.unscaledTime, d.ComboFreezeSeconds(tier), d.ComboFreezeEaseSeconds,
+                                  d.ComboFreezeTimeScale, d.ComboFreezeMinGap);
+        }
+
+        // Bodies move once per physics step. While easing back at, say, a third of the speed, the usual step comes only every
+        // few frames and the balls would jerk, so the step shrinks with the speed and goes back to normal after. At a dead
+        // stop (0) nothing steps anyway, so it's left alone.
+        private void SetPhysicsStep(float share)
+        {
+            if (share > 0f && share < 1f)
+            {
+                if (_baseFixedStep <= 0f) _baseFixedStep = Time.fixedDeltaTime;
+                Time.fixedDeltaTime = _baseFixedStep * Mathf.Max(0.1f, share);
+            }
+            else if (_baseFixedStep > 0f && share >= 1f)
+            {
+                Time.fixedDeltaTime = _baseFixedStep;
+                _baseFixedStep = 0f;
+            }
         }
 
         private bool IsAimAllowed() =>
             session.State.CanThrow && Time.time >= readyAt && (pile == null || pile.HasStoneInHand);
 
-        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward must not start fast.
+        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward or mid freeze must not start fast
+        // or frozen. Only a scale this component wrote is undone (the F2 panel restores its own pause).
         private void OnDestroy()
         {
-            if (Time.timeScale > 1f) Time.timeScale = 1f;
+            if (session != null && session.Bus != null) session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+            if (_lastScale != 1f && Time.timeScale == _lastScale) Time.timeScale = 1f;
+            if (_baseFixedStep > 0f) Time.fixedDeltaTime = _baseFixedStep;
         }
 
         private ThrowAim Solve(Vector2 from, Vector2 target)
@@ -177,7 +239,12 @@ namespace Piglings.Simulation
 
         private float readyAt;   // Time.time when the next aim is allowed
 
-        private void Start() => CheckHop();
+        // Start, not Awake: NightSession creates the bus in its Awake.
+        private void Start()
+        {
+            CheckHop();
+            session.Bus.Subscribe<ChainGained>(OnChainGained);
+        }
 
         // The hidden coupling (audit): the next stone hops to the hand after a throw; a hop as long as the cooldown or
         // longer means the cooldown ends with an empty hand, and the wait reads as input lag. Warned in the editor (on

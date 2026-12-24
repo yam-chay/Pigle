@@ -32,9 +32,13 @@ namespace Piglings.Presentation
 
         private Vector3 _restPosition, _restScale;
         private float _hover, _hoverVelocity, _sparkleDue;
+
+        [Tooltip("The effects' material: Sprite-Unlit-Default, so the night lighting (#92) never dims them. Empty = the default (lit).")]
+        [SerializeField] private Material fxMaterial;
+
         private FxSprites _fx;
 
-        private void Awake() => _fx = new FxSprites(transform);
+        private void Awake() => _fx = new FxSprites(transform, fxMaterial);
 
         private void Start()
         {
