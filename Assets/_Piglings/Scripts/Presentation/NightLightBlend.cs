@@ -272,6 +272,13 @@ namespace Piglings.Presentation
             (firstValue + (topValue - firstValue) * Clamp01(ramp)) * Math.Max(1f, growth);
 
         /// <summary>
+        /// A list's value at this size: its FIRST entry at the first milestone, its LAST at the top one, whatever the number
+        /// of milestones (reading the list by milestone number gave 0 once a third was added). Empty = <paramref name="missing"/>.
+        /// </summary>
+        public static float SizedEnds(float[] ends, float ramp, float growth, float missing = 0f) =>
+            ends == null || ends.Length == 0 ? Sized(missing, missing, ramp, growth) : Sized(ends[0], ends[ends.Length - 1], ramp, growth);
+
+        /// <summary>
         /// How strongly the edge glow and the fountain show, 0..1: never by day; at dawn only if allowed; a danger
         /// warning dims them by up to <paramref name="dangerDimming"/> (0 = not at all, 1 = a full warning hides them).
         /// </summary>
