@@ -24,7 +24,7 @@ tin bell, spring, kazoo-ish two-note, real stone and plank) over synthetic ones.
 Audio) are fallbacks only.
 
 Kenney file names below are the pack's naming as remembered — confirm in the download.
-File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`) in `Assets/_Piglings/Audio/SFX/`, music `nightLoop.wav` in
+File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`; a second layer is `knockDetail_01.wav`) in `Assets/_Piglings/Audio/SFX/`, music `nightLoop.wav` in
 `Assets/_Piglings/Audio/Music/`. `Piglings ▸ Audio ▸ 3. Fill cue clips` assigns them by name.
 
 | Cue (P) | 1st choice | Fallback |
@@ -62,6 +62,12 @@ File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`) in `Assets/_Piglings/
 | `uiHover` / `uiClick` (3 / 2) | Kenney **UI Audio** — `rollover*` / `click*` (or Interface Sounds `click_*`) | — |
 | `nightLoop` music (1) | OpenGameArt — **"Flowerbed Fields Loop"** (Zane Little Music, **CC0**, checked by the audio-checker on #119) — first choice | another OpenGameArt entry that lists **CC0** (search "farm loop", "banjo loop"). **Rejected:** "Windle Pixel and his Banjo Buddies (looping)" and "Village Life was Hard (looping)" — Eric Matyas, **CC-BY 3.0** (attribution) → not allowed. If nothing CC0 fits, leave the music empty and say so in #114 |
 
+**More music (wanted):** Flowerbed Fields has only two tunes (its second half is the first, a little brighter), about 53 s of different music.
+- **"Apple Cider"**, Zane Little Music, https://opengameart.org/content/apple-cider — listed as CC0 only (read 2026-12-24); tagged guitar, flute, cozy.
+  Best fit. Take the `.ogg` (3.2 MB; re-encode smaller for the Web budget), save as `nightLoop_02.ogg`, add its licence row. Menu step 3 picks it up.
+- **"Crickets Ambient Noise"**, https://opengameart.org/content/crickets-ambient-noise-loopable — the licence could not be read from here: **check the page first**.
+Others found but unread (the site refused): "Forest Charm", "Banjo_something". Check the licence on the page before using either.
+
 ## Edits (keep them redoable)
 
 Keep the untouched downloads in `Assets/_Piglings/Audio/Source~/` (Unity ignores folders ending in `~`, so they never
@@ -79,12 +85,14 @@ Lower an octave (the big boom): `sox in.wav out.wav pitch -1200`.
 1. `git status`; pull `studio/109-audio-foundation`.
 2. Download the packs above (re-check each licence on its page). Edit, rename to `<cue>_NN.wav`, put in `Assets/_Piglings/Audio/SFX/` / `Music/`.
 3. Add one row per file to `Docs/Audio/licence-log.md`.
-4. Import settings per `sound-list.md ▸ WebGL budget` (select all SFX → mono, 22 050 Hz, Decompress On Load; music → Compressed In Memory).
+4. Import settings per `sound-list.md ▸ WebGL budget` (select all SFX → mono, 22 050 Hz, Decompress On Load; then `nightAmbience*`,
+   `nightWon*`, `nightLost*`, `dawnReached*`, `postRunAppear*` and the music → Compressed In Memory).
 5. Create the mixer: `Assets/_Piglings/Audio/PiglingsMixer.mixer`, groups **Music**, **SFX**, **UI** under Master; on each
    group's Volume, right-click → *Expose to script*, then rename the exposed parameters (Exposed Parameters menu, top right
    of the Audio Mixer window) to `MusicVolume`, `SfxVolume`, `UiVolume`.
 6. `Piglings ▸ Audio ▸ 1. Create audio asset` (finds the mixer and its groups) → `3. Fill cue clips from the Audio folder`
-   (the Console lists what is still silent).
+   (the Console lists what is still silent). An `Audio.asset` made before 2026-12-24 holds old tuning values: delete it first,
+   then run steps 1, 3 and 2.
 7. Open TestNight and the campaign scene: `Piglings ▸ Audio ▸ 2. Add audio to open scene` in each; save. Wire the post-run
    and title buttons' OnClick to `Audio ▸ AudioDirector.PlayUiClick` (optional this round).
 8. Calibrate strength: tick `AudioDirector ▸ Log Impacts`, throw soft and hard, set `Strength Silent Below` just above a

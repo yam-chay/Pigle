@@ -18,7 +18,8 @@ namespace Piglings.EditorTools
     ///   2. Add audio to open scene — one "Audio" object with the AudioDirector, wired to what the scene has (session,
     ///      flow, lighting asset, camera, barn, peg thrower, slice picker). Replaces an earlier one (with Undo).
     ///   3. Fill cue clips from the Audio folder — every clip named &lt;cue&gt;_NN (e.g. knock_01, ballOnHold_03) goes into
-    ///      that cue's variations, in name order; nightLoop* becomes the music. Cues with no matching file keep theirs.
+    ///      that cue's variations, in name order; &lt;cue&gt;Detail_NN goes into its second layer; nightLoop becomes the music
+    ///      and nightLoop_02, _03… its extra tracks. Cues with no matching file keep theirs.
     /// The mixer itself is made by hand (Unity has no API to add mixer groups): see Docs/Audio/sources.md ▸ Local steps.
     /// </summary>
     internal static class AudioTools
@@ -138,22 +139,39 @@ namespace Piglings.EditorTools
             foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
             {
                 string field = AudioDefinition.FieldName(id);
-                var matches = clips.Where(c => c.name.StartsWith(field + "_", StringComparison.OrdinalIgnoreCase)
-                                             || string.Equals(c.name, field, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (matches.Count == 0) continue;
-                var list = so.FindProperty(field).FindPropertyRelative("clips");
-                list.arraySize = matches.Count;
-                for (int i = 0; i < matches.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = matches[i];
-                report.Add($"{field} ×{matches.Count}");
+                int main = Fill(so.FindProperty(field).FindPropertyRelative("clips"), Named(clips, field));
+                int detail = Fill(so.FindProperty(field).FindPropertyRelative("detailClips"), Named(clips, field + "Detail"));
+                if (main + detail > 0) report.Add($"{field} ×{main}" + (detail > 0 ? $" + detail ×{detail}" : ""));
             }
-            var loop = clips.FirstOrDefault(c => c.name.StartsWith("nightLoop", StringComparison.OrdinalIgnoreCase));
-            if (loop != null) { so.FindProperty("nightLoop").objectReferenceValue = loop; report.Add("nightLoop"); }
+            // In name order the plain "nightLoop" comes first: the track Night Loop Phrases was cut for.
+            var music = Named(clips, "nightLoop");
+            if (music.Count > 0)
+            {
+                so.FindProperty("nightLoop").objectReferenceValue = music[0];
+                var more = so.FindProperty("moreNightMusic");
+                more.arraySize = 0;
+                Fill(more, music.Skip(1).ToList());
+                report.Add($"nightLoop ×{music.Count}");
+            }
             so.ApplyModifiedProperties();
             AssetDatabase.SaveAssets();
 
             var empty = Enum.GetValues(typeof(SoundId)).Cast<SoundId>().Where(id => !def.Cue(id).HasClips).Select(AudioDefinition.FieldName);
             Debug.Log("audio: filled " + (report.Count > 0 ? string.Join(", ", report) : "nothing") +
                       "\naudio: still silent: " + string.Join(", ", empty));
+        }
+
+        private static List<AudioClip> Named(List<AudioClip> clips, string name) =>
+            clips.Where(c => c.name.StartsWith(name + "_", StringComparison.OrdinalIgnoreCase)
+                             || string.Equals(c.name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        // No match = leave the list as it is.
+        private static int Fill(SerializedProperty list, List<AudioClip> matches)
+        {
+            if (matches.Count == 0) return 0;
+            list.arraySize = matches.Count;
+            for (int i = 0; i < matches.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = matches[i];
+            return matches.Count;
         }
     }
 }
