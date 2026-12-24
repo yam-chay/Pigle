@@ -71,6 +71,10 @@ namespace Piglings.Definitions
         [Tooltip("A special peg's \"+1 mult\" popup: its size (its colour and look come from the Mult Bands).")]
         [SerializeField, Min(0.01f)] private float pegMultScale = 0.7f;
 
+        [Header("Picking (the barn's pickers)")]
+        [Tooltip("How choosing a night, a peg type or a weapon feels: the row's press and beat, the hop in the world.")]
+        [SerializeField] private PickFeedback picking = new PickFeedback();
+
         [Header("Record bands (relative to your best)")]
         [Tooltip("Rising Min Quality = tonight ÷ your record before tonight (1 = matched or beaten). A value takes the last band " +
                  "it reaches. Colours the post-run's wolves dropped against your most-wolves night.")]
@@ -118,6 +122,7 @@ namespace Piglings.Definitions
         public Color Gold => gold;
         public int BigChainTotal => bigChainTotal;
         public float PegMultScale => pegMultScale;
+        public PickFeedback Picking => picking;
         public int DepthCount => depthColours.Count;
 
         /// <summary>Stops the hours are spread over: the hour colours + the gold (dawn).</summary>

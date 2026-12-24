@@ -15,6 +15,8 @@ namespace Piglings.Simulation
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
     ///    save like any other load. Reset save starts over.
     ///  - BOARD EDIT: while on, a click on a socket cycles it: empty → each of tonight's peg types, level 1 → its max → empty.
+    ///  - CHAIN END: plays the chain-end moment (flash, fountain, boom) for a chosen chain size, and shows tonight's biggest
+    ///    chain, to see whether a real one was big enough (#110). Editor and Development builds only.
     ///  - SCENARIOS: one button per Debug Scenario asset: replaces the save with its state and loads its night.
     /// While open the game is paused (Pause While Open) and the night's pointer input stands down, so clicks on the panel
     /// never throw a stone. Changes state through NightSession only.
@@ -51,6 +53,8 @@ namespace Piglings.Simulation
         // The edits waiting for Apply, read from the save when the panel opens.
         private int _stones, _nightsWon, _night;
         private bool _startInNight;
+        private int _chainSize = 10;         // CHAIN END: the pretend chain's robots…
+        private float _chainEndX = 0.5f;     // …and where its last body falls out, 0 = the screen's left edge, 1 = right
         private readonly Dictionary<PegDefinition, int> _copies = new Dictionary<PegDefinition, int>();
 
         private void Awake()
@@ -149,6 +153,7 @@ namespace Piglings.Simulation
             GUILayout.Space(8f);
             DrawBoard();
             GUILayout.Space(8f);
+            if (Debug.isDebugBuild) { DrawChainEnd(); GUILayout.Space(8f); }
             DrawScenarios();
             GUILayout.Space(8f);
             DrawLog();
@@ -237,6 +242,33 @@ namespace Piglings.Simulation
             _boardEdit = GUILayout.Toggle(_boardEdit, " Board edit: click a socket to cycle its peg");
             if (GUILayout.Button("Empty every socket"))
                 for (int i = 0; i < board.SocketCount; i++) session.DebugSetSocket(i, null, 0);
+        }
+
+        private void DrawChainEnd()
+        {
+            GUILayout.Label("<b>CHAIN END</b>  (plays the effect only: no score)", Rich());
+            GUILayout.Label($"Biggest chain tonight: {session.State.LongestChain} robots");
+            if (session.State.Phase == NightPhase.Dusk) { GUILayout.Label("Start the night first: the effect is off by day."); return; }
+            GUILayout.BeginHorizontal();
+            foreach (int size in new[] { 6, 10, 20 })
+                if (GUILayout.Button($"Play {size}")) { PlayChainEnd(size); GUILayout.EndHorizontal(); return; }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            _chainSize = Stepper("Other size", _chainSize, 1, 60);
+            if (GUILayout.Button("Play")) { PlayChainEnd(_chainSize); GUILayout.EndHorizontal(); return; }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Falls out at", GUILayout.Width(150f));
+            _chainEndX = GUILayout.HorizontalSlider(_chainEndX, 0f, 1f);
+            GUILayout.EndHorizontal();
+        }
+
+        // Closes the panel first, so the moment plays with the game running and nothing in front of it.
+        private void PlayChainEnd(int size)
+        {
+            SetOpen(false);
+            float x = cam != null ? cam.ViewportToWorldPoint(new Vector3(_chainEndX, 0f, 0f)).x : 0f;
+            session.DebugPlayChainEnd(size, x);
         }
 
         private void DrawScenarios()

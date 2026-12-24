@@ -162,6 +162,8 @@ namespace Piglings.Definitions
         public string labelTonight = "Tonight";
         [Tooltip("The weapon picker's tag on the weapon the pig throws.")]
         public string labelEquipped = "Equipped";
+        [Tooltip("The peg picker's tag on a type that goes into the night.")]
+        public string labelPegIn = "In";
 
         // #107 / #108: the barn's pickers. Narrator voice (UI chrome, Yam's hybrid pick on #85); "wolfbots" on screen.
         [Header("Barn pickers ▸ the night map (#108)")]
@@ -197,6 +199,17 @@ namespace Piglings.Definitions
         public string pickerLocked = "Locked";
         [Tooltip("A locked peg: {night} (the night whose dawn unlocks it)")]
         public string pickerUnlockOn = "Unlocks at dawn, night {night}";
+
+        [Tooltip("The peg picker's title line: {title} (the title above) {count} (how many types go into the night)")]
+        public string pegPickerPick = "{title} · pick {count} for the night";
+        [Tooltip("A place on the shelf with no peg type in it.")]
+        public string pegPlaceEmpty = "Empty";
+        [Tooltip("The shelf is full and another type was clicked: nothing changed.")]
+        public string pegShelfFull = "Take one off first";
+        [Tooltip("The only type on the shelf was clicked: it can't come off.")]
+        public string pegLastOne = "At least one goes in";
+        [Tooltip("The mark on a type a dawn unlocked, until the player has been in the peg picker (its row, and the barn's pegboard).")]
+        public string pegNew = "New";
 
         [Header("Title screen (its scene isn't built yet — M11.T8-c)")]
         public string titlePlay = "Play";
@@ -243,6 +256,7 @@ namespace Piglings.Definitions
                 case UiLabel.WeaponPickerTitle: return labelWeaponPickerTitle;
                 case UiLabel.Tonight: return labelTonight;
                 case UiLabel.Equipped: return labelEquipped;
+                case UiLabel.PegIn: return labelPegIn;
                 default: return null;
             }
         }
@@ -259,5 +273,6 @@ namespace Piglings.Definitions
         TitlePlay, TitleContinue, TitleResetSave, TitleResetQuestion, TitleResetConfirm, TitleResetCancel, TitleNextTip,
         StoneGained,
         NightMapTitle, PegPickerTitle, WeaponPickerTitle, Tonight, Equipped,   // #107 / #108
+        PegIn,   // #107
     }
 }

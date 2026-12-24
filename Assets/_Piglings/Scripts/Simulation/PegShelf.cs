@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
+using Piglings.Meta;
 using Piglings.Runtime;
 using UnityEngine;
 
@@ -98,23 +99,40 @@ namespace Piglings.Simulation
         // Start, not Awake: the session's bus and state are created in its Awake.
         private void Start()
         {
+            BuildPiles();
+            // The day phase can change what's on the shelf: another pick, or another night. Nothing is in the hand then.
+            session.ShelfChanged += OnShelfPicked;
+            session.NightChanged += BuildPiles;
+            session.Bus.Subscribe<PegPlaced>(OnPegPlaced);
+            session.Bus.Subscribe<PegMerged>(OnPegMerged);
+        }
+
+        private void OnShelfPicked(ShelfPickResult pick) => BuildPiles();
+
+        // One pile per type in NightState.Shelf; the old piles (if any) go first. A place the player left empty keeps its room, so the
+        // gap shows up here too.
+        private void BuildPiles()
+        {
+            foreach (var old in _piles) old.Items.Reconcile(0);
+            _piles.Clear();
             var shelf = session.State.Shelf;
+            int places = Mathf.Max(shelf.Count, session.ShelfPlaces);
             for (int i = 0; i < shelf.Count; i++)
             {
                 var pile = new Pile { Id = shelf[i].PegId, Def = session.FindPeg(shelf[i].PegId) };
-                var anchor = PileAnchor(i, shelf.Count);
+                var anchor = PileAnchor(i, places);
                 var p = pile;   // captured by the callbacks below
                 pile.Items = new ItemPile<SpriteRenderer>(() => CreatePeg(p), s => Destroy(s.gameObject), slot => SlotPosition(anchor, slot));
                 _piles.Add(pile);
                 pile.Items.Reconcile(shelf[i].Count);
             }
-            session.Bus.Subscribe<PegPlaced>(OnPegPlaced);
-            session.Bus.Subscribe<PegMerged>(OnPegMerged);
         }
 
         private void OnDestroy()
         {
             if (session == null || session.Bus == null) return;
+            session.ShelfChanged -= OnShelfPicked;
+            session.NightChanged -= BuildPiles;
             session.Bus.Unsubscribe<PegPlaced>(OnPegPlaced);
             session.Bus.Unsubscribe<PegMerged>(OnPegMerged);
         }

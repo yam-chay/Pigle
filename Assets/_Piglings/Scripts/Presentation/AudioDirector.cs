@@ -17,8 +17,12 @@ namespace Piglings.Presentation
     /// That is why sounds are queued while the frame's physics runs and played in LateUpdate: the impact and the knock it
     /// caused arrive in either order.
     ///
-    /// Chains rise (P-audio-003): a knock plays one note higher per chain step (its depth, or the chain's running count) on
-    /// a pentatonic ladder by default, capped. Pegs, hours, combo tiers and refilled stones rise by level, capped too.
+    /// Chains rise (P-audio-003): each robot a chain drops plays the next note of that chain's own tune — a climbing contour
+    /// and a start note, both dealt round robin — on a pentatonic ladder, capped. The knock's clips are tuned to one note, and
+    /// hit strength bends the note only a little (Strength Pitch); the untuned second layer takes the rest. Pegs, hours,
+    /// combo tiers and refilled stones rise by level, capped too.
+    /// Nothing repeats close together (P-audio-006): clips, second layers, contours and music phrases each come from a
+    /// ShuffleBag. The music is phrases with a breath between them, not a loop; in the quiet the barn creaks now and then.
     /// Voices are limited per cue and in total (AudioVoiceLimiter). The danger cue (P-audio-004) and the big combo boom
     /// (P-audio-005) always get a voice and duck every other sound effect while they start (the Web mixer can't duck).
     /// The chain's big moment happens once, when it ends (Yam, 2026-12-24): at ChainClosed, by the robots it dropped, against
@@ -50,10 +54,13 @@ namespace Piglings.Presentation
         private struct Pending
         {
             public SoundId Id; public GameId Hitter; public bool TakesImpact; public ImpactSurface Consume;
-            public int Steps; public int Level; public float Share; public bool HasX; public float X; public float Due;
+            public int Steps; public Tune Tune; public int Level; public float Share; public bool HasX; public float X; public float Due;
             public float Attenuation;            // 0 = full; the chain end's smaller booms and the layered sting are quieter
             public bool HasDuck; public float DuckTo;   // a ducking cue's own duck (the chain end's grows with the chain)
         }
+
+        // How one chain climbs: its start note and its contour (null = straight up).
+        private struct Tune { public int Start; public int[] Degrees; }
 
         private struct Impact
         {
@@ -63,7 +70,11 @@ namespace Piglings.Presentation
         private readonly List<Pending> _pending = new List<Pending>();
         private readonly List<Pending> _delayed = new List<Pending>();
         private readonly List<Impact> _impacts = new List<Impact>();
-        private readonly Dictionary<SoundId, NoRepeatPicker> _pickers = new Dictionary<SoundId, NoRepeatPicker>();
+        private readonly Dictionary<int, ShuffleBag> _bags = new Dictionary<int, ShuffleBag>();   // by voice id: a cue's, or its second layer's
+        private readonly Dictionary<GameId, Tune> _tunes = new Dictionary<GameId, Tune>();         // the open chains
+        private readonly ShuffleBag _contourBag = new ShuffleBag();
+        private readonly ShuffleBag _startBag = new ShuffleBag();
+        private readonly PhraseOrder _phrases = new PhraseOrder();
         private readonly System.Random _random = new System.Random();
         private AudioSource[] _voices;
         private AudioSource _music;
@@ -75,6 +86,13 @@ namespace Piglings.Presentation
         private float _musicLevel;
         private float _musicTarget;
         private bool _musicStarted;
+        private float _phraseFrom;             // where in the clip it starts
+        private float _phraseElapsed;
+        private float _phraseShare;            // its fade, 0..1
+        private float _phraseLength;           // 0 = no phrase is playing
+        private float _nextPhraseAt;
+        private int _hour = 1;
+        private float _nextAmbienceAt;
         private FlowState _lastFlow;
 
         private void Awake()
@@ -86,7 +104,6 @@ namespace Piglings.Presentation
             _baseVolume = new float[_voices.Length];
             _ducker = new bool[_voices.Length];
             _music = NewSource("Music");
-            _music.loop = true;
             _music.priority = 0;
             _music.outputAudioMixerGroup = definition.Group(AudioBus.Music);
         }
@@ -107,14 +124,8 @@ namespace Piglings.Presentation
             ApplyVolumes();
             Wire(true);
             if (flow != null) _lastFlow = flow.State;
-            if (definition.NightLoop != null)
-            {
-                _music.clip = definition.NightLoop;
-                _musicLevel = 0f; _musicTarget = 0f;
-                _music.volume = 0f;
-                _music.Play();
-                if (!definition.MusicStartsOnFirstThrow) StartMusic();
-            }
+            _nextAmbienceAt = Time.unscaledTime + AmbienceGap();
+            if (!definition.MusicStartsOnFirstThrow) StartMusic();
         }
 
         private void OnDestroy()
@@ -141,8 +152,8 @@ namespace Piglings.Presentation
                 Hook<RobotBreached>(bus, on, _ => Queue(SoundId.Breach));
                 Hook<StonesChanged>(bus, on, OnStonesChanged);
                 Hook<RobotEnteredDangerZone>(bus, on, OnDanger);
-                Hook<ChainClosed>(bus, on, OnChainClosed);
-                Hook<HourReached>(bus, on, e => Queue(SoundId.HourReached, level: e.Hour - 1));
+                Hook<ChainClosed>(bus, on, e => { OnChainClosed(e); _tunes.Remove(e.Chain.Id); });
+                Hook<HourReached>(bus, on, e => { _hour = e.Hour; Queue(SoundId.HourReached, level: e.Hour - 1); });
                 Hook<DawnReached>(bus, on, _ => Queue(SoundId.DawnReached));
                 Hook<NightEnded>(bus, on, OnNightEnded);
             }
@@ -170,9 +181,10 @@ namespace Piglings.Presentation
         // Once: the browser has had its first click by now, so the fade-in is heard (until the title scene takes that click).
         private void StartMusic()
         {
-            if (_musicStarted || _music == null || _music.clip == null) return;
+            if (_musicStarted || _music == null) return;
             _musicStarted = true;
             _musicTarget = 1f;
+            _nextPhraseAt = Time.unscaledTime;
         }
         public void PlayUiHover() => Queue(SoundId.UiHover);
 
@@ -200,7 +212,18 @@ namespace Piglings.Presentation
         private void OnLostGrip(RobotLostGrip e)
         {
             int steps = definition.ChainPitchBy == ChainPitchBy.Depth ? e.Cause.Depth : session.ChainDropped(e.Chain) - 1;
-            Queue(SoundId.Knock, e.Cause.Source, ImpactSurface.Robot, steps);
+            Queue(SoundId.Knock, e.Cause.Source, ImpactSurface.Robot, steps, tune: TuneOf(e.Chain));
+        }
+
+        // Dealt at the chain's first knock and kept until it closes.
+        private Tune TuneOf(ChainId chain)
+        {
+            if (_tunes.TryGetValue(chain.Id, out var tune)) return tune;
+            var contours = definition.ChainContours;
+            var starts = definition.ChainStartDegrees;
+            if (contours != null && contours.Length > 0) tune.Degrees = contours[_contourBag.Next(contours.Length, _random)].degrees;
+            if (starts != null && starts.Length > 0) tune.Start = starts[_startBag.Next(starts.Length, _random)];
+            return _tunes[chain.Id] = tune;
         }
 
         private void OnPegHit(PegHit e)
@@ -237,12 +260,14 @@ namespace Piglings.Presentation
                 return;
             }
             float intensity = AudioMath.ChainEndIntensity(e.RobotsDropped, milestones[milestones.Length - 1], definition.ChainEndCapRobots);
-            _pending.Add(new Pending { Id = SoundId.BigComboBoom, Level = 1, Share = 1f,
+            // The boom lands with the burst, not with the swallow glow before it.
+            float due = Time.unscaledTime + (comboDefinition != null ? comboDefinition.ChainEndBurstDelay : 0f);
+            _delayed.Add(new Pending { Id = SoundId.BigComboBoom, Level = 1, Share = 1f, Due = due,
                                        Attenuation = 1f - AudioMath.Lerp(definition.BoomVolumeAtTop, 1f, intensity),
                                        HasDuck = true, DuckTo = AudioMath.Lerp(definition.DuckTo, definition.DuckToAtCap, intensity) });
             // A bigger chain layers the sting (at its top note) under the boom, fading in with the size.
             if (intensity > 0f)
-                _pending.Add(new Pending { Id = SoundId.ComboMilestone, Level = milestones.Length, Share = 1f, Attenuation = 1f - intensity });
+                _delayed.Add(new Pending { Id = SoundId.ComboMilestone, Level = milestones.Length, Share = 1f, Due = due, Attenuation = 1f - intensity });
         }
 
         private void OnNightEnded(NightEnded e)
@@ -251,10 +276,10 @@ namespace Piglings.Presentation
             _musicTarget = definition.MusicAfterNight;
         }
 
-        private void Queue(SoundId id, GameId hitter = default, ImpactSurface consume = ImpactSurface.Other, int steps = 0, int level = 1)
+        private void Queue(SoundId id, GameId hitter = default, ImpactSurface consume = ImpactSurface.Other, int steps = 0, int level = 1, Tune tune = default)
         {
             bool takes = consume != ImpactSurface.Other;
-            _pending.Add(new Pending { Id = id, Hitter = hitter, TakesImpact = takes, Consume = consume, Steps = steps, Level = level,
+            _pending.Add(new Pending { Id = id, Hitter = hitter, TakesImpact = takes, Consume = consume, Steps = steps, Tune = tune, Level = level,
                                        Share = takes ? -1f : 1f });
         }
 
@@ -273,12 +298,61 @@ namespace Piglings.Presentation
             for (int i = 0; i < _voices.Length; i++)
                 if (!_ducker[i] && _voices[i].isPlaying) _voices[i].volume = _baseVolume[i] * duck;
 
-            if (_music.clip != null)
+            UpdateMusic(Time.unscaledTime);
+
+            if (Time.unscaledTime >= _nextAmbienceAt)
             {
-                float seconds = _musicTarget > _musicLevel ? definition.MusicFadeInSeconds : definition.MusicFadeSeconds;
-                _musicLevel = AudioMath.Approach(_musicLevel, _musicTarget, seconds, Time.unscaledDeltaTime);
-                _music.volume = _musicLevel * BusShare(AudioBus.Music);
+                _nextAmbienceAt = Time.unscaledTime + AmbienceGap();
+                if (session != null && session.State != null && session.State.Phase == NightPhase.Running) Queue(SoundId.NightAmbience);
             }
+        }
+
+        private float AmbienceGap() => Mathf.Lerp(definition.AmbienceEverySecondsMin, definition.AmbienceEverySecondsMax, (float)_random.NextDouble());
+
+        // A phrase, a breath, another phrase. The breath is also what makes this safe on the Web: a compressed clip starts
+        // there a few hundredths of a second late, which would be heard at a seam between two phrases but not after silence.
+        //
+        // The phrase has its own clock, because the tab can lose focus: a frame counts for at most MaxFrame, so a jump of the
+        // real clock doesn't skip the rest of the phrase; and if the browser kept playing without us, the clip's position is
+        // ahead and the clock catches up with it. Either way the music only stops after a short fade, never mid-note.
+        private const float MaxFrame = 0.1f;
+        private const float CutFadeSeconds = 0.15f;
+
+        private void UpdateMusic(float now)
+        {
+            if (!_musicStarted) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, MaxFrame);
+            float seconds = _musicTarget > _musicLevel ? definition.MusicFadeInSeconds : definition.MusicFadeSeconds;
+            _musicLevel = AudioMath.Approach(_musicLevel, _musicTarget, seconds, dt);
+
+            if (_phraseLength > 0f)
+            {
+                _phraseElapsed += dt;
+                float heard = _music.time - _phraseFrom;
+                if (heard > _phraseElapsed + 0.5f) _phraseElapsed = heard;
+                float share = AudioMath.PhraseShare(_phraseElapsed, _phraseLength, definition.PhraseFadeInSeconds, definition.PhraseFadeOutSeconds);
+                _phraseShare = share >= _phraseShare ? share : Mathf.Max(share, _phraseShare - dt / CutFadeSeconds);
+                if (_phraseElapsed >= _phraseLength && (_phraseShare <= 0f || !_music.isPlaying))
+                {
+                    _music.Stop();
+                    _phraseLength = 0f;
+                    _nextPhraseAt = now + AudioMath.Breath(_hour, definition.BreathShortestAtHour, definition.BreathFirstHour,
+                                                           definition.BreathLastHour, (float)_random.NextDouble());
+                }
+            }
+            else if (now >= _nextPhraseAt)
+            {
+                int i = _phrases.Next(definition.MusicTunes(), _random);
+                if (i < 0) { _nextPhraseAt = float.PositiveInfinity; return; }
+                var clip = definition.MusicPhraseAt(i, out float from, out float to);
+                if (clip == null || to <= from) { _nextPhraseAt = now + 1f; return; }   // an empty slot: deal another
+                _phraseFrom = from; _phraseLength = to - from; _phraseElapsed = 0f; _phraseShare = 0f;
+                _music.clip = clip;
+                _music.volume = 0f;
+                _music.Play();
+                _music.time = from;
+            }
+            _music.volume = _musicLevel * _phraseShare * BusShare(AudioBus.Music);
         }
 
         private void LateUpdate()
@@ -287,7 +361,9 @@ namespace Piglings.Presentation
             for (int i = _delayed.Count - 1; i >= 0; i--)
                 if (_delayed[i].Due <= now) { _pending.Add(_delayed[i]); _delayed.RemoveAt(i); }
 
-            // 1. Sounds caused by a hit take that hit's strength (and place).
+            // 1. Sounds caused by a hit take that hit's strength (and place). Of the robots knocked in one frame only one is
+            // heard (the knock's cooldown), so it is the one furthest along the chain, as loud as the hardest of them.
+            int top = -1; float hardest = 0f;
             for (int i = 0; i < _pending.Count; i++)
             {
                 var p = _pending[i];
@@ -302,6 +378,19 @@ namespace Piglings.Presentation
                         p.HasX = true; p.X = hit.E.X;
                     }
                     else p.Share = definition.UnknownStrength;   // a bomb's victims, or a hit the physics didn't report
+                    _pending[i] = p;
+                }
+                if (p.Id != SoundId.Knock) continue;
+                if (top < 0 || p.Steps > _pending[top].Steps) top = i;
+                hardest = Mathf.Max(hardest, p.Share);
+            }
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                var p = _pending[i];
+                if (p.Id == SoundId.Knock)
+                {
+                    if (i != top) continue;
+                    p.Share = hardest;
                 }
                 Play(p);
             }
@@ -353,19 +442,24 @@ namespace Piglings.Presentation
         {
             var cue = definition.Cue(p.Id);
             if (cue == null || !cue.HasClips) return;
-            if (!_pickers.TryGetValue(p.Id, out var picker)) _pickers[p.Id] = picker = new NoRepeatPicker();
-            var clip = cue.clips[picker.Next(cue.clips.Length, _random)];
-            if (clip == null) return;
+            int id = (int)p.Id;
+            var bag = Bag(id);
+            var clip = cue.clips[bag.Peek(cue.clips.Length, _random)];
+            if (clip == null) { bag.Take(); return; }
 
             float share = p.Share < 0f ? definition.UnknownStrength : p.Share;
-            float semitones = Jitter(cue.pitchJitterSemitones);
-            if (cue.followsStrength) semitones += AudioMath.StrengthSemitones(share, definition.SemitonesAtWeak, definition.SemitonesAtStrong);
-            semitones += AudioMath.ChainSemitones(p.Steps, Ladder(definition.ChainScale), cue.chainSemitones, definition.ChainPitchCapSemitones);
-            semitones += AudioMath.StepSemitones(p.Level - 1, cue.levelSemitones, definition.LevelPitchCapSemitones);
+            float strengthSemitones = cue.followsStrength ? AudioMath.StrengthSemitones(share, definition.SemitonesAtWeak, definition.SemitonesAtStrong) : 0f;
+            float semitones = Jitter(cue.pitchJitterSemitones) + strengthSemitones * cue.strengthPitch;
+            semitones += AudioMath.LadderSemitones(AudioMath.ChainRung(p.Steps, p.Tune.Start, p.Tune.Degrees, definition.ChainTopDegree, definition.ChainEndCapRobots),
+                                                   Ladder(definition.ChainScale), cue.chainSemitones, definition.ChainPitchCapSemitones);
+            semitones += cue.levelOnScale
+                ? AudioMath.LadderSemitones(Mathf.Max(0, p.Level - 1), PitchLadder.Pentatonic, cue.levelSemitones, definition.LevelPitchCapSemitones)
+                : AudioMath.StepSemitones(p.Level - 1, cue.levelSemitones, definition.LevelPitchCapSemitones);
             float pitch = AudioMath.Pitch(semitones, definition.MinPitch, definition.MaxPitch);
 
-            var grant = _limiter.Request((int)p.Id, cue.priority, Time.unscaledTime, clip.length / pitch, cue.maxVoices, cue.cooldown);
+            var grant = _limiter.Request(id, cue.priority, Time.unscaledTime, clip.length / pitch, cue.maxVoices, cue.cooldown);
             if (!grant.Ok) return;
+            bag.Take();
 
             float volume = cue.volume * (1f - (float)_random.NextDouble() * cue.volumeJitter) * BusShare(cue.bus) * (1f - p.Attenuation);
             if (cue.followsStrength) volume *= AudioMath.StrengthVolume(share, definition.QuietestHit);
@@ -378,14 +472,43 @@ namespace Piglings.Presentation
                 _duckTo = now < _duckUntil ? Mathf.Min(_duckTo, to) : to;
                 _duckUntil = now + definition.DuckSeconds;
             }
-            _baseVolume[grant.Slot] = volume;
-            _ducker[grant.Slot] = cue.ducksOthers;
+            StartVoice(grant.Slot, clip, pitch, volume, cue, p);
+            PlayDetail(cue, p, volume * cue.detailVolume, strengthSemitones);
+        }
 
-            var s = _voices[grant.Slot];
+        // The second layer. Its voices are counted apart from the cue's, and it is four steps less important, so when a big
+        // chain fills the voices the details thin out first and the notes stay.
+        private const int DetailIds = 1000;
+
+        private void PlayDetail(AudioCue cue, Pending p, float volume, float strengthSemitones)
+        {
+            if (cue.detailClips == null || cue.detailClips.Length == 0) return;
+            int id = DetailIds + (int)p.Id;
+            var bag = Bag(id);
+            var clip = cue.detailClips[bag.Peek(cue.detailClips.Length, _random)];
+            if (clip == null) { bag.Take(); return; }
+            float pitch = AudioMath.Pitch(Jitter(cue.detailJitterSemitones) + strengthSemitones, definition.MinPitch, definition.MaxPitch);
+            var grant = _limiter.Request(id, Mathf.Max(0, cue.priority - 4), Time.unscaledTime, clip.length / pitch, cue.maxVoices, 0f);
+            if (!grant.Ok) return;
+            bag.Take();
+            StartVoice(grant.Slot, clip, pitch, volume, cue, p);
+        }
+
+        private ShuffleBag Bag(int id)
+        {
+            if (!_bags.TryGetValue(id, out var bag)) _bags[id] = bag = new ShuffleBag();
+            return bag;
+        }
+
+        private void StartVoice(int slot, AudioClip clip, float pitch, float volume, AudioCue cue, Pending p)
+        {
+            _baseVolume[slot] = volume;
+            _ducker[slot] = cue.ducksOthers;
+            var s = _voices[slot];
             s.Stop();
             s.clip = clip;
             s.pitch = pitch;
-            s.volume = cue.ducksOthers ? volume : volume * AudioMath.DuckShare(now, _duckUntil, _duckTo, definition.DuckReleaseSeconds);
+            s.volume = cue.ducksOthers ? volume : volume * AudioMath.DuckShare(Time.unscaledTime, _duckUntil, _duckTo, definition.DuckReleaseSeconds);
             s.outputAudioMixerGroup = definition.Group(cue.bus);
             s.priority = 128 - cue.priority * 12;   // Unity's own (0 = most important), for when the device runs out of voices
             s.panStereo = p.HasX ? PanAt(p.X) : 0f;

@@ -272,6 +272,20 @@ namespace Piglings.Presentation
             (firstValue + (topValue - firstValue) * Clamp01(ramp)) * Math.Max(1f, growth);
 
         /// <summary>
+        /// A list's value at this size: its FIRST entry at the first milestone, its LAST at the top one, whatever the number
+        /// of milestones (reading the list by milestone number gave 0 once a third was added). Empty = <paramref name="missing"/>.
+        /// </summary>
+        public static float SizedEnds(float[] ends, float ramp, float growth, float missing = 0f) =>
+            ends == null || ends.Length == 0 ? Sized(missing, missing, ramp, growth) : Sized(ends[0], ends[ends.Length - 1], ramp, growth);
+
+        /// <summary>
+        /// How strongly the edge glow and the fountain show, 0..1: never by day; at dawn only if allowed; a danger
+        /// warning dims them by up to <paramref name="dangerDimming"/> (0 = not at all, 1 = a full warning hides them).
+        /// </summary>
+        public static float ChainEndStrength(float night, float day, float warning, float dangerDimming, bool atDawn) =>
+            Clamp01(atDawn ? 1f - day : night) * (1f - Clamp01(warning) * Clamp01(dangerDimming));
+
+        /// <summary>
         /// How far a higher tier has taken over a running pulse, 0..1 (smooth), <paramref name="t"/> real seconds after it
         /// came. Seconds 0 = at once.
         /// </summary>

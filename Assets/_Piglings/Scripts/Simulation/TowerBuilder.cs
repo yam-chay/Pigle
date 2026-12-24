@@ -58,6 +58,18 @@ namespace Piglings.Simulation
         public float TopY { get; private set; }
         public int SliceCount { get; private set; }
 
+        /// <summary>Where the top would be with this many slices (the night map's change, before it's built).</summary>
+        public float TopFor(int slices) => firstSliceY + slices * sliceHeight + topOffset;
+
+        /// <summary>
+        /// Day phase only: draws the roof (Tower Top and everything on it) at another height while the tower changes. TopY, the
+        /// walls and the layout don't move — put it back with PoseRoof(TopY).
+        /// </summary>
+        public void PoseRoof(float y)
+        {
+            if (towerTop != null) towerTop.position = new Vector3(towerTop.position.x, y, towerTop.position.z);
+        }
+
         /// <summary>Slice i's look (its holds are children). Null if out of range. The day phase jiggles and drags it.</summary>
         public SpriteRenderer SliceLook(int index) => index >= 0 && index < _looks.Count ? _looks[index] : null;
 
@@ -120,7 +132,7 @@ namespace Piglings.Simulation
             }
 
             SliceCount = slices.Count;
-            TopY = firstSliceY + slices.Count * sliceHeight + topOffset;
+            TopY = TopFor(slices.Count);
             if (towerTop != null) towerTop.position = new Vector3(towerTop.position.x, TopY, towerTop.position.z);
             foreach (var wall in walls) FitWall(wall);
 

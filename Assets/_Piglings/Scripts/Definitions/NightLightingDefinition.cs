@@ -143,14 +143,23 @@ namespace Piglings.Definitions
         [SerializeField] private string comboScreenFlashLayer = "PopUp";
         [SerializeField] private int comboScreenFlashOrder = -100;
 
-        [Header("Combo flash style (#110, Yam 2026-12-24: the full-screen flash is too bright — subtle options to compare)")]
-        [Tooltip("How a combo milestone shows. Switch it live in Play mode to compare.\n" +
+        [Header("Chain end style (#110, Yam 2026-12-24: once, when a big chain ends)")]
+        [Tooltip("What a big chain's end shows. Switch it live in Play mode; F2 > CHAIN END plays one on demand.\n" +
+                 "Edge And Fountain (default) = a warm glow closes in from the screen's edges, and pieces burst up from where the chain's last body fell out.\n" +
+                 "Fountain / Edge Boost = only one of the two.\n" +
+                 "Impact Wave / Edge And Wave = the older ring from the last wolfbot knocked loose.\n" +
                  "Full Screen Flash = the #105 flash (whole screen goes warm white), kept for comparison.\n" +
-                 "Edge Boost = a warm glow closes in from the screen's edges, then opens. The centre is never touched.\n" +
-                 "Impact Wave = a thin light ring spreads slowly from the last wolfbot knocked loose.\n" +
-                 "Edge And Wave = both.\n" +
-                 "The subtle three never use the full-screen overlay and use only a share of the world boost (below).")]
-        [SerializeField] private ComboFlashStyle comboFlashStyle = ComboFlashStyle.EdgeAndWave;
+                 "All but the last never use the full-screen overlay and use only a share of the world boost (below).")]
+        // A new field on purpose (it was comboFlashStyle), as are the new edge values below: an asset saved with the old
+        // ones must get the new defaults.
+        [SerializeField] private ComboFlashStyle chainEndStyle = ComboFlashStyle.EdgeAndFountain;
+        [Tooltip("How much a full danger warning dims the edge glow and the fountain: 0 = not at all, 1 = hides them. " +
+                 "On a short tower (night 1) the fountain of a 10+ chain reaches the danger line for a moment: lower the top " +
+                 "Fountain Height to keep it below. The world light, the floor lines and the full-screen flash " +
+                 "still give way completely.")]
+        [SerializeField, Range(0f, 1f)] private float chainEndDangerDimming = 0.25f;
+        [Tooltip("On: the chain that wins the night gets its edge glow and fountain too, although dawn has begun when it ends.")]
+        [SerializeField] private bool chainEndAtDawn = true;
         [Tooltip("Photosensitivity: real seconds from one combo pulse to the next, whatever the style. A milestone inside this " +
                  "window starts no new pulse (a higher tier takes over the running one without restarting it). " +
                  "Never below 1/3 s (code floor: at most 3 pulses a second).")]
@@ -174,13 +183,13 @@ namespace Piglings.Definitions
         [Header("Combo style ▸ Edge Boost (a warm glow closes in from the edges, then opens)")]
         [Tooltip("Warm gold: yellower and paler than the bomb's orange (1, 0.55, 0.15).")]
         [SerializeField] private Color comboEdgeColour = new Color(1f, 0.80f, 0.40f);
-        [Tooltip("Peak alpha at the screen's very edge, per tier (same order as Combo Milestones). The centre stays at 0. " +
-                 "Kept low with Inner 0.7 so the area that brightens noticeably stays under a quarter of the screen (WCAG's " +
-                 "\"general flash\" area).")]
-        [SerializeField] private float[] comboEdgeAlpha = { 0.2f, 0.3f };
-        [Tooltip("Where the glow starts, measured on the screen's SHORT side: the band is (1 − Inner) of half the short side, " +
-                 "the same thickness on every edge in either orientation. 0.7 = a band 30% of the way to the centre.")]
-        [SerializeField, Range(0f, 0.95f)] private float comboEdgeInner = 0.7f;
+        [Tooltip("Peak alpha at the screen's very edge: at the first milestone, at the top one. The centre stays at 0. " +
+                 "Together with Edge Band, the area that brightens noticeably stays under a quarter of the screen (WCAG's " +
+                 "\"general flash\" area): raise one and lower the other.")]
+        [SerializeField] private float[] chainEndEdgeAlpha = { 0.32f, 0.42f };
+        [Tooltip("How far the glow reaches in, as a share of half the screen's SHORT side: the same thickness on every edge in " +
+                 "either orientation.")]
+        [SerializeField, Range(0.05f, 1f)] private float chainEndEdgeBand = 0.25f;
         [Tooltip("The corners: 2 = round, higher = sharper (closer to the screen's rectangle).")]
         [SerializeField, Range(2f, 12f)] private float comboEdgeShape = 5f;
         [Tooltip("How the glow ramps toward the edge: 1 = linear, higher = more of it hugs the edge.")]
@@ -195,6 +204,41 @@ namespace Piglings.Definitions
         [Tooltip("Seconds to open and fade (ease-out).")]
         [SerializeField, Min(0f)] private float comboEdgeRelease = 0.7f;
         [SerializeField] private int comboEdgeOrder = -101;
+
+        [Header("Chain end ▸ Fountain (pieces burst up from where the chain's last body fell out)")]
+        [Tooltip("Wolfbot Parts = cogs, bolts and sparks. Stars = stars and sparks. Sparks = sparks only.")]
+        [SerializeField] private ChainEndPieces fountainPieces = ChainEndPieces.WolfbotParts;
+        [Tooltip("Each piece takes one of these. Gold, pale gold and steel: not the bomb's orange (1, 0.55, 0.15).")]
+        [SerializeField] private Color[] fountainColours =
+        {
+            new Color(1f, 0.84f, 0.42f), new Color(1f, 0.95f, 0.78f), new Color(0.72f, 0.85f, 0.98f),
+        };
+        [Tooltip("Pieces: at the first milestone, at the top one. Bigger chains add more, up to Combo Close Growth Cap. The pool is " +
+                 "made when the scene starts: raising the top value takes effect on the next Play.")]
+        [SerializeField] private float[] fountainCount = { 18f, 40f };
+        [Tooltip("How high the middle pieces fly, as a share of the visible height (first milestone, top one).")]
+        [SerializeField] private float[] fountainHeight = { 0.34f, 0.52f };
+        [Tooltip("How far to each side the outer pieces land, as a share of the visible height (first milestone, top one).")]
+        [SerializeField] private float[] fountainSpread = { 0.2f, 0.44f };
+        [Tooltip("A piece's size as a share of the visible height (first milestone, top one). A wolfbot ball is about 0.05 on night 1.")]
+        [SerializeField] private float[] fountainPieceSize = { 0.038f, 0.048f };
+        [Tooltip("How hard the pieces are pulled back down (visible heights per second²). Higher = a snappier, shorter burst.")]
+        [SerializeField, Min(0.1f)] private float fountainGravity = 2.2f;
+        [Tooltip("The beat between the chain's end and the burst (real seconds): the drop is swallowed first. The boom should " +
+                 "land on the burst: sound waits Chain End Burst Delay.")]
+        [SerializeField, Min(0f)] private float fountainSwallowSeconds = 0.14f;
+        [Tooltip("The pieces leave over this long, not all in one frame.")]
+        [SerializeField, Min(0f)] private float fountainStagger = 0.12f;
+        [Tooltip("The fastest tumble, degrees a second.")]
+        [SerializeField, Min(0f)] private float fountainSpin = 420f;
+        [Tooltip("The small glow at the exit point: it closes in on the swallow and opens on the burst. Alpha = its peak.")]
+        [SerializeField] private Color fountainGlowColour = new Color(1f, 0.88f, 0.55f, 0.85f);
+        [Tooltip("The glow's width as a share of the visible height (first milestone, top one).")]
+        [SerializeField] private float[] fountainGlowWidth = { 0.2f, 0.32f };
+        [Tooltip("Seconds the glow takes to open and fade after the burst.")]
+        [SerializeField, Min(0f)] private float fountainGlowRelease = 0.35f;
+        [Tooltip("On Combo Screen Flash Layer: over the robots, under the score popups. The pieces are one above the glow.")]
+        [SerializeField] private int fountainOrder = -98;
 
         [Header("Combo style ▸ Impact Wave (a thin light ring from the last wolfbot knocked loose)")]
         [Tooltip("Pale gold, not the bomb's orange (1, 0.55, 0.15).")]
@@ -294,22 +338,50 @@ namespace Piglings.Definitions
         public bool ComboFlashOn => comboFlashOn;
         public int[] ComboMilestones => comboMilestones;
         public int ComboRepeatEvery => comboRepeatEvery;
-        public float ComboTierStrength(int tier) =>
-            comboTierStrength != null && tier >= 0 && tier < comboTierStrength.Length ? comboTierStrength[tier] : 1f;
+        // These lists run from the first milestone (first entry) to the top one (last entry), however many milestones there are.
+        public float[] ComboTierStrength => comboTierStrength;
         public Color ComboFlashColour => comboFlashColour;
         public float ComboWorldBoost => comboWorldBoost;
         public float ComboFloorLineBoost => comboFloorLineBoost;
         public float ComboAttack => comboAttack;
         public float ComboDecay => comboDecay;
-        public float ComboScreenFlashAlpha(int tier) => TierValue(comboScreenFlashAlpha, tier);
+        public float[] ComboScreenFlashAlpha => comboScreenFlashAlpha;
         public Color ComboScreenFlashColour => comboScreenFlashColour;
         public float ComboScreenFlashHold => comboScreenFlashHold;
         public float ComboScreenFlashDecay => comboScreenFlashDecay;
-        public float ComboExtraWorldBoost(int tier) => TierValue(comboExtraWorldBoost, tier);
-        public float ComboExtraFloorLineBoost(int tier) => TierValue(comboExtraFloorLineBoost, tier);
+        public float[] ComboExtraWorldBoost => comboExtraWorldBoost;
+        public float[] ComboExtraFloorLineBoost => comboExtraFloorLineBoost;
         public string ComboScreenFlashLayer => comboScreenFlashLayer;
         public int ComboScreenFlashOrder => comboScreenFlashOrder;
-        public ComboFlashStyle ComboFlashStyle => comboFlashStyle;
+        public ComboFlashStyle ChainEndStyle => chainEndStyle;
+        public float ChainEndDangerDimming => chainEndDangerDimming;
+        public bool ChainEndAtDawn => chainEndAtDawn;
+        /// <summary>
+        /// Real seconds from ChainClosed to the moment the player sees burst. For anything that must land with it (the
+        /// chain-end boom): wait this long. 0 for a style without a fountain.
+        /// </summary>
+        public float ChainEndBurstDelay => HasFountain ? fountainSwallowSeconds : 0f;
+        public bool HasFountain => chainEndStyle == ComboFlashStyle.Fountain || chainEndStyle == ComboFlashStyle.EdgeAndFountain;
+        public bool HasEdge => chainEndStyle == ComboFlashStyle.EdgeBoost || chainEndStyle == ComboFlashStyle.EdgeAndWave
+                               || chainEndStyle == ComboFlashStyle.EdgeAndFountain;
+        public bool HasWave => chainEndStyle == ComboFlashStyle.ImpactWave || chainEndStyle == ComboFlashStyle.EdgeAndWave;
+        public ChainEndPieces FountainPieces => fountainPieces;
+        /// <summary>One of the piece colours (any non-negative number; white if there are none).</summary>
+        public Color FountainColour(int any) =>
+            fountainColours != null && fountainColours.Length > 0 ? fountainColours[any % fountainColours.Length] : Color.white;
+        // Each pair: 0 = at the first milestone, 1 = at the top one.
+        public float FountainCount(int end) => TierValue(fountainCount, end);
+        public float FountainHeight(int end) => TierValue(fountainHeight, end);
+        public float FountainSpread(int end) => TierValue(fountainSpread, end);
+        public float FountainPieceSize(int end) => TierValue(fountainPieceSize, end);
+        public float FountainGlowWidth(int end) => TierValue(fountainGlowWidth, end);
+        public float FountainGravity => fountainGravity;
+        public float FountainSwallowSeconds => fountainSwallowSeconds;
+        public float FountainStagger => fountainStagger;
+        public float FountainSpin => fountainSpin;
+        public Color FountainGlowColour => fountainGlowColour;
+        public float FountainGlowRelease => fountainGlowRelease;
+        public int FountainOrder => fountainOrder;
         public float ComboCloseRisePower => comboCloseRisePower;
         public float ComboCloseGrowthCap => comboCloseGrowthCap;
         public float ComboCloseGrowthRobots => comboCloseGrowthRobots;
@@ -317,8 +389,8 @@ namespace Piglings.Definitions
         public float SubtleWorldBoostShare => subtleWorldBoostShare;
         public float SubtleFloorLineShare => subtleFloorLineShare;
         public Color ComboEdgeColour => comboEdgeColour;
-        public float ComboEdgeAlpha(int tier) => TierValue(comboEdgeAlpha, tier);
-        public float ComboEdgeInner => comboEdgeInner;
+        public float[] ChainEndEdgeAlpha => chainEndEdgeAlpha;
+        public float ChainEndEdgeBand => chainEndEdgeBand;
         public float ComboEdgeShape => comboEdgeShape;
         public float ComboEdgeSoftness => comboEdgeSoftness;
         public float ComboEdgeOpenScale => comboEdgeOpenScale;
@@ -327,9 +399,9 @@ namespace Piglings.Definitions
         public float ComboEdgeRelease => comboEdgeRelease;
         public int ComboEdgeOrder => comboEdgeOrder;
         public Color ComboWaveColour => comboWaveColour;
-        public float ComboWaveAlpha(int tier) => TierValue(comboWaveAlpha, tier);
+        public float[] ComboWaveAlpha => comboWaveAlpha;
         public float ComboWaveStartRadius => comboWaveStartRadius;
-        public float ComboWaveEndRadius(int tier) => TierValue(comboWaveEndRadius, tier);
+        public float[] ComboWaveEndRadius => comboWaveEndRadius;
         public float ComboWaveSeconds => comboWaveSeconds;
         public float ComboWaveRise => comboWaveRise;
         public float ComboWaveWidthStart => comboWaveWidthStart;
@@ -370,13 +442,23 @@ namespace Piglings.Definitions
         public void SetNormalMaps(NormalMapSource[] sources) => normalMaps = sources;
     }
 
-    /// <summary>How a combo milestone shows (#110). Full Screen Flash is the #105 look, kept for comparison.</summary>
+    /// <summary>How a big chain's end shows (#110). Full Screen Flash is the #105 look, kept for comparison.</summary>
     public enum ComboFlashStyle
     {
         FullScreenFlash = 0,
         EdgeBoost = 1,
         ImpactWave = 2,
         EdgeAndWave = 3,
+        Fountain = 4,
+        EdgeAndFountain = 5,
+    }
+
+    /// <summary>What the chain-end fountain throws up (#110).</summary>
+    public enum ChainEndPieces
+    {
+        WolfbotParts = 0,
+        Stars = 1,
+        Sparks = 2,
     }
 
     /// <summary>How the impact wave ring is drawn (#110 review): a mesh, or ring textures on a sprite as a fallback.</summary>

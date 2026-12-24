@@ -1,7 +1,7 @@
 {
     "name": "Piglings.Presentation",
     "rootNamespace": "Piglings.Presentation",
-    "references": ["Piglings.Events", "Piglings.Runtime", "Piglings.Meta", "Piglings.Definitions", "Piglings.Simulation", "Unity.TextMeshPro", "UnityEngine.UI", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime"],
+    "references": ["Piglings.Events", "Piglings.Runtime", "Piglings.Meta", "Piglings.Definitions", "Piglings.Simulation", "Unity.TextMeshPro", "UnityEngine.UI", "Unity.InputSystem", "Unity.2D.Animation.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

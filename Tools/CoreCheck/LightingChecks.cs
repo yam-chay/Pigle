@@ -70,9 +70,11 @@ static void LightingChecks(){
   Check(NightLightBlend.EdgeGlow(0f,1f-0.31f*a,a,0.7f,5f,1f)==0f,"edge boost: Inner 0.7 = a band 30% of the short half, nothing past it");
  }
  {
-  // WCAG area: at default Inner 0.7 / alpha 0.3 the area brightened noticeably stays under a quarter of the screen.
-  int hit=0,all=0; for(int y=0;y<128;y++) for(int x=0;x<128;x++){ float u=(x+0.5f)/64f-1f, v=(y+0.5f)/64f-1f; all++; if(0.3f*NightLightBlend.EdgeGlow(u,v,16f/9f,0.7f,5f,1.6f)>=0.1f) hit++; }
-  Check(hit<all/4,"edge boost: at the defaults (Inner 0.7, alpha 0.3) under 25% of the screen gets a noticeable lift (not a WCAG general flash)");
+  // WCAG area: at the default Edge Band 0.25 / top alpha 0.42 the area brightened noticeably stays under a quarter of the screen.
+  foreach(float aspect in new[]{16f/9f,9f/16f}){
+   int hit=0,all=0; for(int y=0;y<256;y++) for(int x=0;x<256;x++){ float u=(x+0.5f)/128f-1f, v=(y+0.5f)/128f-1f; all++; if(0.42f*NightLightBlend.EdgeGlow(u,v,aspect,0.75f,5f,1.6f)>=0.1f) hit++; }
+   Check(hit<all/4,$"edge boost: at the defaults (band 0.25, alpha 0.42, aspect {aspect:0.00}) {100f*hit/all:0}% of the screen gets a noticeable lift, under 25% (not a WCAG general flash)");
+  }
  }
  Check(NightLightBlend.WaveWidth(0f,0.3f,0.05f)==0.3f && Near(NightLightBlend.WaveWidth(1f,0.3f,0.05f),0.05f) && NightLightBlend.WaveWidth(0.5f,0.3f,0.05f)<0.3f,"impact wave: the line starts thick and ends thin (a shockwave)");
  {
@@ -125,5 +127,54 @@ static void LightingChecks(){
   f.Advance(0f); f.Advance(-1f); Check(f.IsActive && f.Scale==0f,"combo freeze: no time passing (F2 pause) doesn't eat the freeze");
   f.Stop(); Check(!f.IsActive && f.Scale==1f,"combo freeze: leaving Running stops it at once");
  }
+ foreach(var ms2 in new[]{new[]{6},new[]{6,10},new[]{6,10,15}}){
+  var edge=new[]{0.32f,0.42f}; int first=ms2[0], topAt=ms2[ms2.Length-1];
+  float At(int size)=>NightLightBlend.SizedEnds(edge,NightLightBlend.ComboCloseRamp(size,ms2,2f),1f);
+  Check(Near(At(topAt),0.42f) && Near(At(topAt+20),0.42f) && Near(At(first),ms2.Length==1?0.42f:0.32f),$"chain end: with {ms2.Length} milestone(s) the edge glow is at its top value on the biggest chains, never 0");
+ }
+ Check(NightLightBlend.SizedEnds(null,1f,1f)==0f && NightLightBlend.SizedEnds(new float[0],0f,1f,1f)==1f && Near(NightLightBlend.SizedEnds(new[]{0.5f},0f,1f),0.5f),"chain end: an empty list gives its fallback; one entry = that value at every size");
+ FountainChecks();
+}
+// The chain-end fountain (#110, Yam 2026-12-24): it rises where the chain's last body left the screen.
+static void FountainChecks(){
+ bool Near(float a,float b)=>Math.Abs(a-b)<1e-3f;
+ var ids=new IdAllocator(); var c=new ChainId(ids.Next()); var other=new ChainId(ids.Next()); const float bottom=2.5f;
+ ChainBodyLeft Left(ChainId ch,bool landed,float x,float y,float vx=0f,float vy=-8f)=>new ChainBodyLeft(ids.Next(),ch,landed,x,y,vx,vy);
+ var ex=new ChainExits();
+ ex.Note(Left(c,true,-1f,0f),bottom); ex.Note(Left(c,true,1.5f,0f),bottom); ex.Note(Left(other,true,3f,0f),bottom);
+ Check(ex.Take(c,out float x1) && Near(x1,1.5f),"chain exit: the LAST body to fall out gives the x, whatever it was; other chains don't mix in");
+ Check(!ex.Take(c,out _) && ex.Take(other,out float xo) && Near(xo,3f),"chain exit: taken once, then forgotten");
+ ex.Note(Left(c,true,-1f,0f),bottom); ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom);
+ Check(ex.Take(c,out float x2) && Near(x2,-1f),"chain exit: a ball stuck on a hold at the end doesn't replace the last one that really fell out");
+ ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom); Check(ex.Take(c,out float x3) && Near(x3,0.7f),"chain exit: nothing fell out = straight below where the last body ended");
+ ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom); ex.Note(Left(c,false,2f,1f),bottom); Check(ex.Take(c,out float x4) && Near(x4,2f),"chain exit: a stone whose time ran out below the screen had already left it");
+ Check(Near(ChainExits.EdgeX(Left(c,true,1f,0.5f,2f,-8f),bottom),0.5f),"chain exit: goes back along the fall to where it crossed the edge");
+ Check(ChainExits.EdgeX(Left(c,true,1f,-1000f,0f,-1f),bottom)==1f && Math.Abs(ChainExits.EdgeX(Left(c,true,1f,0f,2f,-0.02f),bottom)-1f)<=1.001f,"chain exit: F2's pretend body exits exactly at its x; a slow body is never sent far off");
+ { // The real order on the bus: the body's ChainBodyLeft, its removal, ChainClosed inside it.
+  var bus=new EventBus(); var tr=new ChainTracker(bus,new NightState()); var exits=new ChainExits(); float got=float.NaN; int closes=0;
+  bus.Subscribe<ChainBodyLeft>(e=>exits.Note(e,bottom)); bus.Subscribe<ChainClosed>(e=>{ closes++; if(exits.Take(e.Chain,out float gx)) got=gx; });
+  var ch=new ChainId(ids.Next()); var stone=ids.Next(); var bot=ids.Next();
+  bus.Publish(new ThrowReleased(ch,stone,"stone")); bus.Publish(new RobotLostGrip(bot,ch,Attribution.FromThrowable(stone)));
+  bus.Publish(new ChainBodyLeft(bot,ch,true,-2f,0f,0f,-8f)); bus.Publish(new RobotRemoved(bot,ch,RemovalReason.HitGround));
+  bus.Publish(new ChainBodyLeft(stone,ch,true,1f,0f,0f,-8f)); bus.Publish(new ThrowableRemoved(stone,ch));
+  Check(closes==1 && Near(got,1f),"chain exit: at ChainClosed the exit is the body that closed the chain (here the stone)"); tr.Dispose();
+ }
+ { // F2's pretend chain: the Rules never opened it, so nothing is counted.
+  var bus=new EventBus(); var st=new NightState(); var tr=new ChainTracker(bus,st); int scored=0; bus.Subscribe<ChainScored>(e=>scored++);
+  var ch=new ChainId(ids.Next()); bus.Publish(new ChainBodyLeft(ids.Next(),ch,true,0f,-1000f,0f,-1f)); bus.Publish(new ChainClosed(ch,20,0));
+  Check(scored==0 && st.Score==0 && st.LongestChain==0 && tr.OpenChainCount==0,"F2 chain end: plays the moment only; no score, no record, no open chain"); tr.Dispose();
+ }
+ var m=FountainMath.Launch(0f,1f,3.5f,2f,12f); FountainMath.At(m,12f,m.Seconds/2f,out float ax,out float ay); FountainMath.At(m,12f,m.Seconds,out _,out float endY);
+ Check(Near(ay,3.5f) && Near(ax,0f) && Near(endY,0f),"fountain: the middle piece rises straight to Height and falls back to the edge");
+ var side=FountainMath.Launch(1f,1f,3.5f,2f,12f); FountainMath.At(side,12f,side.Seconds,out float sx,out _); FountainMath.At(side,12f,side.Seconds/2f,out _,out float sy);
+ Check(Near(sx,2f) && Near(sy,1.75f),"fountain: the outermost piece lands Spread away and goes half as high (a fountain, not a ring)");
+ bool safe=true; for(float s=-1.5f;s<=1.5f;s+=0.25f) foreach(float h in new[]{0f,1f,5f}) foreach(float g in new[]{0f,9f}){ var f=FountainMath.Launch(s,0.8f,h,2f,g); if(float.IsNaN(f.VelocityX)||float.IsInfinity(f.VelocityX)||float.IsNaN(f.Seconds)||f.VelocityY<0f) safe=false; }
+ Check(safe,"fountain: no bad numbers at zero height or gravity");
+ FountainMath.Swallow(0f,0.14f,0.35f,out float w0,out float g0); FountainMath.Swallow(0.1399f,0.14f,0.35f,out float w1,out float g1); FountainMath.Swallow(0.1401f,0.14f,0.35f,out float w2,out float g2); FountainMath.Swallow(0.3f,0.14f,0.35f,out float w3,out float g3); FountainMath.Swallow(0.6f,0.14f,0.35f,out _,out float g4);
+ Check(g0==0f && w1<w0 && g1>0.95f && Math.Abs(w2-w1)<0.02f && Math.Abs(g2-g1)<0.02f && w3>w2 && g3<g2 && g4==0f,"fountain: the glow closes in as it lights up, then opens and fades, with no jump between");
+ bool shapes=true; foreach(FountainShape sh in Enum.GetValues(typeof(FountainShape))){ int full=0; for(int y=0;y<64;y++) for(int x=0;x<64;x++){ FountainMath.Paint(sh,(x+0.5f)/32f-1f,(y+0.5f)/32f-1f,3f/64f,out float al,out float tone); if(!(al>=0f&&al<=1f)||!(tone>0f&&tone<=1f)) shapes=false; if((x==0||y==0||x==63||y==63)&&al>0.02f) shapes=false; if(al>0.5f) full++; } if(full<100) shapes=false; }
+ Check(shapes,"fountain: every shape is drawn, and none reaches its square's border (neighbours in the strip never bleed in)");
+ Check(NightLightBlend.ChainEndStrength(1f,0f,1f,0.25f,true)==0.75f && NightLightBlend.ChainEndStrength(1f,0f,0f,0.25f,true)==1f && NightLightBlend.ChainEndStrength(1f,0f,1f,1f,true)==0f,"chain end: a full danger warning dims it by Danger Dimming only (1 = the old rule: hides it)");
+ Check(NightLightBlend.ChainEndStrength(0f,0f,0f,0.25f,true)==1f && NightLightBlend.ChainEndStrength(0f,0f,0f,0.25f,false)==0f && NightLightBlend.ChainEndStrength(0f,1f,0f,0.25f,true)==0f,"chain end: the chain that wins the night shows at dawn (if allowed); never by day");
 }
 }

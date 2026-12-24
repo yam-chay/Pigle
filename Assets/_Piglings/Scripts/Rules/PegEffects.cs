@@ -54,7 +54,7 @@ namespace Piglings.Rules
         private readonly EventBus _bus;
         private readonly NightState _state;
         private readonly ChainTracker _chains;
-        private readonly PegSetup _pegs;
+        private PegSetup _pegs;              // replaced only before the night begins (Prepare)
         private readonly IdAllocator _ids;   // the night's, shared with the Simulation: an explosion is a hitter like any other
 
         // Bouncy: (socket, stone / ball) pairs that already gave their bonus. The same peg can't boost a hitter twice.
@@ -76,6 +76,12 @@ namespace Piglings.Rules
             _bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
+        }
+
+        /// <summary>The day phase changed the shelf or the night: the same setup NightReferee.Prepare got. Before the night only.</summary>
+        public void Prepare(PegSetup pegs)
+        {
+            if (_state.Phase == NightPhase.Dusk) _pegs = pegs ?? new PegSetup();
         }
 
         /// <summary>

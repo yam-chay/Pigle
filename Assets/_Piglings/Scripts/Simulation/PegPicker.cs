@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Piglings.Definitions;
+using Piglings.Meta;
 
 namespace Piglings.Simulation
 {
@@ -10,19 +11,22 @@ namespace Piglings.Simulation
         public readonly bool Owned;        // a starting type, or unlocked by a dawn
         public readonly int Copies;        // owned copies (0 when locked)
         public readonly int UnlockNight;   // the night (1-based) whose dawn unlocks it; 0 = owned from the start
+        public readonly bool OnShelf;      // picked for the coming night
+        public readonly bool New;          // unlocked, and the player hasn't been in the picker since
 
-        public PegPickerEntry(PegDefinition peg, bool owned, int copies, int unlockNight)
+        public PegPickerEntry(PegDefinition peg, bool owned, int copies, int unlockNight, bool onShelf, bool isNew)
         {
-            Peg = peg; Owned = owned; Copies = copies; UnlockNight = unlockNight;
+            Peg = peg; Owned = owned; Copies = copies; UnlockNight = unlockNight; OnShelf = onShelf; New = isNew;
         }
     }
 
     /// <summary>
     /// The peg picker (#107), opened by clicking the pegboard in the barn room: every peg type of the campaign in the order
     /// the player meets them (NightSession.CampaignPegTypes — the pegboard's own order), owned ones with their copies, the
-    /// rest under a lock with the night that unlocks them. Choosing an owned type selects it so its details show.
-    /// It doesn't change tonight's shelf yet: which pegs go onto the perch (up to 3 special types — TASKS.md ▸ R3 "Later")
-    /// is still a design question, so the choice isn't saved. When that's decided, Chosen is where it goes.
+    /// rest under a lock with the night that unlocks them. It picks which types go on the shelf for the coming night
+    /// (Campaign ▸ Peg Types On Shelf). Each type is a switch: a click takes it off or puts it in; with no room, nothing changes and
+    /// the row says to take one off first. The rule is Meta's ShelfPick; NightSession.PickPeg applies and saves it.
+    /// A visit makes the new types seen (when it ends, so their marks stay up while the player is looking at them).
     /// </summary>
     public sealed class PegPicker : BarnPicker
     {
@@ -31,24 +35,40 @@ namespace Piglings.Simulation
         public IReadOnlyList<PegPickerEntry> Entries => _entries;
         public override int Count => _entries.Count;
 
+        /// <summary>How many places the shelf has for this player (ShelfPick.Places), filled or empty.</summary>
+        public int Places => session != null ? session.ShelfPlaces : 0;
+        /// <summary>The last click that changed nothing, and why; the row says it until the next click. -1 = none.</summary>
+        public int RefusedEntry { get; private set; } = -1;
+        public ShelfPickKind RefusedWhy { get; private set; }
+
         public override bool CanChoose(int index) => index >= 0 && index < _entries.Count && _entries[index].Owned;
+
+        protected override void Opened() => RefusedEntry = -1;
+        protected override void Closed() { if (session != null) session.MarkPegsSeen(); }
 
         protected override void Refresh()
         {
             _entries.Clear();
-            int keep = Selected;
-            Selected = -1;
             if (session == null || session.Plan == null) return;
+            var shelf = new List<string>(session.ShelfTypes);
+            var fresh = session.Plan.NewPegs(session.Profile);
             foreach (var peg in session.CampaignPegTypes())
             {
-                bool owned = session.IsPegUnlocked(peg);
-                _entries.Add(new PegPickerEntry(peg, owned, owned ? session.CopiesOwned(peg) : 0, session.Plan.UnlockNightOf(peg.Id)));
+                bool has = session.IsPegUnlocked(peg);
+                _entries.Add(new PegPickerEntry(peg, has, has ? session.CopiesOwned(peg) : 0, session.Plan.UnlockNightOf(peg.Id), shelf.Contains(peg.Id),
+                                                fresh.Contains(peg.Id)));
             }
-            // Keep the last choice across visits; otherwise the first owned type.
-            if (CanChoose(keep)) { Selected = keep; return; }
-            for (int i = 0; i < _entries.Count; i++) if (_entries[i].Owned) { Selected = i; break; }
         }
 
-        protected override void Chosen(int index) => Selected = index;
+        protected override PickAnswer Chosen(int index)
+        {
+            Selected = index;
+            var result = session.PickPeg(_entries[index].Peg);
+            RefusedEntry = result.Changed ? -1 : index;
+            RefusedWhy = result.Kind;
+            Refresh();
+            return result.Kind == ShelfPickKind.PutIn ? PickAnswer.Picked
+                : result.Kind == ShelfPickKind.TakenOff ? PickAnswer.TakenBack : PickAnswer.Rejected;
+        }
     }
 }

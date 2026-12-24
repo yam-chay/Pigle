@@ -120,6 +120,23 @@ namespace Piglings.Meta
             return false;
         }
 
+        /// <summary>
+        /// The peg types on the shelf for the coming night, in campaign order (ShelfPick): the player's saved pick, kept to what's
+        /// owned and what fits; the first owned types if they never picked.
+        /// </summary>
+        public List<string> ShelfFor(PlayerProfile profile, int capacity) => ShelfPick.For(UnlockedPegs(profile), profile.Shelf, capacity);
+
+        /// <summary>
+        /// The peg types a dawn unlocked that the player hasn't seen in the peg picker yet. They aren't put on a full shelf by
+        /// themselves (that's the player's choice), so they have to say they're there. Starting types are never new.
+        /// </summary>
+        public List<string> NewPegs(PlayerProfile profile)
+        {
+            var list = UnlockedPegs(profile);
+            list.RemoveAll(id => _starting.Contains(id) || profile.SeenPegs.Contains(id));
+            return list;
+        }
+
         // ---------- slices (R3) ----------
 
         public bool IsSliceUnlocked(PlayerProfile profile, string sliceId)

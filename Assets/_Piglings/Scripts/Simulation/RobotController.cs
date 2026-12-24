@@ -127,8 +127,11 @@ namespace Piglings.Simulation
         public void Remove(RemovalReason reason)
         {
             if (State == RobotState.Removed) return;
+            Vector2 at = body.position, velocity = body.linearVelocity;   // before SetState: Removed stops the body
             SetState(RobotState.Removed);
             if (_breachZone != null) _breachZone.Release(Id);
+            if (!Chain.IsNone)
+                _session.Bus.Publish(new ChainBodyLeft(Id, Chain, reason == RemovalReason.HitGround, at.x, at.y, velocity.x, velocity.y));
             _session.Bus.Publish(new RobotRemoved(Id, Chain, reason));
             Destroy(gameObject);
         }

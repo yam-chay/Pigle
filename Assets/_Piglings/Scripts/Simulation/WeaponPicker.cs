@@ -44,6 +44,11 @@ namespace Piglings.Simulation
             Selected = 0;
         }
 
-        protected override void Chosen(int index) => Selected = index;
+        // The equipped weapon again: nothing changes, so it isn't answered like a choice. (With one weapon that's every click.)
+        protected override PickAnswer Chosen(int index)
+        {
+            Selected = index;
+            return _entries[index].Equipped ? PickAnswer.Rejected : PickAnswer.Picked;
+        }
     }
 }

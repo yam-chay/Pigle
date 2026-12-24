@@ -77,6 +77,21 @@ namespace Piglings.Meta
             }
         }
 
+        /// <summary>The player has seen these peg types in the peg picker: they aren't new any more.</summary>
+        public void MarkPegsSeen(IReadOnlyList<string> pegIds)
+        {
+            if (pegIds == null) return;
+            foreach (var id in pegIds) if (!string.IsNullOrEmpty(id) && !Profile.SeenPegs.Contains(id)) Profile.SeenPegs.Add(id);
+        }
+
+        /// <summary>The peg types picked for the shelf (#107). Replaces the pick.</summary>
+        public void SetShelf(IReadOnlyList<string> pegIds)
+        {
+            if (pegIds == null) return;
+            Profile.Shelf.Clear();
+            foreach (var id in pegIds) if (!string.IsNullOrEmpty(id)) Profile.Shelf.Add(id);
+        }
+
         private void Apply(NightBanked e)
         {
             if (string.IsNullOrEmpty(e.Id) || e.Amount <= 0) return;

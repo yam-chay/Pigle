@@ -2,14 +2,14 @@ using System;
 
 namespace Piglings.Presentation
 {
+    /// <summary>The ladder a chain climbs (mirrors Definitions' ChainScale; AudioDirector maps it).</summary>
+    public enum PitchLadder { Pentatonic, WholeTone, Free }
+
     /// <summary>
     /// The sound's numbers (#109), engine-free so Tools/CoreCheck can check them: how a hit's strength becomes volume and
     /// pitch, how a chain step or a level raises the pitch (capped, so a long chain never turns shrill), and the clamps.
     /// Pitch is worked in semitones (musical steps) and turned into a playback ratio once at the end.
     /// </summary>
-    /// <summary>The ladder a chain climbs (mirrors Definitions' ChainScale; AudioDirector maps it).</summary>
-    public enum PitchLadder { Pentatonic, WholeTone, Free }
-
     public static class AudioMath
     {
         /// <summary>A hit's place between "silent" and "full", 0..1. Below silent it's 0 (and Audible says no).</summary>
@@ -46,24 +46,42 @@ namespace Piglings.Presentation
         }
 
         /// <summary>
-        /// The chain's climb in semitones (P-audio-003, musical): step n of a major pentatonic (0, 2, 4, 7, 9, 12, 14…) or a
-        /// whole-tone ladder (0, 2, 4, 6…), or Free = n × PerStep. With a ladder, PerStep only says on (≠ 0) and its sign the
-        /// direction. Held within ± Cap; a ladder note above the cap is not played — the cap itself is (7 = a fifth up).
+        /// A note of the ladder in semitones. Degree 0 is the sound's own pitch, 1 the next note up, -1 the next one down:
+        /// major pentatonic … -5, -3, 0, 2, 4, 7, 9, 12, 14 …, whole tones … -2, 0, 2, 4 …, or Free = degree × PerStep.
         /// </summary>
-        public static float ChainSemitones(int steps, PitchLadder ladder, float perStep, float cap)
+        public static float LadderNote(int degree, PitchLadder ladder, float perStep)
         {
-            if (steps <= 0 || perStep == 0f) return 0f;
-            if (ladder == PitchLadder.Free) return StepSemitones(steps, perStep, cap);
-            float up;
-            if (ladder == PitchLadder.WholeTone) up = steps * 2f;
-            else
-            {
-                int octave = steps / 5, degree = steps % 5;
-                up = octave * 12 + (degree == 0 ? 0 : degree == 1 ? 2 : degree == 2 ? 4 : degree == 3 ? 7 : 9);
-            }
-            cap = Math.Abs(cap);
-            if (up > cap) up = cap;
+            if (ladder == PitchLadder.Free) return degree * perStep;
+            if (ladder == PitchLadder.WholeTone) return degree * 2f;
+            int octave = degree >= 0 ? degree / 5 : -((4 - degree) / 5);   // rounds down, so -1 is the 9 of the octave below
+            int note = degree - octave * 5;
+            return octave * 12 + (note == 0 ? 0 : note == 1 ? 2 : note == 2 ? 4 : note == 3 ? 7 : 9);
+        }
+
+        /// <summary>A step on the ladder in semitones, held within ± Cap. PerStep 0 = off; with a scale only its sign counts.</summary>
+        public static float LadderSemitones(int step, PitchLadder ladder, float perStep, float cap)
+        {
+            if (perStep == 0f) return 0f;
+            float up = Math.Min(LadderNote(step, ladder, Math.Abs(perStep)), Math.Abs(cap));
             return perStep < 0f ? -up : up;
+        }
+
+        /// <summary>
+        /// Which rung a chain's robot plays (step 0 = the first): its tune, a short contour, sung again and again, each time
+        /// from a higher rung — from Start in the first phrase to TopStart in the phrase that reaches FullAt robots. So the
+        /// height says how big the chain is all the way there, every tune arrives at the same height, and past FullAt the
+        /// last phrase goes round instead of hammering one note. No contour = a steady climb from Start to TopStart.
+        /// </summary>
+        public static int ChainRung(int step, int start, int[] contour, int topStart, int fullAt)
+        {
+            if (step < 0) step = 0;
+            int length = contour == null || contour.Length == 0 ? 1 : contour.Length;
+            int phraseStart = step - step % length;
+            int lastPhrase = fullAt - length;
+            float t = lastPhrase <= 0 ? 1f : Clamp01((float)phraseStart / lastPhrase);
+            if (phraseStart == 0) t = 0f;
+            int rung = start + (int)Math.Floor((topStart - start) * t + 0.5f);
+            return length == 1 ? rung : rung + contour[step % length];
         }
 
         /// <summary>
@@ -138,25 +156,105 @@ namespace Piglings.Presentation
             return current < target ? Math.Min(target, current + step) : Math.Max(target, current - step);
         }
 
+        /// <summary>A music phrase's volume share: up over FadeIn, full, down over FadeOut to 0 at its end.</summary>
+        public static float PhraseShare(float elapsed, float length, float fadeIn, float fadeOut)
+        {
+            if (elapsed < 0f || elapsed >= length) return 0f;
+            float up = fadeIn <= 0f ? 1f : Clamp01(elapsed / fadeIn);
+            float down = fadeOut <= 0f ? 1f : Clamp01((length - elapsed) / fadeOut);
+            return up < down ? up : down;
+        }
+
+        /// <summary>
+        /// The silence after a music phrase: Longest in hour 1, shrinking to Shortest at LastHour, ± a quarter at random
+        /// (Roll 0..1) so the ear can't count it. The night closes in without new music.
+        /// </summary>
+        public static float Breath(int hour, int lastHour, float longest, float shortest, float roll)
+        {
+            float t = lastHour <= 1 ? 1f : (hour - 1f) / (lastHour - 1f);
+            return Lerp(longest, shortest, t) * (0.75f + 0.5f * Clamp01(roll));
+        }
+
         private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
     }
 
     /// <summary>
-    /// Picks a clip variation at random, never the one it picked last (P-audio-006). One per cue; plain C#, so CoreCheck
-    /// checks it with a seeded Random.
+    /// The order of the music phrases: round robin (ShuffleBag), and never the same tune twice in a row when another tune is
+    /// left to play — a phrase that would do that waits one turn.
     /// </summary>
-    public sealed class NoRepeatPicker
+    public sealed class PhraseOrder
     {
-        private int _last = -1;
+        private readonly ShuffleBag _bag = new ShuffleBag();
+        private int _held = -1;
+        private int _lastTune = int.MinValue;
+
+        /// <summary>Tunes[i] = which tune phrase i plays. Returns the next phrase, -1 = there are none.</summary>
+        public int Next(int[] tunes, Random random)
+        {
+            int count = tunes.Length;
+            if (_held >= count) _held = -1;   // the list got shorter while playing
+            int i = _held >= 0 ? _held : _bag.Next(count, random);
+            _held = -1;
+            if (i < 0) return -1;
+            if (tunes[i] == _lastTune)
+            {
+                int other = _bag.Next(count, random);
+                if (tunes[other] != _lastTune) { _held = i; i = other; }
+            }
+            _lastTune = tunes[i];
+            return i;
+        }
+    }
+
+    /// <summary>
+    /// Round robin that doesn't sound like one (P-audio-006): every variation plays once, in random order, before any plays
+    /// again. The half of the bag that played last can't open the next one, so between two plays of the same variation there
+    /// are always at least Count / 2 others (integer division), across the bags too. Plain C#, checked by CoreCheck.
+    ///
+    /// Peek, then Take: a sound the voice limiter refuses was never heard, so its variation must stay next in line.
+    /// </summary>
+    public sealed class ShuffleBag
+    {
+        private int[] _order = new int[0];
+        private int _next;
+
+        /// <summary>The next variation, 0..count-1 (-1 = there are none). The same answer until Take.</summary>
+        public int Peek(int count, Random random)
+        {
+            if (count <= 0) return -1;
+            if (_order.Length != count)   // the first pick, or the list changed while playing (Play-mode tuning)
+            {
+                _order = new int[count];
+                for (int i = 0; i < count; i++) _order[i] = i;
+                Shuffle(0, count, random);
+                _next = 0;
+            }
+            else if (_next >= count)
+            {
+                int recent = count / 2;
+                Shuffle(0, count - recent, random);   // the older half, so the first `recent` places come from it
+                Shuffle(recent, count, random);       // then the rest mixes with the recent half
+                _next = 0;
+            }
+            return _order[_next];
+        }
+
+        public void Take() => _next++;
 
         public int Next(int count, Random random)
         {
-            if (count <= 0) return -1;
-            if (count == 1) return _last = 0;
-            if (_last >= count) _last = -1;   // the list got shorter while playing (Play-mode tuning)
-            int i = random.Next(_last < 0 ? count : count - 1);
-            if (_last >= 0 && i >= _last) i++;   // skip over the last one
-            return _last = i;
+            int i = Peek(count, random);
+            if (i >= 0) Take();
+            return i;
+        }
+
+        private void Shuffle(int from, int to, Random random)
+        {
+            for (int i = to - 1; i > from; i--)
+            {
+                int j = random.Next(from, i + 1);
+                int t = _order[i]; _order[i] = _order[j]; _order[j] = t;
+            }
         }
     }
 }
