@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Meta;
+using UnityEngine;
 
 namespace Piglings.Simulation
 {
@@ -22,19 +23,22 @@ namespace Piglings.Simulation
     /// <summary>
     /// The night map (#108), opened by clicking the pig in the barn room (#107): every night of the campaign — locked, open
     /// or won — with what it contains, read from the Campaign and each NightDefinition, never typed into the UI. Picking an
-    /// open or won night goes to its day phase (NightFlow.PlayNight: tonight → back to the barn room; another night → down
-    /// to the doors and into that night's barn room). Replaces the debug panel's night select (M10.H / M11.T4) for players;
+    /// open or won night plays its confirm beat first (Visuals ▸ Picking ▸ Confirm Seconds), then goes to its day phase
+    /// (NightFlow.PlayNight: tonight → back to the barn room; another night → the tower changes in view, then its barn room). Replaces the debug panel's night select (M10.H / M11.T4) for players;
     /// the F2 panel keeps its own shortcut.
     /// </summary>
     public sealed class NightMapPicker : BarnPicker
     {
         private readonly List<NightMapEntry> _entries = new List<NightMapEntry>();
+        private int _going = -1;   // the night chosen, its beat still playing; -1 = none
+        private float _goAt;
 
         public IReadOnlyList<NightMapEntry> Entries => _entries;
         public override int Count => _entries.Count;
 
         public override bool CanChoose(int index) =>
-            index >= 0 && index < _entries.Count && _entries[index].Status != NightStatus.Locked && flow != null && flow.CanPlayNight;
+            index >= 0 && index < _entries.Count && _entries[index].Status != NightStatus.Locked && _going < 0
+            && flow != null && flow.CanPlayNight;
 
         protected override void Refresh()
         {
@@ -56,7 +60,20 @@ namespace Piglings.Simulation
         protected override void Chosen(int index)
         {
             Selected = index;
-            flow.PlayNight(index);
+            _going = index;
+            _goAt = Time.unscaledTime + session.Visuals.Picking.confirmSeconds;
         }
+
+        // The beat is over: go. (Back or Esc during the beat closes the picker, and the choice with it.)
+        private void Update()
+        {
+            if (_going < 0 || Time.unscaledTime < _goAt || session.GameplayInputBlocked) return;
+            int night = _going;
+            _going = -1;
+            flow.PlayNight(night);
+        }
+
+        protected override void Opened() => _going = -1;
+        protected override void Closed() => _going = -1;
     }
 }

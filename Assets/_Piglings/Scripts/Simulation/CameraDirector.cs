@@ -171,7 +171,16 @@ namespace Piglings.Simulation
         public void MoveTo(CameraFrame frame, float seconds) => MoveTo(frame, seconds, CameraEase.InOut);
 
         /// <summary>A move with a given ease shape (M10.S: In / Out let two moves join at full speed across a reload).</summary>
-        public void MoveTo(CameraFrame frame, float seconds, CameraEase ease)
+        public void MoveTo(CameraFrame frame, float seconds, CameraEase ease) => MoveTo(frame, PoseOf(frame), seconds, ease);
+
+        /// <summary>
+        /// The Tower frame, but fitted to a tower with its top at <paramref name="topY"/>: the night map changes the tower while the
+        /// camera is on it, so the frame must already fit the taller of the two.
+        /// </summary>
+        public void MoveToTower(float topY, float seconds) =>
+            MoveTo(CameraFrame.Tower, tower != null && tower.SliceCount > 0 ? TowerPoseAt(topY) : PoseOf(CameraFrame.Tower), seconds, CameraEase.InOut);
+
+        private void MoveTo(CameraFrame frame, CameraPose pose, float seconds, CameraEase ease)
         {
             _ease = ease;
             if (seconds <= 0f || cam == null) { SnapTo(frame); return; }
@@ -180,7 +189,7 @@ namespace Piglings.Simulation
             _from = Current();   // the frame under any nudge; the nudge itself eases out during the move
             _nudgeTarget = Vector2.zero;
             _zoomTarget = 0f;
-            _to = PoseOf(frame);
+            _to = pose;
             _seconds = seconds;
             _elapsed = 0f;
             IsMoving = true;
@@ -225,8 +234,7 @@ namespace Piglings.Simulation
         private CameraPose TowerPose()
         {
             if (tower != null && tower.SliceCount > 0)
-                return CameraFraming.Tower(towerBottomY, tower.TopY + towerAboveTop, towerHalfWidth, towerMargin,
-                                           cam != null ? cam.aspect : 16f / 9f);
+                return TowerPoseAt(tower.TopY);
             if (!_warnedNoTower)
             {
                 _warnedNoTower = true;
@@ -234,6 +242,9 @@ namespace Piglings.Simulation
             }
             return PoseOf(CameraFrame.Night);
         }
+
+        private CameraPose TowerPoseAt(float topY) =>
+            CameraFraming.Tower(towerBottomY, topY + towerAboveTop, towerHalfWidth, towerMargin, cam != null ? cam.aspect : 16f / 9f);
 
         // The pose without the nudge (what a move starts from).
         private CameraPose Current() => new CameraPose(transform.position.y - _nudge.y, cam.orthographicSize / Mathf.Max(0.01f, 1f - _zoom),

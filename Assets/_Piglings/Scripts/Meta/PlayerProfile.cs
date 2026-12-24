@@ -27,6 +27,10 @@ namespace Piglings.Meta
         public readonly SortedDictionary<string, int> Dawns = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public readonly List<string> Tower = new List<string>();
 
+        // The peg types picked for the shelf (#107), by peg id, the longest on the shelf first. A choice, like Tower. Empty =
+        // never picked: ShelfPick.For gives the default. Read it through CampaignPlan.ShelfFor, never raw.
+        public readonly List<string> Shelf = new List<string>();
+
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
         public bool StartInNight;
@@ -53,6 +57,7 @@ namespace Piglings.Meta
         /// </summary>
         public bool HasProgress =>
             Weapons.Count > 0 || Robots.Count > 0 || Pegs.Count > 0 || CurrentNight > 0 || Dawns.Count > 0 || Tower.Count > 0 ||
+            Shelf.Count > 0 ||
             Records.Any;
 
         /// <summary>How many times this night was won (reached dawn). 0 = never.</summary>
@@ -93,6 +98,7 @@ namespace Piglings.Meta
                 foreach (var d in Dawns) dawns.Add($"{d.Key}×{d.Value}");
                 parts.Add($"campaign night {CurrentNight + 1}, dawns {(dawns.Count == 0 ? "none" : string.Join(" ", dawns))}");
             }
+            if (Shelf.Count > 0) parts.Add($"shelf {string.Join(" ", Shelf)}");
             if (!string.IsNullOrEmpty(Origin)) parts.Add($"origin: {Origin}");
             if (Records.Any) parts.Add($"records: throw {Records.BestThrow}, chain {Records.LongestChain} wolves, depth {Records.DeepestChain}, night {Records.BestNightScore}");
             return parts.Count == 0 ? "empty (no banked nights)" : string.Join(" · ", parts);

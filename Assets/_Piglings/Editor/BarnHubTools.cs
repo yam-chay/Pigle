@@ -6,6 +6,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace Piglings.EditorTools
@@ -16,8 +17,8 @@ namespace Piglings.EditorTools
     ///   Piglings ▸ Barn ▸ Add barn hub pickers to open scene
     /// It builds one root, "BarnHub": the three pickers (Simulation), a screen-space canvas with three placeholder panels
     /// (title + a row template: icon, name, detail, note, tag — each panel's view fills it from the Campaign), a hover
-    /// look per spot (the materials pile's glow and sparkles, copied), and wires NightFlow, BarnInteraction and the
-    /// CameraDirector's picker spots. Safe to run again: the old root is removed first, every change is one Undo step.
+    /// look per spot (the materials pile's colours and sparkles, with a glow each spot makes from its own outline at play), the
+    /// tower's change for the night map, and wires NightFlow, BarnInteraction and the CameraDirector's picker spots. Safe to run again: the old root is removed first, every change is one Undo step.
     /// Placeholder look until the art direction (#106). Tune the spots on CameraDirector ▸ Picker spots, the panels by hand.
     /// </summary>
     internal static class BarnHubTools
@@ -84,7 +85,7 @@ namespace Piglings.EditorTools
             var nightView = nightPanel.AddComponent<NightMapView>();
             Set(nightView, ("session", session), ("group", nightGroup), ("title", nightTitle), ("row", nightRow), ("picker", nightMap), ("lockSprite", lockSprite));
 
-            var pegPanel = Panel(canvas, "Peg picker", pegPicker, texts, UiLabel.Equipped, out var pegGroup, out var pegTitle, out var pegRow);
+            var pegPanel = Panel(canvas, "Peg picker", pegPicker, texts, UiLabel.OnShelf, out var pegGroup, out var pegTitle, out var pegRow);
             var pegView = pegPanel.AddComponent<PegPickerView>();
             Set(pegView, ("session", session), ("group", pegGroup), ("title", pegTitle), ("row", pegRow), ("picker", pegPicker));
 
@@ -93,7 +94,9 @@ namespace Piglings.EditorTools
             Set(weaponView, ("session", session), ("group", weaponGroup), ("title", weaponTitle), ("row", weaponRow), ("picker", weaponPicker));
 
             // ---------- the flow, the input, the camera ----------
-            Set(flow, ("pegPicker", pegPicker), ("weaponPicker", weaponPicker), ("nightMap", nightMap));
+            var towerChange = Child(root.transform, "Tower change").AddComponent<TowerChange>();
+            Set(towerChange, ("tower", One<TowerBuilder>()));
+            Set(flow, ("pegPicker", pegPicker), ("weaponPicker", weaponPicker), ("nightMap", nightMap), ("towerChange", towerChange));
             Set(interaction, ("pegShelf", pegShelf), ("stones", stones), ("pig", pig));
             // The game always plays at FixedAspect's ratio (16:9), whatever shape the Game view has while this runs.
             float aspect = GameAspect(gameCam);
@@ -108,9 +111,9 @@ namespace Piglings.EditorTools
             {
                 var looksRoot = Child(root.transform, "Hover looks");
                 // The pegboard is big: the materials pile's 4% pop reads heavy on it (review of #118) — a smaller one, in its look.
-                looks += HoverLook(looksRoot.transform, materialsLook, interaction, BarnSpot.PegShelf, pegShelf, PegShelfPop) ? 1 : 0;
-                looks += HoverLook(looksRoot.transform, materialsLook, interaction, BarnSpot.Stones, stones) ? 1 : 0;
-                looks += HoverLook(looksRoot.transform, materialsLook, interaction, BarnSpot.Pig, pig) ? 1 : 0;
+                looks += HoverLook(looksRoot.transform, materialsLook, interaction, session, BarnSpot.PegShelf, pegShelf, pegPicker, PegShelfPop) ? 1 : 0;
+                looks += HoverLook(looksRoot.transform, materialsLook, interaction, session, BarnSpot.Stones, stones, weaponPicker) ? 1 : 0;
+                looks += HoverLook(looksRoot.transform, materialsLook, interaction, session, BarnSpot.Pig, pig, nightMap) ? 1 : 0;
             }
             else Debug.LogWarning("barn hub: no MaterialsPileView to copy the hover look from — the spots work, without a glow.");
 
@@ -268,38 +271,55 @@ namespace Piglings.EditorTools
             so.ApplyModifiedProperties();
         }
 
-        // The materials pile's "click me" look on another spot: the same glow sprite sized to the thing, the same sparkles.
-        private static bool HoverLook(Transform parent, MaterialsPileView materials, BarnInteraction interaction, BarnSpot spot, Transform target,
-                                      float pop = -1f)
+        // The materials pile's "click me" look on another spot: the same colours and sparkles, and a glow the view makes at play
+        // from the spot's own outline (MaterialsPileView ▸ Own Outline). Here it only gets its renderer: right behind the thing.
+        private static bool HoverLook(Transform parent, MaterialsPileView materials, BarnInteraction interaction, NightSession session, BarnSpot spot,
+                                      Transform target, BarnPicker picker, float pop = -1f)
         {
             if (target == null) return false;
-            // The rug's stones are spawned at play: nothing drawn yet means a lift without a glow (still the same view).
-            bool drawn = BarnBounds.TryOf(target, out var b);
             var src = new SerializedObject(materials);
             var srcGlow = src.FindProperty("glow").objectReferenceValue as SpriteRenderer;
-            var targetSprite = target.GetComponentsInChildren<SpriteRenderer>(true).OrderBy(r => r.sortingOrder).FirstOrDefault();
 
             var look = Child(parent, $"Hover look ({spot})");
-            SpriteRenderer glow = null;
-            if (drawn && srcGlow != null && srcGlow.sprite != null)
-            {
-                var glowGo = Child(look.transform, "Glow", typeof(SpriteRenderer));
-                glowGo.transform.position = new Vector3(b.center.x, b.center.y, target.position.z);
-                glow = glowGo.GetComponent<SpriteRenderer>();
-                glow.sprite = srcGlow.sprite;
-                glow.sharedMaterial = srcGlow.sharedMaterial;
-                var s = srcGlow.sprite.bounds.size;
-                glowGo.transform.localScale = new Vector3(b.size.x * 1.3f / Mathf.Max(0.01f, s.x), b.size.y * 1.3f / Mathf.Max(0.01f, s.y), 1f);
-                if (targetSprite != null) { glow.sortingLayerID = targetSprite.sortingLayerID; glow.sortingOrder = targetSprite.sortingOrder - 1; }
-            }
+            var glow = Child(look.transform, "Glow", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            if (srcGlow != null) glow.sharedMaterial = srcGlow.sharedMaterial;
+            Behind(glow, target);
+
             var view = look.AddComponent<MaterialsPileView>();
-            Set(view, ("interaction", interaction), ("pile", target), ("glow", glow),
+            Set(view, ("interaction", interaction), ("session", session), ("pile", target), ("glow", glow), ("picker", picker),
+                ("animated", target.GetComponentInChildren<Animator>()), ("silhouetteShader", Shader.Find("Sprites/Default")),
                 ("sparkle", src.FindProperty("sparkle").objectReferenceValue), ("fxMaterial", src.FindProperty("fxMaterial").objectReferenceValue));
             var so = new SerializedObject(view);
             so.FindProperty("spot").intValue = (int)spot;
+            so.FindProperty("ownOutline").boolValue = true;
+            // Tuned on the pile = the same on every spot.
+            foreach (var same in new[] { "idleGlow", "hoverGlow" }) so.FindProperty(same).floatValue = src.FindProperty(same).floatValue;
+            so.FindProperty("glowColour").colorValue = src.FindProperty("glowColour").colorValue;
             if (pop >= 0f) so.FindProperty("pop").floatValue = pop;   // else the code default (the materials pile's 4%)
+            if (spot == BarnSpot.PegShelf) so.FindProperty("hop").floatValue = 0f;   // the pegs on it hop, not the board
             so.ApplyModifiedPropertiesWithoutUndo();
             return true;
+        }
+
+        // Sorted just behind everything the thing draws. A SortingGroup (the pig's prefab) sorts as one; the rug's stones are
+        // spawned at play with the sorting their view says.
+        private static void Behind(SpriteRenderer glow, Transform target)
+        {
+            var rug = target.GetComponentInChildren<RugStonesView>();
+            var group = target.GetComponentInChildren<SortingGroup>();
+            if (group != null) { glow.sortingLayerID = group.sortingLayerID; glow.sortingOrder = group.sortingOrder - 1; }
+            else if (rug != null)
+            {
+                var so = new SerializedObject(rug);
+                glow.sortingLayerName = so.FindProperty("sortingLayer").stringValue;
+                glow.sortingOrder = so.FindProperty("sortingOrder").intValue - 1;
+            }
+            else
+            {
+                var back = target.GetComponentsInChildren<SpriteRenderer>()
+                    .OrderBy(r => SortingLayer.GetLayerValueFromID(r.sortingLayerID)).ThenBy(r => r.sortingOrder).FirstOrDefault();
+                if (back != null) { glow.sortingLayerID = back.sortingLayerID; glow.sortingOrder = back.sortingOrder - 1; }
+            }
         }
 
         private static void Set(Object target, params (string field, Object value)[] values)

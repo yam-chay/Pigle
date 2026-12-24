@@ -19,6 +19,11 @@ Reused keys show what the asset already says (marked "asset").
 | `rewardPeg` / `rewardOneSlice` / `rewardSlices` / `rewardJoin` | `{peg}` / `1 slice` / `{count} slices` / ` + ` | the rewards, e.g. `Bomb + 2 slices` |
 | `labelTonight` | `Tonight` | tag on the save's night |
 | `labelPegPickerTitle` | `PEGS` | peg picker title |
+| `pegPickerHeading` | `{title} · {count} fit on the shelf` | the peg picker's title line, e.g. `PEGS · 2 fit on the shelf` |
+| `labelOnShelf` | `On the shelf` | tag on a type that goes into the night |
+| `pegTakesPlace` | `Takes the place of {peg}` | a type off the shelf: what a click does |
+| `pegNextOut` | `Next to leave the shelf` | the type on the shelf that leaves on the next swap |
+| `pegSwappedIn` | `In for the night · {peg} is out` | right after a swap, on the type that came in |
 | `pickerOneCopy` / `pickerCopies` | `1 copy` / `{count} copies` | an owned peg |
 | `pickerLocked` | `Locked` | a locked peg / weapon |
 | `pickerUnlockOn` | `Unlocks at dawn, night {night}` | a locked peg (same family as the approved `pegUnlocked`: "earned at dawn, night {night}") |
@@ -36,5 +41,6 @@ Reused keys show what the asset already says (marked "asset").
   The tower's floors. Until now only the drag-and-drop picker showed them, with no word on screen.
   The night map needs a word for "how tall is this night's tower" and for slice rewards. Alternatives: `floors`, `walls`.
 - **Tonight** — the night the barn is getting ready for (the save's night).
+- **On the shelf** — a peg type picked for the coming night (the pegboard in the barn, the shelf above the pig).
 - **Equipped** — the weapon the pig throws.
 - **THE NIGHTS** — the map's title. The player never reads "night map" or "level".

@@ -23,7 +23,7 @@ namespace Piglings.Simulation
     ///
     /// The campaign (required since R3; TestNight is the game): the profile decides tonight's night (its saved index), the
     /// tower (the night's Tower Height, filled from the player's one carried-over tower and the owned slices — built by
-    /// TowerBuilder before anything reads the sockets) and the peg shelf (unlocked types × owned copies). The weapon and the
+    /// TowerBuilder before anything reads the sockets) and the peg shelf (the types the player picked × owned copies). The weapon and the
     /// peg throws per round are the Campaign's; the stones and refill come from the weapon's progression (StoneProgression,
     /// from its saved hits).
     /// </summary>
@@ -304,7 +304,7 @@ namespace Piglings.Simulation
             BuildTower();
             _chains = new ChainTracker(Bus, State, BuildCurve());
             // After ChainTracker: the referee reads its open-chain count.
-            _referee = new NightReferee(Bus, State, _chains, BuildGoal(), BuildPegs(), startImmediately);
+            _referee = new NightReferee(Bus, State, _chains, BuildGoal(), BuildPegs(board != null ? board.SocketCount : 0), startImmediately);
             _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids);
             if (board != null) board.Bind(this);
             _tally = new MasteryTally(Bus, State);
@@ -314,6 +314,82 @@ namespace Piglings.Simulation
             CheckPalette();
             Bus.Subscribe<NightPhaseChanged>(OnPhaseChanged);
             Bus.Subscribe<NightEnded>(OnNightEnded);
+        }
+
+        // ---------- the day phase changes what tonight is (#107 / #108) ----------
+
+        /// <summary>
+        /// Another night was picked on the night map and this scene is that night now: the hours, the tower and the shelf are
+        /// its own. Views that wrote or built something from the night at Start do it again here.
+        /// </summary>
+        public event System.Action NightChanged;
+
+        /// <summary>A click on a peg type in the picker did something (who came in, who left). The shelf views follow it.</summary>
+        public event System.Action<ShelfPickResult> ShelfChanged;
+
+        /// <summary>How many floors a night's tower has, from the player's own tower (before going there).</summary>
+        public int FloorsOn(int nightIndex)
+        {
+            var night = campaign != null ? campaign.NightAt(nightIndex) : null;
+            return night != null && Plan != null ? Plan.TowerFor(Profile, night.TowerHeight).Count : 0;
+        }
+
+        /// <summary>
+        /// The night map: be another night, right here, without a reload. Only in Dusk and only a night the player may play.
+        /// This doesn't bend "every night starts clean": before BeginNight nothing has happened — no chain, no score, no
+        /// peg on the wall — so replacing the setup leaves exactly what a reload would. (After a night the wall, the stones and the
+        /// tallies are used, so the post-run's buttons still reload.) Saved like GoToNight. False = nothing changed.
+        /// </summary>
+        public bool ChangeNight(int index)
+        {
+            if (Plan == null || State.Phase != NightPhase.Dusk || index == NightIndex || !Plan.CanPlay(Profile, index)) return false;
+            _progression.SetCurrentNight(index);
+            ChooseNight();
+            // The Rules first: they size the sockets, and the board's views read them as soon as the tower is rebuilt.
+            PrepareRules();
+            BuildTower();
+            if (board != null && board.SocketCount != State.Sockets.Length)
+                Debug.LogError($"NightSession: night {NightIndex + 1}'s tower has {board.SocketCount} holds but the Rules expected " +
+                               $"{State.Sockets.Length} — is there a Hold under the board that isn't on a slice?", this);
+            CheckPalette();
+            Save($"night map (to night {NightIndex + 1})");
+            NightChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>The peg types on tonight's shelf, by id, the longest there first (it leaves next).</summary>
+        public IReadOnlyList<string> ShelfTypes =>
+            Plan != null ? (IReadOnlyList<string>)Plan.ShelfFor(Profile, campaign.PegTypesOnShelf) : System.Array.Empty<string>();
+
+        /// <summary>
+        /// The peg picker: a click on a type (ShelfPick's rule — it comes in and the longest there leaves, or it's marked as
+        /// the next to leave). Only in Dusk. A changed pick is saved, and the night's placement rounds use it.
+        /// </summary>
+        public ShelfPickResult PickPeg(PegDefinition peg)
+        {
+            var shelf = ShelfTypes;
+            if (peg == null || Plan == null || State.Phase != NightPhase.Dusk) return new ShelfPickResult(ShelfPickKind.Refused, shelf);
+            var result = ShelfPick.Pick(shelf, Plan.UnlockedPegs(Profile), peg.Id);
+            if (result.Kind == ShelfPickKind.Refused) return result;
+            if (result.Kind != ShelfPickKind.Kept)
+            {
+                _progression.SetShelf(result.Shelf);
+                if (result.Kind == ShelfPickKind.Swapped) PrepareRules();
+                Save($"shelf pick (shelf: {string.Join(", ", result.Shelf)})");
+            }
+            ShelfChanged?.Invoke(result);
+            return result;
+        }
+
+        // The Rules set up again from tonight's night and shelf. The same Rules objects, never new ones: they subscribed to
+        // the bus before every view, and that order is what lets a view read the state inside an event.
+        private void PrepareRules()
+        {
+            int sockets = 0;
+            if (board != null) foreach (var slice in SlicesForTonight()) sockets += slice.Holds.Length;
+            _chains.Prepare(BuildCurve());
+            _referee.Prepare(BuildGoal(), BuildPegs(sockets));
+            _pegEffects.Prepare(_referee.Pegs);
         }
 
         // ---------- tonight: which night, its tower, its stones ----------
@@ -347,12 +423,12 @@ namespace Piglings.Simulation
             }
             // Copies per type too, so the shelf can be checked without counting it.
             var pegs = new List<string>();
-            foreach (var id in Plan.UnlockedPegs(_progression.Profile))
+            foreach (var id in ShelfTypes)
             {
                 var peg = campaign.FindPeg(id);
                 pegs.Add(peg != null ? $"{id}×{CopiesOwned(peg)}" : $"{id} (not in the campaign)");
             }
-            Debug.Log($"Piglings campaign: night {NightIndex + 1}/{Plan.NightCount} ({_night.Id}), pegs {string.Join(", ", pegs)}", this);
+            Debug.Log($"Piglings campaign: night {NightIndex + 1}/{Plan.NightCount} ({_night.Id}), shelf {string.Join(", ", pegs)}", this);
         }
 
         // The stone's progression, from the saved hits: tonight's stones, level and refill (fixed for the night).
@@ -681,16 +757,18 @@ namespace Piglings.Simulation
         }
 
         // One socket per Hold (PegBoard). No board = no sockets: every round is then just a refill pause.
-        // The shelf: every unlocked type × the copies its mastery owns (the Campaign's; R3 removed the night's own loadout).
-        private PegSetup BuildPegs()
+        // The shelf: the types the player picked (#107, ShelfTypes) × the copies each one's mastery owns — in campaign order,
+        // so a type keeps its place on the perch whichever order the picks were made in.
+        private PegSetup BuildPegs(int sockets)
         {
             var loadout = new List<(PegType, int)>();
             _pegDefs.Clear();
             // A type earns one same-type follow-up per N copies; the referee gives the chain once per round.
             var followUps = new List<string>();
+            var shelf = new List<string>(ShelfTypes);
             foreach (var id in Plan.UnlockedPegs(_progression.Profile))
             {
-                var peg = campaign.FindPeg(id);
+                var peg = shelf.Contains(id) ? campaign.FindPeg(id) : null;
                 if (peg == null) continue;
                 var status = PegStatusFor(peg);
                 _pegDefs.Add(peg);
@@ -699,9 +777,9 @@ namespace Piglings.Simulation
             }
             Debug.Log($"Piglings campaign: {campaign.PegThrowsPerRound} peg throw(s) per round; same-type follow-ups: " +
                       (followUps.Count == 0 ? "none yet" : string.Join(", ", followUps)), this);
-            var pegs = new PegSetup(loadout, campaign.PegThrowsPerRound, board != null ? board.SocketCount : 0);
+            var pegs = new PegSetup(loadout, campaign.PegThrowsPerRound, sockets);
             if (pegs.DroppedTypes > 0)
-                Debug.LogWarning($"NightSession: the player owns more than {PegSetup.ShelfCapacity} peg types; " +
+                Debug.LogWarning($"NightSession: the shelf got more than {PegSetup.ShelfCapacity} peg types; " +
                                  $"{pegs.DroppedTypes} ignored (the shelf holds {PegSetup.ShelfCapacity}).", campaign);
             return pegs;
         }

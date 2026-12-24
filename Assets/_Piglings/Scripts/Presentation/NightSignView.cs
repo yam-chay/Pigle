@@ -18,8 +18,8 @@ namespace Piglings.Presentation
 
         private void Start()
         {
-            if (label != null)
-                label.text = UiText.Fill(session.Texts.nightSign, ("night", (session.NightIndex + 1).ToString()), ("hours", session.ThresholdCount.ToString()));
+            session.NightChanged += Write;   // another night on the night map (#108): the same sign, its numbers
+            Write();
             // Switching off the object this sits on would also stop this component: then only the label hides.
             if (panel != null && (panel == gameObject || transform.IsChildOf(panel.transform)))
             {
@@ -27,6 +27,14 @@ namespace Piglings.Presentation
                                  "on another object (e.g. the Canvas). Only the label hides for now.", this);
                 panel = null;
             }
+        }
+
+        private void OnDestroy() { if (session != null) session.NightChanged -= Write; }
+
+        private void Write()
+        {
+            if (label != null)
+                label.text = UiText.Fill(session.Texts.nightSign, ("night", (session.NightIndex + 1).ToString()), ("hours", session.ThresholdCount.ToString()));
         }
 
         private void LateUpdate()

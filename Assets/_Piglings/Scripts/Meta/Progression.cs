@@ -77,6 +77,14 @@ namespace Piglings.Meta
             }
         }
 
+        /// <summary>The peg types picked for the shelf (#107), the longest on the shelf first (ShelfPick's order). Replaces the pick.</summary>
+        public void SetShelf(IReadOnlyList<string> pegIds)
+        {
+            if (pegIds == null) return;
+            Profile.Shelf.Clear();
+            foreach (var id in pegIds) if (!string.IsNullOrEmpty(id)) Profile.Shelf.Add(id);
+        }
+
         private void Apply(NightBanked e)
         {
             if (string.IsNullOrEmpty(e.Id) || e.Amount <= 0) return;
