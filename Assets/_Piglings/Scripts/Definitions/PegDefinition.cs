@@ -111,6 +111,10 @@ namespace Piglings.Definitions
         /// <summary>Bomb: the push given to falling balls and flying stones in its radius (0 = none).</summary>
         public float ImpulseAt(int level) => (Settings as BombEffect)?.Level(level)?.impulse ?? 0f;
 
+        /// <summary>Bomb: the edge's share of the push on climbing robots, and how much the throw bends upward.</summary>
+        public float FlingEdgeShare => (Settings as BombEffect)?.flingEdgeShare ?? 0f;
+        public float FlingLift => (Settings as BombEffect)?.flingLift ?? 0f;
+
         public IReadOnlyList<int> CopyThresholds => copyThresholds;
         public int MaxCopies => maxCopies;
         public int FollowUpEveryCopies => followUpEveryCopies;

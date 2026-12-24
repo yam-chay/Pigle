@@ -49,9 +49,9 @@ namespace Piglings.Simulation
             }
         }
 
-        // The physics half of a Bomb the Rules set off: every climbing robot in the level's radius loses its grip — and
-        // falls as a normal ball (gravity is still the weapon) — attributed to the explosion; then a push to whatever is
-        // already falling or flying nearby.
+        // The physics half of a Bomb the Rules set off: a push to whatever is already falling or flying nearby; then every
+        // climbing robot in the level's radius loses its grip — and falls as a normal ball (gravity is still the weapon) —
+        // attributed to the explosion.
         private void Explode(PegHitResult result, ChainId chain)
         {
             var placed = _session.State.Sockets[_socket];
@@ -60,23 +60,36 @@ namespace Piglings.Simulation
             Vector2 centre = transform.position;
             float radius = peg.BombRadiusAt(placed.Level);
 
+            float impulse = peg.ImpulseAt(placed.Level);
+            // The push on what is already loose goes first: the victims below leave at once now (no Break hold, #83
+            // round 2 option (d)), so they'd already be falling balls here and would get this impulse on top of their own push.
+            if (impulse > 0f)
+            {
+                var loose = Physics2D.OverlapCircleAll(centre, radius, LayerMask.GetMask(PhysicsLayers.RobotBall, PhysicsLayers.Throwable));
+                foreach (var hit in loose)
+                {
+                    var body = hit.attachedRigidbody;
+                    if (body == null || body.bodyType != RigidbodyType2D.Dynamic) continue;
+                    Vector2 away = body.position - centre;
+                    // Strongest at the bomb, nothing at the edge; straight up if it sits exactly on the bomb.
+                    float falloff = 1f - Mathf.Clamp01(away.magnitude / Mathf.Max(0.0001f, radius));
+                    body.AddForce((away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up) * (impulse * falloff), ForceMode2D.Impulse);
+                }
+            }
+
             var climbing = Physics2D.OverlapCircleAll(centre, radius, LayerMask.GetMask(PhysicsLayers.RobotClimbing));
             foreach (var hit in climbing)
                 if (hit.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
-                    robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth));
-
-            float impulse = peg.ImpulseAt(placed.Level);
-            if (impulse <= 0f) return;
-            var loose = Physics2D.OverlapCircleAll(centre, radius, LayerMask.GetMask(PhysicsLayers.RobotBall, PhysicsLayers.Throwable));
-            foreach (var hit in loose)
-            {
-                var body = hit.attachedRigidbody;
-                if (body == null || body.bodyType != RigidbodyType2D.Dynamic) continue;
-                Vector2 away = body.position - centre;
-                // Strongest at the bomb, nothing at the edge; straight up if it sits exactly on the bomb.
-                float falloff = 1f - Mathf.Clamp01(away.magnitude / Mathf.Max(0.0001f, radius));
-                body.AddForce((away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up) * (impulse * falloff), ForceMode2D.Impulse);
-            }
+                {
+                    // Thrown clear of the bomb (#83, #98): harder the closer it was, but even the edge gets its share, and bent
+                    // upward so nobody just drops. Plus the robot's Knock Min Speed. Physics only: the attribution is unchanged.
+                    Vector2 away = (Vector2)robot.transform.position - centre;
+                    float falloff = KnockPush.BlastFalloff(away.magnitude / Mathf.Max(0.0001f, radius), peg.FlingEdgeShare);
+                    // Exactly below the bomb: toward the middle of the wall, where there's room to fly.
+                    KnockPush.BlastDirection(away.x, away.y, peg.FlingLift, -centre.x, out float dx, out float dy);
+                    robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth),
+                        RobotImpact.Blast(new Vector2(dx, dy), Mathf.Max(0f, impulse) * falloff));
+                }
         }
 
         // The physics half of a split the Rules decided: the fan and the pieces' size come from the peg's definition.

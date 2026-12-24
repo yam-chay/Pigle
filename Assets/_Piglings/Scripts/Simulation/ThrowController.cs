@@ -50,11 +50,12 @@ namespace Piglings.Simulation
     ///    placement round (there the right button swaps the peg in the hand — PegThrower), and never while the F2 panel is
     ///    open (it pauses with the time scale). Outside those, this is the time scale's one owner.
     ///
-    /// The big combo's freeze (Yam's director, 2026-12-22) lives here for the same reason: it is a time-scale write, and two
-    /// writers would fight every frame. At a combo milestone (the flash's own milestones, NightLightingDefinition) the
-    /// game stops for a beat and eases back (ComboFreeze); the right button's speed is multiplied in, so fast-forward comes
-    /// back by itself. Input keeps working during it, like the F2-free rest of play: an aim still shows, and a stone thrown
-    /// in the freeze leaves the hand when time runs again.
+    /// The stops and freezes live here for the same reason: they are time-scale writes, and two writers would fight every
+    /// frame. A hard hit that knocks a robot loose (RobotKnocked, Feel ▸ Impact hit-stop), a bomb (BombExploded, then a slow
+    /// return), the big combo's freeze (Yam's director, 2026-12-22: at the flash's own milestones, NightLightingDefinition)
+    /// and, if switched on, a deep chain closing (Feel ▸ Hit-stop). TimeBeats says what share of normal speed they leave,
+    /// also when they overlap; the right button's speed is multiplied in, so fast-forward comes back by itself. Input keeps
+    /// working during them: an aim still shows, and a stone thrown in a freeze leaves the hand when time runs again.
     /// </summary>
     public sealed class ThrowController : MonoBehaviour
     {
@@ -79,15 +80,15 @@ namespace Piglings.Simulation
                  "Empty = no combo freeze.")]
         [SerializeField] private NightLightingDefinition comboDefinition;
 
-        private readonly ComboFreeze _comboFreeze = new ComboFreeze();
-        private bool _freezeInForce;    // last frame's scale included the freeze: the time since then counts it down
-        private float _baseFixedStep;   // the physics step at normal speed while the ease shrinks it; 0 = untouched
-        private float _lastScale = 1f;  // the scale this component last wrote, so OnDestroy undoes only its own
-
         public event System.Action<Vector2> Thrown;       // Presentation hooks the pig's throw anim here
 
         private bool _cancelled;        // this left press was cancelled: no aim, no throw until it's released
         private bool _rightCancelled;   // this right press cancelled a throw: it doesn't also fast-forward
+
+        private readonly TimeBeats _beats = new TimeBeats();             // every stop and freeze, and what they add up to
+        private readonly ImpactStopGate _impactGate = new ImpactStopGate();
+        private float _baseFixedStep;   // the physics step at normal speed while slow motion shrinks it; 0 = untouched
+        private float _lastScale = 1f;  // the scale this component last wrote, so OnDestroy undoes only its own
 
         /// <summary>The current aim, for TrajectoryView. Default (IsAiming false) when not aiming.</summary>
         public ThrowAim CurrentAim { get; private set; }
@@ -155,19 +156,17 @@ namespace Piglings.Simulation
                 _rightCancelled = true;
             }
 
-            // The F2 panel pauses through the time scale: leave it alone. The freeze's clock waits too.
+            // The F2 panel pauses through the time scale: leave it alone. The beats' clocks wait too (the panel restores the
+            // scale it found, and they go on from there).
             if (session.GameplayInputBlocked) return;
 
-            // Count only frames the freeze was really in force, so its first frame (the milestone came after this ran) isn't
-            // lost. Leaving Running (a peg round, the night's end) ends it at once: never a freeze over a menu.
-            if (session.State.Phase != NightPhase.Running) _comboFreeze.Stop();
-            if (_freezeInForce) _comboFreeze.Advance(Time.unscaledDeltaTime);
-            _freezeInForce = _comboFreeze.IsActive;
+            // Leaving Running (a peg round, the night's end) ends the combo's freeze at once: never a freeze over a menu.
+            if (session.State.Phase != NightPhase.Running) _beats.EndCombo();
+            float share = _beats.Tick(Time.unscaledDeltaTime);
 
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
-            float freeze = _freezeInForce ? _comboFreeze.Scale : 1f;
-            float scale = (fast ? fastForwardSpeed : 1f) * freeze;
-            SetPhysicsStep(freeze);
+            float scale = (fast ? fastForwardSpeed : 1f) * share;
+            SetPhysicsStep(share);
             if (Time.timeScale != scale) Time.timeScale = scale;
             _lastScale = scale;
         }
@@ -183,11 +182,46 @@ namespace Piglings.Simulation
             if (session.State.Phase != NightPhase.Running || session.State.Dawn || session.GameplayInputBlocked) return;
             int tier = ComboMilestones.Tier(session.ChainDropped(e.Chain), d.ComboMilestones, d.ComboRepeatEvery);
             if (tier < 0) return;
-            _comboFreeze.TryStart(Time.unscaledTime, d.ComboFreezeSeconds(tier), d.ComboFreezeEaseSeconds,
-                                  d.ComboFreezeTimeScale, d.ComboFreezeMinGap);
+            _beats.TryStartCombo(Time.unscaledTime, d.ComboFreezeSeconds(tier), d.ComboFreezeEaseSeconds,
+                                 d.ComboFreezeTimeScale, d.ComboFreezeMinGap);
         }
 
-        // Bodies move once per physics step. While easing back at, say, a third of the speed, the usual step comes only every
+        // A deep chain lands with a beat (Issue #76) — optional since round 2 (Feel ▸ Chain Close Stop). How deep and how
+        // long are the Feel asset's; overlapping stops keep the longest left, never the sum. No Feel asset = no stop.
+        private void OnChainClosed(ChainClosed e)
+        {
+            var f = session.Feel;
+            if (f == null || !f.ChainCloseStop) return;
+            _beats.StartStop(HitStopTimer.DurationFor(e.MaxDepth, f.HitStopMinDepth, f.HitStopBaseSeconds,
+                                               f.HitStopSecondsPerDepth, f.HitStopMaxSeconds), f.HitStopTimeScale);
+        }
+
+        // A hard hit stops time for a moment, longer the harder it was (Issue #76 round 2). The gate keeps a chain of hits
+        // from stuttering: a cooldown after each stop and a cap per second. A refused hit just plays on. A bomb's victims never ask.
+        private void OnRobotKnocked(RobotKnocked e)
+        {
+            var f = session.Feel;
+            // During the combo's freeze and its ease back: that is the big moment, and a small stop inside it would stutter.
+            if (f == null || _beats.ComboActive) return;
+            float seconds = ImpactStopGate.DurationFor(e, f.ImpactStopMinSpeed, f.ImpactStopFullSpeed,
+                                                       f.ImpactStopMinSeconds, f.ImpactStopMaxSeconds);
+            if (_impactGate.TryStart(Time.unscaledTime, seconds, f.ImpactStopCooldown, f.ImpactStopMaxPerSecond))
+                _beats.StartStop(seconds, f.ImpactStopTimeScale);
+        }
+
+        // A bomb gets its own stop (Yam, 2026-12-22): one per explosion, the same length whatever it catches.
+        private void OnBombExploded(BombExploded e)
+        {
+            var f = session.Feel;
+            if (f == null) return;
+            // The cooldown covers the slow return too, so the hits it causes don't cut it up with stops of their own.
+            if (!_impactGate.TryStart(Time.unscaledTime, f.BombStopSeconds, f.ImpactStopCooldown + f.BombReturnSeconds,
+                                      f.ImpactStopMaxPerSecond, ignoreCooldown: true)) return;
+            _beats.StartStop(f.BombStopSeconds, f.ImpactStopTimeScale);
+            _beats.StartReturn(f.BombReturnSeconds, f.BombReturnFrom);
+        }
+
+        // Bodies move once per physics step. In slow motion (a freeze easing back, a bomb's return) the usual step comes only every
         // few frames and the balls would jerk, so the step shrinks with the speed and goes back to normal after. At a dead
         // stop (0) nothing steps anyway, so it's left alone.
         private void SetPhysicsStep(float share)
@@ -207,13 +241,19 @@ namespace Piglings.Simulation
         private bool IsAimAllowed() =>
             session.State.CanThrow && Time.time >= readyAt && (pile == null || pile.HasStoneInHand);
 
-        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward or mid freeze must not start fast
-        // or frozen. Only a scale this component wrote is undone (the F2 panel restores its own pause).
+        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward or mid stop must not start fast or
+        // frozen. Only a scale this component wrote is undone (the F2 panel restores its own pause).
         private void OnDestroy()
         {
-            if (session != null && session.Bus != null) session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+            if (session != null && session.Bus != null)
+            {
+                session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+                session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
+                session.Bus.Unsubscribe<RobotKnocked>(OnRobotKnocked);
+                session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
+            }
             if (_lastScale != 1f && Time.timeScale == _lastScale) Time.timeScale = 1f;
-            if (_baseFixedStep > 0f) Time.fixedDeltaTime = _baseFixedStep;
+            SetPhysicsStep(1f);
         }
 
         private ThrowAim Solve(Vector2 from, Vector2 target)
@@ -244,6 +284,12 @@ namespace Piglings.Simulation
         {
             CheckHop();
             session.Bus.Subscribe<ChainGained>(OnChainGained);
+            session.Bus.Subscribe<ChainClosed>(OnChainClosed);
+            session.Bus.Subscribe<RobotKnocked>(OnRobotKnocked);
+            session.Bus.Subscribe<BombExploded>(OnBombExploded);
+            if (session.Feel == null)
+                Debug.LogWarning($"{name}: NightSession has no Feel asset — the hit-stops are off. Create one " +
+                                 "(Create ▸ Piglings ▸ Feel) and assign it to NightSession ▸ Feel.", session);
         }
 
         // The hidden coupling (audit): the next stone hops to the hand after a throw; a hop as long as the cooldown or
