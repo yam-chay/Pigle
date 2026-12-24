@@ -9,6 +9,27 @@ namespace Piglings.Simulation
         Doors,      // the barn's doors, from outside: the post-run
         BarnRoom,   // inside the open doorway: the day loadout
         Tower,      // the whole built tower, wide: slice placement
+        // #107: the barn's other pickers, each framed on its thing (append only — a frame is never saved, but keep the order).
+        PegShelf,   // the pegboard: the peg picker
+        Stones,     // the stone pile on the rug: the main-weapon picker
+        Pig,        // the pig: the night map (#108)
+    }
+
+    /// <summary>
+    /// A picker spot in the barn (#107): framed on a thing's sprites (all the renderers under <see cref="target"/>), so the
+    /// frame follows the art wherever it's placed. Offset slides the frame so the picker's panel has room beside the thing.
+    /// </summary>
+    [System.Serializable]
+    public sealed class SpotFrame
+    {
+        [Tooltip("The thing to frame: every renderer under it counts (the pegboard, the rug's stones, the room's pig).")]
+        public Transform target;
+        [Tooltip("Room around the thing, as a share of its height (0.6 = 60% more than the thing itself).")]
+        [Min(0f)] public float padding = 0.6f;
+        [Tooltip("Never closer than this orthographic size, so a small thing doesn't fill the screen.")]
+        [Min(0.1f)] public float minSize = 0.6f;
+        [Tooltip("Slides the frame (world units) — e.g. so the picker's panel sits beside the thing, not over it.")]
+        public Vector2 offset;
     }
 
     /// <summary>
@@ -20,7 +41,7 @@ namespace Piglings.Simulation
     /// whatever pose this left. So a shake during a move still shakes around the moving camera.
     ///
     /// On its own (no NightFlow) it starts on the night's frame, so per-night frames apply in any scene that has it.
-    /// x never changes: every frame is centred where the camera stands in the scene.
+    /// x: every whole-barn frame is centred where the camera stands in the scene; only the picker spots (#107) sit to one side.
     /// </summary>
     [DefaultExecutionOrder(-800)]
     public sealed class CameraDirector : MonoBehaviour
@@ -52,6 +73,11 @@ namespace Piglings.Simulation
         [Tooltip("Space kept around the tower on every side.")]
         [SerializeField, Min(0f)] private float towerMargin = 0.3f;
 
+        [Header("Picker spots in the barn (#107)")]
+        [SerializeField] private SpotFrame pegShelfSpot = new SpotFrame();
+        [SerializeField] private SpotFrame stonesSpot = new SpotFrame();
+        [SerializeField] private SpotFrame pigSpot = new SpotFrame();
+
         [Header("Nudge (hovering something in the barn)")]
         [Tooltip("Seconds to ease into a nudge and back out of it.")]
         [SerializeField, Min(0.01f)] private float nudgeSeconds = 0.25f;
@@ -65,6 +91,7 @@ namespace Piglings.Simulation
         private float _seconds, _elapsed;
         private CameraEase _ease;
         private bool _warnedNoTower;
+        private bool _warnedNoSpot;
 
         /// <summary>True while easing between frames. NightFlow keeps its buttons off meanwhile.</summary>
         public bool IsMoving { get; private set; }
@@ -94,6 +121,9 @@ namespace Piglings.Simulation
                 case CameraFrame.Doors: return new CameraPose(doorsY, doorsSize);
                 case CameraFrame.BarnRoom: return new CameraPose(barnRoomY, barnRoomSize);
                 case CameraFrame.Tower: return TowerPose();
+                case CameraFrame.PegShelf: return SpotPose(pegShelfSpot);
+                case CameraFrame.Stones: return SpotPose(stonesSpot);
+                case CameraFrame.Pig: return SpotPose(pigSpot);
                 default: return NightPose();
             }
         }
@@ -174,6 +204,21 @@ namespace Piglings.Simulation
             Apply(pose);
         }
 
+        // A spot frame from its thing's sprites right now (the rug's stones are spawned at Start, so read it when asked).
+        // No target or nothing drawn under it: the barn room's frame, with a warning once — the flow still works.
+        private CameraPose SpotPose(SpotFrame spot)
+        {
+            if (spot != null && spot.target != null && BarnBounds.TryOf(spot.target, out var b))
+                return CameraFraming.Spot(b.center.x + spot.offset.x, b.center.y + spot.offset.y, b.extents.y, spot.padding, spot.minSize, _x);
+            if (!_warnedNoSpot)
+            {
+                _warnedNoSpot = true;
+                Debug.LogWarning("CameraDirector: a picker spot has no Target (or nothing drawn under it) — it uses the barn room's frame. " +
+                                 "Run Piglings ▸ Barn ▸ Add barn hub pickers to open scene.", this);
+            }
+            return PoseOf(CameraFrame.BarnRoom);
+        }
+
         private CameraPose TowerPose()
         {
             if (tower != null && tower.SliceCount > 0)
@@ -188,13 +233,14 @@ namespace Piglings.Simulation
         }
 
         // The pose without the nudge (what a move starts from).
-        private CameraPose Current() => new CameraPose(transform.position.y - _nudge.y, cam.orthographicSize / Mathf.Max(0.01f, 1f - _zoom));
+        private CameraPose Current() => new CameraPose(transform.position.y - _nudge.y, cam.orthographicSize / Mathf.Max(0.01f, 1f - _zoom),
+                                                       transform.position.x - _x - _nudge.x);
 
         // The frame's pose, with the nudge on top (zero unless something in the barn is hovered).
         private void Apply(CameraPose pose)
         {
             if (cam == null) return;
-            transform.position = new Vector3(_x + _nudge.x, pose.Y + _nudge.y, transform.position.z);
+            transform.position = new Vector3(_x + pose.X + _nudge.x, pose.Y + _nudge.y, transform.position.z);
             cam.orthographicSize = pose.Size * (1f - _zoom);
         }
 
@@ -203,6 +249,9 @@ namespace Piglings.Simulation
         [ContextMenu("Show frame/Doors")] private void ShowDoors() => DebugShow(CameraFrame.Doors);
         [ContextMenu("Show frame/Barn room")] private void ShowBarnRoom() => DebugShow(CameraFrame.BarnRoom);
         [ContextMenu("Show frame/Tower")] private void ShowTower() => DebugShow(CameraFrame.Tower);
+        [ContextMenu("Show frame/Peg shelf")] private void ShowPegShelf() => DebugShow(CameraFrame.PegShelf);
+        [ContextMenu("Show frame/Stones")] private void ShowStones() => DebugShow(CameraFrame.Stones);
+        [ContextMenu("Show frame/Pig")] private void ShowPig() => DebugShow(CameraFrame.Pig);
 
         private void DebugShow(CameraFrame frame)
         {

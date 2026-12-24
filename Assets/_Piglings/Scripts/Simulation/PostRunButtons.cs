@@ -40,7 +40,8 @@ namespace Piglings.Simulation
         private void Refresh()
         {
             var s = flow.State;
-            bool shown = s == FlowState.PostRun || s == FlowState.Descending || s == FlowState.Leaving;
+            // Descending / Leaving from the night map (#108) start in the barn, not after a night: no post-run buttons then.
+            bool shown = s == FlowState.PostRun || ((s == FlowState.Descending || s == FlowState.Leaving) && !flow.LeavingFromDay);
             Show(primary, shown, flow.CanChoose);
             Show(secondary, shown, flow.CanChoose);
         }

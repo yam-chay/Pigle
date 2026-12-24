@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Piglings.Simulation
 {
     /// <summary>
-    /// The barn room's buttons for the campaign flow (M10.C): Start night, Tower, Back. (The post-run's buttons are
+    /// The barn room's buttons for the campaign flow (M10.C): Start night, Tower, Back (from the Tower and, since #107, from every barn picker). (The post-run's buttons are
     /// PostRunButtons since M10.E.) Each button shows only where it belongs and can only be pressed when the flow allows
     /// it — never while the camera moves. The clicks are wired here in code, so the buttons need no On Click entries in the Inspector.
     /// Every button is optional. Simulation, because pressing one changes what's running (views only read).
@@ -16,14 +16,14 @@ namespace Piglings.Simulation
         [Header("Barn room / Tower")]
         [SerializeField] private Button startNight;
         [SerializeField] private Button tower;
-        [Tooltip("Tower → back to the barn room.")]
+        [Tooltip("Tower or any barn picker (#107) → back to the barn room.")]
         [SerializeField] private Button backToBarn;
 
         private void Start()
         {
             Wire(startNight, flow.StartNight);
             Wire(tower, flow.OpenTower);
-            Wire(backToBarn, flow.LeaveTower);
+            Wire(backToBarn, flow.BackToBarn);
             Refresh();
         }
 
@@ -32,7 +32,7 @@ namespace Piglings.Simulation
             if (flow == null) return;
             Unwire(startNight, flow.StartNight);
             Unwire(tower, flow.OpenTower);
-            Unwire(backToBarn, flow.LeaveTower);
+            Unwire(backToBarn, flow.BackToBarn);
         }
 
         private void LateUpdate() => Refresh();
@@ -44,7 +44,7 @@ namespace Piglings.Simulation
             bool day = s == FlowState.BarnRoom || s == FlowState.Tower;
             Show(startNight, day, flow.CanStartNight);
             Show(tower, s == FlowState.BarnRoom, flow.CanOpenTower);
-            Show(backToBarn, s == FlowState.Tower, flow.CanLeaveTower);
+            Show(backToBarn, s == FlowState.Tower || flow.InPicker, flow.CanBackToBarn);
         }
 
         private static void Show(Button button, bool visible, bool pressable)

@@ -8,10 +8,13 @@ namespace Piglings.Presentation
     /// The materials pile in the barn room's corner (M10.F): it says "click me" without words. Idle: a faint glow behind it
     /// (room_materials_glow, white, tinted). Hovered (BarnInteraction): it lifts, pops a little, the glow comes up full and
     /// sparkles rise off it; the camera leans in (BarnInteraction → CameraDirector). Reads only.
+    /// Since #107 the same "click me" look serves every barn spot (the peg shelf, the stones, the pig): pick the Spot.
     /// </summary>
     public sealed class MaterialsPileView : MonoBehaviour
     {
         [SerializeField] private BarnInteraction interaction;
+        [Tooltip("Which barn spot this is the look of (#107). The materials pile = Materials, as before.")]
+        [SerializeField] private BarnSpot spot = BarnSpot.Materials;
         [Tooltip("What lifts and pops: the pile's sprite (room_materials, pivot Bottom).")]
         [SerializeField] private Transform pile;
         [Tooltip("The glow behind it (room_materials_glow): its alpha is driven here.")]
@@ -49,7 +52,7 @@ namespace Piglings.Presentation
 
         private void LateUpdate()
         {
-            bool hovered = interaction != null && interaction.Hovered == BarnSpot.Materials;
+            bool hovered = interaction != null && interaction.Hovered == spot;
             _hover = Mathf.SmoothDamp(_hover, hovered ? 1f : 0f, ref _hoverVelocity, easeSeconds);
 
             if (pile != null)
