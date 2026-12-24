@@ -153,8 +153,9 @@ namespace Piglings.Definitions
         // A new field on purpose (it was comboFlashStyle), as are the new edge values below: an asset saved with the old
         // ones must get the new defaults.
         [SerializeField] private ComboFlashStyle chainEndStyle = ComboFlashStyle.EdgeAndFountain;
-        [Tooltip("How much a full danger warning dims the edge glow and the fountain: 0 = not at all, 1 = hides them. They stay " +
-                 "clear of the danger line, so they only step back. The world light, the floor lines and the full-screen flash " +
+        [Tooltip("How much a full danger warning dims the edge glow and the fountain: 0 = not at all, 1 = hides them. " +
+                 "On a short tower (night 1) the fountain of a 10+ chain reaches the danger line for a moment: lower the top " +
+                 "Fountain Height to keep it below. The world light, the floor lines and the full-screen flash " +
                  "still give way completely.")]
         [SerializeField, Range(0f, 1f)] private float chainEndDangerDimming = 0.25f;
         [Tooltip("On: the chain that wins the night gets its edge glow and fountain too, although dawn has begun when it ends.")]
@@ -337,19 +338,19 @@ namespace Piglings.Definitions
         public bool ComboFlashOn => comboFlashOn;
         public int[] ComboMilestones => comboMilestones;
         public int ComboRepeatEvery => comboRepeatEvery;
-        public float ComboTierStrength(int tier) =>
-            comboTierStrength != null && tier >= 0 && tier < comboTierStrength.Length ? comboTierStrength[tier] : 1f;
+        // These lists run from the first milestone (first entry) to the top one (last entry), however many milestones there are.
+        public float[] ComboTierStrength => comboTierStrength;
         public Color ComboFlashColour => comboFlashColour;
         public float ComboWorldBoost => comboWorldBoost;
         public float ComboFloorLineBoost => comboFloorLineBoost;
         public float ComboAttack => comboAttack;
         public float ComboDecay => comboDecay;
-        public float ComboScreenFlashAlpha(int tier) => TierValue(comboScreenFlashAlpha, tier);
+        public float[] ComboScreenFlashAlpha => comboScreenFlashAlpha;
         public Color ComboScreenFlashColour => comboScreenFlashColour;
         public float ComboScreenFlashHold => comboScreenFlashHold;
         public float ComboScreenFlashDecay => comboScreenFlashDecay;
-        public float ComboExtraWorldBoost(int tier) => TierValue(comboExtraWorldBoost, tier);
-        public float ComboExtraFloorLineBoost(int tier) => TierValue(comboExtraFloorLineBoost, tier);
+        public float[] ComboExtraWorldBoost => comboExtraWorldBoost;
+        public float[] ComboExtraFloorLineBoost => comboExtraFloorLineBoost;
         public string ComboScreenFlashLayer => comboScreenFlashLayer;
         public int ComboScreenFlashOrder => comboScreenFlashOrder;
         public ComboFlashStyle ChainEndStyle => chainEndStyle;
@@ -388,7 +389,7 @@ namespace Piglings.Definitions
         public float SubtleWorldBoostShare => subtleWorldBoostShare;
         public float SubtleFloorLineShare => subtleFloorLineShare;
         public Color ComboEdgeColour => comboEdgeColour;
-        public float ChainEndEdgeAlpha(int end) => TierValue(chainEndEdgeAlpha, end);
+        public float[] ChainEndEdgeAlpha => chainEndEdgeAlpha;
         public float ChainEndEdgeBand => chainEndEdgeBand;
         public float ComboEdgeShape => comboEdgeShape;
         public float ComboEdgeSoftness => comboEdgeSoftness;
@@ -398,9 +399,9 @@ namespace Piglings.Definitions
         public float ComboEdgeRelease => comboEdgeRelease;
         public int ComboEdgeOrder => comboEdgeOrder;
         public Color ComboWaveColour => comboWaveColour;
-        public float ComboWaveAlpha(int tier) => TierValue(comboWaveAlpha, tier);
+        public float[] ComboWaveAlpha => comboWaveAlpha;
         public float ComboWaveStartRadius => comboWaveStartRadius;
-        public float ComboWaveEndRadius(int tier) => TierValue(comboWaveEndRadius, tier);
+        public float[] ComboWaveEndRadius => comboWaveEndRadius;
         public float ComboWaveSeconds => comboWaveSeconds;
         public float ComboWaveRise => comboWaveRise;
         public float ComboWaveWidthStart => comboWaveWidthStart;

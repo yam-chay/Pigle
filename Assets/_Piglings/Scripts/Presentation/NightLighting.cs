@@ -229,12 +229,10 @@ namespace Piglings.Presentation
         private float CurrentRamp() => Mathf.Lerp(_prevRamp, _ramp, SizeBlend());
         private float CurrentGrowth() => Mathf.Lerp(_prevGrowth, _growth, SizeBlend());
 
-        // A per-tier value (first entry = the first milestone, last entry = the top one) at this pulse's size.
-        private float Sized(System.Func<int, float> valueAt, bool grows = true)
-        {
-            int top = definition.ComboMilestones != null ? definition.ComboMilestones.Length - 1 : 0;
-            return NightLightBlend.Sized(valueAt(0), valueAt(top), CurrentRamp(), grows ? CurrentGrowth() : 1f);
-        }
+        // A list's value at this pulse's size (first entry = the first milestone, last entry = the top one). It takes the
+        // list itself: this runs every frame, and passing a method here would allocate each time.
+        private float Sized(float[] ends, bool grows = true, float missing = 0f) =>
+            NightLightBlend.SizedEnds(ends, CurrentRamp(), grows ? CurrentGrowth() : 1f, missing);
 
         // One camera-sized white sprite, child of this object, unlit so the night never dims it; hidden until a big combo.
         private void MakeScreenFlash()
@@ -541,7 +539,7 @@ namespace Piglings.Presentation
             float since = Time.unscaledTime - _flashAt;
             float gate = w.Night * (1f - _warning);
             float env = gate * NightLightBlend.FlashEnvelope(since, definition.ComboAttack, definition.ComboDecay);
-            float strength = Sized(definition.ComboTierStrength);
+            float strength = Sized(definition.ComboTierStrength, missing: 1f);
             bool full = definition.ChainEndStyle == ComboFlashStyle.FullScreenFlash;
             // The subtle styles (#110) keep only a share of the world boost and none of the big tier's extras: raising the
             // whole world light is itself a full-screen brightness jump, the thing Yam found too much.
@@ -563,8 +561,9 @@ namespace Piglings.Presentation
                   * NightLightBlend.ScreenFlash(since, definition.ComboScreenFlashHold, definition.ComboScreenFlashDecay)
                 : 0f);
 
-            // The edge glow and the fountain don't touch the danger line, so a warning only dims them: a big chain needs a
-            // crowded wall, so some robot is often near the line when it ends, and the full gate would hide its moment.
+            // A warning only dims the edge glow and the fountain: a big chain needs a crowded wall, so some robot is often near
+            // the line when it ends, and the full gate would hide its moment. The edge glow stays clear of the line (16:9);
+            // on a short tower (night 1) the fountain's highest pieces reach it from about 10 robots up, for a moment.
             float chainEnd = ChainEndStrength(w.Night, w.Day);
             float pulse = NightLightBlend.SoftPulse(since, definition.ComboEdgeAttack, definition.ComboEdgeHold, definition.ComboEdgeRelease);
             ApplyEdge(definition.HasEdge ? Sized(definition.ChainEndEdgeAlpha, grows: false) * chainEnd * pulse : 0f,

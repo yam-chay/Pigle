@@ -9,7 +9,7 @@ namespace Piglings.Presentation
     ///
     /// A plain class owned by NightLighting (like FxSprites), so there is nothing new to wire in the scene. Everything is
     /// made once in the constructor: a fixed pool of sprites and one small texture they all share, so a burst creates
-    /// nothing and the sprites batch into few draw calls (WebGL). Pieces follow a formula, not physics: they can't touch
+    /// nothing and every sprite draws with the same material and texture (WebGL). Pieces follow a formula, not physics: they can't touch
     /// the game. Its own random numbers, so it never shifts the game's.
     /// </summary>
     public sealed class ChainEndFountain

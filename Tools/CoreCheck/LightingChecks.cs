@@ -127,6 +127,12 @@ static void LightingChecks(){
   f.Advance(0f); f.Advance(-1f); Check(f.IsActive && f.Scale==0f,"combo freeze: no time passing (F2 pause) doesn't eat the freeze");
   f.Stop(); Check(!f.IsActive && f.Scale==1f,"combo freeze: leaving Running stops it at once");
  }
+ foreach(var ms2 in new[]{new[]{6},new[]{6,10},new[]{6,10,15}}){
+  var edge=new[]{0.32f,0.42f}; int first=ms2[0], topAt=ms2[ms2.Length-1];
+  float At(int size)=>NightLightBlend.SizedEnds(edge,NightLightBlend.ComboCloseRamp(size,ms2,2f),1f);
+  Check(Near(At(topAt),0.42f) && Near(At(topAt+20),0.42f) && Near(At(first),ms2.Length==1?0.42f:0.32f),$"chain end: with {ms2.Length} milestone(s) the edge glow is at its top value on the biggest chains, never 0");
+ }
+ Check(NightLightBlend.SizedEnds(null,1f,1f)==0f && NightLightBlend.SizedEnds(new float[0],0f,1f,1f)==1f && Near(NightLightBlend.SizedEnds(new[]{0.5f},0f,1f),0.5f),"chain end: an empty list gives its fallback; one entry = that value at every size");
  FountainChecks();
 }
 // The chain-end fountain (#110, Yam 2026-12-24): it rises where the chain's last body left the screen.
