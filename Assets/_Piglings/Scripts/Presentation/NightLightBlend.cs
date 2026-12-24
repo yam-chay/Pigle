@@ -272,6 +272,13 @@ namespace Piglings.Presentation
             (firstValue + (topValue - firstValue) * Clamp01(ramp)) * Math.Max(1f, growth);
 
         /// <summary>
+        /// How strongly the edge glow and the fountain show, 0..1: never by day; at dawn only if allowed; a danger
+        /// warning dims them by up to <paramref name="dangerDimming"/> (0 = not at all, 1 = a full warning hides them).
+        /// </summary>
+        public static float ChainEndStrength(float night, float day, float warning, float dangerDimming, bool atDawn) =>
+            Clamp01(atDawn ? 1f - day : night) * (1f - Clamp01(warning) * Clamp01(dangerDimming));
+
+        /// <summary>
         /// How far a higher tier has taken over a running pulse, 0..1 (smooth), <paramref name="t"/> real seconds after it
         /// came. Seconds 0 = at once.
         /// </summary>

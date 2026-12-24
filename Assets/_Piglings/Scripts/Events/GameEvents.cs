@@ -91,6 +91,23 @@ namespace Piglings.Events
         public ThrowableRemoved(GameId throwable, ChainId chain) { Throwable = throwable; Chain = chain; }
     }
 
+    /// <summary>
+    /// Where a stone (or piece) or a falling robot ball was when it left play (#110). A physics fact for views only: the
+    /// Rules never read it. Published by the body itself just before its RobotRemoved / ThrowableRemoved, so when a chain
+    /// closes, the chain's last ChainBodyLeft is the body that closed it.
+    /// X / Y: its centre in world units; VelocityX / VelocityY: units a second (a view can work back to where it crossed the
+    /// screen's edge). Landed: it reached the ground; false = it ended somewhere else (stuck on a hold, its time ran out).
+    /// </summary>
+    public readonly struct ChainBodyLeft
+    {
+        public readonly GameId Body; public readonly ChainId Chain; public readonly bool Landed;
+        public readonly float X; public readonly float Y; public readonly float VelocityX; public readonly float VelocityY;
+        public ChainBodyLeft(GameId body, ChainId chain, bool landed, float x, float y, float velocityX, float velocityY)
+        {
+            Body = body; Chain = chain; Landed = landed; X = x; Y = y; VelocityX = velocityX; VelocityY = velocityY;
+        }
+    }
+
     /// <summary>Published by the Rules layer when nothing from a chain is still in play.</summary>
     public readonly struct ChainClosed
     {
