@@ -22,7 +22,7 @@ namespace Piglings.Rules
     ///   stone hits only when the stone itself (or a piece that counts) set it off by hitting it. A ball-triggered
     ///   explosion gives the stone nothing.
     /// - Peg triggers (PegTriggers, per peg id and merged level): each time a peg's effect fires — a Bouncy bonus granted
-    ///   (already once per peg per ball), a Splitter split, a Bomb explosion, a Kicker kick. Peg mastery (copies owned) is derived from them.
+    ///   (already once per peg per ball), a Splitter split, a Bomb explosion, a gravity flip. Peg mastery (copies owned) is derived from them.
     /// - A Splitter piece's direct hits count as its stone's hits when the split said so (StoneSplit.PiecesCountForMastery,
     ///   the Splitter's toggle); otherwise only the original stone's own hits count.
     ///
@@ -52,7 +52,7 @@ namespace Piglings.Rules
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Subscribe<BombExploded>(OnBombExploded);
             _bus.Subscribe<PegBounced>(OnPegBounced);
-            _bus.Subscribe<PegKicked>(OnPegKicked);
+            _bus.Subscribe<PegGravityFlipped>(OnPegGravityFlipped);
             _bus.Subscribe<RobotSwept>(OnSwept);
             _bus.Subscribe<NightEnded>(OnNightEnded);
         }
@@ -68,7 +68,7 @@ namespace Piglings.Rules
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Unsubscribe<BombExploded>(OnBombExploded);
             _bus.Unsubscribe<PegBounced>(OnPegBounced);
-            _bus.Unsubscribe<PegKicked>(OnPegKicked);
+            _bus.Unsubscribe<PegGravityFlipped>(OnPegGravityFlipped);
             _bus.Unsubscribe<RobotSwept>(OnSwept);
             _bus.Unsubscribe<NightEnded>(OnNightEnded);
         }
@@ -90,9 +90,9 @@ namespace Piglings.Rules
         }
 
         private void OnPegBounced(PegBounced e) => TriggerAt(e.Socket);
-        private void OnPegKicked(PegKicked e) => TriggerAt(e.Socket);
+        private void OnPegGravityFlipped(PegGravityFlipped e) => TriggerAt(e.Socket);
 
-        // Splitter, Bouncy and Kicker events carry the socket: the peg there now (written by the referee) is the one that fired.
+        // Splitter, Bouncy and Gravity events carry the socket: the peg there now (written by the referee) is the one that fired.
         private void TriggerAt(int socket)
         {
             if (socket < 0 || socket >= _state.Sockets.Length || _state.Sockets[socket].IsEmpty) return;

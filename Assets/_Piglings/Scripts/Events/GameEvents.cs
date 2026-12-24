@@ -233,7 +233,7 @@ namespace Piglings.Events
 
     /// <summary>What a placed peg does when something hits it. Plain = nothing (a hold with a look). Saved by number in the
     /// peg assets: add new ones at the end.</summary>
-    public enum PegEffect { Plain, Bouncy, Splitter, Bomb, Kicker }
+    public enum PegEffect { Plain, Bouncy, Splitter, Bomb, Gravity }
 
     /// <summary>What hit a peg: a thrown stone (or a piece of one), or a falling robot ball.</summary>
     public enum PegHitter { Stone, Ball }
@@ -267,15 +267,31 @@ namespace Piglings.Events
     }
 
     /// <summary>
-    /// A Kicker threw a stone or a falling ball sideways (once per peg per stone / ball). Which side and how hard is the
-    /// Simulation's: it depends on where the peg is and how the hitter came in (KickShot).
+    /// A gravity peg flipped a stone's or a falling ball's gravity: it goes up until the golden line (the danger line) or its
+    /// limits (GravityRestored). Once per peg per stone / ball.
     /// </summary>
-    public readonly struct PegKicked
+    public readonly struct PegGravityFlipped
     {
         public readonly int Socket; public readonly PegHitter Hitter; public readonly GameId HitterId; public readonly ChainId Chain;
-        public PegKicked(int socket, PegHitter hitter, GameId hitterId, ChainId chain)
+        public PegGravityFlipped(int socket, PegHitter hitter, GameId hitterId, ChainId chain)
         {
             Socket = socket; Hitter = hitter; HitterId = hitterId; Chain = chain;
+        }
+    }
+
+    /// <summary>Why a flipped body's gravity went back to normal. TimeLimit / Stuck: it never got to the golden line.</summary>
+    public enum GravityRestoreReason { ReachedLine, TimeLimit, Stuck }
+
+    /// <summary>
+    /// A flipped stone or ball falls down again. Published by the Simulation (only it knows where the body is). Not published
+    /// for a body removed on its way up: its own Removed event says that.
+    /// </summary>
+    public readonly struct GravityRestored
+    {
+        public readonly PegHitter Hitter; public readonly GameId HitterId; public readonly ChainId Chain; public readonly GravityRestoreReason Reason;
+        public GravityRestored(PegHitter hitter, GameId hitterId, ChainId chain, GravityRestoreReason reason)
+        {
+            Hitter = hitter; HitterId = hitterId; Chain = chain; Reason = reason;
         }
     }
 

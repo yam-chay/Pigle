@@ -29,7 +29,7 @@ namespace Piglings.Definitions
                 case PegEffect.Bouncy: return new BouncyEffect();
                 case PegEffect.Splitter: return new SplitterEffect();
                 case PegEffect.Bomb: return new BombEffect();
-                case PegEffect.Kicker: return new KickerEffect();
+                case PegEffect.Gravity: return new GravityEffect();
                 default: return new PlainEffect();
             }
         }
@@ -42,7 +42,7 @@ namespace Piglings.Definitions
     [System.Serializable]
     public class PegEffectLevel
     {
-        [Tooltip("Peg mastery per trigger at this level (a Bouncy bonus granted, a split, an explosion, a kick). 0 = the level itself " +
+        [Tooltip("Peg mastery per trigger at this level (a Bouncy bonus granted, a split, an explosion, a gravity flip). 0 = the level itself " +
                  "(level 2 counts double).")]
         [Min(0f)] public float masteryWeight = 0f;
         [Tooltip("This peg's SCORE value at this level — a Plain peg adds it on every contact (its Contact Cooldown applies), a " +
@@ -56,7 +56,7 @@ namespace Piglings.Definitions
     public class SpecialPegLevel : PegEffectLevel
     {
         [Tooltip("What this peg adds to its chain's MULT when it triggers at this level (Bouncy: a stone or ball bouncing off " +
-                 "it, once per peg per stone / ball; Splitter: a split; Bomb: an explosion; Kicker: a kick). 0 = none.")]
+                 "it, once per peg per stone / ball; Splitter: a split; Bomb: an explosion; Gravity: a flip). 0 = none.")]
         [Min(0f)] public float multBonus = 0f;
     }
 
@@ -200,37 +200,41 @@ namespace Piglings.Definitions
         public BombLevel Level(int level) => At(levels, level);
     }
 
-    // ---------- Kicker ----------
+    // ---------- Gravity ----------
 
     [System.Serializable]
-    public sealed class KickerLevel : SpecialPegLevel
+    public sealed class GravityLevel : SpecialPegLevel
     {
-        [Tooltip("The kick's own speed (world units a second), before the hitter's share (Impact Share) is added.")]
-        [Min(0f)] public float kickSpeed = 3f;
+        [Tooltip("How strong the flipped gravity is, × the body's normal one: 1 = it falls up exactly as fast as it falls down. " +
+                 "Higher = it gets to the line sooner and hits harder on the way. 0 counts as 1.")]
+        [Min(0f)] public float strength = 1f;
     }
 
-    /// <summary>Kicker: a stone or falling ball that hits it is thrown sideways, once per peg per stone / ball.</summary>
+    /// <summary>
+    /// Gravity: a stone or falling ball that hits it falls up until the golden line (the danger line under the roof), then
+    /// down again. Once per peg per stone / ball. The limits below are for a body that never gets to the line.
+    /// </summary>
     [System.Serializable]
-    public sealed class KickerEffect : PegEffectSettings
+    public sealed class GravityEffect : PegEffectSettings
     {
-        [Tooltip("Which way it throws. Away From Nearer Wall = across the tower: the socket the player picks decides the side.")]
-        public KickSide side = KickSide.AwayFromNearerWall;
-        [Tooltip("How much of the hitter's incoming speed is added to the kick: a harder hit flies faster. 0 = every kick is the same.")]
-        [Min(0f)] public float impactShare = 0.25f;
-        [Tooltip("Degrees above level the kick aims.")]
-        [Range(-45f, 60f)] public float liftDegrees = 15f;
-        [Tooltip("Degrees added when it's hit right on top, taken off when it's hit from right below: where it's hit shapes the shot.")]
-        [Range(0f, 45f)] public float contactTiltDegrees = 15f;
-        public List<KickerLevel> levels = new List<KickerLevel> { new KickerLevel() };
+        [Tooltip("Game seconds a body can go up before its gravity is normal again, line or no line. The full height takes " +
+                 "about 1 to 2. A stone's own Lifetime and a wolfbot's Max Fall Seconds keep counting meanwhile.")]
+        [Min(0.1f)] public float maxSeconds = 3f;
+        [Tooltip("A body held up against a hold falls down again after this many seconds without moving. Keep it below the " +
+                 "wolfbot's Stuck Seconds. 0 = only the limit above.")]
+        [Min(0f)] public float stuckSeconds = 0.4f;
+        [Tooltip("Slower than this (world units a second) counts as not moving.")]
+        [Min(0f)] public float stuckSpeed = 0.1f;
+        public List<GravityLevel> levels = new List<GravityLevel> { new GravityLevel() };
 
         [Header("Look")]
-        [Tooltip("The peg jumps this far (world units) toward the side it kicks, and settles back.")]
-        [Min(0f)] public float lungeDistance = 0.12f;
-        [Min(0.01f)] public float lungeSeconds = 0.25f;
+        [Tooltip("When it flips something, the peg jumps up this far (world units) and settles back.")]
+        [Min(0f)] public float hopDistance = 0.12f;
+        [Min(0.01f)] public float hopSeconds = 0.25f;
 
-        public override PegEffect Kind => PegEffect.Kicker;
+        public override PegEffect Kind => PegEffect.Gravity;
         public override int LevelCount => levels.Count;
         public override PegEffectLevel LevelAt(int level) => At(levels, level);
-        public KickerLevel Level(int level) => At(levels, level);
+        public float StrengthAt(int level) => At(levels, level)?.strength ?? 1f;
     }
 }

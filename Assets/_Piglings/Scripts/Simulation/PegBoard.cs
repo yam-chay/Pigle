@@ -35,15 +35,6 @@ namespace Piglings.Simulation
         public Hold HoldAt(int socket) => Holds[socket];
 
         /// <summary>
-        /// Which way a peg of this type kicks from this socket: +1 right, -1 left, 0 = it isn't a Kicker. Worked out from where
-        /// the socket is, never stored: this object sits on the tower's middle, and Holds don't move during a night.
-        /// </summary>
-        public int KickSideAt(int socket, PegDefinition peg) =>
-            peg != null && peg.Settings is KickerEffect kicker
-                ? KickShot.Side(kicker.side, Position(socket).x - transform.position.x)
-                : 0;
-
-        /// <summary>
         /// The Holds changed (TowerBuilder built a tower): forget the old list and bind the new one. Sockets are per night —
         /// only call this before the night begins (the Rules sized the board from the count).
         /// </summary>
@@ -64,7 +55,7 @@ namespace Piglings.Simulation
             _plainMaterials = new PhysicsMaterial2D[Holds.Length];
             for (int i = 0; i < Holds.Length; i++)
             {
-                Holds[i].Bind(session, this, i);
+                Holds[i].Bind(session, i);
                 _plainMaterials[i] = Holds[i].Collider != null ? Holds[i].Collider.sharedMaterial : null;
             }
         }

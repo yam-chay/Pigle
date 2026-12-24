@@ -269,10 +269,22 @@ namespace Piglings.Simulation
 
         /// <summary>
         /// A flying stone or a falling ball hit the peg in this socket (called by Hold). The Rules decide the effect and
-        /// publish the facts; the result says what to do physically.
+        /// publish the facts; the result says what to do physically. <paramref name="y"/>: how high the hitter is (a gravity
+        /// peg only lifts what is below the golden line).
         /// </summary>
-        public PegHitResult HitPeg(int socket, PegHitter hitter, GameId hitterId, ChainId chain) =>
-            _pegEffects.Hit(socket, hitter, hitterId, chain, Time.time);
+        public PegHitResult HitPeg(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float y) =>
+            _pegEffects.Hit(socket, hitter, hitterId, chain, Time.time, y < GoldenLineY);
+
+        private DangerZone _goldenLine;
+
+        /// <summary>
+        /// How high the golden line is: the danger line's own place, read live because it moves with the tower's height. A scene
+        /// without one has no line, so only the gravity peg's time limit brings a body back.
+        /// </summary>
+        public float GoldenLineY => _goldenLine != null ? _goldenLine.LineY : float.PositiveInfinity;
+
+        /// <summary>The danger line says where it is (its own Awake): it already has this session, so nothing new to wire.</summary>
+        public void SetGoldenLine(DangerZone line) => _goldenLine = line;
 
         /// <summary>Tonight's PegDefinition for a peg id (sprites for the shelf and the board). Null if unknown.</summary>
         public PegDefinition FindPeg(string id)
@@ -825,11 +837,8 @@ namespace Piglings.Simulation
             if (peg.Effect == PegEffect.Splitter && peg.PiecesAt(1) < 2)
                 Debug.LogWarning($"{peg.name}: Splitter with {peg.PiecesAt(1)} piece(s) at level 1 never splits — fill its Levels " +
                                  "list (a new entry starts at 0).", peg);
-            if (peg.Effect == PegEffect.Kicker && peg.KickSpeedAt(1) <= 0f)
-                Debug.LogWarning($"{peg.name}: Kicker with a Kick Speed of {peg.KickSpeedAt(1)} at level 1 barely moves anything — fill " +
-                                 "its Levels list (a new entry starts at 0).", peg);
-            if (peg.Family == PegFamily.Unset)
-                Debug.LogWarning($"{peg.name}: no Family set — pick what it does to the chain (Boost, Spread, Steer or Rig).", peg);
+            if (peg.Families == PegFamily.None)
+                Debug.LogWarning($"{peg.name}: no family set, so a search by family won't find it. Tick Score, Manipulation or Environmental.", peg);
             return new PegType(peg.Id, peg.MaxLevel, peg.Mergeable, peg.Effect, bonuses, pieces,
                                peg.MaxStonesPerThrow, peg.CountSplitHitsForMastery, cooldowns, followUps, values);
         }

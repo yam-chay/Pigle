@@ -39,6 +39,7 @@ namespace Piglings.Simulation
         public float GravityScale => body.gravityScale;
 
         private NightSession _session;
+        private BodyLift _lift;   // a gravity peg's trip up (#120); made at launch
         private float _life;
         private bool _removed;
         private bool _launched;   // false while it sits on the pile, hops to the hand, or is carried off by a thief
@@ -103,6 +104,7 @@ namespace Piglings.Simulation
             ApplyLevel(def, session.WeaponLevel);
             if (def.Material != null) circle.sharedMaterial = def.Material;
             body.linearVelocity = velocity;
+            _lift = new BodyLift(body);
             session.Bus.Publish(new ThrowReleased(Chain, Id, def.Id));
         }
 
@@ -145,7 +147,20 @@ namespace Piglings.Simulation
             ApplyLevel(parent.Definition, parent.Level, parent.SizeScale * pieceScale);
             circle.sharedMaterial = parent.circle.sharedMaterial;
             body.linearVelocity = velocity;
+            _lift = new BodyLift(body);
+            _lift.ContinueFrom(parent._lift);   // a stone split on its way up: the pieces go on up with it
             _session.Bus.Publish(new StonePieceLaunched(Chain, Id, parent.Id, socket));
+        }
+
+        /// <summary>A gravity peg flipped this stone (the Rules decided it): it falls up until the golden line or the peg's limits.</summary>
+        public void FallUp(GravityEffect peg, int level)
+        {
+            if (InFlight) _lift.Start(peg, level);
+        }
+
+        private void FixedUpdate()
+        {
+            if (InFlight) _lift.Step(_session, PegHitter.Stone, Id, Chain);
         }
 
         private void Update()

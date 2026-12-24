@@ -13,23 +13,21 @@ namespace Piglings.Simulation
     /// does and publish the facts: a plain hold (no peg) adds the plain-peg score to the chain (M10.S, once per hold per
     /// stone / ball), a placed peg its effect.
     /// This does the physical half of what they decide: split the stone (Splitter), blow the climbing robots in range
-    /// loose and push what's falling (Bomb), or throw the hitter sideways (Kicker).
+    /// loose and push what's falling (Bomb), or flip the hitter's gravity (Gravity).
     /// Its socket number and session come from PegBoard.Bind (NightSession calls it in Awake) — no lookups.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public sealed class Hold : MonoBehaviour
     {
         private NightSession _session;
-        private PegBoard _board;
         private int _socket = -1;
 
         public int Socket => _socket;
         public Collider2D Collider { get; private set; }
 
-        public void Bind(NightSession session, PegBoard board, int socket)
+        public void Bind(NightSession session, int socket)
         {
             _session = session;
-            _board = board;
             _socket = socket;
             Collider = GetComponent<Collider2D>();
         }
@@ -41,16 +39,16 @@ namespace Piglings.Simulation
             if (c.collider.TryGetComponent(out Throwable stone))
             {
                 if (!stone.InFlight) return;
-                var result = _session.HitPeg(_socket, PegHitter.Stone, stone.Id, stone.Chain);
+                var result = _session.HitPeg(_socket, PegHitter.Stone, stone.Id, stone.Chain, stone.transform.position.y);
                 if (result.Outcome == PegOutcome.Split) SplitStone(stone, result.NewPieces);
                 else if (result.Outcome == PegOutcome.Exploded) Explode(result, stone.Chain);
-                else if (result.Outcome == PegOutcome.Kicked) Kick(c);
+                else if (result.Outcome == PegOutcome.Flipped && GravityHere(out var gravity, out int level)) stone.FallUp(gravity, level);
             }
             else if (c.collider.TryGetComponent(out RobotController robot) && robot.State == RobotState.Falling)
             {
-                var result = _session.HitPeg(_socket, PegHitter.Ball, robot.Id, robot.Chain);
+                var result = _session.HitPeg(_socket, PegHitter.Ball, robot.Id, robot.Chain, robot.transform.position.y);
                 if (result.Outcome == PegOutcome.Exploded) Explode(result, robot.Chain);
-                else if (result.Outcome == PegOutcome.Kicked) Kick(c);
+                else if (result.Outcome == PegOutcome.Flipped && GravityHere(out var gravity, out int level)) robot.FallUp(gravity, level);
             }
         }
 
@@ -84,24 +82,13 @@ namespace Piglings.Simulation
             }
         }
 
-        // The physics half of a kick the Rules decided: a new velocity toward the peg's side. Set, not added, so what was
-        // falling straight down really leaves sideways.
-        private void Kick(Collision2D c)
+        // The gravity peg in this socket: its settings and level (the body flips itself, BodyLift).
+        private bool GravityHere(out GravityEffect gravity, out int level)
         {
             var placed = _session.State.Sockets[_socket];
-            var peg = _session.FindPeg(placed.PegId);
-            var body = c.rigidbody;
-            if (body == null || peg == null || !(peg.Settings is KickerEffect kicker)) return;
-
-            // relativeVelocity is from before the bounce, and the hold doesn't move: it's how fast the hitter came in.
-            Vector2 fromPeg = (body.position - (Vector2)transform.position).normalized;
-            KickShot.Velocity(_board.KickSideAt(_socket, peg), peg.KickSpeedAt(placed.Level), kicker.impactShare, c.relativeVelocity.magnitude,
-                              kicker.liftDegrees, kicker.contactTiltDegrees, fromPeg.y, out float vx, out float vy);
-            var velocity = new Vector2(vx, vy);
-            // Hit on its back (the side it kicks away from), the peg itself is in the way and would bounce the hitter
-            // straight back. Let this one through; the pair is only this body and this peg, and the body is gone in seconds.
-            if (Vector2.Dot(velocity, fromPeg) < 0f) Physics2D.IgnoreCollision(c.collider, Collider);
-            body.linearVelocity = velocity;
+            gravity = _session.FindPeg(placed.PegId)?.Settings as GravityEffect;
+            level = placed.Level;
+            return gravity != null;
         }
 
         // The physics half of a split the Rules decided: the fan and the pieces' size come from the peg's definition.

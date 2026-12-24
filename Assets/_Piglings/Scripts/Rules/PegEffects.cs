@@ -11,7 +11,7 @@ namespace Piglings.Rules
         Bounced,   // a Bouncy peg gave the chain its mult bonus
         Split,     // a Splitter needle splits the stone: launch NewPieces more from it (StoneSplit published)
         Exploded,  // a Bomb went off: knock the climbing robots in its radius loose (BombExploded published)
-        Kicked,    // a Kicker throws the hitter sideways (PegKicked published)
+        Flipped,   // a gravity peg flips the hitter's gravity until the golden line (PegGravityFlipped published)
     }
 
     public readonly struct PegHitResult
@@ -46,8 +46,11 @@ namespace Piglings.Rules
     ///   plain hold and keeps its charge) and the trigger is in an open chain. The explosion is its own hitter (a new
     ///   GameId), its victims 1 deep from a stone, the ball's depth + 1 from a ball. Then it's spent for CooldownAt(level)
     ///   seconds of Running time (Advance), a plain hold until PegRecharged.
-    /// - Kicker: a stone or a falling ball is thrown sideways, once per peg per stone / ball. Any later contact of the same
-    ///   one scores like a plain hold, so a Kicker is never worth less than the hold it replaced. It calls no other peg: it
+    /// - Gravity: a stone or a falling ball falls up until the golden line (or its limits: GravityRestored). Once per peg per
+    ///   stone / ball, so N gravity pegs can lift a body at most N times and its chain always closes. A body that is already
+    ///   going up isn't flipped back, and doesn't use the peg up. One at or above the line isn't flipped. In all these the peg
+    ///   scores like a plain hold, so it's never worth less than the hold it replaced. A Splitter's piece goes on as its
+    ///   stone was: going up if it was, and not lifted again by the pegs that already lifted it. It calls no other peg: it
     ///   feeds them by moving bodies into them.
     ///
     /// The peg's type and level come from NightState.Sockets (the board, written by NightReferee), never from the caller.
@@ -67,9 +70,9 @@ namespace Piglings.Rules
         // Splitter: (socket, stone) pairs that already split there (and new pieces at their needle). Once per needle.
         private readonly HashSet<(int socket, GameId stone)> _split = new HashSet<(int, GameId)>();
 
-        // Kicker: (socket, stone / ball) pairs already kicked there. Once each, or two Kickers facing each other could
-        // keep a ball in the air, and its chain open.
-        private readonly HashSet<(int socket, GameId hitter)> _kicked = new HashSet<(int, GameId)>();
+        // Gravity: (socket, stone / ball) pairs that peg already lifted, and the bodies going up right now.
+        private readonly HashSet<(int socket, GameId hitter)> _flipped = new HashSet<(int, GameId)>();
+        private readonly HashSet<GameId> _goingUp = new HashSet<GameId>();
 
         public PegEffects(EventBus bus, NightState state, ChainTracker chains, PegSetup pegs, IdAllocator ids)
         {
@@ -77,6 +80,7 @@ namespace Piglings.Rules
             _bus.Subscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Subscribe<ThrowableRemoved>(OnThrowableRemoved);
+            _bus.Subscribe<GravityRestored>(OnGravityRestored);
         }
 
         public void Dispose()
@@ -84,6 +88,7 @@ namespace Piglings.Rules
             _bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
+            _bus.Unsubscribe<GravityRestored>(OnGravityRestored);
         }
 
         /// <summary>The day phase changed the shelf or the night: the same setup NightReferee.Prepare got. Before the night only.</summary>
@@ -95,8 +100,9 @@ namespace Piglings.Rules
         /// <summary>
         /// Something hit the hold / peg in this socket. Returns what the Simulation should do about it.
         /// <paramref name="time"/>: the caller's clock (Time.time), for the plain holds' cooldown.
+        /// <paramref name="belowLine"/>: the hitter is below the golden line (only a gravity peg asks).
         /// </summary>
-        public PegHitResult Hit(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float time = 0f)
+        public PegHitResult Hit(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float time = 0f, bool belowLine = true)
         {
             if (_state.Ended || socket < 0 || socket >= _state.Sockets.Length) return PegHitResult.None;
             var placed = _state.Sockets[socket];
@@ -115,7 +121,7 @@ namespace Piglings.Rules
             if (effect == PegEffect.Bouncy) return Bounce(socket, type, placed.Level, hitterId, chain);
             if (effect == PegEffect.Splitter && hitter == PegHitter.Stone) return Split(socket, type, placed.Level, hitterId, chain);
             if (effect == PegEffect.Bomb) return Explode(socket, placed, hitter, hitterId, chain, type);
-            if (effect == PegEffect.Kicker) return Kick(socket, type, placed.Level, hitter, hitterId, chain, time);
+            if (effect == PegEffect.Gravity) return Flip(socket, type, placed.Level, hitter, hitterId, chain, time, belowLine);
             return PegHitResult.None;
         }
 
@@ -183,34 +189,52 @@ namespace Piglings.Rules
             return new PegHitResult(PegOutcome.Bounced);
         }
 
-        private PegHitResult Kick(int socket, PegType type, int level, PegHitter hitter, GameId hitterId, ChainId chain, float time)
+        private PegHitResult Flip(int socket, PegType type, int level, PegHitter hitter, GameId hitterId, ChainId chain, float time, bool belowLine)
         {
+            // A ball outside an open chain (the end-of-night sweep) just falls.
             if (!_chains.IsOpen(chain)) return PegHitResult.None;
-            if (!_kicked.Add((socket, hitterId)))
+            if (!belowLine || _goingUp.Contains(hitterId) || !_flipped.Add((socket, hitterId)))
             {
                 _chains.TouchPlain(chain, socket, hitterId, time);
                 return PegHitResult.None;
             }
+            _goingUp.Add(hitterId);
             _chains.AddPegGain(chain, socket, hitterId, System.Math.Max(0, type.ScoreValueAt(level)), type.MultBonusAt(level));
-            _bus.Publish(new PegKicked(socket, hitter, hitterId, chain));
-            return new PegHitResult(PegOutcome.Kicked);
+            _bus.Publish(new PegGravityFlipped(socket, hitter, hitterId, chain));
+            return new PegHitResult(PegOutcome.Flipped);
         }
 
+        private void OnGravityRestored(GravityRestored e) => _goingUp.Remove(e.HitterId);
+
         // A new piece is born at its needle, touching it: it must not split there again on its first contact.
-        private void OnPieceLaunched(StonePieceLaunched e) => _split.Add((e.Socket, e.Piece));
+        // It also goes on as its stone was: up, if the stone was going up, and past the gravity pegs that already lifted it
+        // (otherwise a Splitter above a gravity peg would give every piece another ride).
+        private void OnPieceLaunched(StonePieceLaunched e)
+        {
+            _split.Add((e.Socket, e.Piece));
+            if (_goingUp.Contains(e.Parent)) _goingUp.Add(e.Piece);
+            for (int i = 0; i < _state.Sockets.Length; i++)
+                if (_flipped.Contains((i, e.Parent))) _flipped.Add((i, e.Piece));
+        }
 
         // A removed ball or stone can't hit anything again: forget it, so the sets don't grow all night.
         private void OnRobotRemoved(RobotRemoved e)
         {
             _bounced.RemoveWhere(b => b.hitter == e.Robot);
-            _kicked.RemoveWhere(k => k.hitter == e.Robot);
+            ForgetFlips(e.Robot);
         }
 
         private void OnThrowableRemoved(ThrowableRemoved e)
         {
             _split.RemoveWhere(s => s.stone == e.Throwable);
             _bounced.RemoveWhere(b => b.hitter == e.Throwable);
-            _kicked.RemoveWhere(k => k.hitter == e.Throwable);
+            ForgetFlips(e.Throwable);
+        }
+
+        private void ForgetFlips(GameId hitter)
+        {
+            _flipped.RemoveWhere(f => f.hitter == hitter);
+            _goingUp.Remove(hitter);
         }
     }
 }

@@ -49,6 +49,7 @@ namespace Piglings.Simulation
         private float _breakTimer;
         private float _fallTimer;
         private float _stuckTimer;     // how long a falling ball has been (nearly) still
+        private BodyLift _lift;        // a gravity peg's trip up (#120); made in Initialize
         private float _breachElapsed;
         private Vector2 _breachFrom;   // where it touched the breach line
         private Vector2 _perch;        // its breach slot on the perch (BarnTopZone)
@@ -68,6 +69,7 @@ namespace Piglings.Simulation
             Id = session.Ids.Next();
             ballCollider.radius = def.BallRadius / Mathf.Max(0.0001f, transform.lossyScale.x);
             body.mass = def.BallMass;
+            _lift = new BodyLift(body);
             if (def.BallMaterial != null) ballCollider.sharedMaterial = def.BallMaterial;
             session.Bus.Publish(new RobotSpawned(Id, def.Id));
             SetState(RobotState.Climbing);
@@ -122,6 +124,12 @@ namespace Piglings.Simulation
             // The stolen stone starts its hop to this robot inside the publish too (StonePile).
             SetState(RobotState.Breaching);
             _session.Bus.Publish(new RobotBreached(Id));
+        }
+
+        /// <summary>A gravity peg flipped this falling ball (the Rules decided it): it falls up until the golden line or the peg's limits.</summary>
+        public void FallUp(GravityEffect peg, int level)
+        {
+            if (State == RobotState.Falling) _lift.Start(peg, level);
         }
 
         public void Remove(RemovalReason reason)
@@ -190,6 +198,8 @@ namespace Piglings.Simulation
                 // few frames, well inside StuckSeconds.
                 _fallTimer -= Time.deltaTime;
                 _stuckTimer = body.linearVelocity.sqrMagnitude < _def.StuckSpeed * _def.StuckSpeed ? _stuckTimer + Time.deltaTime : 0f;
+                // Going up, the gravity peg's own limits come first: held against a hold it should fall again, not vanish.
+                if (_lift.IsActive) _stuckTimer = 0f;
                 if (_fallTimer <= 0f || _stuckTimer >= _def.StuckSeconds) Remove(RemovalReason.TimedOut);
             }
         }
@@ -201,6 +211,8 @@ namespace Piglings.Simulation
                 StepBreach();
                 return;
             }
+
+            if (State == RobotState.Falling) _lift.Step(_session, PegHitter.Ball, Id, Chain);
 
             // Paused while the player chooses (no Time.timeScale: only the wall stops).
             if (State == RobotState.Climbing && _session.WallMoving)

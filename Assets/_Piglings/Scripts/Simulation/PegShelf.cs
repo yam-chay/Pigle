@@ -200,7 +200,6 @@ namespace Piglings.Simulation
             _inFlight = false;
             var pile = _piles.Find(p => p.Id == pegId);
             if (pile == null) { Destroy(peg.gameObject); return; }
-            peg.flipX = false;
             _hops.StartTo(peg.transform, pile.Items.PutBack(peg), hopSeconds);
         }
 
@@ -238,7 +237,6 @@ namespace Piglings.Simulation
             var pile = _heldPile;
             _held = null;
             _heldPile = null;
-            peg.flipX = false;   // aiming may have turned it (a Kicker); on the shelf it faces its usual way
             _hops.StartTo(peg.transform, pile.Items.PutBack(peg), hopSeconds);
         }
 
