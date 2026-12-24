@@ -79,6 +79,33 @@ namespace Piglings.Presentation
             return duckTo + (1f - duckTo) * (t / release);
         }
 
+        /// <summary>
+        /// Which chain-end moment a closed chain earns (Yam, 2026-12-24: once, at the end, only when big enough): -1 below the
+        /// first milestone, else the index of the highest milestone reached (0 = the sting … last = the big boom). Milestones
+        /// are expected rising; no repeats — a chain closes once.
+        /// </summary>
+        public static int ChainEndTier(int dropped, int[] milestones)
+        {
+            if (milestones == null || milestones.Length == 0 || dropped <= 0) return -1;
+            int tier = -1;
+            for (int i = 0; i < milestones.Length; i++) if (milestones[i] > 0 && dropped >= milestones[i]) tier = i;
+            return tier;
+        }
+
+        /// <summary>
+        /// How big the boom is, 0..1: 0 at the top milestone, growing straight to 1 at Cap robots, then held — like the
+        /// chain-close camera shake, it escalates with the chain instead of jumping to full.
+        /// </summary>
+        public static float ChainEndIntensity(int dropped, int topMilestone, int capRobots)
+        {
+            if (dropped <= topMilestone) return 0f;
+            if (capRobots <= topMilestone) return 1f;
+            return Clamp01((float)(dropped - topMilestone) / (capRobots - topMilestone));
+        }
+
+        /// <summary>Straight between A (t = 0) and B (t = 1), t clamped.</summary>
+        public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
+
         /// <summary>Semitones → playback ratio: +12 = ×2 (an octave up), −12 = ×0.5.</summary>
         public static float Ratio(float semitones) => (float)Math.Pow(2.0, semitones / 12.0);
 

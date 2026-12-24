@@ -21,8 +21,10 @@ namespace Piglings.Presentation
     /// a pentatonic ladder by default, capped. Pegs, hours, combo tiers and refilled stones rise by level, capped too.
     /// Voices are limited per cue and in total (AudioVoiceLimiter). The danger cue (P-audio-004) and the big combo boom
     /// (P-audio-005) always get a voice and duck every other sound effect while they start (the Web mixer can't duck).
-    /// The boom lands on the same wolfbot as the big flash and freeze (the lighting's top combo milestone), not at the
-    /// chain's close, which can come seconds later.
+    /// The chain's big moment happens once, when it ends (Yam, 2026-12-24): at ChainClosed, by the robots it dropped, against
+    /// the lighting's combo milestones — below the first nothing, from the first the sting, from the top the big boom, which
+    /// grows (volume, a sting layered under it, a deeper duck) with the chain's size up to a cap. Nothing plays mid-chain
+    /// but the knocks' rising ladder.
     ///
     /// Time is real time (unscaled): the big combo's freeze stops the game, not the sound.
     /// Wired by Piglings ▸ Audio ▸ 2. UI buttons can call PlayUiClick / PlayUiHover from their events.
@@ -33,7 +35,7 @@ namespace Piglings.Presentation
         [SerializeField] private AudioDefinition definition;
         [Tooltip("Optional (campaign scene): the post-run's arrival sound.")]
         [SerializeField] private NightFlow flow;
-        [Tooltip("Optional: the combo milestones (5, 10…) come from the night lighting asset, so the sting lands with the flash.")]
+        [Tooltip("Optional: the combo milestones (e.g. 6, 10) come from the night lighting asset, so sound and light agree on what a big chain is. None = the audio asset's Fallback Milestones.")]
         [SerializeField] private NightLightingDefinition comboDefinition;
         [Tooltip("Optional: pans sounds by where they are on screen.")]
         [SerializeField] private Camera listenerCamera;
@@ -49,6 +51,8 @@ namespace Piglings.Presentation
         {
             public SoundId Id; public GameId Hitter; public bool TakesImpact; public ImpactSurface Consume;
             public int Steps; public int Level; public float Share; public bool HasX; public float X; public float Due;
+            public float Attenuation;            // 0 = full; the chain end's smaller booms and the layered sting are quieter
+            public bool HasDuck; public float DuckTo;   // a ducking cue's own duck (the chain end's grows with the chain)
         }
 
         private struct Impact
@@ -67,6 +71,7 @@ namespace Piglings.Presentation
         private float[] _baseVolume;   // each voice's volume before the duck
         private bool[] _ducker;        // the voice is a ducking cue itself (never ducked)
         private float _duckUntil = float.NegativeInfinity;
+        private float _duckTo = 1f;
         private float _musicLevel;
         private float _musicTarget;
         private bool _musicStarted;
@@ -136,7 +141,7 @@ namespace Piglings.Presentation
                 Hook<RobotBreached>(bus, on, _ => Queue(SoundId.Breach));
                 Hook<StonesChanged>(bus, on, OnStonesChanged);
                 Hook<RobotEnteredDangerZone>(bus, on, OnDanger);
-                Hook<ChainGained>(bus, on, OnChainGained);
+                Hook<ChainClosed>(bus, on, OnChainClosed);
                 Hook<HourReached>(bus, on, e => Queue(SoundId.HourReached, level: e.Hour - 1));
                 Hook<DawnReached>(bus, on, _ => Queue(SoundId.DawnReached));
                 Hook<NightEnded>(bus, on, OnNightEnded);
@@ -219,22 +224,25 @@ namespace Piglings.Presentation
             if (session.State.Phase == NightPhase.Running) Queue(SoundId.DangerWarning);
         }
 
-        // The same milestones as the combo flash and freeze (NightLightingDefinition), so the sound lands with the light:
-        // the lower tiers play the rising sting, the top tier (10, then every +5) the big boom.
-        private void OnChainGained(ChainGained e)
+        // The chain's one big moment, at its end (Yam, 2026-12-24). The milestones are the night lighting asset's (the
+        // same numbers as the combo flash), so sound and light agree on what "big" is.
+        private void OnChainClosed(ChainClosed e)
         {
-            if (e.Cause != ChainGainCause.Wolf) return;
-            int dropped = session.ChainDropped(e.Chain);
-            if (comboDefinition == null)
+            var milestones = comboDefinition != null ? comboDefinition.ComboMilestones : definition.FallbackMilestones;
+            int tier = AudioMath.ChainEndTier(e.RobotsDropped, milestones);
+            if (tier < 0) return;
+            if (tier < milestones.Length - 1)
             {
-                if (dropped == definition.BigComboRobots) Queue(SoundId.BigComboBoom);
+                Queue(SoundId.ComboMilestone, level: tier + 1);
                 return;
             }
-            var milestones = comboDefinition.ComboMilestones;
-            int tier = ComboMilestones.Tier(dropped, milestones, comboDefinition.ComboRepeatEvery);
-            if (tier < 0) return;
-            if (tier == milestones.Length - 1) Queue(SoundId.BigComboBoom);
-            else Queue(SoundId.ComboMilestone, level: tier + 1);
+            float intensity = AudioMath.ChainEndIntensity(e.RobotsDropped, milestones[milestones.Length - 1], definition.ChainEndCapRobots);
+            _pending.Add(new Pending { Id = SoundId.BigComboBoom, Level = 1, Share = 1f,
+                                       Attenuation = 1f - AudioMath.Lerp(definition.BoomVolumeAtTop, 1f, intensity),
+                                       HasDuck = true, DuckTo = AudioMath.Lerp(definition.DuckTo, definition.DuckToAtCap, intensity) });
+            // A bigger chain layers the sting (at its top note) under the boom, fading in with the size.
+            if (intensity > 0f)
+                _pending.Add(new Pending { Id = SoundId.ComboMilestone, Level = milestones.Length, Share = 1f, Attenuation = 1f - intensity });
         }
 
         private void OnNightEnded(NightEnded e)
@@ -261,7 +269,7 @@ namespace Piglings.Presentation
             }
 
             // The duck: every playing voice that isn't a ducking cue follows the duck share.
-            float duck = AudioMath.DuckShare(Time.unscaledTime, _duckUntil, definition.DuckTo, definition.DuckReleaseSeconds);
+            float duck = AudioMath.DuckShare(Time.unscaledTime, _duckUntil, _duckTo, definition.DuckReleaseSeconds);
             for (int i = 0; i < _voices.Length; i++)
                 if (!_ducker[i] && _voices[i].isPlaying) _voices[i].volume = _baseVolume[i] * duck;
 
@@ -359,11 +367,17 @@ namespace Piglings.Presentation
             var grant = _limiter.Request((int)p.Id, cue.priority, Time.unscaledTime, clip.length / pitch, cue.maxVoices, cue.cooldown);
             if (!grant.Ok) return;
 
-            float volume = cue.volume * (1f - (float)_random.NextDouble() * cue.volumeJitter) * BusShare(cue.bus);
+            float volume = cue.volume * (1f - (float)_random.NextDouble() * cue.volumeJitter) * BusShare(cue.bus) * (1f - p.Attenuation);
             if (cue.followsStrength) volume *= AudioMath.StrengthVolume(share, definition.QuietestHit);
 
             float now = Time.unscaledTime;
-            if (cue.ducksOthers) _duckUntil = now + definition.DuckSeconds;
+            if (cue.ducksOthers)
+            {
+                // A new duck never makes a running one shallower (the danger cue during a bigger boom's duck).
+                float to = p.HasDuck ? p.DuckTo : definition.DuckTo;
+                _duckTo = now < _duckUntil ? Mathf.Min(_duckTo, to) : to;
+                _duckUntil = now + definition.DuckSeconds;
+            }
             _baseVolume[grant.Slot] = volume;
             _ducker[grant.Slot] = cue.ducksOthers;
 
@@ -371,7 +385,7 @@ namespace Piglings.Presentation
             s.Stop();
             s.clip = clip;
             s.pitch = pitch;
-            s.volume = cue.ducksOthers ? volume : volume * AudioMath.DuckShare(now, _duckUntil, definition.DuckTo, definition.DuckReleaseSeconds);
+            s.volume = cue.ducksOthers ? volume : volume * AudioMath.DuckShare(now, _duckUntil, _duckTo, definition.DuckReleaseSeconds);
             s.outputAudioMixerGroup = definition.Group(cue.bus);
             s.priority = 128 - cue.priority * 12;   // Unity's own (0 = most important), for when the device runs out of voices
             s.panStereo = p.HasX ? PanAt(p.X) : 0f;

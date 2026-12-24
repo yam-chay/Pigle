@@ -109,10 +109,17 @@ namespace Piglings.Definitions
         [SerializeField, Range(0f, 24f)] private float chainPitchCapSemitones = 7f;
         [SerializeField, Range(0f, 24f)] private float levelPitchCapSemitones = 7f;
 
-        [Header("Moments")]
-        [Tooltip("Only without a night lighting asset on the AudioDirector: the robot count whose drop plays the big combo boom. " +
-                 "With one, the boom plays on the lighting's top combo milestone (10, then every +5) — with the flash and the freeze (P-audio-005).")]
-        [SerializeField, Min(1)] private int bigComboRobots = 10;
+        [Header("Chain end (Yam, 2026-12-24: the big moment is ONCE, when a big enough chain ends)")]
+        [Tooltip("Only without a night lighting asset on the AudioDirector: the robots-dropped milestones, rising. With one, its " +
+                 "combo milestones are used, so sound and light agree. Below the first = nothing special; at / above the first = " +
+                 "the sting; at / above the last = the big combo boom.")]
+        [SerializeField] private int[] fallbackMilestones = { 6, 10 };
+        [Tooltip("The chain size where the boom reaches full strength. From the top milestone up to here it grows smoothly, then holds.")]
+        [SerializeField, Min(1)] private int chainEndCapRobots = 25;
+        [Tooltip("The boom's volume share at the top milestone (it reaches 1 at the cap).")]
+        [SerializeField, Range(0f, 1f)] private float boomVolumeAtTop = 0.75f;
+        [Tooltip("The duck under the boom at the cap (at the top milestone it is Duck To): bigger chains clear more room.")]
+        [SerializeField, Range(0f, 1f)] private float duckToAtCap = 0.35f;
         [Tooltip("Refilled stones each play the Stone Added cue, one after another this many seconds apart, rising.")]
         [SerializeField, Range(0f, 0.5f)] private float refillStaggerSeconds = 0.09f;
         [Tooltip("How far left / right a sound pans with its place on screen (0 = centre).")]
@@ -195,7 +202,10 @@ namespace Piglings.Definitions
         public bool MusicStartsOnFirstThrow => musicStartsOnFirstThrow;
         public float ChainPitchCapSemitones => chainPitchCapSemitones;
         public float LevelPitchCapSemitones => levelPitchCapSemitones;
-        public int BigComboRobots => bigComboRobots;
+        public int[] FallbackMilestones => fallbackMilestones;
+        public int ChainEndCapRobots => chainEndCapRobots;
+        public float BoomVolumeAtTop => boomVolumeAtTop;
+        public float DuckToAtCap => duckToAtCap;
         public float RefillStaggerSeconds => refillStaggerSeconds;
         public float PanAmount => panAmount;
         public AudioClip NightLoop => nightLoop;

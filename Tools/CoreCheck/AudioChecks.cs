@@ -38,6 +38,17 @@ static void AudioChecks(){
    Check(AudioMath.ChainSemitones(2,P,0f,7f)==0f && AudioMath.ChainSemitones(2,P,-1f,7f)==-4f,"audio: a cue's 0 turns the ladder off; a negative value climbs down");
    bool up=true; float pv=-1f; for(int d=0;d<30;d++){ float x=AudioMath.ChainSemitones(d,P,1f,7f); if(x<pv) up=false; pv=x; }
    Check(up,"audio: deeper never plays lower on the ladder"); }
+ // The chain's end (Yam, 2026-12-24): one moment, at ChainClosed, only for a big enough chain, growing with its size.
+ { var ms=new[]{6,10};
+   Check(AudioMath.ChainEndTier(5,ms)==-1 && AudioMath.ChainEndTier(0,ms)==-1,"chain end: below the first milestone (6) = nothing special");
+   Check(AudioMath.ChainEndTier(6,ms)==0 && AudioMath.ChainEndTier(9,ms)==0,"chain end: 6..9 robots = the sting");
+   Check(AudioMath.ChainEndTier(10,ms)==1 && AudioMath.ChainEndTier(40,ms)==1,"chain end: 10 and more = the big boom (once: a chain closes once, no repeat every +5)");
+   Check(AudioMath.ChainEndTier(8,null)==-1 && AudioMath.ChainEndTier(8,new int[0])==-1,"chain end: no milestones = nothing");
+   Check(AudioMath.ChainEndIntensity(10,10,25)==0f && Near(AudioMath.ChainEndIntensity(16,10,25),0.4f) && AudioMath.ChainEndIntensity(25,10,25)==1f && AudioMath.ChainEndIntensity(60,10,25)==1f,
+     "chain end: the boom grows straight from the top milestone (0) to the cap (1), then holds — like the chain-close shake");
+   bool grows=true; float pi=-1f; for(int n=0;n<60;n++){ float x=AudioMath.ChainEndIntensity(n,10,25); if(x<pi||x<0f||x>1f) grows=false; pi=x; }
+   Check(grows && AudioMath.ChainEndIntensity(12,10,5)==1f,"chain end: a bigger chain is never a smaller boom; a cap at or below the milestone = full at once");
+   Check(Near(AudioMath.Lerp(0.75f,1f,0.4f),0.85f) && Near(AudioMath.Lerp(0.6f,0.35f,1f),0.35f) && AudioMath.Lerp(0.6f,0.35f,2f)==0.35f,"chain end: volume 0.75 → 1 and duck 0.6 → 0.35 follow the intensity, clamped"); }
  Check(AudioMath.DuckShare(1f,1.4f,0.6f,0.25f)==0.6f,"duck: while the danger cue or the boom is on, other sounds play at Duck To");
  Check(Near(AudioMath.DuckShare(1.525f,1.4f,0.6f,0.25f),0.8f) && AudioMath.DuckShare(2f,1.4f,0.6f,0.25f)==1f,"duck: then they come back linearly over Release, then full");
  Check(AudioMath.DuckShare(5f,float.NegativeInfinity,0.6f,0.25f)==1f && AudioMath.DuckShare(1.41f,1.4f,0.6f,0f)==1f,"duck: never ducked = full; Release 0 = back at once");

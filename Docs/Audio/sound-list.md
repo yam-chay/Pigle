@@ -56,8 +56,13 @@ toy-like, never harsh. Hits are short and dry; the big moments (boom, dawn) are 
 | `RobotBreached` | a robot clambering onto the perch, clank + grumble | `breach` | — | 2 | 8 | 2 / 0.2 | 2 |
 | `StonesChanged` Stolen | a stone snatched (scrape + a cheeky pickup) | `stoneStolen` | — | 2 | 7 | 2 / 0.03 | 2 |
 | `StonesChanged` Added | one stone landing on the pile per stone, rising | `stoneAdded` | level (+1 st per stone) | 2 | 5 | 4 / 0 | 2 |
-| `ChainGained` at a lower combo milestone (5) | a rising sting with the light flash | `comboMilestone` | level = tier (+4 st) | 1 | 9 | 1 / 0.03 | 1 |
-| `ChainGained` at the top combo milestone (the 10th wolfbot, then every +5) | **the big combo boom**: one deep, round boom + sparkle tail — on the same wolfbot as the big flash and freeze (`ComboMilestones`), not at the chain's close (which can come seconds later); **ducks** the rest | `bigComboBoom` | — | 2 | 10 | 1 / 0.5 | 1 |
+| `ChainClosed`, dropped ≥ the first combo milestone (Yam's 6) | a rising sting: the chain was good | `comboMilestone` | level = tier (+4 st) | 1 | 9 | 1 / 0.03 | 1 |
+| `ChainClosed`, dropped ≥ the top milestone (Yam's 10) | **the big combo boom**: one deep, round boom + sparkle tail. It grows with the chain up to `Chain End Cap Robots` (25): volume 75 % → 100 %, the sting layered under it fading in, the duck deepening 60 % → 35 % | `bigComboBoom` | chain size | 2 | 10 | 1 / 0.5 | 1 |
+
+**The chain's big moment is once, at its end** (Yam, 2026-12-24): never at every milestone mid-chain. During the chain only
+the knocks climb their ladder. The milestones are the night lighting asset's combo milestones (the same "big" as the light),
+or the audio asset's `Fallback Milestones` (6, 10) without one. Like the chain-close camera shake, it escalates gradually
+with the chain's size and so can happen often without wearing out.
 | `HourReached` | a clock chime, one step higher each hour | `hourReached` | level = hour (+2 st) | 1 | 9 | 1 / 0.03 | 1 |
 | `DawnReached` | the rooster + a warm swell | `dawnReached` | — | 1 | 10 | 1 / 0.03 | 1 |
 | `NightEnded` Won | a short victory jingle | `nightWon` | — | 1 | 10 | 1 / 0.03 | 2 |

@@ -347,10 +347,11 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   The danger cue and the big combo boom are priority 10, and **duck** every other sound effect (`Duck To` for `Duck Seconds`,
   then back over `Duck Release Seconds`; `AudioMath.DuckShare`) — in code, because the Web mixer can't duck. Clip variations
   never repeat back to back (`NoRepeatPicker`).
-- Real time throughout: the big combo's freeze stops the game, not the sound. The combo sting uses the night lighting asset's
-  milestones (`ComboMilestones.Tier`), so it lands with the flash and the freeze: lower tiers play the sting, the top tier
-  (the 10th wolfbot, then every +5) the **big combo boom** — at the climax, not at `ChainClosed`, which a resting ball can
-  hold open for seconds. No lighting asset = the boom at `Big Combo Robots`. The music fades in on the first throw (the
+- Real time throughout: the big combo's freeze stops the game, not the sound. **The chain's big moment is once, at its end**
+  (Yam, 2026-12-24): at `ChainClosed`, by `RobotsDropped` against the night lighting asset's combo milestones (`AudioMath.
+  ChainEndTier`; no lighting asset = the audio asset's `Fallback Milestones`): below the first nothing, from the first the
+  sting, from the top the **big combo boom**, which grows with the chain up to `Chain End Cap Robots` (`ChainEndIntensity`:
+  louder, the sting layered under it, a deeper duck) — like the chain-close camera shake. Mid-chain only the knocks' ladder. The music fades in on the first throw (the
   browser's first click until the title scene exists; `Music Starts On First Throw`).
 - **Volumes** live on the asset (0..1 per bus, set on the mixer's exposed `MusicVolume` / `SfxVolume` / `UiVolume` in dB; no
   mixer = they multiply each sound). They are defaults: the settings menu (#111) keeps the player's volumes in the profile,
