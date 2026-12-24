@@ -11,6 +11,24 @@ namespace Piglings.Presentation
     /// </summary>
     public static class FountainMath
     {
+        /// <summary>
+        /// How many pieces a chain of this many robots throws (Yam, 2026-12-25: the density follows the combo). Pieces per
+        /// robot run evenly from the first milestone's value to the top one's and stay there, so every extra robot shows,
+        /// until <paramref name="most"/>. 0 below the first milestone.
+        /// </summary>
+        public static int Count(int robots, int[] milestones, float perRobotFirst, float perRobotTop, int most)
+        {
+            float t = NightLightBlend.ComboCloseRamp(robots, milestones, 1f);
+            if (t < 0f) return 0;
+            return Math.Max(1, Math.Min(most, (int)Math.Round(robots * (perRobotFirst + (perRobotTop - perRobotFirst) * t))));
+        }
+
+        /// <summary>
+        /// The pieces a burst really gets when another is still in the air: what is left of the budget, but never less than
+        /// a third of what it asked for (those are taken from the oldest pieces, already falling).
+        /// </summary>
+        public static int Share(int wanted, int free) => Math.Min(wanted, Math.Max(free, (wanted + 2) / 3));
+
         /// <summary>One piece's flight from the screen's bottom edge: its start velocity and the seconds until it falls back to that edge.</summary>
         public readonly struct Flight
         {

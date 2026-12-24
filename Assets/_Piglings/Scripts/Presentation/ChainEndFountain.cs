@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// The chain-end fountain (#110, Yam 2026-12-24): the last thing of a big chain drops out of the screen like a ball into
-    /// a basket, a short swallow, and pieces burst up from that spot, arc and fall back. It answers "what gave me this".
+    /// The chain-end fountain (#110, Yam 2026-12-24 and 12-25): the last link of a big chain drops out of the screen like a
+    /// ball into a basket, and at that moment pieces burst up from that spot, arc and fall back: more and bigger ones for a
+    /// bigger chain. It answers "what gave me this".
     ///
     /// A plain class owned by NightLighting (like FxSprites), so there is nothing new to wire in the scene. Everything is
     /// made once in the constructor: a fixed pool of sprites and one small texture they all share, so a burst creates
@@ -21,7 +22,6 @@ namespace Piglings.Presentation
         }
 
         private const int Cell = 64;     // pixels per shape: more than a piece ever covers on screen; not a tuning value
-        private const int PoolLimit = 96;   // a safety ceiling for the pool, whatever the asset says
 
         private readonly NightLightingDefinition _definition;
         private readonly Transform _root;
@@ -30,7 +30,7 @@ namespace Piglings.Presentation
         private readonly SpriteRenderer _glow;
         private readonly Piece[] _pieces;
         private readonly System.Random _random = new System.Random();
-        private int _next;   // the pool is a ring: when every piece is in the air, the oldest is reused
+        private int _next;   // the pool is a ring (NextSlot)
         private float _glowAt = float.NegativeInfinity;
         private float _glowWidth;
 
@@ -42,8 +42,7 @@ namespace Piglings.Presentation
             _texture = DrawShapes(out _sprites);
             _glow = NewSprite("Glow", unlit, definition.FountainOrder);
             _glow.sprite = _sprites[(int)FountainShape.Glow];
-            int most = Mathf.CeilToInt(definition.FountainCount(1) * definition.ComboCloseGrowthCap);
-            _pieces = new Piece[Mathf.Clamp(most, 1, PoolLimit)];
+            _pieces = new Piece[Mathf.Max(1, definition.FountainMaxPieces)];
             for (int i = 0; i < _pieces.Length; i++) _pieces[i].Look = NewSprite("Piece", unlit, definition.FountainOrder + 1);
         }
 
@@ -55,25 +54,27 @@ namespace Piglings.Presentation
         }
 
         /// <summary>
-        /// The swallow starts now and the burst follows it. <paramref name="at"/> = the exit point on the screen's bottom
+        /// Bursts now (or after Fountain Burst Delay). <paramref name="at"/> = the exit point on the screen's bottom
         /// edge; <paramref name="frameHeight"/> = the visible height (every size is a share of it, so the fountain looks the
-        /// same on a 2-floor and a 4-floor night); ramp and growth = the chain's size (NightLightBlend.Sized).
+        /// same on a 2-floor and a 4-floor night); robots, ramp and growth = the chain's size (NightLightBlend.Sized).
         /// </summary>
         /// <param name="withGlow">False = pieces only: another moment has just started (the photosensitivity gap).</param>
-        public void Launch(Vector2 at, float frameHeight, float ramp, float growth, float now, bool withGlow)
+        public void Launch(Vector2 at, float frameHeight, int robots, float ramp, float growth, float now, bool withGlow)
         {
             var d = _definition;
             float SizedNow(float first, float top) => NightLightBlend.Sized(first, top, ramp, growth);
-            int count = Mathf.Min(_pieces.Length, Mathf.RoundToInt(SizedNow(d.FountainCount(0), d.FountainCount(1))));
+            int wanted = FountainMath.Count(robots, d.ComboMilestones, d.FountainPiecesPerRobot(0), d.FountainPiecesPerRobot(1), _pieces.Length);
+            int free = 0;
+            foreach (var piece in _pieces) if (!piece.On) free++;
+            int count = FountainMath.Share(wanted, free);
             float height = SizedNow(d.FountainHeight(0), d.FountainHeight(1)) * frameHeight;
             float spread = SizedNow(d.FountainSpread(0), d.FountainSpread(1)) * frameHeight;
-            float size = NightLightBlend.Sized(d.FountainPieceSize(0), d.FountainPieceSize(1), ramp, 1f) * frameHeight;
+            float size = SizedNow(d.FountainPieceSize(0), d.FountainPieceSize(1)) * frameHeight;
             float gravity = d.FountainGravity * frameHeight;
-            float burst = now + d.FountainSwallowSeconds;
+            float burst = now + d.FountainBurstDelay;
             for (int i = 0; i < count; i++)
             {
-                ref var p = ref _pieces[_next];
-                _next = (_next + 1) % _pieces.Length;
+                ref var p = ref _pieces[NextSlot(ref free)];
                 float side = (i + Next(0f, 1f)) / count * 2f - 1f;
                 p.On = true;
                 p.Start = burst + Next(0f, d.FountainStagger);
@@ -97,7 +98,7 @@ namespace Piglings.Presentation
         public void Update(float now, float strength)
         {
             var d = _definition;
-            FountainMath.Swallow(now - _glowAt, d.FountainSwallowSeconds, d.FountainGlowRelease, out float width, out float alpha);
+            FountainMath.Swallow(now - _glowAt, d.FountainBurstDelay, d.FountainGlowRelease, out float width, out float alpha);
             alpha *= strength * d.FountainGlowColour.a;
             bool lit = alpha > 0.001f;
             if (_glow.enabled != lit) _glow.enabled = lit;
@@ -114,7 +115,7 @@ namespace Piglings.Presentation
                 ref var p = ref _pieces[i];
                 if (!p.On) continue;
                 float t = now - p.Start;
-                if (t < 0f) continue;   // still in the swallow, or waiting its turn
+                if (t < 0f) continue;   // not burst yet, or waiting its turn
                 // A little past the edge, so it leaves the picture instead of vanishing on it.
                 if (t > p.Flight.Seconds * 1.1f) { p.On = false; p.Look.enabled = false; continue; }
                 FountainMath.At(p.Flight, p.Gravity, t, out float x, out float y);
@@ -126,6 +127,19 @@ namespace Piglings.Presentation
                 p.Look.color = c;
                 if (!p.Look.enabled) p.Look.enabled = true;
             }
+        }
+
+        // A resting piece while there is one; after that the oldest slot, whose piece is falling already.
+        private int NextSlot(ref int free)
+        {
+            if (free > 0)
+            {
+                free--;
+                while (_pieces[_next].On) _next = (_next + 1) % _pieces.Length;
+            }
+            int slot = _next;
+            _next = (_next + 1) % _pieces.Length;
+            return slot;
         }
 
         // The mix of a look: broken wolfbots = cogs, bolts and sparks in turn; stars = two stars to a spark.

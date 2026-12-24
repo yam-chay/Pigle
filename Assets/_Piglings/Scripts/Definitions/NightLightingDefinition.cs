@@ -213,20 +213,28 @@ namespace Piglings.Definitions
         {
             new Color(1f, 0.84f, 0.42f), new Color(1f, 0.95f, 0.78f), new Color(0.72f, 0.85f, 0.98f),
         };
-        [Tooltip("Pieces: at the first milestone, at the top one. Bigger chains add more, up to Combo Close Growth Cap. The pool is " +
-                 "made when the scene starts: raising the top value takes effect on the next Play.")]
-        [SerializeField] private float[] fountainCount = { 18f, 40f };
+        // New names on purpose (they were fountainCount, fountainSpread, fountainPieceSize and fountainSwallowSeconds): an asset saved with
+        // the old ones must get the new defaults.
+        [Tooltip("Pieces per wolfbot in the chain: at the first milestone, at the top one and beyond. 3 and 5 = 18 pieces for 6, " +
+                 "50 for 10, 75 for 15. The spray widens with the chain too, so keep the second well above the first or a big " +
+                 "chain looks thinner.")]
+        [SerializeField] private float[] fountainPiecesPerRobot = { 3f, 5f };
+        [Tooltip("The most pieces in the air at once, all bursts together (the WebGL budget: one small sprite each). The biggest " +
+                 "chains stop here. Made when the scene starts: a change takes effect on the next Play.")]
+        [SerializeField, Range(1, 200)] private int fountainMaxPieces = 100;
         [Tooltip("How high the middle pieces fly, as a share of the visible height (first milestone, top one).")]
         [SerializeField] private float[] fountainHeight = { 0.34f, 0.52f };
-        [Tooltip("How far to each side the outer pieces land, as a share of the visible height (first milestone, top one).")]
-        [SerializeField] private float[] fountainSpread = { 0.2f, 0.44f };
-        [Tooltip("A piece's size as a share of the visible height (first milestone, top one). A wolfbot ball is about 0.05 on night 1.")]
-        [SerializeField] private float[] fountainPieceSize = { 0.038f, 0.048f };
+        [Tooltip("How far to each side the outer pieces land, as a share of the visible height (first milestone, top one). " +
+                 "A wider top spray thins the pieces out: at 0.44 a 10-chain looked sparser than a 6-chain.")]
+        [SerializeField] private float[] fountainSideReach = { 0.2f, 0.25f };
+        [Tooltip("A piece's size as a share of the visible height (first milestone, top one). Bigger chains go a little past it, up to " +
+                 "Combo Close Growth Cap. A wolfbot ball is about 0.05 on night 1. Same number twice = one size for every chain.")]
+        [SerializeField] private float[] fountainPieceScale = { 0.034f, 0.05f };
         [Tooltip("How hard the pieces are pulled back down (visible heights per second²). Higher = a snappier, shorter burst.")]
         [SerializeField, Min(0.1f)] private float fountainGravity = 2.2f;
-        [Tooltip("The beat between the chain's end and the burst (real seconds): the drop is swallowed first. The boom should " +
-                 "land on the burst: sound waits Chain End Burst Delay.")]
-        [SerializeField, Min(0f)] private float fountainSwallowSeconds = 0.14f;
+        [Tooltip("Real seconds between the last link leaving the screen and the burst. 0 = the same moment (Yam, 2026-12-25). " +
+                 "Above 0, a glow closes in on the spot first.")]
+        [SerializeField, Min(0f)] private float fountainBurstDelay = 0f;
         [Tooltip("The pieces leave over this long, not all in one frame.")]
         [SerializeField, Min(0f)] private float fountainStagger = 0.12f;
         [Tooltip("The fastest tumble, degrees a second.")]
@@ -357,10 +365,10 @@ namespace Piglings.Definitions
         public float ChainEndDangerDimming => chainEndDangerDimming;
         public bool ChainEndAtDawn => chainEndAtDawn;
         /// <summary>
-        /// Real seconds from ChainClosed to the moment the player sees burst. For anything that must land with it (the
-        /// chain-end boom): wait this long. 0 for a style without a fountain.
+        /// Real seconds a sound that starts on ChainClosed should wait. Always 0 now: the fountain bursts when the last link
+        /// leaves the screen, a moment BEFORE ChainClosed (it still has to reach the ground), so there is nothing to wait for.
         /// </summary>
-        public float ChainEndBurstDelay => HasFountain ? fountainSwallowSeconds : 0f;
+        public float ChainEndBurstDelay => 0f;
         public bool HasFountain => chainEndStyle == ComboFlashStyle.Fountain || chainEndStyle == ComboFlashStyle.EdgeAndFountain;
         public bool HasEdge => chainEndStyle == ComboFlashStyle.EdgeBoost || chainEndStyle == ComboFlashStyle.EdgeAndWave
                                || chainEndStyle == ComboFlashStyle.EdgeAndFountain;
@@ -370,13 +378,14 @@ namespace Piglings.Definitions
         public Color FountainColour(int any) =>
             fountainColours != null && fountainColours.Length > 0 ? fountainColours[any % fountainColours.Length] : Color.white;
         // Each pair: 0 = at the first milestone, 1 = at the top one.
-        public float FountainCount(int end) => TierValue(fountainCount, end);
+        public float FountainPiecesPerRobot(int end) => TierValue(fountainPiecesPerRobot, end);
+        public int FountainMaxPieces => fountainMaxPieces;
         public float FountainHeight(int end) => TierValue(fountainHeight, end);
-        public float FountainSpread(int end) => TierValue(fountainSpread, end);
-        public float FountainPieceSize(int end) => TierValue(fountainPieceSize, end);
+        public float FountainSpread(int end) => TierValue(fountainSideReach, end);
+        public float FountainPieceSize(int end) => TierValue(fountainPieceScale, end);
         public float FountainGlowWidth(int end) => TierValue(fountainGlowWidth, end);
         public float FountainGravity => fountainGravity;
-        public float FountainSwallowSeconds => fountainSwallowSeconds;
+        public float FountainBurstDelay => fountainBurstDelay;
         public float FountainStagger => fountainStagger;
         public float FountainSpin => fountainSpin;
         public Color FountainGlowColour => fountainGlowColour;

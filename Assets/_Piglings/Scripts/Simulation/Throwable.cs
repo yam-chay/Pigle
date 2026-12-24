@@ -104,6 +104,7 @@ namespace Piglings.Simulation
             if (def.Material != null) circle.sharedMaterial = def.Material;
             body.linearVelocity = velocity;
             session.Bus.Publish(new ThrowReleased(Chain, Id, def.Id));
+            session.AnnounceStone(this);
         }
 
         /// <summary>
@@ -146,6 +147,7 @@ namespace Piglings.Simulation
             circle.sharedMaterial = parent.circle.sharedMaterial;
             body.linearVelocity = velocity;
             _session.Bus.Publish(new StonePieceLaunched(Chain, Id, parent.Id, socket));
+            _session.AnnounceStone(this);
         }
 
         private void Update()

@@ -102,7 +102,17 @@ namespace Piglings.Presentation
             public LastKnock(Vector3 at, bool hasAt, bool byBomb) { At = at; HasAt = hasAt; ByBomb = byBomb; }
         }
 
-        private readonly ChainExits _exits = new ChainExits();   // where each open chain last left the screen
+        private readonly ChainExits _exits = new ChainExits();   // when and where each open chain leaves the screen
+        private readonly List<ChainBody> _bodies = new List<ChainBody>();   // every stone and ball falling in a chain now
+        private readonly List<GameId> _shown = new List<GameId>();          // open chains that already had their fountain
+        private float _fountainGlowAt = float.NegativeInfinity;             // unscaled time of the last glow at an exit
+
+        private readonly struct ChainBody
+        {
+            public readonly GameId Id; public readonly ChainId Chain; public readonly Transform At;
+            public ChainBody(GameId id, ChainId chain, Transform at) { Id = id; Chain = chain; At = at; }
+        }
+
         private ChainEndFountain _fountain;                      // made once in Start; null = no unlit material
 
         private SpriteRenderer _edge;  // made once in Start, hidden until a combo
@@ -128,6 +138,7 @@ namespace Piglings.Presentation
             MakeScreenFlash();
             MakeComboSprites();
             if (session == null) return;
+            session.StoneLaunched += OnStoneLaunched;
             session.Bus.Subscribe<DawnReached>(OnDawn);
             session.Bus.Subscribe<ChainBodyLeft>(OnChainBodyLeft);
             session.Bus.Subscribe<ChainClosed>(OnChainClosed);
@@ -145,6 +156,7 @@ namespace Piglings.Presentation
             if (_waveMesh != null) Destroy(_waveMesh);
             DestroyRingTextures();
             _fountain?.Dispose();
+            if (session != null) session.StoneLaunched -= OnStoneLaunched;
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
             session.Bus.Unsubscribe<ChainBodyLeft>(OnChainBodyLeft);
@@ -162,11 +174,57 @@ namespace Piglings.Presentation
             if (e.Chain.IsNone) return;
             bool hasAt = _robots.TryGetValue(e.Robot, out var robot) && robot != null;
             _lastKnock[e.Chain.Id] = new LastKnock(hasAt ? robot.position : Vector3.zero, hasAt, e.Cause.Kind == CauseKind.Peg);
+            if (hasAt) Follow(e.Robot, e.Chain, robot);
         }
 
         private float ScreenBottom => cameraTransform.position.y - _camera.orthographicSize;
 
-        private void OnChainBodyLeft(ChainBodyLeft e) { if (_camera != null) _exits.Note(e, ScreenBottom); }
+        private void OnStoneLaunched(Throwable stone) => Follow(stone.Id, stone.Chain, stone.transform);
+
+        // A stone or ball joins its chain. The radius comes from its own collider, so "out of the screen" fits any size.
+        private void Follow(GameId id, ChainId chain, Transform body)
+        {
+            float radius = body.TryGetComponent(out CircleCollider2D circle) ? circle.radius * Mathf.Abs(body.lossyScale.x) : 0f;
+            _exits.Join(chain, id, radius);
+            _bodies.Add(new ChainBody(id, chain, body));
+        }
+
+        private void OnChainBodyLeft(ChainBodyLeft e)
+        {
+            for (int i = _bodies.Count - 1; i >= 0; i--) if (_bodies[i].Id == e.Body) _bodies.RemoveAt(i);
+            if (_camera != null) _exits.Note(e, ScreenBottom);
+        }
+
+        // Yam, 2026-12-25: exactly when the chain's last link leaves the screen. ChainClosed is too late: it waits for the
+        // ground, below the picture. Only the bodies falling right now are read (positions, no physics).
+        private void WatchExits()
+        {
+            if (_camera == null || _bodies.Count == 0) return;
+            float bottom = ScreenBottom;
+            foreach (var b in _bodies)
+            {
+                if (b.At == null) continue;
+                var p = b.At.position;
+                _exits.See(b.Chain, b.Id, p.x, p.y, bottom);
+            }
+            foreach (var b in _bodies)
+                if (_exits.Gone(b.Chain, out float x)) ShowFountain(b.Chain, session.ChainDropped(b.Chain), x);
+        }
+
+        // Once per chain. A chain still too small isn't marked: a wolfbot it hits below the edge can still take it there.
+        private void ShowFountain(ChainId chain, int robots, float exitX)
+        {
+            if (_fountain == null || !definition.ComboFlashOn || !definition.HasFountain || _shown.Contains(chain.Id)) return;
+            float ramp = NightLightBlend.ComboCloseRamp(robots, definition.ComboMilestones, definition.ComboCloseRisePower);
+            if (ramp < 0f) return;
+            _shown.Add(chain.Id);
+            float growth = NightLightBlend.ComboCloseGrowth(robots, definition.ComboMilestones, definition.ComboCloseGrowthCap,
+                definition.ComboCloseGrowthRobots);
+            // Every big chain gets its pieces; the glow under them is a light, so it keeps the photosensitivity gap.
+            bool glow = NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _fountainGlowAt, definition.ComboPulseMinGap);
+            if (glow) _fountainGlowAt = Time.unscaledTime;
+            LaunchFountain(exitX, robots, ramp, growth, glow);
+        }
 
         // The chain is over: one flash, sized by how many wolfbots it knocked loose (ChainTracker's own count, the same the
         // popups and the post-run use) — nothing below the first milestone, gentle at it, big at the last, then slowly a
@@ -175,7 +233,11 @@ namespace Piglings.Presentation
         {
             bool known = _lastKnock.TryGetValue(e.Chain.Id, out var last);
             _lastKnock.Remove(e.Chain.Id);
-            bool hasExit = _exits.Take(e.Chain, out float exitX);
+            // Normally the fountain has already burst (WatchExits). Not yet when the last link ended on screen, or fell from
+            // the screen to the ground within one frame, or the chain is the F2 panel's.
+            if (definition != null && _exits.Gone(e.Chain, out float exitX)) ShowFountain(e.Chain, e.RobotsDropped, exitX);
+            _exits.Forget(e.Chain);
+            _shown.Remove(e.Chain.Id);
             if (definition == null || !definition.ComboFlashOn) return;
             var milestones = definition.ComboMilestones;
             float ramp = NightLightBlend.ComboCloseRamp(e.RobotsDropped, milestones, definition.ComboCloseRisePower);
@@ -185,8 +247,6 @@ namespace Piglings.Presentation
             // Photosensitivity (#110): never more than 3 pulses a second. A chain closing inside the gap starts nothing new;
             // if it is bigger it takes over the running pulse without restarting it (blended over Combo Tier Blend Seconds).
             bool newPulse = NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _flashAt, definition.ComboPulseMinGap);
-            // Every big chain gets its fountain, even inside the gap: small moving pieces aren't a flash. Its glow is.
-            if (hasExit && definition.HasFountain && _fountain != null) LaunchFountain(exitX, ramp, growth, newPulse);
             // For Yam's "did I reach it?" (#110): in the editor and Development builds, every chain big enough says so.
             if (Debug.isDebugBuild)
                 Debug.Log($"[Combo] a chain of {e.RobotsDropped} ended ({definition.ChainEndStyle}): danger warning {_warning:P0}, " +
@@ -215,11 +275,11 @@ namespace Piglings.Presentation
         }
 
         // From where the chain's last body fell out, on the screen's bottom edge, kept inside the picture's sides.
-        private void LaunchFountain(float exitX, float ramp, float growth, bool withGlow)
+        private void LaunchFountain(float exitX, int robots, float ramp, float growth, bool withGlow)
         {
             float halfHeight = _camera.orthographicSize, halfWidth = halfHeight * _camera.aspect * 0.97f, middle = cameraTransform.position.x;
             var at = new Vector2(Mathf.Clamp(exitX, middle - halfWidth, middle + halfWidth), ScreenBottom);
-            _fountain.Launch(at, halfHeight * 2f, ramp, growth, Time.unscaledTime, withGlow);
+            _fountain.Launch(at, halfHeight * 2f, robots, ramp, growth, Time.unscaledTime, withGlow);
         }
 
         private float ChainEndStrength(float night, float day) =>
@@ -577,6 +637,7 @@ namespace Piglings.Presentation
                       Mathf.Lerp(definition.ComboWaveStartRadius, Sized(definition.ComboWaveEndRadius), spread),
                       NightLightBlend.WaveWidth(spread, definition.ComboWaveWidthStart, definition.ComboWaveWidthEnd));
 
+            WatchExits();
             _fountain?.Update(Time.unscaledTime, chainEnd);
 
             ApplyFloorLines(w, floorFlare);
