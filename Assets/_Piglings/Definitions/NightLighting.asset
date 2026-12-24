@@ -1,0 +1,203 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c75fa355a76ba854cb2f4c83a7e130ae, type: 3}
+  m_Name: NightLighting
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.NightLightingDefinition
+  worldNightColour: {r: 0.4, g: 0.45, b: 0.72, a: 1}
+  worldNightIntensity: 0.65
+  worldDawnColour: {r: 1, g: 0.8, b: 0.66, a: 1}
+  worldDawnIntensity: 0.9
+  actorLayers:
+  - Pig
+  actorNightColour: {r: 0.82, g: 0.86, b: 1, a: 1}
+  actorNightIntensity: 0.9
+  actorDawnColour: {r: 1, g: 0.92, b: 0.84, a: 1}
+  actorDawnIntensity: 1
+  dawnSeconds: 2.5
+  dawnCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  moon:
+    colour: {r: 0.62, g: 0.76, b: 1, a: 1}
+    intensity: 2.1
+    innerRadius: 3
+    outerRadius: 17
+    normalMapDistance: 3.2
+    atDawn: 0.2
+    offset: {x: -6, y: 5.4}
+  pigHole:
+    colour: {r: 1, g: 0.74, b: 0.42, a: 1}
+    intensity: 1.6
+    innerRadius: 0.4
+    outerRadius: 2.6
+    normalMapDistance: 1.6
+    atDawn: 0.4
+    offset: {x: 0, y: 0}
+  yardFire:
+    colour: {r: 1, g: 0.62, b: 0.34, a: 1}
+    intensity: 1
+    innerRadius: 0.5
+    outerRadius: 6.5
+    normalMapDistance: 2.6
+    atDawn: 0.3
+    offset: {x: 0, y: -5.6}
+  dangerLine:
+    colour: {r: 1, g: 0.5, b: 0.2, a: 1}
+    intensity: 1.3
+    innerRadius: 0.5
+    outerRadius: 3
+    normalMapDistance: 1
+    atDawn: 0.3
+    offset: {x: 0, y: 0}
+  dangerLineSize: {x: 4.6, y: 0.16}
+  dangerLineFalloff: 0.8
+  dangerWarningOn: 1
+  dangerWarningStartDistance: 2.4
+  dangerWarningColour: {r: 1, g: 0.16, b: 0.1, a: 1}
+  dangerWarningMaxBoost: 1.2
+  dangerWarningPulseSpeed: 2.5
+  dangerWarningPulseDepth: 0.5
+  comboFlashOn: 1
+  comboMilestones: 060000000a000000
+  comboTierStrength:
+  - 0.5
+  - 1
+  comboRepeatEvery: 5
+  comboFlashColour: {r: 1, g: 0.86, b: 0.62, a: 1}
+  comboWorldBoost: 0.45
+  comboFloorLineBoost: 1
+  comboAttack: 0.06
+  comboDecay: 0.45
+  comboScreenFlashAlpha:
+  - 0
+  - 1
+  comboScreenFlashColour: {r: 1, g: 0.95, b: 0.82, a: 1}
+  comboScreenFlashHold: 0.18
+  comboScreenFlashDecay: 0.8
+  comboExtraWorldBoost:
+  - 0
+  - 1
+  comboExtraFloorLineBoost:
+  - 0
+  - 2
+  comboScreenFlashLayer: PopUp
+  comboScreenFlashOrder: -100
+  comboFreezeOn: 0
+  comboFreezeSeconds:
+  - 0
+  - 0.35
+  comboFreezeTimeScale: 0
+  comboFreezeEaseSeconds: 0.15
+  comboFreezeMinGap: 1.5
+  floorLinesOn: 1
+  floorLinesMatchDangerLine: 1
+  floorLineColour: {r: 1, g: 0.68, b: 0.38, a: 1}
+  floorLineShare: 0.45
+  floorLineAtDawn: 0.3
+  floorLineHeight: 0.09
+  floorLineSize: {x: 4.4, y: 0.18}
+  floorLineFalloff: 0.55
+  floorLineNormalMapDistance: 1
+  normalMaps:
+  - source: {fileID: 2800000, guid: 4589435be9789ca43a736cfdd88f4db5, type: 3}
+    scale: 0.4
+    bevel: 10
+    tones: 1
+  - source: {fileID: 2800000, guid: 03ad35d3b3dd79c4a814c549266f78d3, type: 3}
+    scale: 0.4
+    bevel: 10
+    tones: 1
+  - source: {fileID: 2800000, guid: 3621e2efc9a14c2459a255e12627781e, type: 3}
+    scale: 0.4
+    bevel: 10
+    tones: 1
+  - source: {fileID: 2800000, guid: e9d684860622e634ab29a8eeecdccf3d, type: 3}
+    scale: 0.4
+    bevel: 10
+    tones: 1
+  - source: {fileID: 2800000, guid: ac16598972da9db46bcfefdf156328db, type: 3}
+    scale: 0.4
+    bevel: 10
+    tones: 1
+  - source: {fileID: 2800000, guid: 39b545c54b746df4da99561701622919, type: 3}
+    scale: 1
+    bevel: 12
+    tones: 0.5
+  - source: {fileID: 2800000, guid: 6af98622f83be804183ace79d21a9280, type: 3}
+    scale: 1
+    bevel: 10
+    tones: 0.3
+  - source: {fileID: 2800000, guid: 7b8c54e28b9c4744b9efe22c26bb7d71, type: 3}
+    scale: 1
+    bevel: 14
+    tones: 0.3
+  - source: {fileID: 2800000, guid: c7110a1d893275b479d2bb3920a9733b, type: 3}
+    scale: 1
+    bevel: 14
+    tones: 0.3
+  - source: {fileID: 2800000, guid: ef0693cdaa75b954db760ad64f32dce8, type: 3}
+    scale: 1
+    bevel: 14
+    tones: 0.3
+  - source: {fileID: 2800000, guid: 51390f13ebad05e49b32d582bfc361e8, type: 3}
+    scale: 1
+    bevel: 14
+    tones: 0.3
+  - source: {fileID: 2800000, guid: e4641d51dff65a74884c32e636d30224, type: 3}
+    scale: 1
+    bevel: 10
+    tones: 0.4
+  - source: {fileID: 2800000, guid: 560ba9160ba34824389ccef2dad1c3f6, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
+  - source: {fileID: 2800000, guid: 0b15e6bbff99a1246b027413cb7a8c90, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
+  - source: {fileID: 2800000, guid: 8e6f3e7673c766046a1d48b2eb5e36e9, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
+  - source: {fileID: 2800000, guid: fb5956b027ec4f047b07dc8670cc75df, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
+  - source: {fileID: -8653719598885068355, guid: 8dfd09f5c5524d44890d789f11e25b2b, type: 3}
+    scale: 1
+    bevel: 14
+    tones: 0.2
+  - source: {fileID: -8653719598885068355, guid: d5f4d75b2f198694fb1e6b1f5823fd9b, type: 3}
+    scale: 1
+    bevel: 14
+    tones: 0.2
