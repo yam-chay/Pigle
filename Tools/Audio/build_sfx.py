@@ -7,7 +7,7 @@
 Needs ffmpeg and numpy. To change a sound, change its recipe below and run again: the clip and its log row stay in step.
 Writes <output>/SFX/*.wav (and deletes clips there that no recipe makes any more) and <output>/licence-log.md.
 
-A recipe is a list of layers: (pack, file, semitones, volume, delay in seconds[, wobble Hz]). Every clip then gets the same
+A recipe is a list of layers: (pack, file, semitones, volume, delay in seconds[, wobble Hz[, glide semitones]]). Every clip then gets the same
 finish: mono, silence trimmed at both ends, cut to `max seconds`, fade out, peak at -1 dBFS or lower, so that the variations
 of a cue are close in loudness (otherwise the round robin is heard as a volume pattern).
 
@@ -63,8 +63,14 @@ CUES = {
                          [[(I, f"impactWood_light_{n:03d}", 4, 1, 0), (I, f"impactMetal_light_{n:03d}", -7, .3, 0)] for n in range(4)]),
     "ballOnBall": (0.25, one(I, *nn("impactMetal_light", 0, 1, 2, 3, 4)) + one(I, *nn("impactMetal_medium", 0, 3), st=9) + one(R, "metalLatch", st=-7)),
     "ballOnBallDetail": (0.10, one(I, *nn("impactTin_medium", 1, 3), st=5) + one(I, *nn("impactGlass_light", 1, 4), st=-3)),
-    "ballOnWall": (0.25, one(I, *nn("impactPlank_medium", 0, 1, 2, 4)) + one(R, "chop", st=-7) + one(R, "footstep03", "bookPlace2") + one(I, "impactPunch_medium_001", st=3)),
-    "stoneOnWall": (0.25, one(I, *nn("impactWood_heavy", 0, 2, 3, 4)) + one(R, "doorClose_4") + [[(I, "impactPlank_medium_002", -4, 1, 0), (I, "impactMining_003", 7, .5, 0)]]),
+    # the walls (#123): the old ones were dull thuds that sat under the music. A board's crack and a ring of tin on top of the thud
+    # carry them on any speaker: tin robots clank, the stone cracks.
+    "ballOnWall": (0.25, [[(I, f"impactPlank_medium_{n:03d}", 5, .7, 0), (I, f"impactTin_medium_{t:03d}", st, 1, 0)] for n, t, st in ((0, 0, 4), (2, 3, 1), (4, 4, 9))] +
+                         [[(R, "chop", -2, .8, 0), (I, f"impactMetal_light_{t:03d}", st, .7, .002)] for t, st in ((1, -9), (3, -5))] +
+                         [[(R, b, 3, .8, 0), (I, f"impactMetal_medium_{t:03d}", st, .6, 0)] for b, t, st in (("bookPlace2", 0, -7), ("footstep03", 3, -4), ("bookPlace1", 2, -10))]),
+    "stoneOnWall": (0.30, [[(I, f"impactWood_heavy_{n:03d}", st, .7, 0), (I, f"impactPlank_medium_{p:03d}", st + 1, 1, 0), (I, f"impactMining_{m:03d}", 11, 1, .003)]
+                           for n, p, m, st in ((0, 2, 3, 2), (2, 0, 1, 5), (3, 4, 0, 0), (4, 1, 4, 7))] +
+                          [[(R, "doorClose_4", 3, 1, 0), (I, "impactMining_002", 9, 1, 0)], [(R, "chop", -5, 1, 0), (I, "impactPlank_medium_003", 0, .7, 0), (I, "impactMining_001", 14, .8, 0)]]),
     "bodyOnRobot": (0.25, one(I, *nn("impactMetal_heavy", 0, 3, 4), st=-5) + one(I, *nn("impactPlate_heavy", 0, 2))),
     # straw under the thud on half of them
     "ballLands": (0.30, one(I, *nn("impactSoft_medium", 0, 1, 2, 3)) + [[(I, f"impactSoft_medium_{(n + 2) % 5:03d}", 1, 1, 0), (I, f"footstep_{ground}_{n:03d}", 2, .6, .01)] for n, ground in ((0, "snow"), (1, "grass"), (3, "snow"), (4, "carpet"))]),
@@ -78,8 +84,17 @@ CUES = {
     "pegSplitter": (0.30, [[(F, f, st, 1, 0)] for f, st in zip(("glass_001", "glass_002", "glass_003", "glass_005", "glass_006"), tuned(2280, 1913, 2018, 1977, 2202, 1452))]),
     "stoneSplit": (0.40, [[(I, f"impactMining_{n:03d}", 7, 1, 0), (I, f"impactPlate_light_{n:03d}", 2, .5, a), (I, f"impactPlate_light_{(n + 1) % 5:03d}", 4, .4, b)]
                           for n, a, b in ((0, .05, .12), (1, .04, .09), (2, .06, .15), (3, .03, .11), (4, .07, .13))]),
-    "bombExploded": (0.70, [[(I, f"impactPunch_heavy_{n:03d}", -5, 1, 0), (I, f"impactPlank_medium_{p:03d}", 0, .5, 0), (I, f"impactMining_{m:03d}", -4, .7, .02)]
+    # the thud, the same thud at its own pitch for small speakers, splitting boards, and bits of tin and gravel raining after it
+    "bombExploded": (1.20, [[(I, f"impactPunch_heavy_{n:03d}", -8, .7, 0), (I, f"impactPunch_heavy_{(n + 2) % 5:03d}", 3, .7, 0), (I, f"impactPlank_medium_{p:03d}", (n % 3) * 3 - 3, 1, 0),
+                             (I, f"impactMining_{m:03d}", 2, 1, .015), (I, f"impactMining_{n:03d}", 9, .9, .05 + (n % 2) * .03), (I, f"impactGlass_heavy_{p:03d}", -9, .35, .03),
+                             (I, f"impactTin_medium_{m:03d}", 4, .22, .26), (I, f"impactPlate_light_{n:03d}", 3, .25, .38), (I, f"impactTin_medium_{n:03d}", 7, .14, .52)]
                             for n, p, m in ((0, 0, 0), (1, 1, 1), (2, 2, 2), (3, 4, 3), (4, 3, 4))]),
+    # the gold peg's bonus: a coin, two small bells a fifth apart, a clink of plate and a handful of real coins. Plays with pegBouncy
+    "pegBonus": (0.60, [[(I, f"impactBell_heavy_{b:03d}", st, .8, 0), (I, f"impactBell_heavy_{b:03d}", st + 7, 1, .075), (I, f"impactPlate_light_{k:03d}", 12, .35, 0), (R, c, 3, .45, .05)]
+                        for k, (b, st, c) in enumerate(((1, 24, "handleCoins"), (0, 24, "handleCoins2"), (3, 26.7, "handleCoins"), (1, 22, "handleCoins2")))]),
+    # the gravity peg (#120): cloth and a bell sliding upward, the opposite of everything else here, which falls
+    "pegGravity": (0.70, [[(I, f"impactBell_heavy_{b:03d}", st, .8, 0, 0, 14), (R, c, -4, 1, .02, 0, 10), (I, f"impactWood_light_{k:03d}", 0, .6, 0)]
+                          for k, (b, st, c) in enumerate(((0, 0, "cloth1"), (3, 2.7, "cloth3"), (1, 0, "cloth4"), (0, 2, "cloth2")))]),
     "pegRecharged": (0.35, one(F, "open_002", "open_003", "open_004")),
     "pegThrow": (0.25, one(R, "cloth1", "cloth2", "cloth3", "cloth4", st=8)),
     "pegPlaced": (0.25, one(I, *nn("impactWood_heavy", 1, 3, 4), st=3) + [[(I, "impactWood_medium_002", -2, 1, 0), (I, "impactPlank_medium_004", 2, .5, 0)]]),
@@ -110,12 +125,21 @@ CUES = {
     "postRunAppear": (0.45, one(R, "bookFlip1", "bookFlip2")),
     "slicePlaced": (0.35, [[(I, f"impactWood_heavy_{n:03d}", -4, 1, 0), (I, f"impactPlank_medium_{n:03d}", -4, .6, .01)] for n in (0, 1, 3, 4)]),
     "uiHover": (0.12, one(U, "rollover2", "rollover3", "rollover4", "rollover5")),
-    "uiClick": (0.12, one(U, "click1", "click2", "click4", "click5")),
+    # a small wooden latch: the pack's click on its own is 0.03 s long and was easy to miss
+    "uiClick": (0.14, [[(I, f"impactWood_light_{n:03d}", 7, 1, .004), (U, c, 0, .8, 0)] for n, c in ((0, "click1"), (1, "click2"), (3, "click4"), (4, "click5"))]),
+    # walking to a corner of the barn and back
+    "uiOpen": (0.45, [[(R, "bookOpen", 2, 1, 0), (I, "impactWood_light_001", 0, .5, 0)], [(R, "bookFlip2", 0, 1, 0), (I, "impactWood_light_003", 0, .5, 0)], [(R, "handleSmallLeather2", -2, 1, 0), (I, "impactWood_light_000", 0, .5, 0)]]),
+    "uiBack": (0.40, [[(R, "bookClose", 0, 1, 0)], [(R, "bookPlace1", 0, 1, 0), (R, "cloth1", 2, .5, 0)], [(R, "bookPlace3", -2, 1, 0), (R, "cloth3", 2, .5, 0)]]),
 }
 FAR = {"nightAmbience"}
-DRIVE = {"bigComboBoom": 3, "hourReached": 2}   # pushed into a soft ceiling: louder on every speaker at the same peak
+DRIVE = {"bigComboBoom": 3, "hourReached": 2, "bombExploded": 4, "knock": 2.5, "ballOnWall": 2.5, "stoneOnWall": 2.5, "ballOnBall": 1.8, "bodyOnRobot": 2.2, "ballOnHold": 1.5}   # pushed into a soft ceiling: louder on every speaker at the same peak
 SQUASH_MOST = 3
-MUSIC_ROWS = ["| `Music/nightLoop.ogg` | nightLoop | Flowerbed Fields [Loop] | https://opengameart.org/content/flowerbed-fields-loop | Zane Little Music | CC0 1.0 | 2026-12-24 | none |"]
+FLOWERBED = "Flowerbed Fields [Loop] | https://opengameart.org/content/flowerbed-fields-loop | Zane Little Music | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_music.py`"
+MUSIC_ROWS = [f"| `Music/{name}.ogg` | {name[:-3]} | {FLOWERBED}: {edit} |" for name, edit in (
+    ("nightMusic_01", "less around 2 kHz, 1 s tail"),
+    ("nightMusic_02", "tunes in another order, 2 semitones down, softer attacks, drums under it, 1 s tail"),
+    ("dayMusic_01", "slowed to 0.8 like a tape, attacks taken out, softer highs, a little echo, 1 s tail"))] + [
+    f"| `Music/nightMusic_02.ogg` | nightMusic | {NAMES[I]} — impactPunch_heavy_000 + impactSoft_heavy_001 + impactSoft_heavy_003 (the drums) | {PAGES[I]} | Kenney | CC0 1.0 | {CHECKED} | `Tools/Audio/build_music.py` |"]
 
 
 def load(root, pack, name):
@@ -130,9 +154,14 @@ def trim(x):
     return x[on[0]:on[-1] + 1]
 
 
-def repitch(x, semitones, wobble):
-    """Like a tape: higher is also shorter. `wobble` (Hz) adds a pitch wobble that dies out, the way a spring does."""
+def repitch(x, semitones, wobble=0, glide=0):
+    """Like a tape: higher is also shorter. `wobble` (Hz) adds a pitch wobble that dies out, the way a spring does.
+    `glide` (semitones) slides the pitch up by that much, evenly, from start to end."""
     rate = 2 ** (semitones / 12)
+    if glide:
+        t = np.arange(int(len(x) / rate)) / (len(x) / rate)
+        pos = np.cumsum(rate * 2 ** (glide * t / 12))
+        return np.interp(pos[pos < len(x) - 1], np.arange(len(x)), x)
     if not wobble: return np.interp(np.arange(0, len(x) - 1, rate), np.arange(len(x)), x)
     t = np.arange(int(len(x) / rate)) / SR
     rates = rate * 2 ** ((7 * np.exp(-t * 7) * np.sin(2 * np.pi * wobble * t)) / 12)
@@ -170,7 +199,7 @@ def build(root, layers, longest, distant, drive):
     parts = []
     for pack, name, st, vol, delay, *wobble in layers:
         x = trim(load(root, pack, name))
-        x = repitch(x / np.abs(x).max(), st, wobble[0] if wobble else 0) * vol
+        x = repitch(x / np.abs(x).max(), st, *wobble) * vol
         parts.append((int(delay * SR), x))
     out = np.zeros(max(d + len(x) for d, x in parts))
     for d, x in parts: out[d:d + len(x)] += x
@@ -206,7 +235,7 @@ def main(root, out):
             made.add(name); seconds += len(x) / SR
             merged = {}
             for pack, f, st, vol, delay, *wobble in layers:
-                merged.setdefault(pack, []).append(f + (f" ({st:+g} st{', wobble' if wobble else ''})" if st or wobble else ""))
+                merged.setdefault(pack, []).append(f + (f" ({st:+g} st{', wobble' if wobble and wobble[0] else ''}{f', slides up {wobble[1]} st' if len(wobble) > 1 else ''})" if st or wobble else ""))
             for pack, files in merged.items():
                 rows.append(f"| `SFX/{name}` | {cue} | {NAMES[pack]} — {' + '.join(files)} | {PAGES[pack]} | Kenney | CC0 1.0 | {CHECKED} | `Tools/Audio/build_sfx.py` |")
     for name in old - made: os.remove(os.path.join(folder, name))

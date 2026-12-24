@@ -34,16 +34,22 @@ toy-like, never harsh. Hits are short and dry; the big moments (boom, dawn) are 
   one furthest along the chain is heard, as loud as the hardest hit.
   Hit strength moves the knock's own note only a quarter as much (`Strength Pitch`): at full it bent the note by up to 3.5
   semitones, more than the step between two notes. Volume and the detail layer still take all of it.
-- **Loudness order** (`measure_sfx.py` prints it): the boom and the danger warning, the hour chime, the sting, breach, the knock,
-  then everything a chain does by itself. The boom has the same hits at their own pitch and a chord on top of the octave-down
-  ones, so a small speaker plays it too. The hour chime ducks the rest.
-- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.6). In 80 simulated 25-robot chains (about 3 s, with music)
-  the highest peak was 0.71 of full scale; in 40 storms of two overlapping big chains, a bomb, the danger warning and a chime, 0.89.
+- **Loudness order** (`measure_sfx.py` prints it): the boom, the bomb and the danger warning, the hour chime, the walls and the knock,
+  the sting, then everything a chain does by itself. The boom and the bomb have the same hits at their own pitch on top of the low
+  ones, so a small speaker plays them too. The hour chime ducks the rest.
+- **The hits stand over the music** (Yam, 2026-12-24, #123: the metal hit and the stone on the wall tell how strong a combo is).
+  `Tools/Audio/measure_mix.py` mixes 40 simulated 25-robot chains (invented timing and speeds) and measures each hit against the music
+  under it, without lows. Median, before → after, night tune 1: knock +1 → +12 dB, ball on ball -7 → +7, robot hit -7 → +8, stone on wall
+  -10 → +9, ball on wall -11 → +8. Four things did it: the clips (walls crack and clank, not thud; hits pressed fuller),
+  the music (0.4 → 0.32, and less of it around 2 kHz), a dip of the music under hard hits (`Ducks Music`, to 60 %, back over
+  1.2 s), and ordinary hits playing louder (`Strength Full At` 6 → 5, `Quietest Hit` 0.25 → 0.35).
+- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.5). In the same 40 chains, each with a bomb, special pegs, the
+  danger warning and the boom, the median peak is 0.79 of full scale; 1 chain in 40 passes it (worst 1.21).
 - **Hour chime and refilled stones** climb the same scale.
-- **Music is phrases, not a loop:** Flowerbed Fields is cut at its own bar lines into four 16-bar phrases (A B A' B'), dealt
-  round robin, never the same tune twice in a row, with a breath between them: about 8 s in hour 1, 2 s by hour 5. The breath was chosen over seamless joins
-  because compressed clips start a little late on the Web, which would be heard at a seam. If the tab loses focus, a phrase
-  carries on where the music is and only ever ends in a short fade (simulated; test it in the browser, #114).
+- **The music never stops** (Yam, 2026-12-24, #123: it stopped for some seconds and came back; it did not play before the first throw or in
+  the barn). It used to be phrases with 1.5 to 10 s of silence between them. Now a tune plays through, and its next pass starts
+  under the last second of the one before (`MusicDecks`). Each file ends with 1 s of its own opening, so a clip that starts late on the
+  Web leaves no hole. CoreCheck plays a 13-minute evening through it, with stuck frames and late starts, and finds no silence.
 - **Night ambience:** a distant creak, door, tin or cloth every 5 to 13 s, quiet, lowest priority, only while the night runs.
 
 Every number above is on the `AudioDefinition` asset. A simulated 7-minute night (about 2,900 sounds) peaked at 11 of 24 voices.
@@ -68,10 +74,12 @@ Every number above is on the `AudioDefinition` asset. A simulated 7-minute night
 | Event | What the player hears | Cue | Driven by | Var. | Pri. | Limit | P |
 |---|---|---|---|---|---|---|---|
 | `PegHit` Plain (or a Bomb's body) | a placed wooden peg, brighter than an empty hold | `pegPlain` | strength, level (+2 st) | 5 × 4 | 4 | 3 / 0.03 | 2 |
-| `PegHit` Bouncy | a springy boing | `pegBouncy` | strength, level (+2 st) | 5 | 6 | 3 / 0.03 | 1 |
+| `PegHit` Bouncy (the gold peg) | a springy boing | `pegBouncy` | strength, level (+2 st) | 5 | 6 | 3 / 0.03 | 1 |
+| `PegBounced` (the gold peg gave its bonus) | a coin: two small bells and real coins, over the spring | `pegBonus` | level = bonus (pentatonic) | 4 | 8 | 2 / 0.06 | 1 |
+| `PegHit` Gravity (#120) | cloth and a bell sliding **up**: what hit it starts falling upward | `pegGravity` | level (+2 st) | 4 | 8 | 2 / 0.15 | 1 |
 | `PegHit` Splitter | a needle's metallic ting | `pegSplitter` | strength, level (+2 st) | 5 | 6 | 2 / 0.03 | 2 |
 | `StoneSplit` | a crack + scatter of pebbles | `stoneSplit` | level = pieces (+2 st) | 5 | 7 | 2 / 0.03 | 2 |
-| `BombExploded` | a cartoon boom, short tail | `bombExploded` | level (−1.5 st: bigger = deeper) | 5 | 9 | 2 / 0.05 | 1 |
+| `BombExploded` | a cartoon boom: thud, splitting boards, bits of tin and gravel raining after it (0.6 s) | `bombExploded` | level (−1.5 st: bigger = deeper) | 5 | 9 | 2 / 0.05 | 1 |
 | `PegRecharged` | a fuse fizz, quiet | `pegRecharged` | — | 3 | 3 | 2 / 0.03 | 3 |
 | `PegThrower.Thrown` | a light whoosh (a peg flying to its socket) | `pegThrow` | — | 4 | 5 | 1 / 0.03 | 2 |
 | `PegPlaced` | a wooden peg knocked into its hole | `pegPlaced` | — | 4 | 6 | 1 / 0.03 | 2 |
@@ -105,15 +113,20 @@ with the chain's size and so can happen often without wearing out.
 | `NightFlow` → PostRun | a paper whoosh, the panel arriving | `postRunAppear` | UI | 2 | 8 | 2 |
 | `SlicePicker.SliceChanged` | a heavy wooden block set in place | `slicePlaced` | UI | 4 | 6 | 3 |
 | `BarnInteraction.HoverStarted`, button hover | a soft tick | `uiHover` | UI | 4 | 4 | 3 |
-| button click (UnityEvent → `AudioDirector.PlayUiClick`) | a wooden click | `uiClick` | UI | 4 | 8 | 2 |
+| button press (`ButtonSound` on every button; greyed-out ones are silent) | a small wooden latch | `uiClick` | UI | 4 | 8 | 2 |
+| barn room → a corner of the barn (the tower, a picker) | a book opening, a bit of leather | `uiOpen` | UI | 3 | 6 | 2 |
+| back to the barn room | a book closing | `uiBack` | UI | 3 | 6 | 2 |
 
 ## Music
 
 | When | What | Field | P |
 |---|---|---|---|
-| fades in over 2 s from the **first throw** (or a UI click) — the browser's first click, until the title scene exists (M11.T8-c); down to 35 % at `NightEnded` | phrases of one CC0 track, with a breath between them (above); more tracks = `nightLoop_02`, `_03`… | `nightLoop` | 1 |
+| the barn: from load until Start night | calm: the night's tune slowed to 0.8, without its plucked attacks | `dayMusic` | 1 |
+| from Start night (the camera rises) to the end of the post-run, crossfading over 2 s; 35 % after `NightEnded` | the night's own tune: night 1 `nightMusic_01`, night 2 `nightMusic_02`, night 3 the first again… After 2 passes (about 3:30) the next one takes over | `nightMusic` | 1 |
+| on the way back to the barn | fades out: the scene is about to reload, and would cut it | — | — |
 
-By hour only the breaths change; real dynamic music is later.
+All three are arrangements of one CC0 track (`Tools/Audio/build_music.py`), so they share their melodies. Really different tunes need downloads:
+`sources.md`. A reload (Retry, back to the barn) starts the music again from its beginning.
 
 ## Not heard yet (decided, not missing)
 
@@ -123,25 +136,24 @@ By hour only the breaths change; real dynamic music is later.
 
 ## WebGL budget (the plan the local half checks)
 
-- **Voices:** 24 SFX voices + 1 music source = 25 AudioSources, all created once at scene start (no runtime allocation).
+- **Voices:** 24 SFX voices + 3 music sources (for the crossfades) = 27 AudioSources, all created once at scene start (no runtime allocation).
   Per-cue limits and cooldowns mean a 20-robot chain plays about 4 knocks (+ their details) + 3 ticks at once, not 40.
 - **Import settings (SFX):** mono, Force To Mono on, 44.1 kHz → **Override sample rate 22 050 Hz** for hits (they are short
   and bright enough), Load Type **Decompress On Load** (low latency, needed for hits), Compression **Vorbis q 0.5** for
   desktop; Web uses AAC whatever is set. Preload Audio Data on.
 - **Import settings (music):** stereo, Load Type **Compressed In Memory** (Unity's advice for Web music), quality 0.4, keep the
   source a WAV for clean loop points.
-- **Import settings (exceptions):** `pegRecharged` keeps **44 100 Hz** (it lives at 8 to 13 kHz). `nightAmbience`, `nightWon`, `nightLost`, `dawnReached`, `postRunAppear` → **Compressed In Memory**:
+- **Import settings (exceptions):** `pegRecharged` and `pegBonus` keep **44 100 Hz** (hiss and coins live above 8 kHz). `nightAmbience`, `nightWon`, `nightLost`, `dawnReached`, `postRunAppear` → **Compressed In Memory**:
   they are long and a few hundredths of a second late is fine.
 - **Provenance data:** the WAVs handed over carry about 6 KB of C2PA metadata each (added by the outputs folder, not by the script). Leave it.
-- **Memory estimate (198 clips, 2026-12-24):** on the Web, Decompress On Load clips are decoded to **32-bit float at the
-  AudioContext's rate (usually 48 kHz)**: 43 s of clips ≈ **8.3 MB**. The five cues above stay compressed (≈ 0.3 MB; decoded they
-  would add 3.7 MB). The music **must stay Compressed In Memory** (≈ 1.7 MB; decoded ~40 MB). **Total ≈ 10.5 MB in memory (budget 11), ≈ 2.5 MB
-  download.** #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
+- **Memory estimate (212 clips, 2026-12-25):** on the Web, Decompress On Load clips are decoded to **32-bit float at the
+  AudioContext's rate (usually 48 kHz)**: 50 s of clips ≈ **9.6 MB**. The five cues above stay compressed (≈ 0.3 MB). The three music files
+  **must stay Compressed In Memory** (≈ 4.1 MB). **Total ≈ 14 MB in memory: over the old budget of 11**, because of two more tunes; ≈ 5 MB
+  download. #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
 - **iOS Silent Mode:** Unity's Web page notes that Decompress On Load clips may be inaudible on iOS in Silent Mode
   (Compressed In Memory ones play). Matters only if the itch build is played on iPhones; then the fix is a setting per clip.
-- **Browser unlock:** browsers block sound until the first click / key. Until the title scene exists (M11.T8-c) the first
-  click in TestNight is a throw, so the music's fade-in starts on the first throw (`Music Starts On First Throw`), never
-  silently before it.
+- **Browser unlock:** browsers hold back all sound until the first click / key. The music is already running then, so it comes in with
+  that click (the first one is in the barn). Check it in the browser (#114).
 - **Web limits (Unity 6 manual, "Audio in Web"):** the mixer works for group volume only (no effects, no snapshots) — so the
   danger cue's and the boom's duck is done in code (`Duck To` / `Duck Seconds` / `Duck Release Seconds` on the asset);
   pitch must be positive (`AudioMath.Pitch` clamps to ≥ Min Pitch).

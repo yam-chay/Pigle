@@ -26,6 +26,7 @@ namespace Piglings.Definitions
         PegPlain, PegBouncy, PegSplitter, StoneSplit, BombExploded, PegRecharged, PegThrow, PegPlaced, PegMerged,
         Breach, StoneStolen, StoneAdded, DangerWarning, ComboMilestone, BigComboBoom,
         HourReached, DawnReached, NightWon, NightLost, NightAmbience, PostRunAppear, SlicePlaced, UiHover, UiClick,
+        PegBonus, PegGravity, UiOpen, UiBack,
     }
 
     /// <summary>
@@ -68,6 +69,8 @@ namespace Piglings.Definitions
         public AudioBus bus = AudioBus.Sfx;
         [Tooltip("While it plays, every other sound effect is ducked (Duck section) — so it can't be masked. The Web mixer can't duck, so code does.")]
         public bool ducksOthers;
+        [Tooltip("The music dips under it (Music section), deeper for a harder hit. For the hits that tell how strong a chain is. A cue that ducks others dips the music too.")]
+        public bool ducksMusic;
 
         public bool HasClips => clips != null && clips.Length > 0;
     }
@@ -80,17 +83,6 @@ namespace Piglings.Definitions
         public int[] degrees;
         public ChainContour() { }
         public ChainContour(params int[] degrees) { this.degrees = degrees; }
-    }
-
-    /// <summary>A stretch of the night music that stands on its own, in seconds of the clip. Cut on bar lines.</summary>
-    [Serializable]
-    public struct MusicPhrase
-    {
-        [Min(0f)] public float from;
-        [Min(0f)] public float to;
-        [Tooltip("Phrases with the same number are the same tune: they are never played one after the other.")]
-        public int tune;
-        public MusicPhrase(float from, float to, int tune) { this.from = from; this.to = to; this.tune = tune; }
     }
 
     /// <summary>
@@ -110,9 +102,9 @@ namespace Piglings.Definitions
         [SerializeField] private string sfxVolumeParameter = "SfxVolume";
         [SerializeField] private string uiVolumeParameter = "UiVolume";
         [Tooltip("0..1, set on the mixer as decibels. Without a mixer they multiply each sound directly.")]
-        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.4f;
-        [Tooltip("The headroom of the whole mix: the Web has no limiter, so above about 0.75 a big chain can clip.")]
-        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.6f;
+        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
+        [Tooltip("The headroom of the whole mix: the Web has no limiter, so above about 0.5 a big chain can clip (Tools/Audio/measure_mix.py).")]
+        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.5f;
         [SerializeField, Range(0f, 1f)] private float uiVolume = 0.8f;
 
         [Header("Budget (WebGL first)")]
@@ -126,9 +118,9 @@ namespace Piglings.Definitions
         [Tooltip("Hits weaker than this make no surface sound (a ball resting on a hold). Calibrate with AudioDirector ▸ Log Impacts.")]
         [SerializeField, Min(0f)] private float strengthSilentBelow = 0.4f;
         [Tooltip("Hits this strong or stronger play at full volume.")]
-        [SerializeField, Min(0.01f)] private float strengthFullAt = 6f;
+        [SerializeField, Min(0.01f)] private float strengthFullAt = 5f;
         [Tooltip("Volume share of the weakest audible hit.")]
-        [SerializeField, Range(0f, 1f)] private float quietestHit = 0.25f;
+        [SerializeField, Range(0f, 1f)] private float quietestHit = 0.35f;
         [Tooltip("Pitch of the weakest hit, in semitones.")]
         [SerializeField, Range(-12f, 12f)] private float semitonesAtWeak = 1.5f;
         [Tooltip("Pitch of the strongest hit, in semitones (lower = heavier).")]
@@ -181,31 +173,34 @@ namespace Piglings.Definitions
         [Tooltip("Then they come back to full over this long.")]
         [SerializeField, Min(0f)] private float duckReleaseSeconds = 0.25f;
 
-        [Header("Music (phrases with a breath between them, so it never runs as one loop)")]
-        [SerializeField] private AudioClip nightLoop;
-        [Tooltip("The parts of Night Loop, in seconds, cut on its bar lines. They play round robin in random order. Empty = the whole clip is one phrase. " +
-                 "Flowerbed Fields: 145 BPM, 16 bars = 26.48 s, tunes A B A' B'.")]
-        [SerializeField] private MusicPhrase[] nightLoopPhrases =
-        {
-            new MusicPhrase(0f, 26.483f, 1), new MusicPhrase(26.483f, 52.966f, 2), new MusicPhrase(52.966f, 79.448f, 1), new MusicPhrase(79.448f, 105.9f, 2),
-        };
-        [Tooltip("Optional more tracks (files nightLoop_02, nightLoop_03…). Each one is a phrase of its own, played whole.")]
-        [SerializeField] private AudioClip[] moreNightMusic;
-        [Tooltip("Seconds of quiet after a phrase in the first hour (± a quarter, at random). The night's own sounds are heard there.")]
-        [SerializeField, Min(0f)] private float breathFirstHour = 8f;
-        [Tooltip("The same from Breath Shortest At Hour on: the night closes in.")]
-        [SerializeField, Min(0f)] private float breathLastHour = 2f;
-        [SerializeField, Min(1)] private int breathShortestAtHour = 5;
-        [SerializeField, Min(0f)] private float phraseFadeInSeconds = 0.02f;
-        [Tooltip("One bar of Flowerbed Fields is 1.66 s.")]
-        [SerializeField, Min(0f)] private float phraseFadeOutSeconds = 1.66f;
-        [Tooltip("The music fades in on the first throw, not at load: browsers keep sound off until the first click, and until " +
-                 "the title scene exists (M11.T8-c) that click is the first throw. Off = it fades in at load.")]
-        [SerializeField] private bool musicStartsOnFirstThrow = true;
-        [SerializeField, Min(0f)] private float musicFadeInSeconds = 2f;
-        [SerializeField, Min(0f)] private float musicFadeSeconds = 1.5f;
-        [Tooltip("Music share after the night ends (the stingers sit on top).")]
+        [Header("Music (never silent while a scene plays: #123)")]
+        [Tooltip("Night tunes, files nightMusic_01, _02… Each night opens with its own: night 1 the first, night 2 the second… round again.")]
+        [SerializeField] private AudioClip[] nightMusic;
+        [Tooltip("The barn by day, files dayMusic_01… Calm, the night's opposite.")]
+        [SerializeField] private AudioClip[] dayMusic;
+        [Tooltip("How many times through a tune before the next one takes over in the same night (a pass is about 1:46).")]
+        [SerializeField, Min(1)] private int passesPerTune = 2;
+        [Tooltip("The end of every music file repeats its opening for this long (Tools/Audio/build_music.py ▸ TAIL). The next pass starts there and fades in under it, so a clip " +
+                 "that starts late (compressed clips on the Web) leaves no hole. A file without such a tail loses its last second at each pass.")]
+        [SerializeField, Min(0f)] private float musicTailSeconds = 1f;
+        [Tooltip("The crossfade between two passes.")]
+        [SerializeField, Min(0f)] private float musicSeamSeconds = 0.25f;
+        [Tooltip("The crossfade from day to night, as the camera rises, and the fade out on the way back to the barn.")]
+        [SerializeField, Min(0f)] private float musicSwitchSeconds = 2f;
+        [Tooltip("The fade in when a scene loads.")]
+        [SerializeField, Min(0f)] private float musicFadeInSeconds = 1.5f;
+        [Tooltip("Music share after the night ends (the stingers sit on top), reached over Music Fade Seconds.")]
         [SerializeField, Range(0f, 1f)] private float musicAfterNight = 0.35f;
+        [SerializeField, Min(0f)] private float musicFadeSeconds = 1.5f;
+        [Tooltip("The music's share under a hard metal or wall hit (cues with Ducks Music). In a dense chain it stays here and comes back when the chain does.")]
+        [SerializeField, Range(0f, 1f)] private float musicDuckTo = 0.6f;
+        [Tooltip("The same under the danger cue, the big boom and the hour chime.")]
+        [SerializeField, Range(0f, 1f)] private float musicDuckToBig = 0.35f;
+        [Tooltip("How long the dip holds after the last hit (real seconds).")]
+        [SerializeField, Min(0f)] private float musicDuckSeconds = 0.35f;
+        [SerializeField, Min(0f)] private float musicDuckAttackSeconds = 0.05f;
+        [Tooltip("Slow, so it is heard as the chain stepping forward, not as the music pumping.")]
+        [SerializeField, Min(0f)] private float musicDuckReleaseSeconds = 1.2f;
 
         [Header("Night ambience (one distant creak, door or tin now and then, only while the night runs)")]
         [SerializeField, Min(0.5f)] private float ambienceEverySecondsMin = 5f;
@@ -214,22 +209,26 @@ namespace Piglings.Definitions
 
         [Header("Cues: the throw and the hits")]
         [SerializeField] private AudioCue throwRelease = new AudioCue { maxVoices = 2, priority = 6, volume = 0.6f };
-        [SerializeField] private AudioCue knock = new AudioCue { followsStrength = true, chainSemitones = 1f, maxVoices = 4, cooldown = 0.02f, priority = 7, pitchJitterSemitones = 0.15f, strengthPitch = 0.25f, volume = 1f };
+        [SerializeField] private AudioCue knock = new AudioCue { followsStrength = true, chainSemitones = 1f, maxVoices = 4, cooldown = 0.02f, priority = 7, pitchJitterSemitones = 0.15f, strengthPitch = 0.25f, volume = 1f, ducksMusic = true };
         [SerializeField] private AudioCue stoneOnHold = new AudioCue { followsStrength = true, maxVoices = 3, priority = 4, volume = 0.7f };
         [SerializeField] private AudioCue ballOnHold = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 2, volume = 0.5f };
-        [SerializeField] private AudioCue ballOnBall = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 3, volume = 0.28f };
-        [SerializeField] private AudioCue ballOnWall = new AudioCue { followsStrength = true, maxVoices = 2, cooldown = 0.05f, priority = 2, volume = 0.4f };
-        [SerializeField] private AudioCue stoneOnWall = new AudioCue { followsStrength = true, maxVoices = 2, priority = 3 };
-        [SerializeField] private AudioCue bodyOnRobot = new AudioCue { followsStrength = true, maxVoices = 2, priority = 3 };
+        [SerializeField] private AudioCue ballOnBall = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 3, volume = 0.42f, ducksMusic = true };
+        [SerializeField] private AudioCue ballOnWall = new AudioCue { followsStrength = true, maxVoices = 2, cooldown = 0.05f, priority = 2, volume = 0.6f, ducksMusic = true };
+        [SerializeField] private AudioCue stoneOnWall = new AudioCue { followsStrength = true, maxVoices = 2, priority = 5, volume = 0.95f, ducksMusic = true };
+        [SerializeField] private AudioCue bodyOnRobot = new AudioCue { followsStrength = true, maxVoices = 2, priority = 3, volume = 0.9f, ducksMusic = true };
         [SerializeField] private AudioCue ballLands = new AudioCue { maxVoices = 3, cooldown = 0.05f, priority = 1, volume = 0.6f };
         [SerializeField] private AudioCue robotSwept = new AudioCue { maxVoices = 2, cooldown = 0.08f, priority = 2, volume = 0.5f };
 
         [Header("Cues: pegs")]
         [SerializeField] private AudioCue pegPlain = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 3, priority = 4 };
-        [SerializeField] private AudioCue pegBouncy = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 3, priority = 6 };
-        [SerializeField] private AudioCue pegSplitter = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 2, priority = 6, volume = 0.55f };
+        [SerializeField] private AudioCue pegBouncy = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 3, priority = 6, volume = 1f };
+        [Tooltip("The gold peg's bonus, on top of its spring. Higher for a bigger bonus.")]
+        [SerializeField] private AudioCue pegBonus = new AudioCue { levelSemitones = 2f, levelOnScale = true, maxVoices = 2, cooldown = 0.06f, priority = 8, pitchJitterSemitones = 0.2f, volume = 0.8f };
+        [Tooltip("The gravity peg (#120): what hits it starts falling up.")]
+        [SerializeField] private AudioCue pegGravity = new AudioCue { levelSemitones = 2f, maxVoices = 2, cooldown = 0.15f, priority = 8, volume = 0.8f };
+        [SerializeField] private AudioCue pegSplitter = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 2, priority = 6, volume = 0.8f };
         [SerializeField] private AudioCue stoneSplit = new AudioCue { levelSemitones = 2f, maxVoices = 2, priority = 7 };
-        [SerializeField] private AudioCue bombExploded = new AudioCue { levelSemitones = -1.5f, maxVoices = 2, cooldown = 0.05f, priority = 9, volume = 1f };
+        [SerializeField] private AudioCue bombExploded = new AudioCue { levelSemitones = -1.5f, maxVoices = 2, cooldown = 0.05f, priority = 9, volume = 1f, ducksMusic = true };
         [SerializeField] private AudioCue pegRecharged = new AudioCue { maxVoices = 2, priority = 3, volume = 0.09f };
         [SerializeField] private AudioCue pegThrow = new AudioCue { maxVoices = 1, priority = 5, volume = 0.6f };
         [SerializeField] private AudioCue pegPlaced = new AudioCue { maxVoices = 1, priority = 6 };
@@ -251,7 +250,10 @@ namespace Piglings.Definitions
         [SerializeField] private AudioCue postRunAppear = new AudioCue { maxVoices = 1, priority = 8, bus = AudioBus.Ui, pitchJitterSemitones = 0f };
         [SerializeField] private AudioCue slicePlaced = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui };
         [SerializeField] private AudioCue uiHover = new AudioCue { maxVoices = 1, cooldown = 0.05f, priority = 4, bus = AudioBus.Ui, volume = 0.5f };
-        [SerializeField] private AudioCue uiClick = new AudioCue { maxVoices = 2, priority = 8, bus = AudioBus.Ui };
+        [SerializeField] private AudioCue uiClick = new AudioCue { maxVoices = 2, priority = 8, bus = AudioBus.Ui, volume = 0.9f };
+        [Tooltip("Going to a corner of the barn (the tower, a picker), and back.")]
+        [SerializeField] private AudioCue uiOpen = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
+        [SerializeField] private AudioCue uiBack = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
 
         public AudioMixer Mixer => mixer;
         public int MaxVoices => maxVoices;
@@ -268,7 +270,6 @@ namespace Piglings.Definitions
         public float DuckTo => duckTo;
         public float DuckSeconds => duckSeconds;
         public float DuckReleaseSeconds => duckReleaseSeconds;
-        public bool MusicStartsOnFirstThrow => musicStartsOnFirstThrow;
         public float ChainPitchCapSemitones => chainPitchCapSemitones;
         public float LevelPitchCapSemitones => levelPitchCapSemitones;
         public int[] FallbackMilestones => fallbackMilestones;
@@ -280,42 +281,23 @@ namespace Piglings.Definitions
         public ChainContour[] ChainContours => chainContours;
         public int[] ChainStartDegrees => chainStartDegrees;
         public int ChainTopDegree => chainTopDegree;
-        public float BreathFirstHour => breathFirstHour;
-        public float BreathLastHour => breathLastHour;
-        public int BreathShortestAtHour => breathShortestAtHour;
-        public float PhraseFadeInSeconds => phraseFadeInSeconds;
-        public float PhraseFadeOutSeconds => phraseFadeOutSeconds;
         public float AmbienceEverySecondsMin => ambienceEverySecondsMin;
         public float AmbienceEverySecondsMax => ambienceEverySecondsMax;
         public float MusicFadeInSeconds => musicFadeInSeconds;
         public float MusicFadeSeconds => musicFadeSeconds;
         public float MusicAfterNight => musicAfterNight;
+        public int PassesPerTune => passesPerTune;
+        public float MusicTailSeconds => musicTailSeconds;
+        public float MusicSeamSeconds => musicSeamSeconds;
+        public float MusicSwitchSeconds => musicSwitchSeconds;
+        public float MusicDuckTo => musicDuckTo;
+        public float MusicDuckToBig => musicDuckToBig;
+        public float MusicDuckSeconds => musicDuckSeconds;
+        public float MusicDuckAttackSeconds => musicDuckAttackSeconds;
+        public float MusicDuckReleaseSeconds => musicDuckReleaseSeconds;
 
-        private int LoopPhrases => nightLoop == null ? 0 : nightLoopPhrases == null || nightLoopPhrases.Length == 0 ? 1 : nightLoopPhrases.Length;
-
-        /// <summary>One entry per music phrase, the tune it plays: Night Loop's parts, then each extra track (a tune of its own).</summary>
-        public int[] MusicTunes()
-        {
-            int own = LoopPhrases;
-            var tunes = new int[own + (moreNightMusic == null ? 0 : moreNightMusic.Length)];
-            for (int i = 0; i < tunes.Length; i++)
-                tunes[i] = i >= own ? -1 - i : nightLoopPhrases != null && nightLoopPhrases.Length > 0 ? nightLoopPhrases[i].tune : 0;
-            return tunes;
-        }
-
-        /// <summary>Phrase i: which clip, and from where to where in it (a To past the clip's end means its end). Null clip = an empty slot.</summary>
-        public AudioClip MusicPhraseAt(int i, out float from, out float to)
-        {
-            int own = LoopPhrases;
-            var clip = i < own ? nightLoop : moreNightMusic[i - own];
-            from = 0f; to = clip != null ? clip.length : 0f;
-            if (i < own && nightLoopPhrases != null && nightLoopPhrases.Length > 0)
-            {
-                to = Mathf.Min(nightLoopPhrases[i].to, to);
-                from = Mathf.Clamp(nightLoopPhrases[i].from, 0f, to);
-            }
-            return clip;
-        }
+        /// <summary>The tunes of the day or of the night.</summary>
+        public AudioClip[] Music(bool day) => day ? dayMusic : nightMusic;
 
         public AudioMixerGroup Group(AudioBus bus) =>
             bus == AudioBus.Music ? musicGroup : bus == AudioBus.Ui ? uiGroup : sfxGroup;
@@ -373,6 +355,10 @@ namespace Piglings.Definitions
                 case SoundId.SlicePlaced: return slicePlaced;
                 case SoundId.UiHover: return uiHover;
                 case SoundId.UiClick: return uiClick;
+                case SoundId.PegBonus: return pegBonus;
+                case SoundId.PegGravity: return pegGravity;
+                case SoundId.UiOpen: return uiOpen;
+                case SoundId.UiBack: return uiBack;
                 default: return null;
             }
         }

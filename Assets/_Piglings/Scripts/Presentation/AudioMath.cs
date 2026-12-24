@@ -156,54 +156,7 @@ namespace Piglings.Presentation
             return current < target ? Math.Min(target, current + step) : Math.Max(target, current - step);
         }
 
-        /// <summary>A music phrase's volume share: up over FadeIn, full, down over FadeOut to 0 at its end.</summary>
-        public static float PhraseShare(float elapsed, float length, float fadeIn, float fadeOut)
-        {
-            if (elapsed < 0f || elapsed >= length) return 0f;
-            float up = fadeIn <= 0f ? 1f : Clamp01(elapsed / fadeIn);
-            float down = fadeOut <= 0f ? 1f : Clamp01((length - elapsed) / fadeOut);
-            return up < down ? up : down;
-        }
-
-        /// <summary>
-        /// The silence after a music phrase: Longest in hour 1, shrinking to Shortest at LastHour, ± a quarter at random
-        /// (Roll 0..1) so the ear can't count it. The night closes in without new music.
-        /// </summary>
-        public static float Breath(int hour, int lastHour, float longest, float shortest, float roll)
-        {
-            float t = lastHour <= 1 ? 1f : (hour - 1f) / (lastHour - 1f);
-            return Lerp(longest, shortest, t) * (0.75f + 0.5f * Clamp01(roll));
-        }
-
         private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
-    }
-
-    /// <summary>
-    /// The order of the music phrases: round robin (ShuffleBag), and never the same tune twice in a row when another tune is
-    /// left to play — a phrase that would do that waits one turn.
-    /// </summary>
-    public sealed class PhraseOrder
-    {
-        private readonly ShuffleBag _bag = new ShuffleBag();
-        private int _held = -1;
-        private int _lastTune = int.MinValue;
-
-        /// <summary>Tunes[i] = which tune phrase i plays. Returns the next phrase, -1 = there are none.</summary>
-        public int Next(int[] tunes, Random random)
-        {
-            int count = tunes.Length;
-            if (_held >= count) _held = -1;   // the list got shorter while playing
-            int i = _held >= 0 ? _held : _bag.Next(count, random);
-            _held = -1;
-            if (i < 0) return -1;
-            if (tunes[i] == _lastTune)
-            {
-                int other = _bag.Next(count, random);
-                if (tunes[other] != _lastTune) { _held = i; i = other; }
-            }
-            _lastTune = tunes[i];
-            return i;
-        }
     }
 
     /// <summary>

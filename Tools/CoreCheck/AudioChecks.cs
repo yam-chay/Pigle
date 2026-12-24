@@ -80,14 +80,33 @@ static void AudioChecks(){
    Check(new ShuffleBag().Next(0,rr)==-1 && new ShuffleBag().Next(1,rr)==0,"round robin: no clips = nothing to pick; one clip = always it");
    p.Next(6,rr); int a=p.Next(2,rr), z=p.Next(2,rr); Check(a+z==1,"round robin: the list changing while playing starts a new bag, never past its end"); }
 
- // --- the music: phrases with a breath between them
- { bool twice=false; var count=new int[4]; var tunes=new[]{1,2,1,2}; var r=new Random(5); var order=new PhraseOrder(); int last=-1;
-   for(int i=0;i<4000;i++){ int k=order.Next(tunes,r); if(tunes[k]==last) twice=true; last=tunes[k]; count[k]++; }
-   Check(!twice && Array.TrueForAll(count,n=>n>980&&n<1020),"music: two tunes in four phrases: never the same tune twice in a row, every phrase heard equally often");
-   var one=new PhraseOrder(); Check(one.Next(new[]{7},r)==0 && one.Next(new[]{7},r)==0 && one.Next(new int[0],r)==-1,"music: a single tune simply repeats; no phrases = nothing"); }
- Check(AudioMath.PhraseShare(0f,26f,0.2f,1.6f)==0f && Near(AudioMath.PhraseShare(0.1f,26f,0.2f,1.6f),0.5f) && AudioMath.PhraseShare(10f,26f,0.2f,1.6f)==1f && Near(AudioMath.PhraseShare(25.2f,26f,0.2f,1.6f),0.5f) && AudioMath.PhraseShare(26f,26f,0.2f,1.6f)==0f,"music: a phrase fades in, holds, and is silent by its end");
- Check(AudioMath.PhraseShare(3f,0f,0f,0f)==0f && AudioMath.PhraseShare(0f,5f,0f,0f)==1f,"music: no phrase = silence; no fades = full at once");
- Check(Near(AudioMath.Breath(1,5,8f,2f,0.5f),8f) && Near(AudioMath.Breath(3,5,8f,2f,0.5f),5f) && Near(AudioMath.Breath(9,5,8f,2f,0.5f),2f) && Near(AudioMath.Breath(1,5,8f,2f,0f),6f) && Near(AudioMath.Breath(1,1,8f,2f,1f),2.5f),"music: the breath shrinks from 8 s in hour 1 to 2 s in hour 5, give or take a quarter");
+ // --- the music never stops (#123: Yam heard it stop for some seconds in the middle of the night)
+ { Check(MusicDecks.Tune(0,0,2,2)==0 && MusicDecks.Tune(1,0,2,2)==1 && MusicDecks.Tune(2,0,2,2)==0,"music: each night opens with its own tune, round again when there are more nights than tunes");
+   Check(MusicDecks.Tune(0,1,2,2)==0 && MusicDecks.Tune(0,2,2,2)==1 && MusicDecks.Tune(0,4,2,2)==0 && MusicDecks.Tune(5,3,0,1)==0,"music: after Passes Per Tune the next tune takes over; one tune simply plays again");
+   Check(MusicDecks.Tune(0,0,2,0)==-1,"music: no clips = no tune");
+   Check(!MusicDecks.ReachedTail(104.9f,106.9f,1f) && MusicDecks.ReachedTail(105.91f,106.9f,1f) && MusicDecks.ReachedTail(0.6f,1f,5f) && !MusicDecks.ReachedTail(0.4f,1f,5f),"music: the next pass starts at the tail; a clip shorter than its tail hands over halfway, never at once");
+
+   // A campaign evening on simulated sources, one frame at a time: 60 s in the barn, 12 min of night, frames of 16 ms with a 400 ms hitch
+   // now and then. A started clip is only heard 0.08 s later, as compressed clips on the Web. What reaches the ear is the
+   // sum of the decks that are sounding. The hitch is simulated as the game's thread stuck while the sound carries on.
+   var d=new MusicDecks(); var r=new Random(11); var length=new float[]{106.9f,106.9f}; const float dayLength=133.4f, late=0.08f;
+   var at=new float[MusicDecks.Count]; var len=new float[MusicDecks.Count]; var on=new bool[MusicDecks.Count];
+   float t=0f, quietest=9f, gap=0f, longest=0f, loudest=0f; int pass=0, seams=0; bool night=false; var heard=new System.Collections.Generic.HashSet<int>();
+   void Go(float fadeIn,float fadeOut){ int tune=MusicDecks.Tune(0,pass,2,2); if(night) heard.Add(tune); int k=d.Start(fadeIn,fadeOut); at[k]=-late; len[k]=night?length[tune]:dayLength; on[k]=true; }
+   Go(1.5f,2f);
+   while(t<780f){
+     float dt=r.Next(400)==0?0.4f:0.016f; t+=dt;
+     for(int k=0;k<at.Length;k++) if(on[k]){ at[k]+=dt; if(at[k]>=len[k]) on[k]=false; }
+     if(!night && t>60f){ night=true; pass=0; Go(2f,2f); }
+     else if(!on[d.Current] || MusicDecks.ReachedTail(Math.Max(0f,at[d.Current]),len[d.Current],1f)){ pass++; seams++; Go(0.25f,0.25f); }
+     d.Step(Math.Min(dt,0.1f));
+     float sum=0f; for(int k=0;k<at.Length;k++){ if(d.Silent(k)) on[k]=false; if(on[k]&&at[k]>=0f) sum+=d.Gain(k); }
+     if(t>2f){ quietest=Math.Min(quietest,sum); loudest=Math.Max(loudest,sum); gap=sum<0.05f?gap+dt:0f; longest=Math.Max(longest,gap); }
+   }
+   Check(seams>=6 && heard.Count==2 && longest==0f && quietest>0.6f && loudest<=1.35f,$"music: a 13-minute evening, {seams} seams, both night tunes: never silent (quietest moment {quietest:0.00} of full, longest silence {longest:0.00} s)");
+   var one=new MusicDecks(); int a=one.Start(1f,1f); one.Step(0.5f); int b=one.Start(1f,1f); one.Step(0.25f); int c=one.Start(0.1f,1f);
+   Check(a!=b && b!=c && c!=a && one.Current==c && one.Gain(a)>0f,"music: a change in the middle of a hand-over takes the third deck, it doesn't cut one that is sounding");
+   one.StopAll(1f); one.Step(5f); Check(one.Current==-1 && one.Silent(a) && one.Silent(b) && one.Silent(c),"music: leaving the night fades every deck to silence"); }
 
  // --- the voice limiter
  { var v=new AudioVoiceLimiter(4);
@@ -117,6 +136,12 @@ static void AudioChecks(){
    var path=dir==null?null:System.IO.Path.Combine(dir.FullName,"Assets","_Piglings","Scripts","Definitions","AudioDefinition.cs");
    if(path==null||!System.IO.File.Exists(path)){ Check(false,"audio: couldn't find AudioDefinition.cs"); return; }
    var src=System.IO.File.ReadAllText(path);
+   // The music files are built with a tail, and the game must hand over exactly that long before their end.
+   { string Num(string text,string pattern)=>System.Text.RegularExpressions.Regex.Match(text,pattern).Groups[1].Value;
+     var music=System.IO.File.ReadAllText(System.IO.Path.Combine(dir.FullName,"Tools","Audio","build_music.py"));
+     float tail=float.Parse(Num(music,@"TAIL = \d+, ([\d.]+)"),System.Globalization.CultureInfo.InvariantCulture), used=float.Parse(Num(src,@"musicTailSeconds = ([\d.]+)f"),System.Globalization.CultureInfo.InvariantCulture);
+     float seam=float.Parse(Num(src,@"musicSeamSeconds = ([\d.]+)f"),System.Globalization.CultureInfo.InvariantCulture);
+     Check(tail==used && seam<tail,$"music: the files' tail ({tail} s) is the asset's Music Tail Seconds ({used} s), longer than the crossfade ({seam} s)"); }
    var m=System.Text.RegularExpressions.Regex.Match(src,@"enum SoundId\s*\{([^}]*)\}");
    var ids=m.Groups[1].Value.Split(new[]{',',' ','\n','\r','\t'},StringSplitOptions.RemoveEmptyEntries);
    var missing=new System.Collections.Generic.List<string>();

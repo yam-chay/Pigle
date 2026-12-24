@@ -8,18 +8,23 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.UI;
 
 namespace Piglings.EditorTools
 {
     /// <summary>
-    /// The audio's editor half (#109). Three menu items, every one safe to run again:
+    /// The audio's editor half (#109). Four menu items, every one safe to run again:
     ///   1. Create audio asset — the AudioDefinition; if a mixer is in Assets/_Piglings/Audio, its Music / SFX / UI groups
     ///      are assigned by name.
     ///   2. Add audio to open scene — one "Audio" object with the AudioDirector, wired to what the scene has (session,
-    ///      flow, lighting asset, camera, barn, peg thrower, slice picker). Replaces an earlier one (with Undo).
+    ///      flow, lighting asset, camera, barn, peg thrower, slice picker). Replaces an earlier one (with Undo). Every UI button
+    ///      in the scene gets a ButtonSound (hover and press), the pickers' row templates included.
     ///   3. Fill cue clips from the Audio folder — every clip named &lt;cue&gt;_NN (e.g. knock_01, ballOnHold_03) goes into
-    ///      that cue's variations, in name order; &lt;cue&gt;Detail_NN goes into its second layer; nightLoop becomes the music
-    ///      and nightLoop_02, _03… its extra tracks. Cues with no matching file keep theirs.
+    ///      that cue's variations, in name order; &lt;cue&gt;Detail_NN goes into its second layer; nightMusic_NN become the
+    ///      night tunes and dayMusic_NN the morning's. Cues with no matching file keep theirs.
+    ///   4. Reset tuning to the code's values — an existing asset keeps the numbers it was made with, so new defaults never
+    ///      reach it. This puts every value back to AudioDefinition.cs, then assigns the mixer and the clips again. The asset
+    ///      stays the same file, so the scene keeps its link to it. Your own tuning in it is lost (Undo brings it back).
     /// The mixer itself is made by hand (Unity has no API to add mixer groups): see Docs/Audio/sources.md ▸ Local steps.
     /// </summary>
     internal static class AudioTools
@@ -119,9 +124,44 @@ namespace Piglings.EditorTools
             so.FindProperty("slicePicker").objectReferenceValue = One<SlicePicker>();
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            int buttons = AddButtonSounds(roots, director);
+
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeObject = root;
-            Debug.Log($"audio: added to {scene.name} (flow {(One<NightFlow>() != null ? "yes" : "no")}, combo milestones {(combo != null ? "yes" : "no")})");
+            Debug.Log($"audio: added to {scene.name} (flow {(One<NightFlow>() != null ? "yes" : "no")}, combo milestones {(combo != null ? "yes" : "no")}, {buttons} buttons with sound)");
+        }
+
+        private static int AddButtonSounds(GameObject[] roots, AudioDirector director)
+        {
+            int count = 0;
+            foreach (var button in roots.SelectMany(r => r.GetComponentsInChildren<Button>(true)))
+            {
+                if (!button.TryGetComponent(out ButtonSound sound)) sound = Undo.AddComponent<ButtonSound>(button.gameObject);
+                var so = new SerializedObject(sound);
+                so.FindProperty("director").objectReferenceValue = director;
+                so.FindProperty("button").objectReferenceValue = button;
+                so.ApplyModifiedProperties();
+                count++;
+            }
+            return count;
+        }
+
+        [MenuItem("Piglings/Audio/4. Reset tuning to the code's values")]
+        public static void ResetTuning()
+        {
+            var def = FindDefinition();
+            if (def == null) { Debug.LogError("audio: no AudioDefinition — run step 1 first"); return; }
+            string name = def.name;
+            var fresh = ScriptableObject.CreateInstance<AudioDefinition>();
+            Undo.RecordObject(def, "Reset audio tuning");
+            EditorUtility.CopySerialized(fresh, def);
+            def.name = name;   // CopySerialized copies the (empty) name too, and an asset's name must match its file
+            UnityEngine.Object.DestroyImmediate(fresh);
+            EditorUtility.SetDirty(def);
+            AssignMixer(def);
+            Selection.activeObject = def;
+            FillClips();
+            Debug.Log("audio: every value is the code's again");
         }
 
         [MenuItem("Piglings/Audio/3. Fill cue clips from the Audio folder")]
@@ -143,15 +183,11 @@ namespace Piglings.EditorTools
                 int detail = Fill(so.FindProperty(field).FindPropertyRelative("detailClips"), Named(clips, field + "Detail"));
                 if (main + detail > 0) report.Add($"{field} ×{main}" + (detail > 0 ? $" + detail ×{detail}" : ""));
             }
-            // In name order the plain "nightLoop" comes first: the track Night Loop Phrases was cut for.
-            var music = Named(clips, "nightLoop");
-            if (music.Count > 0)
+            foreach (var field in new[] { "nightMusic", "dayMusic" })
             {
-                so.FindProperty("nightLoop").objectReferenceValue = music[0];
-                var more = so.FindProperty("moreNightMusic");
-                more.arraySize = 0;
-                Fill(more, music.Skip(1).ToList());
-                report.Add($"nightLoop ×{music.Count}");
+                int tunes = Fill(so.FindProperty(field), Named(clips, field));
+                report.Add($"{field} ×{tunes}");
+                if (tunes == 0) Debug.LogWarning($"audio: no {field}_NN clip in {AudioFolder} — that part of the game has no music");
             }
             so.ApplyModifiedProperties();
             AssetDatabase.SaveAssets();
