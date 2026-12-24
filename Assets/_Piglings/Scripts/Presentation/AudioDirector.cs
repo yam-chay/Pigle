@@ -85,6 +85,7 @@ namespace Piglings.Presentation
         private float _duckUntil = float.NegativeInfinity;
         private float _duckTo = 1f;
         private float _musicLevel = 1f;        // quieter once the night has ended
+        private float _descent = 1f;           // the fade on the way down to the doors
         private float _musicDuck = 1f;         // the dip under the hits
         private float _musicDuckUntil = float.NegativeInfinity;
         private float _musicDuckTo = 1f;
@@ -321,14 +322,15 @@ namespace Piglings.Presentation
         private const float MaxFrame = 0.1f;
 
         // Day in the barn, night from the moment the camera rises (so the night opens with its music already there). New day
-        // states (the pickers, #107) are day without being named here. Going back to the barn fades to silence: the scene is
-        // about to reload, and would cut a tune that had just begun.
+        // states (the pickers, #107) are day without being named here. Leaving is the reload: silence first, so nothing is cut.
+        // On the way down to the doors the night's tune goes on and fades with the camera (DescentShare).
         private static MusicMood MoodOf(FlowState state)
         {
             switch (state)
             {
-                case FlowState.Rising: case FlowState.Night: case FlowState.Settling: case FlowState.PostRun: return MusicMood.Night;
-                case FlowState.Descending: case FlowState.Leaving: return MusicMood.None;
+                case FlowState.Rising: case FlowState.Night: case FlowState.Settling: case FlowState.PostRun:
+                case FlowState.Descending: return MusicMood.Night;
+                case FlowState.Leaving: return MusicMood.None;
                 default: return MusicMood.Day;
             }
         }
@@ -344,7 +346,8 @@ namespace Piglings.Presentation
                 bool first = _mood == MusicMood.None;
                 _mood = mood;
                 _pass = 0;
-                PlayPass(first ? definition.MusicFadeInSeconds : definition.MusicSwitchSeconds, definition.MusicSwitchSeconds);
+                PlayPass(first ? definition.MusicFadeInSeconds : definition.MusicSwitchSeconds,
+                         mood == MusicMood.None ? definition.MusicLeaveSeconds : definition.MusicSwitchSeconds);
             }
             else if (_decks.Current >= 0 && now - _passStartedAt > 1f)
             {
@@ -360,12 +363,14 @@ namespace Piglings.Presentation
 
             bool over = mood == MusicMood.Night && session != null && session.State != null && session.State.Ended;
             _musicLevel = AudioMath.Approach(_musicLevel, over ? definition.MusicAfterNight : 1f, definition.MusicFadeSeconds, dt);
+            // Daylight is how far down the camera is. Kept through Leaving, or the tune would come back for the reload's last frames.
+            if (flow != null && flow.State == FlowState.Descending) _descent = MusicDecks.DescentShare(flow.Daylight, definition.MusicDescentFadeFrom);
             float dip = now < _musicDuckUntil ? _musicDuckTo : 1f;
             _musicDuck = AudioMath.Approach(_musicDuck, dip, dip < _musicDuck ? definition.MusicDuckAttackSeconds : definition.MusicDuckReleaseSeconds, dt);
             for (int i = 0; i < _music.Length; i++)
             {
                 if (_decks.Silent(i)) { if (_music[i].isPlaying) _music[i].Stop(); continue; }
-                _music[i].volume = _decks.Gain(i) * _musicLevel * _musicDuck * BusShare(AudioBus.Music);
+                _music[i].volume = _decks.Gain(i) * _musicLevel * _descent * _musicDuck * BusShare(AudioBus.Music);
             }
         }
 

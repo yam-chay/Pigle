@@ -103,8 +103,8 @@ namespace Piglings.Definitions
         [SerializeField] private string uiVolumeParameter = "UiVolume";
         [Tooltip("0..1, set on the mixer as decibels. Without a mixer they multiply each sound directly.")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
-        [Tooltip("The headroom of the whole mix: the Web has no limiter, so above about 0.5 a big chain can clip (Tools/Audio/measure_mix.py).")]
-        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.5f;
+        [Tooltip("The headroom of the whole mix: the Web has no limiter, so above about 0.45 a big chain can clip (Tools/Audio/measure_mix.py).")]
+        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.45f;
         [SerializeField, Range(0f, 1f)] private float uiVolume = 0.8f;
 
         [Header("Budget (WebGL first)")]
@@ -185,10 +185,14 @@ namespace Piglings.Definitions
         [SerializeField, Min(0f)] private float musicTailSeconds = 1f;
         [Tooltip("The crossfade between two passes.")]
         [SerializeField, Min(0f)] private float musicSeamSeconds = 0.25f;
-        [Tooltip("The crossfade from day to night, as the camera rises, and the fade out on the way back to the barn.")]
+        [Tooltip("The crossfade from day to night, as the camera rises.")]
         [SerializeField, Min(0f)] private float musicSwitchSeconds = 2f;
-        [Tooltip("The fade in when a scene loads.")]
-        [SerializeField, Min(0f)] private float musicFadeInSeconds = 1.5f;
+        [Tooltip("The fade in when a scene loads. Short: every Retry and every way back to the barn is a load, and the music should be back at once.")]
+        [SerializeField, Min(0f)] private float musicFadeInSeconds = 0.3f;
+        [Tooltip("The fade out before a Retry reloads the scene. Shorter than NightFlow ▸ Retry Seconds, or the reload cuts it.")]
+        [SerializeField, Min(0f)] private float musicLeaveSeconds = 0.1f;
+        [Tooltip("On the way down to the doors the music stays full until this far into the move, then fades to silence just before the doors (the reload).")]
+        [SerializeField, Range(0f, 0.9f)] private float musicDescentFadeFrom = 0.65f;
         [Tooltip("Music share after the night ends (the stingers sit on top), reached over Music Fade Seconds.")]
         [SerializeField, Range(0f, 1f)] private float musicAfterNight = 0.35f;
         [SerializeField, Min(0f)] private float musicFadeSeconds = 1.5f;
@@ -290,6 +294,8 @@ namespace Piglings.Definitions
         public float MusicTailSeconds => musicTailSeconds;
         public float MusicSeamSeconds => musicSeamSeconds;
         public float MusicSwitchSeconds => musicSwitchSeconds;
+        public float MusicLeaveSeconds => musicLeaveSeconds;
+        public float MusicDescentFadeFrom => musicDescentFadeFrom;
         public float MusicDuckTo => musicDuckTo;
         public float MusicDuckToBig => musicDuckToBig;
         public float MusicDuckSeconds => musicDuckSeconds;

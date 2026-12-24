@@ -246,7 +246,7 @@ that forbids redistribution. Anything else (Sonniss GDC, CC-BY, CC-BY-NC, "free 
 | `SFX/uiOpen_01.wav` | uiOpen | Kenney Impact Sounds — impactWood_light_001 | https://kenney.nl/assets/impact-sounds | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |
 | `SFX/uiOpen_02.wav` | uiOpen | Kenney RPG Audio — bookFlip2 | https://kenney.nl/assets/rpg-audio | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |
 | `SFX/uiOpen_02.wav` | uiOpen | Kenney Impact Sounds — impactWood_light_003 | https://kenney.nl/assets/impact-sounds | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |
-| `SFX/uiOpen_03.wav` | uiOpen | Kenney RPG Audio — handleSmallLeather2 (-2 st) | https://kenney.nl/assets/rpg-audio | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |
+| `SFX/uiOpen_03.wav` | uiOpen | Kenney RPG Audio — bookFlip1 (+1 st) | https://kenney.nl/assets/rpg-audio | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |
 | `SFX/uiOpen_03.wav` | uiOpen | Kenney Impact Sounds — impactWood_light_000 | https://kenney.nl/assets/impact-sounds | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |
 | `SFX/uiBack_01.wav` | uiBack | Kenney RPG Audio — bookClose | https://kenney.nl/assets/rpg-audio | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |
 | `SFX/uiBack_02.wav` | uiBack | Kenney RPG Audio — bookPlace1 + cloth1 (+2 st) | https://kenney.nl/assets/rpg-audio | Kenney | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_sfx.py` |

@@ -54,6 +54,17 @@ namespace Piglings.Presentation
         public static bool ReachedTail(float time, float length, float tail) => time >= length - Math.Min(Math.Max(0f, tail), length * 0.5f);
 
         /// <summary>
+        /// The music's share on the camera's way down to the doors, where the scene reloads: full until From (of the move),
+        /// silent by 95 % of it. Tied to the move, not to seconds, so it fits however far and fast the camera goes.
+        /// </summary>
+        public static float DescentShare(float progress, float from)
+        {
+            const float silentAt = 0.95f;
+            if (progress <= from) return 1f;
+            return progress >= silentAt ? 0f : (silentAt - progress) / (silentAt - from);
+        }
+
+        /// <summary>
         /// Which tune plays: each night opens with its own (First = the night's index), and after PassesPerTune times through
         /// it the next one takes over, so a long night isn't one tune. -1 = there are none.
         /// </summary>

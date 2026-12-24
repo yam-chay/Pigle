@@ -38,18 +38,19 @@ toy-like, never harsh. Hits are short and dry; the big moments (boom, dawn) are 
   the sting, then everything a chain does by itself. The boom and the bomb have the same hits at their own pitch on top of the low
   ones, so a small speaker plays them too. The hour chime ducks the rest.
 - **The hits stand over the music** (Yam, 2026-12-24, #123: the metal hit and the stone on the wall tell how strong a combo is).
-  `Tools/Audio/measure_mix.py` mixes 40 simulated 25-robot chains (invented timing and speeds) and measures each hit against the music
-  under it, without lows. Median, before → after, night tune 1: knock +1 → +12 dB, ball on ball -7 → +7, robot hit -7 → +8, stone on wall
-  -10 → +9, ball on wall -11 → +8. Four things did it: the clips (walls crack and clank, not thud; hits pressed fuller),
+  `Tools/Audio/measure_mix.py` mixes 200 simulated 25-robot chains (invented timing and speeds) and measures each hit against the music
+  under it, without lows. Median, before → after, night tune 1: knock +1 → +11 dB, ball on ball -7 → +6, robot hit -7 → +6, stone on wall
+  -10 → +11, ball on wall -11 → +7 (before: 40 chains). Four things did it: the clips (walls crack and clank, not thud; hits pressed fuller),
   the music (0.4 → 0.32, and less of it around 2 kHz), a dip of the music under hard hits (`Ducks Music`, to 60 %, back over
   1.2 s), and ordinary hits playing louder (`Strength Full At` 6 → 5, `Quietest Hit` 0.25 → 0.35).
-- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.5). In the same 40 chains, each with a bomb, special pegs, the
-  danger warning and the boom, the median peak is 0.79 of full scale; 1 chain in 40 passes it (worst 1.21).
+- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.45). In the same 200 chains, each with a bomb, special pegs, the
+  danger warning and the boom, the median peak is 0.70 of full scale; 1 chain in 200 passes it, by 1 to 5 %.
 - **Hour chime and refilled stones** climb the same scale.
 - **The music never stops** (Yam, 2026-12-24, #123: it stopped for some seconds and came back; it did not play before the first throw or in
   the barn). It used to be phrases with 1.5 to 10 s of silence between them. Now a tune plays through, and its next pass starts
   under the last second of the one before (`MusicDecks`). Each file ends with 1 s of its own opening, so a clip that starts late on the
   Web leaves no hole. CoreCheck plays a 13-minute evening through it, with stuck frames and late starts, and finds no silence.
+  A scene load still leaves a short gap of its own: carrying the music across it needs an object that survives the load, which ARCHITECTURE rules out.
 - **Night ambience:** a distant creak, door, tin or cloth every 5 to 13 s, quiet, lowest priority, only while the night runs.
 
 Every number above is on the `AudioDefinition` asset. A simulated 7-minute night (about 2,900 sounds) peaked at 11 of 24 voices.
@@ -123,7 +124,8 @@ with the chain's size and so can happen often without wearing out.
 |---|---|---|---|
 | the barn: from load until Start night | calm: the night's tune slowed to 0.8, without its plucked attacks | `dayMusic` | 1 |
 | from Start night (the camera rises) to the end of the post-run, crossfading over 2 s; 35 % after `NightEnded` | the night's own tune: night 1 `nightMusic_01`, night 2 `nightMusic_02`, night 3 the first again… After 2 passes (about 3:30) the next one takes over | `nightMusic` | 1 |
-| on the way back to the barn | fades out: the scene is about to reload, and would cut it | — | — |
+| on the way back to the barn | the night's tune plays on for 65 % of the camera's move, then fades out just before the doors, where the scene reloads. The morning is back 0.3 s after the load | — | — |
+| Retry | fades out in 0.1 s; the reload waits 0.15 s for it (`NightFlow ▸ Retry Seconds`). The night's tune is back 0.3 s after the load | — | — |
 
 All three are arrangements of one CC0 track (`Tools/Audio/build_music.py`), so they share their melodies. Really different tunes need downloads:
 `sources.md`. A reload (Retry, back to the barn) starts the music again from its beginning.
@@ -148,8 +150,9 @@ All three are arrangements of one CC0 track (`Tools/Audio/build_music.py`), so t
 - **Provenance data:** the WAVs handed over carry about 6 KB of C2PA metadata each (added by the outputs folder, not by the script). Leave it.
 - **Memory estimate (212 clips, 2026-12-25):** on the Web, Decompress On Load clips are decoded to **32-bit float at the
   AudioContext's rate (usually 48 kHz)**: 50 s of clips ≈ **9.6 MB**. The five cues above stay compressed (≈ 0.3 MB). The three music files
-  **must stay Compressed In Memory** (≈ 4.1 MB). **Total ≈ 14 MB in memory: over the old budget of 11**, because of two more tunes; ≈ 5 MB
-  download. #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
+  **must stay Compressed In Memory** (≈ 4.1 MB). **Total ≈ 14 MB in memory. Budget: 15 MB** (was 11). The 11 was our own estimate for one tune, not a browser limit; Yam asked for a morning and
+  more night tunes, which add about 2.5 MB. ≈ 5 MB download. If it must shrink: `hourReached`, `breach` and `comboMilestone` to Compressed In Memory (about
+  -1.2 MB), then a lower music quality. #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
 - **iOS Silent Mode:** Unity's Web page notes that Decompress On Load clips may be inaudible on iOS in Silent Mode
   (Compressed In Memory ones play). Matters only if the itch build is played on iPhones; then the fix is a setting per clip.
 - **Browser unlock:** browsers hold back all sound until the first click / key. The music is already running then, so it comes in with

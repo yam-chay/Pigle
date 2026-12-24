@@ -128,12 +128,14 @@ CUES = {
     # a small wooden latch: the pack's click on its own is 0.03 s long and was easy to miss
     "uiClick": (0.14, [[(I, f"impactWood_light_{n:03d}", 7, 1, .004), (U, c, 0, .8, 0)] for n, c in ((0, "click1"), (1, "click2"), (3, "click4"), (4, "click5"))]),
     # walking to a corner of the barn and back
-    "uiOpen": (0.45, [[(R, "bookOpen", 2, 1, 0), (I, "impactWood_light_001", 0, .5, 0)], [(R, "bookFlip2", 0, 1, 0), (I, "impactWood_light_003", 0, .5, 0)], [(R, "handleSmallLeather2", -2, 1, 0), (I, "impactWood_light_000", 0, .5, 0)]]),
+    "uiOpen": (0.45, [[(R, "bookOpen", 2, 1, 0), (I, "impactWood_light_001", 0, .5, 0)], [(R, "bookFlip2", 0, 1, 0), (I, "impactWood_light_003", 0, .5, 0)], [(R, "bookFlip1", 1, 1, 0), (I, "impactWood_light_000", 0, .5, 0)]]),
     "uiBack": (0.40, [[(R, "bookClose", 0, 1, 0)], [(R, "bookPlace1", 0, 1, 0), (R, "cloth1", 2, .5, 0)], [(R, "bookPlace3", -2, 1, 0), (R, "cloth3", 2, .5, 0)]]),
 }
 FAR = {"nightAmbience"}
 DRIVE = {"bigComboBoom": 3, "hourReached": 2, "bombExploded": 4, "knock": 2.5, "ballOnWall": 2.5, "stoneOnWall": 2.5, "ballOnBall": 1.8, "bodyOnRobot": 2.2, "ballOnHold": 1.5}   # pushed into a soft ceiling: louder on every speaker at the same peak
 SQUASH_MOST = 3
+# Each layer starts at its own slam: a door or a book moves before it lands, and that made some of these up to 90 ms late (#123)
+ON_THE_HIT = {"stoneOnWall", "ballOnWall", "ballOnBall"}
 FLOWERBED = "Flowerbed Fields [Loop] | https://opengameart.org/content/flowerbed-fields-loop | Zane Little Music | CC0 1.0 | 2026-12-24 | `Tools/Audio/build_music.py`"
 MUSIC_ROWS = [f"| `Music/{name}.ogg` | {name[:-3]} | {FLOWERBED}: {edit} |" for name, edit in (
     ("nightMusic_01", "less around 2 kHz, 1 s tail"),
@@ -152,6 +154,16 @@ def load(root, pack, name):
 def trim(x):
     on = np.flatnonzero(np.abs(x) > np.abs(x).max() * .01)
     return x[on[0]:on[-1] + 1]
+
+
+def from_slam(x):
+    """Cuts what comes before the hit itself: the first 10 ms with half the clip's loudest (lows left out), less 3 ms."""
+    f = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 1)
+    y = np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (200 / f) ** 8), len(x)) ** 2
+    loud = np.sqrt(np.convolve(y, np.ones(SR // 100))[SR // 100 - 1:])
+    x = x[max(0, np.flatnonzero(loud > loud.max() / 2)[0] - SR * 3 // 1000):].copy()
+    x[:44] *= np.linspace(0, 1, 44)
+    return x
 
 
 def repitch(x, semitones, wobble=0, glide=0):
@@ -195,10 +207,11 @@ def squash(x, drive):
     return np.tanh(x / np.abs(x).max() * drive)
 
 
-def build(root, layers, longest, distant, drive):
+def build(root, layers, longest, distant, drive, slam):
     parts = []
     for pack, name, st, vol, delay, *wobble in layers:
         x = trim(load(root, pack, name))
+        if slam: x = from_slam(x)
         x = repitch(x / np.abs(x).max(), st, *wobble) * vol
         parts.append((int(delay * SR), x))
     out = np.zeros(max(d + len(x) for d, x in parts))
@@ -218,7 +231,7 @@ def main(root, out):
     old = set(os.listdir(folder))
     rows, made, seconds = [], set(), 0
     for cue, (longest, variations) in CUES.items():
-        clips = [build(root, layers, longest, cue in FAR, DRIVE.get(cue)) for layers in variations]
+        clips = [build(root, layers, longest, cue in FAR, DRIVE.get(cue), cue in ON_THE_HIT) for layers in variations]
         # Louder clips come down to the cue's middle loudness. Quieter ones are already at the -1 dBFS peak: they come up by
         # squashing their first spike, but no further than SQUASH_MOST, so that they still sound like a hit.
         middle = np.median([loudness(x) for x in clips])

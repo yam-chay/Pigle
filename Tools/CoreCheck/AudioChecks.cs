@@ -104,6 +104,8 @@ static void AudioChecks(){
      if(t>2f){ quietest=Math.Min(quietest,sum); loudest=Math.Max(loudest,sum); gap=sum<0.05f?gap+dt:0f; longest=Math.Max(longest,gap); }
    }
    Check(seams>=6 && heard.Count==2 && longest==0f && quietest>0.6f && loudest<=1.35f,$"music: a 13-minute evening, {seams} seams, both night tunes: never silent (quietest moment {quietest:0.00} of full, longest silence {longest:0.00} s)");
+   bool falls=true; float was=1f; for(int i=0;i<=100;i++){ float v=MusicDecks.DescentShare(i/100f,0.65f); if(v>was||v<0f) falls=false; was=v; }
+   Check(falls && MusicDecks.DescentShare(0.65f,0.65f)==1f && Math.Abs(MusicDecks.DescentShare(0.8f,0.65f)-0.5f)<1e-4f && MusicDecks.DescentShare(0.95f,0.65f)==0f && MusicDecks.DescentShare(1f,0.65f)==0f,"music: on the way to the doors it stays full for most of the move and is silent before the reload, whatever the move takes");
    var one=new MusicDecks(); int a=one.Start(1f,1f); one.Step(0.5f); int b=one.Start(1f,1f); one.Step(0.25f); int c=one.Start(0.1f,1f);
    Check(a!=b && b!=c && c!=a && one.Current==c && one.Gain(a)>0f,"music: a change in the middle of a hand-over takes the third deck, it doesn't cut one that is sounding");
    one.StopAll(1f); one.Step(5f); Check(one.Current==-1 && one.Silent(a) && one.Silent(b) && one.Silent(c),"music: leaving the night fades every deck to silence"); }
@@ -141,7 +143,10 @@ static void AudioChecks(){
      var music=System.IO.File.ReadAllText(System.IO.Path.Combine(dir.FullName,"Tools","Audio","build_music.py"));
      float tail=float.Parse(Num(music,@"TAIL = \d+, ([\d.]+)"),System.Globalization.CultureInfo.InvariantCulture), used=float.Parse(Num(src,@"musicTailSeconds = ([\d.]+)f"),System.Globalization.CultureInfo.InvariantCulture);
      float seam=float.Parse(Num(src,@"musicSeamSeconds = ([\d.]+)f"),System.Globalization.CultureInfo.InvariantCulture);
-     Check(tail==used && seam<tail,$"music: the files' tail ({tail} s) is the asset's Music Tail Seconds ({used} s), longer than the crossfade ({seam} s)"); }
+     Check(tail==used && seam<tail,$"music: the files' tail ({tail} s) is the asset's Music Tail Seconds ({used} s), longer than the crossfade ({seam} s)");
+     var flow=System.IO.File.ReadAllText(System.IO.Path.Combine(dir.FullName,"Assets","_Piglings","Scripts","Simulation","NightFlow.cs"));
+     float retry=float.Parse(Num(flow,@"retrySeconds = ([\d.]+)f"),System.Globalization.CultureInfo.InvariantCulture), leave=float.Parse(Num(src,@"musicLeaveSeconds = ([\d.]+)f"),System.Globalization.CultureInfo.InvariantCulture), back=float.Parse(Num(src,@"musicFadeInSeconds = ([\d.]+)f"),System.Globalization.CultureInfo.InvariantCulture);
+     Check(leave<retry && back<=0.3f,$"music: Retry fades it out ({leave} s) before the reload ({retry} s), and it is back within {back} s of the load"); }
    var m=System.Text.RegularExpressions.Regex.Match(src,@"enum SoundId\s*\{([^}]*)\}");
    var ids=m.Groups[1].Value.Split(new[]{',',' ','\n','\r','\t'},StringSplitOptions.RemoveEmptyEntries);
    var missing=new System.Collections.Generic.List<string>();

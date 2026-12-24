@@ -353,7 +353,8 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   silence before a reload). **`MusicDecks`** (engine-free, CoreCheck) crossfades between three sources: the next pass starts when the clip reaches
   its tail, the last `Music Tail Seconds`, which repeat its opening (`Tools/Audio/build_music.py`), so a compressed clip that starts late on the Web
   leaves no hole. Each night opens with its own tune (`NightIndex`), and after `Passes Per Tune` the next takes over. Hard hits (cues with `Ducks
-  Music`) make it dip, by their strength.
+  Music`) make it dip, by their strength. A reload never cuts it: it fades with the camera on the way to the doors (`DescentShare`), and Retry waits
+  `NightFlow ▸ Retry Seconds` for the fade.
   `nightAmbience` plays one distant sound now and then while the night runs.
 - **Voice limiting** (`AudioVoiceLimiter`, engine-free, CoreCheck): per cue a cooldown and a most-at-once; in total `Max
   Voices`; when all are busy a more important cue (priority 0..10) takes the oldest least important voice, else it is dropped.
