@@ -79,6 +79,7 @@ namespace Piglings.Presentation
         private float _flashAt = float.NegativeInfinity;   // unscaled time of the last combo flash (plays through hit-stop)
         private SpriteRenderer _screenFlash;   // the big combo's full-screen overlay, made once in Start
         private Camera _camera;
+        private float _night = 1f, _day;   // this frame's weights, for the chain-end strength
         private float _warning;   // the danger warning this frame, 0..1: the danger warning wins over a combo flash
 
         // #110: the combo flash plays once, when a chain closes, if it knocked enough wolfbots loose (Yam, 2026-12-24). The
@@ -100,6 +101,9 @@ namespace Piglings.Presentation
             public readonly Vector3 At; public readonly bool HasAt; public readonly bool ByBomb;
             public LastKnock(Vector3 at, bool hasAt, bool byBomb) { At = at; HasAt = hasAt; ByBomb = byBomb; }
         }
+
+        private readonly ChainExits _exits = new ChainExits();   // where each open chain last left the screen
+        private ChainEndFountain _fountain;                      // made once in Start; null = no unlit material
 
         private SpriteRenderer _edge;  // made once in Start, hidden until a combo
         private Texture2D _edgeTexture;
@@ -125,6 +129,7 @@ namespace Piglings.Presentation
             MakeComboSprites();
             if (session == null) return;
             session.Bus.Subscribe<DawnReached>(OnDawn);
+            session.Bus.Subscribe<ChainBodyLeft>(OnChainBodyLeft);
             session.Bus.Subscribe<ChainClosed>(OnChainClosed);
             session.Bus.Subscribe<RobotRemoved>(OnRobotRemoved);
             session.Bus.Subscribe<RobotLostGrip>(OnLostGrip);
@@ -139,8 +144,10 @@ namespace Piglings.Presentation
             DestroyEdgeTexture();
             if (_waveMesh != null) Destroy(_waveMesh);
             DestroyRingTextures();
+            _fountain?.Dispose();
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
+            session.Bus.Unsubscribe<ChainBodyLeft>(OnChainBodyLeft);
             session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
             session.Bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             session.Bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
@@ -157,6 +164,10 @@ namespace Piglings.Presentation
             _lastKnock[e.Chain.Id] = new LastKnock(hasAt ? robot.position : Vector3.zero, hasAt, e.Cause.Kind == CauseKind.Peg);
         }
 
+        private float ScreenBottom => cameraTransform.position.y - _camera.orthographicSize;
+
+        private void OnChainBodyLeft(ChainBodyLeft e) { if (_camera != null) _exits.Note(e, ScreenBottom); }
+
         // The chain is over: one flash, sized by how many wolfbots it knocked loose (ChainTracker's own count, the same the
         // popups and the post-run use) — nothing below the first milestone, gentle at it, big at the last, then slowly a
         // little more, capped. Like the chain-close camera shake: it scales with the chain, it never strobes mid-chain.
@@ -164,6 +175,7 @@ namespace Piglings.Presentation
         {
             bool known = _lastKnock.TryGetValue(e.Chain.Id, out var last);
             _lastKnock.Remove(e.Chain.Id);
+            bool hasExit = _exits.Take(e.Chain, out float exitX);
             if (definition == null || !definition.ComboFlashOn) return;
             var milestones = definition.ComboMilestones;
             float ramp = NightLightBlend.ComboCloseRamp(e.RobotsDropped, milestones, definition.ComboCloseRisePower);
@@ -172,7 +184,14 @@ namespace Piglings.Presentation
                 definition.ComboCloseGrowthRobots);
             // Photosensitivity (#110): never more than 3 pulses a second. A chain closing inside the gap starts nothing new;
             // if it is bigger it takes over the running pulse without restarting it (blended over Combo Tier Blend Seconds).
-            if (!NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _flashAt, definition.ComboPulseMinGap))
+            bool newPulse = NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _flashAt, definition.ComboPulseMinGap);
+            // Every big chain gets its fountain, even inside the gap: small moving pieces aren't a flash. Its glow is.
+            if (hasExit && definition.HasFountain && _fountain != null) LaunchFountain(exitX, ramp, growth, newPulse);
+            // For Yam's "did I reach it?" (#110): in the editor and Development builds, every chain big enough says so.
+            if (Debug.isDebugBuild)
+                Debug.Log($"[Combo] a chain of {e.RobotsDropped} ended ({definition.ChainEndStyle}): danger warning {_warning:P0}, " +
+                          $"edge glow and fountain at {ChainEndStrength(_night, _day):P0}{(newPulse ? "" : ", inside the pulse gap")}.");
+            if (!newPulse)
             {
                 if (ramp + growth <= _ramp + _growth) return;
                 _prevRamp = CurrentRamp(); _prevGrowth = CurrentGrowth();
@@ -194,6 +213,17 @@ namespace Piglings.Presentation
                 else if (definition.ComboWaveWhenBombCaused == ComboWaveBombRule.Delay) _waveDelay = definition.ComboWaveBombDelay;
             }
         }
+
+        // From where the chain's last body fell out, on the screen's bottom edge, kept inside the picture's sides.
+        private void LaunchFountain(float exitX, float ramp, float growth, bool withGlow)
+        {
+            float halfHeight = _camera.orthographicSize, halfWidth = halfHeight * _camera.aspect * 0.97f, middle = cameraTransform.position.x;
+            var at = new Vector2(Mathf.Clamp(exitX, middle - halfWidth, middle + halfWidth), ScreenBottom);
+            _fountain.Launch(at, halfHeight * 2f, ramp, growth, Time.unscaledTime, withGlow);
+        }
+
+        private float ChainEndStrength(float night, float day) =>
+            NightLightBlend.ChainEndStrength(night, day, _warning, definition.ChainEndDangerDimming, definition.ChainEndAtDawn);
 
         private float SizeBlend() => NightLightBlend.TierBlend(Time.unscaledTime - _sizeAt, definition.ComboTierBlendSeconds);
         private float CurrentRamp() => Mathf.Lerp(_prevRamp, _ramp, SizeBlend());
@@ -255,13 +285,14 @@ namespace Piglings.Presentation
             _edge.enabled = false;
             DrawEdgeIfChanged();
             MakeRing();
+            _fountain = new ChainEndFountain(definition, transform, screenFlashMaterial);
         }
 
         // The edge texture depends on its shape values and the screen's aspect (the band is equally thick on every side),
         // so it is redrawn only when one of them changes: tuning in Play mode or a window resize, never per frame.
         private void DrawEdgeIfChanged()
         {
-            var key = new Vector4(definition.ComboEdgeInner, definition.ComboEdgeShape, definition.ComboEdgeSoftness, _camera.aspect);
+            var key = new Vector4(1f - definition.ChainEndEdgeBand, definition.ComboEdgeShape, definition.ComboEdgeSoftness, _camera.aspect);
             if (key == _edgeKey) return;
             _edgeKey = key;
             DestroyEdgeTexture();
@@ -480,6 +511,7 @@ namespace Piglings.Presentation
                 ApplyScreenFlash(0f);
                 ApplyEdge(0f, 1f);
                 ApplyWave(0f, 0f, 0f);
+                _fountain?.Update(Time.unscaledTime, 0f);
                 return;
             }
             SetActive(true);
@@ -505,12 +537,12 @@ namespace Piglings.Presentation
             // (the actors keep their contrast, the danger line is never flashed), and the danger warning wins: the closer a
             // robot is to the line, the less flash. Per-tier values run from their first entry (first milestone) to their
             // last (top milestone) with the chain's size.
+            _night = w.Night; _day = w.Day;
             float since = Time.unscaledTime - _flashAt;
             float gate = w.Night * (1f - _warning);
             float env = gate * NightLightBlend.FlashEnvelope(since, definition.ComboAttack, definition.ComboDecay);
             float strength = Sized(definition.ComboTierStrength);
-            var style = definition.ComboFlashStyle;
-            bool full = style == ComboFlashStyle.FullScreenFlash;
+            bool full = definition.ChainEndStyle == ComboFlashStyle.FullScreenFlash;
             // The subtle styles (#110) keep only a share of the world boost and none of the big tier's extras: raising the
             // whole world light is itself a full-screen brightness jump, the thing Yam found too much.
             float worldBoost = full
@@ -531,19 +563,22 @@ namespace Piglings.Presentation
                   * NightLightBlend.ScreenFlash(since, definition.ComboScreenFlashHold, definition.ComboScreenFlashDecay)
                 : 0f);
 
-            bool edge = style == ComboFlashStyle.EdgeBoost || style == ComboFlashStyle.EdgeAndWave;
-            bool wave = style == ComboFlashStyle.ImpactWave || style == ComboFlashStyle.EdgeAndWave;
+            // The edge glow and the fountain don't touch the danger line, so a warning only dims them: a big chain needs a
+            // crowded wall, so some robot is often near the line when it ends, and the full gate would hide its moment.
+            float chainEnd = ChainEndStrength(w.Night, w.Day);
             float pulse = NightLightBlend.SoftPulse(since, definition.ComboEdgeAttack, definition.ComboEdgeHold, definition.ComboEdgeRelease);
-            ApplyEdge(edge ? Sized(definition.ComboEdgeAlpha, grows: false) * gate * pulse : 0f,
+            ApplyEdge(definition.HasEdge ? Sized(definition.ChainEndEdgeAlpha, grows: false) * chainEnd * pulse : 0f,
                       Mathf.Lerp(definition.ComboEdgeOpenScale, 1f, pulse));
             float waveSince = since - _waveDelay;
             float spread = NightLightBlend.WaveSpread(waveSince, definition.ComboWaveSeconds);
-            ApplyWave(wave && _hasWaveAt && !_waveSkipped
+            ApplyWave(definition.HasWave && _hasWaveAt && !_waveSkipped
                           ? Sized(definition.ComboWaveAlpha) * gate
                             * NightLightBlend.WaveStrength(waveSince, definition.ComboWaveSeconds, definition.ComboWaveRise)
                           : 0f,
                       Mathf.Lerp(definition.ComboWaveStartRadius, Sized(definition.ComboWaveEndRadius), spread),
                       NightLightBlend.WaveWidth(spread, definition.ComboWaveWidthStart, definition.ComboWaveWidthEnd));
+
+            _fountain?.Update(Time.unscaledTime, chainEnd);
 
             ApplyFloorLines(w, floorFlare);
         }

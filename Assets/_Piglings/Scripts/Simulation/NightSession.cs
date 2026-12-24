@@ -612,6 +612,21 @@ namespace Piglings.Simulation
         /// <summary>Debug: end the night now — a loss (out of stones) or a dawn. Only while it's on. The flow plays the end as usual.</summary>
         public bool DebugEndNight(bool dawn) => _referee.DebugEnd(dawn);
 
+        /// <summary>
+        /// Debug: play the chain-end moment for a chain of this many robots, without playing one (#110). It publishes what a
+        /// real chain publishes at its end (its last body leaving, then ChainClosed), so every view and sound takes its
+        /// normal path. Under a chain id of its own that the Rules never opened: no score, no records, no log row, and the
+        /// night's phase isn't touched. <paramref name="x"/>: where its last body falls out (world units).
+        /// </summary>
+        public void DebugPlayChainEnd(int robots, float x)
+        {
+            if (Bus == null) return;
+            var chain = new ChainId(Ids.Next());
+            // Straight down, so its exit is exactly x whatever the camera frames; far below the screen, like the ground.
+            Bus.Publish(new ChainBodyLeft(Ids.Next(), chain, true, x, -1000f, 0f, -1f));
+            Bus.Publish(new ChainClosed(chain, robots, 0));
+        }
+
         /// <summary>Board edit: this type at this level in a socket, or empty it (null). In any phase but Ended.</summary>
         public bool DebugSetSocket(int socket, string pegId, int level) => _referee.SetSocket(socket, pegId, level);
 

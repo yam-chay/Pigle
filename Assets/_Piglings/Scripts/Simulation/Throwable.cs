@@ -152,7 +152,7 @@ namespace Piglings.Simulation
         {
             if (!_launched) return;   // a parked stone has no lifetime
             _life -= Time.deltaTime;
-            if (_life <= 0f) Remove();
+            if (_life <= 0f) Remove(landed: false);
         }
 
         private void OnCollisionEnter2D(Collision2D c)
@@ -163,13 +163,15 @@ namespace Piglings.Simulation
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (other.TryGetComponent(out GroundZone _)) Remove();
+            if (other.TryGetComponent(out GroundZone _)) Remove(landed: true);
         }
 
-        private void Remove()
+        private void Remove(bool landed)
         {
             if (_removed) return;
             _removed = true;
+            Vector2 at = body.position, velocity = body.linearVelocity;
+            _session.Bus.Publish(new ChainBodyLeft(Id, Chain, landed, at.x, at.y, velocity.x, velocity.y));
             _session.Bus.Publish(new ThrowableRemoved(Id, Chain));
             Destroy(gameObject);
         }
