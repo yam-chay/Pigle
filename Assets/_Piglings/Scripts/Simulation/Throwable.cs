@@ -157,6 +157,8 @@ namespace Piglings.Simulation
 
         private void OnCollisionEnter2D(Collision2D c)
         {
+            // The sound of the hit (#109) is reported first, so it's on the bus before any knock it causes.
+            if (InFlight) ImpactReport.Publish(_session, c, Id, Chain, ImpactBody.Stone, body.mass);
             if (c.collider.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
                 robot.LoseGrip(Chain, Attribution.FromThrowable(Id));
         }

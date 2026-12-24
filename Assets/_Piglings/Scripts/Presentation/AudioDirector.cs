@@ -1,0 +1,355 @@
+using System.Collections.Generic;
+using Piglings.Definitions;
+using Piglings.Events;
+using Piglings.Simulation;
+using UnityEngine;
+
+namespace Piglings.Presentation
+{
+    /// <summary>
+    /// The game's sound (#109, audio foundation 01). Listens to the night's events and plays the AudioDefinition's cues on
+    /// a small pool of AudioSources routed to the mixer's Music / SFX / UI groups. Reads only: it never changes the game.
+    ///
+    /// Sound follows the physics (P-audio-002): every flying stone and falling ball reports its hits (BodyImpact, with a
+    /// strength). Within one frame, a knock (RobotLostGrip) or a peg hit (PegHit) takes the strength of the hit that caused
+    /// it — matched by the hitter's id — so a hard throw knocks loud and low, a soft one quiet and high. Hits that caused
+    /// nothing (a ball on an empty hold, a stone on the wall) play their surface's own sound if they were strong enough.
+    /// That is why sounds are queued while the frame's physics runs and played in LateUpdate: the impact and the knock it
+    /// caused arrive in either order.
+    ///
+    /// Chains rise (P-audio-003): a knock plays higher per chain step (its depth, or the chain's running count), capped.
+    /// Pegs, hours, combo tiers and refilled stones rise by level, capped too. Voices are limited per cue and in total
+    /// (AudioVoiceLimiter), so the danger cue (P-audio-004) and the big combo boom (P-audio-005) are always heard.
+    ///
+    /// Time is real time (unscaled): the big combo's freeze stops the game, not the sound.
+    /// Wired by Piglings ▸ Audio ▸ 2. UI buttons can call PlayUiClick / PlayUiHover from their events.
+    /// </summary>
+    public sealed class AudioDirector : MonoBehaviour
+    {
+        [SerializeField] private NightSession session;
+        [SerializeField] private AudioDefinition definition;
+        [Tooltip("Optional (campaign scene): the post-run's arrival sound.")]
+        [SerializeField] private NightFlow flow;
+        [Tooltip("Optional: the combo milestones (5, 10…) come from the night lighting asset, so the sting lands with the flash.")]
+        [SerializeField] private NightLightingDefinition comboDefinition;
+        [Tooltip("Optional: pans sounds by where they are on screen.")]
+        [SerializeField] private Camera listenerCamera;
+        [Tooltip("Optional hooks: the barn's hover, the peg throw, the slice placement.")]
+        [SerializeField] private BarnInteraction barn;
+        [SerializeField] private PegThrower pegThrower;
+        [SerializeField] private SlicePicker slicePicker;
+        [Tooltip("Prints every hit's strength to the Console, to calibrate Strength Silent Below / Full At. Off for builds.")]
+        [SerializeField] private bool logImpacts;
+
+        // One queued sound. Consume = the impact surface whose strength it takes (None = it isn't a hit).
+        private struct Pending
+        {
+            public SoundId Id; public GameId Hitter; public bool TakesImpact; public ImpactSurface Consume;
+            public int Steps; public int Level; public float Share; public bool HasX; public float X; public float Due;
+        }
+
+        private struct Impact
+        {
+            public BodyImpact E; public bool Used;
+        }
+
+        private readonly List<Pending> _pending = new List<Pending>();
+        private readonly List<Pending> _delayed = new List<Pending>();
+        private readonly List<Impact> _impacts = new List<Impact>();
+        private readonly Dictionary<SoundId, NoRepeatPicker> _pickers = new Dictionary<SoundId, NoRepeatPicker>();
+        private readonly System.Random _random = new System.Random();
+        private AudioSource[] _voices;
+        private AudioSource _music;
+        private AudioVoiceLimiter _limiter;
+        private float _musicLevel;
+        private float _musicTarget;
+        private FlowState _lastFlow;
+
+        private void Awake()
+        {
+            if (definition == null) { Debug.LogWarning("audio: no AudioDefinition — silent (Piglings ▸ Audio ▸ 1)", this); enabled = false; return; }
+            _voices = new AudioSource[definition.MaxVoices];
+            for (int i = 0; i < _voices.Length; i++) _voices[i] = NewSource("Voice " + (i + 1));
+            _limiter = new AudioVoiceLimiter(_voices.Length);
+            _music = NewSource("Music");
+            _music.loop = true;
+            _music.priority = 0;
+            _music.outputAudioMixerGroup = definition.Group(AudioBus.Music);
+        }
+
+        private AudioSource NewSource(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var s = go.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.spatialBlend = 0f;   // 2D: the pan comes from the screen position (Pan Amount), not from 3D distance
+            return s;
+        }
+
+        // Start, not Awake: NightSession creates the bus in its Awake.
+        private void Start()
+        {
+            ApplyVolumes();
+            Wire(true);
+            if (flow != null) _lastFlow = flow.State;
+            if (definition.NightLoop != null)
+            {
+                _music.clip = definition.NightLoop;
+                _musicLevel = 0f; _musicTarget = 1f;
+                _music.volume = 0f;
+                _music.Play();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_voices != null) Wire(false);
+        }
+
+        private void Wire(bool on)
+        {
+            if (session != null && session.Bus != null)
+            {
+                var bus = session.Bus;
+                Hook<BodyImpact>(bus, on, OnImpact);
+                Hook<ThrowReleased>(bus, on, _ => Queue(SoundId.Throw));
+                Hook<RobotLostGrip>(bus, on, OnLostGrip);
+                Hook<PegHit>(bus, on, OnPegHit);
+                Hook<StoneSplit>(bus, on, e => Queue(SoundId.StoneSplit, level: e.NewPieces));
+                Hook<BombExploded>(bus, on, e => Queue(SoundId.BombExploded, level: e.Level));
+                Hook<PegRecharged>(bus, on, _ => Queue(SoundId.PegRecharged));
+                Hook<PegPlaced>(bus, on, e => Queue(SoundId.PegPlaced, level: e.Level));
+                Hook<PegMerged>(bus, on, e => Queue(SoundId.PegMerged, level: e.Level));
+                Hook<RobotRemoved>(bus, on, e => { if (e.Reason == RemovalReason.HitGround) Queue(SoundId.BallLands); });
+                Hook<RobotSwept>(bus, on, _ => Queue(SoundId.RobotSwept));
+                Hook<RobotBreached>(bus, on, _ => Queue(SoundId.Breach));
+                Hook<StonesChanged>(bus, on, OnStonesChanged);
+                Hook<RobotEnteredDangerZone>(bus, on, OnDanger);
+                Hook<ChainGained>(bus, on, OnChainGained);
+                Hook<ChainClosed>(bus, on, e => { if (e.RobotsDropped >= definition.BigComboRobots) Queue(SoundId.BigComboBoom); });
+                Hook<HourReached>(bus, on, e => Queue(SoundId.HourReached, level: e.Hour - 1));
+                Hook<DawnReached>(bus, on, _ => Queue(SoundId.DawnReached));
+                Hook<NightEnded>(bus, on, OnNightEnded);
+            }
+            if (barn != null) { if (on) barn.HoverStarted += OnBarnHover; else barn.HoverStarted -= OnBarnHover; }
+            if (pegThrower != null) { if (on) pegThrower.Thrown += OnPegThrown; else pegThrower.Thrown -= OnPegThrown; }
+            if (slicePicker != null) { if (on) slicePicker.SliceChanged += OnSliceChanged; else slicePicker.SliceChanged -= OnSliceChanged; }
+        }
+
+        // Lambdas are kept per type so Unsubscribe removes the very delegate Subscribe added.
+        private readonly Dictionary<System.Type, System.Delegate> _hooks = new Dictionary<System.Type, System.Delegate>();
+
+        private void Hook<T>(EventBus bus, bool on, System.Action<T> handler)
+        {
+            if (on) { _hooks[typeof(T)] = handler; bus.Subscribe(handler); }
+            else if (_hooks.TryGetValue(typeof(T), out var h)) bus.Unsubscribe((System.Action<T>)h);
+        }
+
+        private void OnBarnHover(BarnSpot _) => Queue(SoundId.UiHover);
+        private void OnPegThrown(Vector2 _) => Queue(SoundId.PegThrow);
+        private void OnSliceChanged(int _) => Queue(SoundId.SlicePlaced);
+
+        /// <summary>For UI buttons (OnClick / pointer enter events in the scene).</summary>
+        public void PlayUiClick() => Queue(SoundId.UiClick);
+        public void PlayUiHover() => Queue(SoundId.UiHover);
+
+        /// <summary>Sets the three bus volumes on the mixer from the definition. The settings menu (#111) calls it after a change.</summary>
+        public void ApplyVolumes()
+        {
+            var mixer = definition != null ? definition.Mixer : null;
+            if (mixer == null) return;
+            foreach (AudioBus bus in new[] { AudioBus.Music, AudioBus.Sfx, AudioBus.Ui })
+            {
+                string p = definition.VolumeParameter(bus);
+                if (!string.IsNullOrEmpty(p) && !mixer.SetFloat(p, AudioMath.ToDecibels(definition.Volume(bus))))
+                    Debug.LogWarning($"audio: the mixer has no exposed parameter '{p}' — expose its group's volume under that name", this);
+            }
+        }
+
+        // ---------- what happened ----------
+
+        private void OnImpact(BodyImpact e)
+        {
+            _impacts.Add(new Impact { E = e });
+            if (logImpacts) Debug.Log($"[Audio] {e.Kind} on {e.Surface}: strength {e.Strength:0.00}");
+        }
+
+        private void OnLostGrip(RobotLostGrip e)
+        {
+            int steps = definition.ChainPitchBy == ChainPitchBy.Depth ? e.Cause.Depth : session.ChainDropped(e.Chain) - 1;
+            Queue(SoundId.Knock, e.Cause.Source, ImpactSurface.Robot, steps);
+        }
+
+        private void OnPegHit(PegHit e)
+        {
+            var id = e.Effect == PegEffect.Bouncy ? SoundId.PegBouncy : e.Effect == PegEffect.Splitter ? SoundId.PegSplitter : SoundId.PegPlain;
+            Queue(id, e.HitterId, ImpactSurface.Hold, 0, e.Level);
+        }
+
+        private void OnStonesChanged(StonesChanged e)
+        {
+            if (e.Cause == StoneChange.Stolen) Queue(SoundId.StoneStolen);
+            else if (e.Cause == StoneChange.Added)
+                // One rising note per stone, one after another (TASKS M11.T7: the pile's regen pitched per stone).
+                for (int i = 0; i < e.Delta; i++)
+                    _delayed.Add(new Pending { Id = SoundId.StoneAdded, Level = i + 1, Share = -1f,
+                                               Due = Time.unscaledTime + i * definition.RefillStaggerSeconds });
+        }
+
+        private void OnDanger(RobotEnteredDangerZone e)
+        {
+            if (session.State.Phase == NightPhase.Running) Queue(SoundId.DangerWarning);
+        }
+
+        // The same milestones as the combo flash and freeze (NightLightingDefinition), so the sting lands with the light.
+        private void OnChainGained(ChainGained e)
+        {
+            if (e.Cause != ChainGainCause.Wolf || comboDefinition == null) return;
+            int tier = ComboMilestones.Tier(session.ChainDropped(e.Chain), comboDefinition.ComboMilestones, comboDefinition.ComboRepeatEvery);
+            if (tier >= 0) Queue(SoundId.ComboMilestone, level: tier + 1);
+        }
+
+        private void OnNightEnded(NightEnded e)
+        {
+            Queue(e.Result == NightResult.Won ? SoundId.NightWon : SoundId.NightLost);
+            _musicTarget = definition.MusicAfterNight;
+        }
+
+        private void Queue(SoundId id, GameId hitter = default, ImpactSurface consume = ImpactSurface.Other, int steps = 0, int level = 1)
+        {
+            bool takes = consume != ImpactSurface.Other;
+            _pending.Add(new Pending { Id = id, Hitter = hitter, TakesImpact = takes, Consume = consume, Steps = steps, Level = level,
+                                       Share = takes ? -1f : 1f });
+        }
+
+        // ---------- playing ----------
+
+        private void Update()
+        {
+            if (flow != null && flow.State != _lastFlow)
+            {
+                _lastFlow = flow.State;
+                if (_lastFlow == FlowState.PostRun) Queue(SoundId.PostRunAppear);
+            }
+
+            if (_music.clip != null)
+            {
+                float seconds = _musicTarget > _musicLevel ? definition.MusicFadeInSeconds : definition.MusicFadeSeconds;
+                _musicLevel = AudioMath.Approach(_musicLevel, _musicTarget, seconds, Time.unscaledDeltaTime);
+                _music.volume = _musicLevel * BusShare(AudioBus.Music);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            float now = Time.unscaledTime;
+            for (int i = _delayed.Count - 1; i >= 0; i--)
+                if (_delayed[i].Due <= now) { _pending.Add(_delayed[i]); _delayed.RemoveAt(i); }
+
+            // 1. Sounds caused by a hit take that hit's strength (and place).
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                var p = _pending[i];
+                if (p.TakesImpact)
+                {
+                    int k = FindImpact(p.Hitter, p.Consume);
+                    if (k >= 0)
+                    {
+                        var hit = _impacts[k];
+                        hit.Used = true; _impacts[k] = hit;
+                        p.Share = AudioMath.StrengthShare(hit.E.Strength, definition.StrengthSilentBelow, definition.StrengthFullAt);
+                        p.HasX = true; p.X = hit.E.X;
+                    }
+                    else p.Share = definition.UnknownStrength;   // a bomb's victims, or a hit the physics didn't report
+                }
+                Play(p);
+            }
+
+            // 2. Hits that caused nothing else: the surface's own sound, if they were strong enough to hear.
+            for (int i = 0; i < _impacts.Count; i++)
+            {
+                var hit = _impacts[i];
+                if (hit.Used || !AudioMath.Audible(hit.E.Strength, definition.StrengthSilentBelow)) continue;
+                var id = SurfaceSound(hit.E.Kind, hit.E.Surface);
+                if (id == null) continue;
+                Play(new Pending { Id = id.Value, Level = 1, HasX = true, X = hit.E.X,
+                                   Share = AudioMath.StrengthShare(hit.E.Strength, definition.StrengthSilentBelow, definition.StrengthFullAt) });
+            }
+
+            _pending.Clear();
+            _impacts.Clear();
+        }
+
+        private int FindImpact(GameId body, ImpactSurface surface)
+        {
+            int best = -1;
+            for (int i = 0; i < _impacts.Count; i++)
+            {
+                var hit = _impacts[i];
+                if (hit.Used || hit.E.Body != body || hit.E.Surface != surface) continue;
+                if (best < 0 || hit.E.Strength > _impacts[best].E.Strength) best = i;
+            }
+            return best;
+        }
+
+        // A climbing robot hit without being knocked (it was already losing its grip) sounds like a hit on a robot; a ball
+        // on the ground is RobotRemoved's job (BallLands), so it isn't heard twice.
+        private static SoundId? SurfaceSound(ImpactBody kind, ImpactSurface surface)
+        {
+            bool stone = kind == ImpactBody.Stone;
+            switch (surface)
+            {
+                case ImpactSurface.Hold: return stone ? SoundId.StoneOnHold : SoundId.BallOnHold;
+                case ImpactSurface.Wall: return stone ? SoundId.StoneOnWall : SoundId.BallOnWall;
+                case ImpactSurface.Ground: return stone ? SoundId.StoneOnWall : (SoundId?)null;
+                case ImpactSurface.Ball: case ImpactSurface.Stone: return SoundId.BallOnBall;
+                case ImpactSurface.Robot: return SoundId.BodyOnRobot;
+                default: return null;
+            }
+        }
+
+        private void Play(Pending p)
+        {
+            var cue = definition.Cue(p.Id);
+            if (cue == null || !cue.HasClips) return;
+            if (!_pickers.TryGetValue(p.Id, out var picker)) _pickers[p.Id] = picker = new NoRepeatPicker();
+            var clip = cue.clips[picker.Next(cue.clips.Length, _random)];
+            if (clip == null) return;
+
+            float share = p.Share < 0f ? definition.UnknownStrength : p.Share;
+            float semitones = Jitter(cue.pitchJitterSemitones);
+            if (cue.followsStrength) semitones += AudioMath.StrengthSemitones(share, definition.SemitonesAtWeak, definition.SemitonesAtStrong);
+            semitones += AudioMath.StepSemitones(p.Steps, cue.chainSemitones, definition.ChainPitchCapSemitones);
+            semitones += AudioMath.StepSemitones(p.Level - 1, cue.levelSemitones, definition.LevelPitchCapSemitones);
+            float pitch = AudioMath.Pitch(semitones, definition.MinPitch, definition.MaxPitch);
+
+            var grant = _limiter.Request((int)p.Id, cue.priority, Time.unscaledTime, clip.length / pitch, cue.maxVoices, cue.cooldown);
+            if (!grant.Ok) return;
+
+            float volume = cue.volume * (1f - (float)_random.NextDouble() * cue.volumeJitter) * BusShare(cue.bus);
+            if (cue.followsStrength) volume *= AudioMath.StrengthVolume(share, definition.QuietestHit);
+
+            var s = _voices[grant.Slot];
+            s.Stop();
+            s.clip = clip;
+            s.pitch = pitch;
+            s.volume = volume;
+            s.outputAudioMixerGroup = definition.Group(cue.bus);
+            s.priority = 128 - cue.priority * 12;   // Unity's own (0 = most important), for when the device runs out of voices
+            s.panStereo = p.HasX ? PanAt(p.X) : 0f;
+            s.Play();
+        }
+
+        private float Jitter(float range) => range <= 0f ? 0f : ((float)_random.NextDouble() * 2f - 1f) * range;
+
+        // With a mixer, the bus volume is the mixer's (ApplyVolumes). Without one, it multiplies each sound here.
+        private float BusShare(AudioBus bus) => definition.Mixer != null ? 1f : definition.Volume(bus);
+
+        private float PanAt(float x)
+        {
+            if (listenerCamera == null || !listenerCamera.orthographic) return 0f;
+            return AudioMath.Pan(x, listenerCamera.transform.position.x, listenerCamera.orthographicSize * listenerCamera.aspect, definition.PanAmount);
+        }
+    }
+}
