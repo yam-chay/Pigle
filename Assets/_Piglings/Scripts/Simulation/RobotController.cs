@@ -135,7 +135,8 @@ namespace Piglings.Simulation
             _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
             _session.Bus.Publish(new RobotKnocked(Id, chain, _knock.ImpactSpeed, _knock.Speed,
                                                   impact.IsBlast ? body.position.x : impact.Point.x,
-                                                  impact.IsBlast ? body.position.y : impact.Point.y));
+                                                  impact.IsBlast ? body.position.y : impact.Point.y,
+                                                  impact.IsBlast));
             // Straight to the ball. Usually called from the hitter's OnCollisionEnter2D, which Unity runs after the physics
             // step, so changing the body type here is safe. Through an impact freeze (time scale 0) the ball waits at the
             // contact with its velocity set and leaves on the first physics step after it.

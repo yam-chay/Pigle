@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Piglings.Events;
 
 namespace Piglings.Simulation
 {
@@ -36,6 +37,14 @@ namespace Piglings.Simulation
             float t = fullSpeed > minSpeed ? Math.Min(1f, (impactSpeed - minSpeed) / (fullSpeed - minSpeed)) : 1f;
             return lo + (hi - lo) * t * t;
         }
+
+        /// <summary>
+        /// Real seconds this knock asks for. A blast's victim asks for none, however hard it was thrown: the bomb already
+        /// stops time once for all of them. A victim's longer stop would replace the bomb's and drop its longer cooldown,
+        /// so later hits would cut up the slow return (bomb levels 2 and 3 did that).
+        /// </summary>
+        public static float DurationFor(in RobotKnocked e, float minSpeed, float fullSpeed, float minSeconds, float maxSeconds) =>
+            e.IsBlast ? 0f : DurationFor(e.ImpactSpeed, minSpeed, fullSpeed, minSeconds, maxSeconds);
 
         /// <summary>
         /// Asks to start a stop of <paramref name="seconds"/> at real time <paramref name="now"/>. True = start it (and it

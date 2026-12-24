@@ -34,15 +34,17 @@ namespace Piglings.Events
     /// ImpactSpeed: the closing speed along the contact normal × the mass factor (units/s), whatever the push settings;
     /// for a bomb, the blast's velocity change. KnockSpeed: the push the ball will start falling with (0 = none).
     /// X / Y: the contact point in world units (the robot's centre for a bomb).
+    /// IsBlast: a bomb threw it, nothing touched it. Such a robot never stops time by itself: the bomb has its own stop.
     /// </summary>
     public readonly struct RobotKnocked
     {
         public readonly GameId Robot; public readonly ChainId Chain;
         public readonly float ImpactSpeed; public readonly float KnockSpeed;
         public readonly float X; public readonly float Y;
-        public RobotKnocked(GameId robot, ChainId chain, float impactSpeed, float knockSpeed, float x, float y)
+        public readonly bool IsBlast;
+        public RobotKnocked(GameId robot, ChainId chain, float impactSpeed, float knockSpeed, float x, float y, bool isBlast)
         {
-            Robot = robot; Chain = chain; ImpactSpeed = impactSpeed; KnockSpeed = knockSpeed; X = x; Y = y;
+            Robot = robot; Chain = chain; ImpactSpeed = impactSpeed; KnockSpeed = knockSpeed; X = x; Y = y; IsBlast = isBlast;
         }
     }
 

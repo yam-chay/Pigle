@@ -185,12 +185,12 @@ namespace Piglings.Simulation
         }
 
         // A hard hit stops time for a moment, longer the harder it was (Issue #76 round 2). The gate keeps a chain of hits
-        // from stuttering: a cooldown after each stop and a cap per second. A refused hit just plays on.
+        // from stuttering: a cooldown after each stop and a cap per second. A refused hit just plays on. A bomb's victims never ask.
         private void OnRobotKnocked(RobotKnocked e)
         {
             var f = session.Feel;
             if (f == null) return;
-            float seconds = ImpactStopGate.DurationFor(e.ImpactSpeed, f.ImpactStopMinSpeed, f.ImpactStopFullSpeed,
+            float seconds = ImpactStopGate.DurationFor(e, f.ImpactStopMinSpeed, f.ImpactStopFullSpeed,
                                                        f.ImpactStopMinSeconds, f.ImpactStopMaxSeconds);
             if (_impactGate.TryStart(Time.unscaledTime, seconds, f.ImpactStopCooldown, f.ImpactStopMaxPerSecond))
                 StartStop(seconds, f.ImpactStopTimeScale);

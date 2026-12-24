@@ -21,7 +21,7 @@ static void Main(){
  NameClashChecks();
  ThrowChecks();
  BreachChecks(); HitStopChecks();
- KnockChecks(); ImpactStopChecks(); BombFeelChecks();
+ KnockChecks(); ImpactStopChecks(); BombFeelChecks(); BombVictimStopChecks();
  PileChecks();
  ComponentFileChecks();
  MasteryChecks();
@@ -566,17 +566,17 @@ static void KnockChecks(){
 // nothing in the Rules — the chain, the attribution and the score stay RobotLostGrip's job.
 static void RobotKnockedChecks(){
  var ids0=new IdAllocator(); var r0=ids0.Next(); var c0=new ChainId(ids0.Next());
- var k=new RobotKnocked(r0,c0,7.5f,3.25f,-1.5f,2.25f);
- Check(k.Robot.Equals(r0) && k.Chain.Equals(c0) && k.ImpactSpeed==7.5f && k.KnockSpeed==3.25f && k.X==-1.5f && k.Y==2.25f,"RobotKnocked: fields round-trip");
+ var k=new RobotKnocked(r0,c0,7.5f,3.25f,-1.5f,2.25f,true);
+ Check(k.Robot.Equals(r0) && k.Chain.Equals(c0) && k.ImpactSpeed==7.5f && k.KnockSpeed==3.25f && k.X==-1.5f && k.Y==2.25f && k.IsBlast,"RobotKnocked: fields round-trip");
  int Run(bool withKnocked,out int gains,out ChainClosed? closed){
   var bus=new EventBus(); var st=new NightState(); var ids=new IdAllocator(); var tr=new ChainTracker(bus,st);
   int g=0; ChainClosed? cl=null; bus.Subscribe<ChainGained>(e=>g++); bus.Subscribe<ChainClosed>(e=>cl=e);
   var chain=new ChainId(ids.Next()); var stone=ids.Next(); var a=ids.Next(); var b=ids.Next();
   bus.Publish(new ThrowReleased(chain,stone,"stone"));
   bus.Publish(new RobotLostGrip(a,chain,Attribution.FromThrowable(stone)));
-  if(withKnocked) bus.Publish(new RobotKnocked(a,chain,12f,4f,0f,0f));
+  if(withKnocked) bus.Publish(new RobotKnocked(a,chain,12f,4f,0f,0f,false));
   bus.Publish(new RobotLostGrip(b,chain,Attribution.FromRobotBall(a,0)));
-  if(withKnocked) bus.Publish(new RobotKnocked(b,chain,3f,2f,0f,0f));
+  if(withKnocked) bus.Publish(new RobotKnocked(b,chain,3f,2f,0f,0f,false));
   bus.Publish(new ThrowableRemoved(stone,chain)); bus.Publish(new RobotRemoved(a,chain,RemovalReason.HitGround)); bus.Publish(new RobotRemoved(b,chain,RemovalReason.HitGround));
   tr.Dispose(); gains=g; closed=cl; return st.Score;
  }
@@ -591,9 +591,9 @@ static void RobotKnockedChecks(){
   var chain=new ChainId(ids.Next()); var stone=ids.Next(); var a=ids.Next(); var b=ids.Next();
   bus.Publish(new ThrowReleased(chain,stone,"stone"));
   bus.Publish(new RobotLostGrip(a,chain,Attribution.FromThrowable(stone)));
-  bus.Publish(new RobotKnocked(a,chain,12f,4f,0f,0f));
+  bus.Publish(new RobotKnocked(a,chain,12f,4f,0f,0f,false));
   bus.Publish(new RobotLostGrip(b,chain,Attribution.FromRobotBall(a,0)));
-  bus.Publish(new RobotKnocked(b,chain,3f,2f,0f,0f));
+  bus.Publish(new RobotKnocked(b,chain,3f,2f,0f,0f,false));
   bus.Publish(new RobotRemoved(a,chain,RemovalReason.HitGround));
   bool openAfterA=closes==0;
   bus.Publish(new RobotRemoved(b,chain,RemovalReason.HitGround));
@@ -626,6 +626,30 @@ static void ImpactStopChecks(){
  var d=new ImpactStopGate();
  Check(d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.1f,0.15f,3)
    && d.TryStart(10.4f,0.1f,0f,3) && d.TryStart(10.6f,0.1f,0f,3),"impact gate: two bombs, or a bomb and a hit, in the same step are one stop");
+}
+// A bomb's victims never ask for a stop, at any level (Feel.asset, Robot_WolfBot.asset and Peg_Bomb.asset values, 2026-12-22):
+// the bomb's 0.08 s stands and its cooldown holds to the end of the slow return. Same order as the game: BombExploded first,
+// then every victim, all at the same real time.
+static void BombVictimStopChecks(){
+ var robot=new KnockSettings(0.5f,0.35f,1f,3f,8f,0.7f,1080f);
+ const float bombStop=0.08f, bombReturn=0.6f, cooldown=0.15f, ballMass=1f;
+ var ids=new IdAllocator(); var chain=new ChainId(ids.Next());
+ float[] impulses={10f,11f,12f};
+ for(int level=1;level<=3;level++){
+  var gate=new ImpactStopGate(); int victimStops=0; bool wouldHave=false;
+  bool bomb=gate.TryStart(10f,bombStop,cooldown+bombReturn,3,true);
+  foreach(float share in new[]{0f,0.25f,0.4f,0.7f,1f}){
+   var k=KnockPush.FromBlast(0f,1f,impulses[level-1]*KnockPush.BlastFalloff(share,0.6f)/ballMass,robot);
+   wouldHave|=ImpactStopGate.DurationFor(k.ImpactSpeed,6.5f,11f,0.05f,0.13f)>bombStop;
+   var e=new RobotKnocked(ids.Next(),chain,k.ImpactSpeed,k.Speed,0f,0f,true);
+   if(gate.TryStart(10f,ImpactStopGate.DurationFor(e,6.5f,11f,0.05f,0.13f),cooldown,3)) victimStops++;
+  }
+  Check(bomb && wouldHave && victimStops==0,$"bomb level {level}: no victim replaces the bomb's stop, though the hardest-thrown one is fast enough to");
+  Check(!gate.TryStart(10f+bombStop+bombReturn,0.13f,cooldown,3) && gate.TryStart(10f+bombStop+bombReturn+cooldown+0.01f,0.13f,cooldown,3),
+    $"bomb level {level}: a hard hit can't stop time again until the slow return and the cooldown are over");
+ }
+ var hit=new RobotKnocked(ids.Next(),chain,11f,4f,0f,0f,false);
+ Check(ImpactStopGate.DurationFor(hit,6.5f,11f,0.05f,0.13f)==0.13f,"impact stop: a robot that was really hit still stops time by its speed");
 }
 // The bomb's throw and slow return (#98): away from it but never just down, the edge still gets a push; time eases back to normal.
 static void BombFeelChecks(){
