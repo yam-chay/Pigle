@@ -229,8 +229,18 @@ namespace Piglings.Simulation
         {
             // Only a falling ball carries a chain forward.
             if (State != RobotState.Falling) return;
+            ReportImpact(c);
             if (c.collider.TryGetComponent(out RobotController other) && other.CanLoseGrip)
                 other.LoseGrip(Chain, Attribution.FromRobotBall(Id, Depth));
+        }
+
+        // The sound of the hit (#109), one report per contact pair: a stone reports its own hits on balls, and of two
+        // falling balls the one with the smaller id reports, so a ball-on-ball knock isn't heard twice.
+        private void ReportImpact(Collision2D c)
+        {
+            if (c.collider.TryGetComponent(out Throwable _)) return;
+            if (c.collider.TryGetComponent(out RobotController other) && other.State == RobotState.Falling && other.Id.Value < Id.Value) return;
+            ImpactReport.Publish(_session, c, Id, Chain, ImpactBody.Ball, body.mass);
         }
 
         private void OnTriggerEnter2D(Collider2D other)

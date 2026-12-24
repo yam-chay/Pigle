@@ -92,6 +92,7 @@ Every tunable value has **one owner**, and the Inspector shows only what matters
 Outside chains, the wall publishes night-level facts:
 - A climbing robot crosses the danger line → `RobotEnteredDangerZone(robot)`, once per robot (published by `DangerZone`). A warning only: no robot state, and it never ends or changes the night.
 - A climbing robot reaches the roof → it enters `Breaching` and publishes `RobotBreached(robot)`: **that is the breach**, counted by `NightReferee` at that moment. With stones left it takes the top stone (`StonesChanged(Stolen, robot)`); on an empty pile it takes nothing (M10.E — the loss is running out of stones, not a breach). When the breach sequence ends, `RobotRemoved(EnteredBarn)` is cleanup only and never counts again.
+- A flying stone or a falling ball touches something → `BodyImpact(body, chain, kind, surface, strength, point)` (#109), for sound and feel only — see "Audio".
 - Every change to the stone count → `StonesChanged(count, delta, cause, robot)`, published only by `NightReferee` (Thrown / Stolen / Added).
 - A falling ball that never lands (resting on a hold) is removed after `RobotDefinition.MaxFallSeconds` → `RobotRemoved(TimedOut)`, so its chain can close.
 
@@ -329,6 +330,41 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
 - **Night → dawn → day**: `DawnReached` starts the dawn fade (`Dawn Seconds`, `Dawn Curve`), so the dawn sweep plays in dawn colours; `NightFlow.Daylight` (the descent) then takes everything to plain day (white, 1 — the unlit look). The blend is engine-free (`NightLightBlend`, CoreCheck). A loss stays night.
 - **Light sources stay unlit**: the danger line's sprite and every `FxSprites` effect and the placement round's socket highlight (the views' `Fx Material` = Sprite-Unlit-Default), so the night never dims a hit star or a gameplay cue. The trajectory line and the stone trail were already unlit.
 - Every value lives in the `NightLightingDefinition` asset (`Piglings ▸ Night Lighting`). `NightLighting ▸ Lighting On` off = the Before look, for captures.
+
+## Audio (#109, audio foundation 01)
+- **`AudioDirector` (Presentation)** is the game's one sound player: it listens to the night's events and plays the cues of one
+  **`AudioDefinition`** asset (`Piglings ▸ Audio`) on a pool of AudioSources it makes once in Awake (`Max Voices`, 24 by
+  default, + one music source), routed to the mixer's **Music / SFX / UI** groups. Reads only, like every view. Wired by
+  `Piglings ▸ Audio ▸ 2` (session, flow, the night lighting asset for the combo milestones, the camera for the pan, and the
+  barn / peg thrower / slice picker hooks); UI buttons call `PlayUiClick` / `PlayUiHover` from their UnityEvents.
+- **Sound follows the physics.** A flying stone and a falling ball report every contact as **`BodyImpact`** (Events; published
+  by the moving body through `Simulation/ImpactReport`, before any knock it causes; one report per contact pair): what it hit
+  and how hard (closing speed along the normal × the body's mass). A fact for views only — the Rules never read it. Sounds are
+  queued during the frame and played in LateUpdate: a knock (`RobotLostGrip`) or a peg hit (`PegHit`) takes the strength of
+  the hit that caused it (matched by the hitter's id: `Cause.Source` / `HitterId`), because the impact and the knock it
+  causes arrive in either order; hits that caused nothing play their surface's own cue if they pass `Strength Silent Below`.
+  No match (a bomb's victims) = `Unknown Strength`.
+- **Pitch** is worked in semitones (`AudioMath`, engine-free, CoreCheck): the hit's strength (weak higher, strong lower), the
+  chain step (`Chain Pitch By`: the knock's depth or the chain's running count) on a ladder (`Chain Scale`: pentatonic by
+  default — 0, 2, 4, 7 — whole-tone or free; capped), the level (peg level, hour, combo
+  tier, refilled stone; capped), a little random jitter — then one clamp to `Min / Max Pitch` (the Web plays positive pitch only).
+- **Voice limiting** (`AudioVoiceLimiter`, engine-free, CoreCheck): per cue a cooldown and a most-at-once; in total `Max
+  Voices`; when all are busy a more important cue (priority 0..10) takes the oldest least important voice, else it is dropped.
+  The danger cue and the big combo boom are priority 10, and **duck** every other sound effect (`Duck To` for `Duck Seconds`,
+  then back over `Duck Release Seconds`; `AudioMath.DuckShare`) — in code, because the Web mixer can't duck. Clip variations
+  never repeat back to back (`NoRepeatPicker`).
+- Real time throughout: the big combo's freeze stops the game, not the sound. **The chain's big moment is once, at its end**
+  (Yam, 2026-12-24): at `ChainClosed`, by `RobotsDropped` against the night lighting asset's combo milestones (`AudioMath.
+  ChainEndTier`; no lighting asset = the audio asset's `Fallback Milestones`): below the first nothing, from the first the
+  sting, from the top the **big combo boom**, which grows with the chain up to `Chain End Cap Robots` (`ChainEndIntensity`:
+  louder, the sting layered under it, a deeper duck) — like the chain-close camera shake. Mid-chain only the knocks' ladder. The music fades in on the first throw (the
+  browser's first click until the title scene exists; `Music Starts On First Throw`).
+- **Volumes** live on the asset (0..1 per bus, set on the mixer's exposed `MusicVolume` / `SfxVolume` / `UiVolume` in dB; no
+  mixer = they multiply each sound). They are defaults: the settings menu (#111) keeps the player's volumes in the profile,
+  applies them at load (`SetVolume` + `ApplyVolumes`) — in editor Play mode, writing the asset would persist. On the Web the mixer
+  does group volume only — no effects or snapshots — so any ducking or filtering is done in code.
+- Clips: `Assets/_Piglings/Audio/SFX/<cue>_NN`, music `Music/nightLoop`; `Piglings ▸ Audio ▸ 3` assigns them by name. Free /
+  CC0 only, each with a row in `Docs/Audio/licence-log.md`. The full event → sound list and the WebGL budget: `Docs/Audio/sound-list.md`.
 
 ## Scale convention
 

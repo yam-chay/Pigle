@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Piglings.Definitions;
+using Piglings.Presentation;
+using Piglings.Simulation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Piglings.EditorTools
+{
+    /// <summary>
+    /// The audio's editor half (#109). Three menu items, every one safe to run again:
+    ///   1. Create audio asset — the AudioDefinition; if a mixer is in Assets/_Piglings/Audio, its Music / SFX / UI groups
+    ///      are assigned by name.
+    ///   2. Add audio to open scene — one "Audio" object with the AudioDirector, wired to what the scene has (session,
+    ///      flow, lighting asset, camera, barn, peg thrower, slice picker). Replaces an earlier one (with Undo).
+    ///   3. Fill cue clips from the Audio folder — every clip named &lt;cue&gt;_NN (e.g. knock_01, ballOnHold_03) goes into
+    ///      that cue's variations, in name order; nightLoop* becomes the music. Cues with no matching file keep theirs.
+    /// The mixer itself is made by hand (Unity has no API to add mixer groups): see Docs/Audio/sources.md ▸ Local steps.
+    /// </summary>
+    internal static class AudioTools
+    {
+        private const string AssetPath = "Assets/_Piglings/Definitions/Audio.asset";
+        private const string AudioFolder = "Assets/_Piglings/Audio";
+        private const string RootName = "Audio";
+
+        [MenuItem("Piglings/Audio/1. Create audio asset")]
+        public static void CreateAsset()
+        {
+            var def = AssetDatabase.LoadAssetAtPath<AudioDefinition>(AssetPath);
+            if (def == null)
+            {
+                def = ScriptableObject.CreateInstance<AudioDefinition>();
+                AssetDatabase.CreateAsset(def, AssetPath);
+                Debug.Log("audio: created " + AssetPath);
+            }
+            else Debug.Log("audio: the asset already exists — checking its mixer");
+            AssignMixer(def);
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = def;
+        }
+
+        private static void AssignMixer(AudioDefinition def)
+        {
+            var so = new SerializedObject(def);
+            var mixer = so.FindProperty("mixer").objectReferenceValue as AudioMixer;
+            if (mixer == null)
+            {
+                var guid = AssetDatabase.FindAssets("t:AudioMixer", new[] { AudioFolder }).FirstOrDefault();
+                mixer = guid == null ? null : AssetDatabase.LoadAssetAtPath<AudioMixer>(AssetDatabase.GUIDToAssetPath(guid));
+            }
+            if (mixer == null) { Debug.LogWarning("audio: no AudioMixer in " + AudioFolder + " yet — volumes apply per sound until there is one"); return; }
+            so.FindProperty("mixer").objectReferenceValue = mixer;
+            Group(so, mixer, "musicGroup", "Music");
+            Group(so, mixer, "sfxGroup", "SFX");
+            Group(so, mixer, "uiGroup", "UI");
+            so.ApplyModifiedProperties();
+            Debug.Log("audio: mixer " + mixer.name + " assigned");
+        }
+
+        private static void Group(SerializedObject so, AudioMixer mixer, string field, string name)
+        {
+            var group = mixer.FindMatchingGroups(name).FirstOrDefault(g => string.Equals(g.name, name, StringComparison.OrdinalIgnoreCase));
+            if (group == null) { Debug.LogWarning($"audio: the mixer has no group named {name}"); return; }
+            so.FindProperty(field).objectReferenceValue = group;
+        }
+
+        private static AudioDefinition FindDefinition()
+        {
+            var def = Selection.activeObject as AudioDefinition;
+            if (def != null) return def;
+            def = AssetDatabase.LoadAssetAtPath<AudioDefinition>(AssetPath);
+            if (def != null) return def;
+            var guid = AssetDatabase.FindAssets("t:AudioDefinition").FirstOrDefault();
+            return guid == null ? null : AssetDatabase.LoadAssetAtPath<AudioDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+        }
+
+        [MenuItem("Piglings/Audio/2. Add audio to open scene")]
+        public static void BuildScene()
+        {
+            var def = FindDefinition();
+            if (def == null) { Debug.LogError("audio: no AudioDefinition — run step 1 first"); return; }
+            var scene = EditorSceneManager.GetActiveScene();
+            foreach (var old in scene.GetRootGameObjects().Where(r => r.name == RootName)) Undo.DestroyObjectImmediate(old);
+            var roots = scene.GetRootGameObjects();
+            T One<T>() where T : Component => roots.SelectMany(r => r.GetComponentsInChildren<T>(true)).FirstOrDefault();
+
+            var session = One<NightSession>();
+            if (session == null) { Debug.LogError("audio: the open scene has no NightSession"); return; }
+            var cam = roots.SelectMany(r => r.GetComponentsInChildren<Camera>(true)).FirstOrDefault(c => c.CompareTag("MainCamera"));
+            if (cam != null && cam.GetComponent<AudioListener>() == null) Undo.AddComponent<AudioListener>(cam.gameObject);
+            if (cam == null) Debug.LogWarning("audio: no MainCamera — add an AudioListener somewhere, and set Listener Camera for the pan");
+
+            // The combo milestones live on the night lighting asset (the flash and the freeze read the same list).
+            var lighting = One<NightLighting>();
+            NightLightingDefinition combo = null;
+            if (lighting != null) combo = new SerializedObject(lighting).FindProperty("definition").objectReferenceValue as NightLightingDefinition;
+            if (combo == null)
+            {
+                var guid = AssetDatabase.FindAssets("t:NightLightingDefinition").FirstOrDefault();
+                if (guid != null) combo = AssetDatabase.LoadAssetAtPath<NightLightingDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            }
+
+            var root = new GameObject(RootName);
+            Undo.RegisterCreatedObjectUndo(root, "Audio");
+            var director = root.AddComponent<AudioDirector>();
+            var so = new SerializedObject(director);
+            so.FindProperty("session").objectReferenceValue = session;
+            so.FindProperty("definition").objectReferenceValue = def;
+            so.FindProperty("flow").objectReferenceValue = One<NightFlow>();
+            so.FindProperty("comboDefinition").objectReferenceValue = combo;
+            so.FindProperty("listenerCamera").objectReferenceValue = cam;
+            so.FindProperty("barn").objectReferenceValue = One<BarnInteraction>();
+            so.FindProperty("pegThrower").objectReferenceValue = One<PegThrower>();
+            so.FindProperty("slicePicker").objectReferenceValue = One<SlicePicker>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            Selection.activeObject = root;
+            Debug.Log($"audio: added to {scene.name} (flow {(One<NightFlow>() != null ? "yes" : "no")}, combo milestones {(combo != null ? "yes" : "no")})");
+        }
+
+        [MenuItem("Piglings/Audio/3. Fill cue clips from the Audio folder")]
+        public static void FillClips()
+        {
+            var def = FindDefinition();
+            if (def == null) { Debug.LogError("audio: no AudioDefinition — run step 1 first"); return; }
+            var clips = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder })
+                .Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g)))
+                .Where(c => c != null).OrderBy(c => c.name, StringComparer.OrdinalIgnoreCase).ToList();
+
+            var so = new SerializedObject(def);
+            Undo.RecordObject(def, "Fill audio clips");
+            var report = new List<string>();
+            foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
+            {
+                string field = AudioDefinition.FieldName(id);
+                var matches = clips.Where(c => c.name.StartsWith(field + "_", StringComparison.OrdinalIgnoreCase)
+                                             || string.Equals(c.name, field, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (matches.Count == 0) continue;
+                var list = so.FindProperty(field).FindPropertyRelative("clips");
+                list.arraySize = matches.Count;
+                for (int i = 0; i < matches.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = matches[i];
+                report.Add($"{field} ×{matches.Count}");
+            }
+            var loop = clips.FirstOrDefault(c => c.name.StartsWith("nightLoop", StringComparison.OrdinalIgnoreCase));
+            if (loop != null) { so.FindProperty("nightLoop").objectReferenceValue = loop; report.Add("nightLoop"); }
+            so.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
+
+            var empty = Enum.GetValues(typeof(SoundId)).Cast<SoundId>().Where(id => !def.Cue(id).HasClips).Select(AudioDefinition.FieldName);
+            Debug.Log("audio: filled " + (report.Count > 0 ? string.Join(", ", report) : "nothing") +
+                      "\naudio: still silent: " + string.Join(", ", empty));
+        }
+    }
+}

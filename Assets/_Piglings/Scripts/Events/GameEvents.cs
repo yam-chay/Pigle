@@ -26,6 +26,31 @@ namespace Piglings.Events
         public RobotLostGrip(GameId robot, ChainId chain, Attribution cause) { Robot = robot; Chain = chain; Cause = cause; }
     }
 
+    /// <summary>What a flying stone or a falling ball touched (BodyImpact). Robot = a robot that isn't falling (climbing,
+    /// or just knocked loose); Ball = a falling robot ball.</summary>
+    public enum ImpactSurface { Other, Robot, Ball, Stone, Hold, Wall, Ground }
+
+    /// <summary>Which moving body reports a BodyImpact.</summary>
+    public enum ImpactBody { Stone, Ball }
+
+    /// <summary>
+    /// A flying stone (or piece) or a falling robot ball hit something (#109, audio foundation). A physics fact, for feel
+    /// and views only (sound follows the physics): the Rules never read it, and it never changes chains, attribution or
+    /// score. Published by the moving body itself, before any knock it causes. One per contact pair: a stone hitting a
+    /// ball reports it (the ball doesn't); of two balls, the one with the smaller id reports it.
+    /// Strength: the closing speed along the contact normal × the reporting body's mass (units/s × mass) — "how hard".
+    /// X / Y: the contact point in world units.
+    /// </summary>
+    public readonly struct BodyImpact
+    {
+        public readonly GameId Body; public readonly ChainId Chain; public readonly ImpactBody Kind;
+        public readonly ImpactSurface Surface; public readonly float Strength; public readonly float X; public readonly float Y;
+        public BodyImpact(GameId body, ChainId chain, ImpactBody kind, ImpactSurface surface, float strength, float x, float y)
+        {
+            Body = body; Chain = chain; Kind = kind; Surface = surface; Strength = strength; X = x; Y = y;
+        }
+    }
+
     /// <summary>
     /// A climbing robot crossed the danger line just below the roof: it's about to breach.
     /// Published once per robot, by the DangerZone. A warning for views today; later it's also
