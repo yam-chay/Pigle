@@ -339,16 +339,22 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   causes arrive in either order; hits that caused nothing play their surface's own cue if they pass `Strength Silent Below`.
   No match (a bomb's victims) = `Unknown Strength`.
 - **Pitch** is worked in semitones (`AudioMath`, engine-free, CoreCheck): the hit's strength (weak higher, strong lower), the
-  chain step (`Chain Pitch By`: the knock's depth or the chain's running count; capped), the level (peg level, hour, combo
+  chain step (`Chain Pitch By`: the knock's depth or the chain's running count) on a ladder (`Chain Scale`: pentatonic by
+  default — 0, 2, 4, 7 — whole-tone or free; capped), the level (peg level, hour, combo
   tier, refilled stone; capped), a little random jitter — then one clamp to `Min / Max Pitch` (the Web plays positive pitch only).
 - **Voice limiting** (`AudioVoiceLimiter`, engine-free, CoreCheck): per cue a cooldown and a most-at-once; in total `Max
   Voices`; when all are busy a more important cue (priority 0..10) takes the oldest least important voice, else it is dropped.
-  The danger cue and the big combo boom are priority 10. Clip variations never repeat back to back (`NoRepeatPicker`).
+  The danger cue and the big combo boom are priority 10, and **duck** every other sound effect (`Duck To` for `Duck Seconds`,
+  then back over `Duck Release Seconds`; `AudioMath.DuckShare`) — in code, because the Web mixer can't duck. Clip variations
+  never repeat back to back (`NoRepeatPicker`).
 - Real time throughout: the big combo's freeze stops the game, not the sound. The combo sting uses the night lighting asset's
-  milestones (`ComboMilestones.Tier`), so it lands with the flash and the freeze; the big combo boom plays at `ChainClosed`
-  when the chain dropped `Big Combo Robots` or more.
+  milestones (`ComboMilestones.Tier`), so it lands with the flash and the freeze: lower tiers play the sting, the top tier
+  (the 10th wolfbot, then every +5) the **big combo boom** — at the climax, not at `ChainClosed`, which a resting ball can
+  hold open for seconds. No lighting asset = the boom at `Big Combo Robots`. The music fades in on the first throw (the
+  browser's first click until the title scene exists; `Music Starts On First Throw`).
 - **Volumes** live on the asset (0..1 per bus, set on the mixer's exposed `MusicVolume` / `SfxVolume` / `UiVolume` in dB; no
-  mixer = they multiply each sound). The settings menu (#111) will write them and call `ApplyVolumes`. On the Web the mixer
+  mixer = they multiply each sound). They are defaults: the settings menu (#111) keeps the player's volumes in the profile,
+  applies them at load (`SetVolume` + `ApplyVolumes`) — in editor Play mode, writing the asset would persist. On the Web the mixer
   does group volume only — no effects or snapshots — so any ducking or filtering is done in code.
 - Clips: `Assets/_Piglings/Audio/SFX/<cue>_NN`, music `Music/nightLoop`; `Piglings ▸ Audio ▸ 3` assigns them by name. Free /
   CC0 only, each with a row in `Docs/Audio/licence-log.md`. The full event → sound list and the WebGL budget: `Docs/Audio/sound-list.md`.

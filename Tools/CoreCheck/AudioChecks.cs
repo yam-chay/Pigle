@@ -29,6 +29,18 @@ static void AudioChecks(){
  Check(AudioMath.StepSemitones(4,-1.5f,3f)==-3f && AudioMath.StepSemitones(4,1.5f,-3f)==3f,"audio: a negative step (bigger bomb = deeper) is capped the same way; a negative cap counts as its size");
  bool rising=true; float prev=-1f; for(int d=0;d<12;d++){ float p=AudioMath.Pitch(AudioMath.StepSemitones(d,1.5f,7f),0.5f,1.9f); if(p<prev) rising=false; prev=p; }
  Check(rising && prev<=1.9f,"audio: deeper never plays lower, and the deepest stays under Max Pitch");
+ { var P=PitchLadder.Pentatonic; var W=PitchLadder.WholeTone;
+   Check(AudioMath.ChainSemitones(0,P,1f,7f)==0f && AudioMath.ChainSemitones(1,P,1f,7f)==2f && AudioMath.ChainSemitones(2,P,1f,7f)==4f && AudioMath.ChainSemitones(3,P,1f,7f)==7f,"audio: the pentatonic ladder: depth 0, 1, 2, 3 = 0, 2, 4, 7 semitones (notes, not clonks)");
+   Check(AudioMath.ChainSemitones(4,P,1f,7f)==7f && AudioMath.ChainSemitones(50,P,1f,7f)==7f,"audio: past the +7 cap the ladder holds a fifth up — a long chain never turns shrill");
+   Check(AudioMath.ChainSemitones(4,P,1f,24f)==9f && AudioMath.ChainSemitones(5,P,1f,24f)==12f && AudioMath.ChainSemitones(6,P,1f,24f)==14f,"audio: with a higher cap the pentatonic carries on into the next octave (9, 12, 14)");
+   Check(AudioMath.ChainSemitones(3,W,1f,7f)==6f && AudioMath.ChainSemitones(4,W,1f,7f)==7f,"audio: the whole-tone ladder climbs 2 per step, capped");
+   Check(AudioMath.ChainSemitones(3,PitchLadder.Free,1.5f,7f)==AudioMath.StepSemitones(3,1.5f,7f),"audio: Free = Chain Semitones per step, as before");
+   Check(AudioMath.ChainSemitones(2,P,0f,7f)==0f && AudioMath.ChainSemitones(2,P,-1f,7f)==-4f,"audio: a cue's 0 turns the ladder off; a negative value climbs down");
+   bool up=true; float pv=-1f; for(int d=0;d<30;d++){ float x=AudioMath.ChainSemitones(d,P,1f,7f); if(x<pv) up=false; pv=x; }
+   Check(up,"audio: deeper never plays lower on the ladder"); }
+ Check(AudioMath.DuckShare(1f,1.4f,0.6f,0.25f)==0.6f,"duck: while the danger cue or the boom is on, other sounds play at Duck To");
+ Check(Near(AudioMath.DuckShare(1.525f,1.4f,0.6f,0.25f),0.8f) && AudioMath.DuckShare(2f,1.4f,0.6f,0.25f)==1f,"duck: then they come back linearly over Release, then full");
+ Check(AudioMath.DuckShare(5f,float.NegativeInfinity,0.6f,0.25f)==1f && AudioMath.DuckShare(1.41f,1.4f,0.6f,0f)==1f,"duck: never ducked = full; Release 0 = back at once");
  Check(Near(AudioMath.Ratio(12f),2f) && Near(AudioMath.Ratio(-12f),0.5f) && Near(AudioMath.Ratio(0f),1f),"audio: +12 semitones = an octave up (×2)");
  Check(AudioMath.Pitch(40f,0.5f,1.9f)==1.9f && AudioMath.Pitch(-40f,0.5f,1.9f)==0.5f,"audio: the final pitch is clamped to Min / Max Pitch");
  Check(AudioMath.Pitch(-40f,-1f,1.9f)>0f && AudioMath.Pitch(0f,2f,1f)==2f,"audio: the pitch is always positive (the Web plays no negative pitch), and a max below min can't invert it");

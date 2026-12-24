@@ -13,11 +13,15 @@ licence on the page itself before downloading** and writes what it saw in the lo
 | Source | Licence | Verified how | Use |
 |---|---|---|---|
 | **Kenney** audio packs (kenney.nl/assets) | CC0 1.0 (public domain) | secondary: a CC0 roundup lists Impact Sounds (130), Interface Sounds (100), RPG Audio (50), Digital Audio (60), UI Audio (50), Sci-fi Sounds (70), Music Jingles — all CC0; Kenney's own pages not reachable from cloud | **first choice** — re-check the "License: Creative Commons CC0" line on each pack page |
-| **Sonniss GDC bundles** (sonniss.com/gameaudiogdc) | Sonniss GDC licence: royalty-free, commercial, no attribution, unlimited projects; **no redistribution as sound files** (alone, edited, or in a pack); no AI training | read on sonniss.com/gameaudiogdc (FAQ), full licence at sonniss.com/gdc-bundle-license | allowed ("CC0 or equivalent" for shipping in the game). Because of the no-redistribution term, **only the trimmed clips we use go in the repo, never the bundle**, and the repo must stay private while it holds them — say so in the log's notes |
+| **Sonniss GDC bundles** (sonniss.com/gameaudiogdc) | Sonniss GDC licence — **not CC0**: royalty-free, commercial, no attribution, unlimited projects; **no redistribution as sound files** (alone, edited, or in a pack); **no AI / ML training** | read on sonniss.com/gameaudiogdc (FAQ), full licence at sonniss.com/gdc-bundle-license | allowed for shipping inside the game. Only the trimmed clips we use go in the repo, never the bundle (`Source~/sonniss/` is in `.gitignore`). The repo is private today; **if it ever goes public, every Sonniss-derived file is a blocker** (mark them in the log). **Never feed a Sonniss clip to Suno** or any generator later — that counts as training |
 | **Freesound** (freesound.org) | per sound — only the **"Creative Commons 0"** badge counts | not reachable from cloud | use the CC0 filter; many popular uploaders (e.g. InspectorJ) are **CC-BY → not allowed** |
 | **OpenGameArt** (opengameart.org) | per entry, often several licences | not reachable from cloud | use only entries that list **CC0**; an entry that lists CC-BY *and* CC0 may be taken under CC0 |
 
 ## Where each sound comes from (candidates, in order of preference)
+
+**Tone first (checker's note):** a storybook narrator over chaotic physics — prefer **organic and toy** sounds (wood block,
+tin bell, spring, kazoo-ish two-note, real stone and plank) over synthetic ones. Synthetic packs (Kenney Sci-fi, Digital
+Audio) are fallbacks only.
 
 Kenney file names below are the pack's naming as remembered — confirm in the download.
 File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`) in `Assets/_Piglings/Audio/SFX/`, music `nightLoop.wav` in
@@ -36,15 +40,15 @@ File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`) in `Assets/_Piglings/
 | `ballLands` (2) | Kenney Impact Sounds — `impactSoft_*` / `footstep_grass_*` | Kenney RPG Audio footsteps |
 | `robotSwept` (3) | Kenney RPG Audio — chain / metal latch rattles | — |
 | `pegPlain` (2) | Kenney Impact Sounds — `impactWood_medium_*` | — |
-| `pegBouncy` (1) | Kenney **Digital Audio** / Interface Sounds — a "boing"-like rise; or a Freesound CC0 "boing" / "spring" | layer a wood hit with a short pitch-up (sox `pitch`) |
+| `pegBouncy` (1) | a real **spring / jaw-harp boing**: Freesound CC0 "boing" / "spring" (CC0 badge only) | a wood hit layered with a short pitch-up (sox `pitch`); Kenney Digital Audio last |
 | `pegSplitter` (2) | Kenney Impact Sounds — `impactBell_*` / Interface Sounds `glass_*` | — |
 | `stoneSplit` (2) | Kenney Impact Sounds — `impactGlass_*` + RPG Audio pebbles | Freesound CC0 "gravel scatter" |
-| `bombExploded` (1) | Kenney **Sci-fi Sounds** / Impact Sounds — `explosionCrunch_*`, low-passed for a cartoon boom | Sonniss explosion folders (trim ≤ 1.2 s) |
-| `pegRecharged` (3) | Kenney Sci-fi Sounds — short fizz / `forceField_*` | Freesound CC0 "fuse" |
+| `bombExploded` (1) | a **cartoon / toy boom**: Kenney Impact Sounds heavy hits layered with a wood crack and a low-passed thump (sox) | Sonniss explosion folders (trim ≤ 1.2 s); Kenney Sci-fi `explosionCrunch_*` last |
+| `pegRecharged` (3) | a real **fuse / match fizz**: Freesound CC0 "fuse", "match strike" | Kenney Sci-fi short fizz |
 | `pegThrow` (2) | same family as `throwRelease`, lighter | — |
 | `pegPlaced` (2) | Kenney Impact Sounds — `impactWood_heavy_*` | — |
 | `pegMerged` (2) | `pegPlaced` + Kenney **Music Jingles** single note / Interface Sounds `confirmation_*` | — |
-| `dangerWarning` (1) | Kenney Interface Sounds — `error_*` / Digital Audio two-tone; must be unlike every other cue | Sonniss alarm, very short |
+| `dangerWarning` (1) | a **kazoo-ish or tin-whistle two-note** (Freesound CC0 "kazoo", "tin whistle"), or a small hand bell rung twice; must be unlike every other cue | Kenney Interface Sounds `error_*`; Sonniss alarm, very short |
 | `breach` (2) | Kenney Impact Sounds metal + RPG Audio creak | — |
 | `stoneStolen` (2) | Kenney RPG Audio — item pickup / cloth | — |
 | `stoneAdded` (2) | Kenney Impact Sounds — `impactPlate_light_*` (stone on stones) | — |
@@ -56,13 +60,13 @@ File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`) in `Assets/_Piglings/
 | `postRunAppear` (2) | Kenney Interface Sounds — `maximize_*` / paper swish | — |
 | `slicePlaced` (3) | Kenney Impact Sounds — `impactWood_heavy_*` | — |
 | `uiHover` / `uiClick` (3 / 2) | Kenney **UI Audio** — `rollover*` / `click*` (or Interface Sounds `click_*`) | — |
-| `nightLoop` music (1) | OpenGameArt — a **CC0** farm / folk loop (search "banjo loop", "farm loop"; candidates to check: "Windle Pixel and his banjo buddies (looping)", "Village life was hard (looping)", "Flowerbed fields loop" — **take only if the entry lists CC0**) | Kenney Music Jingles can't loop; Sonniss has no music. If nothing CC0 fits, leave the music empty and say so in #114 — don't take a CC-BY track |
+| `nightLoop` music (1) | OpenGameArt — **"Flowerbed Fields Loop"** (Zane Little Music, **CC0**, checked by the audio-checker on #119) — first choice | another OpenGameArt entry that lists **CC0** (search "farm loop", "banjo loop"). **Rejected:** "Windle Pixel and his Banjo Buddies (looping)" and "Village Life was Hard (looping)" — Eric Matyas, **CC-BY 3.0** (attribution) → not allowed. If nothing CC0 fits, leave the music empty and say so in #114 |
 
 ## Edits (keep them redoable)
 
 Keep the untouched downloads in `Assets/_Piglings/Audio/Source~/` (Unity ignores folders ending in `~`, so they never
-reach a build). Sonniss originals must not be committed at all (no redistribution): list `Source~/sonniss/` in
-`.gitignore`. Write each edit command in the log's notes. The usual chain for a hit:
+reach a build). Sonniss originals must not be committed at all (no redistribution): `Source~/sonniss/` is already in
+`.gitignore` (#109) — put them there before the first download. Write each edit command in the log's notes. The usual chain for a hit:
 
 ```
 sox in.wav -c 1 out.wav silence 1 0.002 -60d reverse silence 1 0.002 -60d reverse fade t 0 0 0.02 norm -1

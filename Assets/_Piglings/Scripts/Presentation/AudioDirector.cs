@@ -17,9 +17,12 @@ namespace Piglings.Presentation
     /// That is why sounds are queued while the frame's physics runs and played in LateUpdate: the impact and the knock it
     /// caused arrive in either order.
     ///
-    /// Chains rise (P-audio-003): a knock plays higher per chain step (its depth, or the chain's running count), capped.
-    /// Pegs, hours, combo tiers and refilled stones rise by level, capped too. Voices are limited per cue and in total
-    /// (AudioVoiceLimiter), so the danger cue (P-audio-004) and the big combo boom (P-audio-005) are always heard.
+    /// Chains rise (P-audio-003): a knock plays one note higher per chain step (its depth, or the chain's running count) on
+    /// a pentatonic ladder by default, capped. Pegs, hours, combo tiers and refilled stones rise by level, capped too.
+    /// Voices are limited per cue and in total (AudioVoiceLimiter). The danger cue (P-audio-004) and the big combo boom
+    /// (P-audio-005) always get a voice and duck every other sound effect while they start (the Web mixer can't duck).
+    /// The boom lands on the same wolfbot as the big flash and freeze (the lighting's top combo milestone), not at the
+    /// chain's close, which can come seconds later.
     ///
     /// Time is real time (unscaled): the big combo's freeze stops the game, not the sound.
     /// Wired by Piglings ▸ Audio ▸ 2. UI buttons can call PlayUiClick / PlayUiHover from their events.
@@ -61,8 +64,12 @@ namespace Piglings.Presentation
         private AudioSource[] _voices;
         private AudioSource _music;
         private AudioVoiceLimiter _limiter;
+        private float[] _baseVolume;   // each voice's volume before the duck
+        private bool[] _ducker;        // the voice is a ducking cue itself (never ducked)
+        private float _duckUntil = float.NegativeInfinity;
         private float _musicLevel;
         private float _musicTarget;
+        private bool _musicStarted;
         private FlowState _lastFlow;
 
         private void Awake()
@@ -71,6 +78,8 @@ namespace Piglings.Presentation
             _voices = new AudioSource[definition.MaxVoices];
             for (int i = 0; i < _voices.Length; i++) _voices[i] = NewSource("Voice " + (i + 1));
             _limiter = new AudioVoiceLimiter(_voices.Length);
+            _baseVolume = new float[_voices.Length];
+            _ducker = new bool[_voices.Length];
             _music = NewSource("Music");
             _music.loop = true;
             _music.priority = 0;
@@ -96,9 +105,10 @@ namespace Piglings.Presentation
             if (definition.NightLoop != null)
             {
                 _music.clip = definition.NightLoop;
-                _musicLevel = 0f; _musicTarget = 1f;
+                _musicLevel = 0f; _musicTarget = 0f;
                 _music.volume = 0f;
                 _music.Play();
+                if (!definition.MusicStartsOnFirstThrow) StartMusic();
             }
         }
 
@@ -113,7 +123,7 @@ namespace Piglings.Presentation
             {
                 var bus = session.Bus;
                 Hook<BodyImpact>(bus, on, OnImpact);
-                Hook<ThrowReleased>(bus, on, _ => Queue(SoundId.Throw));
+                Hook<ThrowReleased>(bus, on, _ => { Queue(SoundId.Throw); StartMusic(); });
                 Hook<RobotLostGrip>(bus, on, OnLostGrip);
                 Hook<PegHit>(bus, on, OnPegHit);
                 Hook<StoneSplit>(bus, on, e => Queue(SoundId.StoneSplit, level: e.NewPieces));
@@ -127,7 +137,6 @@ namespace Piglings.Presentation
                 Hook<StonesChanged>(bus, on, OnStonesChanged);
                 Hook<RobotEnteredDangerZone>(bus, on, OnDanger);
                 Hook<ChainGained>(bus, on, OnChainGained);
-                Hook<ChainClosed>(bus, on, e => { if (e.RobotsDropped >= definition.BigComboRobots) Queue(SoundId.BigComboBoom); });
                 Hook<HourReached>(bus, on, e => Queue(SoundId.HourReached, level: e.Hour - 1));
                 Hook<DawnReached>(bus, on, _ => Queue(SoundId.DawnReached));
                 Hook<NightEnded>(bus, on, OnNightEnded);
@@ -151,7 +160,15 @@ namespace Piglings.Presentation
         private void OnSliceChanged(int _) => Queue(SoundId.SlicePlaced);
 
         /// <summary>For UI buttons (OnClick / pointer enter events in the scene).</summary>
-        public void PlayUiClick() => Queue(SoundId.UiClick);
+        public void PlayUiClick() { Queue(SoundId.UiClick); StartMusic(); }
+
+        // Once: the browser has had its first click by now, so the fade-in is heard (until the title scene takes that click).
+        private void StartMusic()
+        {
+            if (_musicStarted || _music == null || _music.clip == null) return;
+            _musicStarted = true;
+            _musicTarget = 1f;
+        }
         public void PlayUiHover() => Queue(SoundId.UiHover);
 
         /// <summary>Sets the three bus volumes on the mixer from the definition. The settings menu (#111) calls it after a change.</summary>
@@ -202,12 +219,22 @@ namespace Piglings.Presentation
             if (session.State.Phase == NightPhase.Running) Queue(SoundId.DangerWarning);
         }
 
-        // The same milestones as the combo flash and freeze (NightLightingDefinition), so the sting lands with the light.
+        // The same milestones as the combo flash and freeze (NightLightingDefinition), so the sound lands with the light:
+        // the lower tiers play the rising sting, the top tier (10, then every +5) the big boom.
         private void OnChainGained(ChainGained e)
         {
-            if (e.Cause != ChainGainCause.Wolf || comboDefinition == null) return;
-            int tier = ComboMilestones.Tier(session.ChainDropped(e.Chain), comboDefinition.ComboMilestones, comboDefinition.ComboRepeatEvery);
-            if (tier >= 0) Queue(SoundId.ComboMilestone, level: tier + 1);
+            if (e.Cause != ChainGainCause.Wolf) return;
+            int dropped = session.ChainDropped(e.Chain);
+            if (comboDefinition == null)
+            {
+                if (dropped == definition.BigComboRobots) Queue(SoundId.BigComboBoom);
+                return;
+            }
+            var milestones = comboDefinition.ComboMilestones;
+            int tier = ComboMilestones.Tier(dropped, milestones, comboDefinition.ComboRepeatEvery);
+            if (tier < 0) return;
+            if (tier == milestones.Length - 1) Queue(SoundId.BigComboBoom);
+            else Queue(SoundId.ComboMilestone, level: tier + 1);
         }
 
         private void OnNightEnded(NightEnded e)
@@ -232,6 +259,11 @@ namespace Piglings.Presentation
                 _lastFlow = flow.State;
                 if (_lastFlow == FlowState.PostRun) Queue(SoundId.PostRunAppear);
             }
+
+            // The duck: every playing voice that isn't a ducking cue follows the duck share.
+            float duck = AudioMath.DuckShare(Time.unscaledTime, _duckUntil, definition.DuckTo, definition.DuckReleaseSeconds);
+            for (int i = 0; i < _voices.Length; i++)
+                if (!_ducker[i] && _voices[i].isPlaying) _voices[i].volume = _baseVolume[i] * duck;
 
             if (_music.clip != null)
             {
@@ -320,7 +352,7 @@ namespace Piglings.Presentation
             float share = p.Share < 0f ? definition.UnknownStrength : p.Share;
             float semitones = Jitter(cue.pitchJitterSemitones);
             if (cue.followsStrength) semitones += AudioMath.StrengthSemitones(share, definition.SemitonesAtWeak, definition.SemitonesAtStrong);
-            semitones += AudioMath.StepSemitones(p.Steps, cue.chainSemitones, definition.ChainPitchCapSemitones);
+            semitones += AudioMath.ChainSemitones(p.Steps, Ladder(definition.ChainScale), cue.chainSemitones, definition.ChainPitchCapSemitones);
             semitones += AudioMath.StepSemitones(p.Level - 1, cue.levelSemitones, definition.LevelPitchCapSemitones);
             float pitch = AudioMath.Pitch(semitones, definition.MinPitch, definition.MaxPitch);
 
@@ -330,16 +362,24 @@ namespace Piglings.Presentation
             float volume = cue.volume * (1f - (float)_random.NextDouble() * cue.volumeJitter) * BusShare(cue.bus);
             if (cue.followsStrength) volume *= AudioMath.StrengthVolume(share, definition.QuietestHit);
 
+            float now = Time.unscaledTime;
+            if (cue.ducksOthers) _duckUntil = now + definition.DuckSeconds;
+            _baseVolume[grant.Slot] = volume;
+            _ducker[grant.Slot] = cue.ducksOthers;
+
             var s = _voices[grant.Slot];
             s.Stop();
             s.clip = clip;
             s.pitch = pitch;
-            s.volume = volume;
+            s.volume = cue.ducksOthers ? volume : volume * AudioMath.DuckShare(now, _duckUntil, definition.DuckTo, definition.DuckReleaseSeconds);
             s.outputAudioMixerGroup = definition.Group(cue.bus);
             s.priority = 128 - cue.priority * 12;   // Unity's own (0 = most important), for when the device runs out of voices
             s.panStereo = p.HasX ? PanAt(p.X) : 0f;
             s.Play();
         }
+
+        private static PitchLadder Ladder(ChainScale scale) =>
+            scale == ChainScale.WholeTone ? PitchLadder.WholeTone : scale == ChainScale.Free ? PitchLadder.Free : PitchLadder.Pentatonic;
 
         private float Jitter(float range) => range <= 0f ? 0f : ((float)_random.NextDouble() * 2f - 1f) * range;
 

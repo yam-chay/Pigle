@@ -11,6 +11,12 @@ namespace Piglings.Definitions
     public enum ChainPitchBy { Depth, RunningCount }
 
     /// <summary>
+    /// How a chain climbs (P-audio-003, the checker's note: a ladder of notes, not of clonks). Pentatonic: 0, 2, 4, 7, 9, 12…
+    /// semitones — every step a note that sounds right with the others. WholeTone: 0, 2, 4, 6… Free: Chain Semitones per step.
+    /// </summary>
+    public enum ChainScale { Pentatonic, WholeTone, Free }
+
+    /// <summary>
     /// Every sound the game can play, by name. Code only — never saved in an asset — so its order may change freely.
     /// The definition maps each one to its AudioCue (AudioDefinition.Cue).
     /// </summary>
@@ -38,7 +44,7 @@ namespace Piglings.Definitions
         [Range(0f, 12f)] public float pitchJitterSemitones = 0.7f;
         [Tooltip("The hit's strength sets volume and pitch (Strength section). Off = always full volume.")]
         public bool followsStrength;
-        [Tooltip("Semitones higher per chain step (capped by Chain Pitch Cap). 0 = off.")]
+        [Tooltip("Climbs with the chain (capped by Chain Pitch Cap). 0 = off; with Chain Scale Free, the semitones per step; with a scale, its sign says up or down.")]
         public float chainSemitones;
         [Tooltip("Semitones per level above 1 (a peg's level, an hour, a combo tier, a refilled stone). Capped by Level Pitch Cap. Negative = lower (a bigger bomb sounds deeper).")]
         public float levelSemitones;
@@ -49,6 +55,8 @@ namespace Piglings.Definitions
         [Tooltip("0..10. When every voice is busy, a sound takes the voice of a lower one. 10 = always heard.")]
         [Range(0, 10)] public int priority = 5;
         public AudioBus bus = AudioBus.Sfx;
+        [Tooltip("While it plays, every other sound effect is ducked (Duck section) — so it can't be masked. The Web mixer can't duck, so code does.")]
+        public bool ducksOthers;
 
         public bool HasClips => clips != null && clips.Length > 0;
     }
@@ -97,19 +105,32 @@ namespace Piglings.Definitions
 
         [Header("Chain and level pitch (P-audio-003: the chain grows, capped so it never turns shrill)")]
         [SerializeField] private ChainPitchBy chainPitchBy = ChainPitchBy.Depth;
+        [SerializeField] private ChainScale chainScale = ChainScale.Pentatonic;
         [SerializeField, Range(0f, 24f)] private float chainPitchCapSemitones = 7f;
         [SerializeField, Range(0f, 24f)] private float levelPitchCapSemitones = 7f;
 
         [Header("Moments")]
-        [Tooltip("A chain that drops this many robots ends with the big combo boom (P-audio-005).")]
+        [Tooltip("Only without a night lighting asset on the AudioDirector: the robot count whose drop plays the big combo boom. " +
+                 "With one, the boom plays on the lighting's top combo milestone (10, then every +5) — with the flash and the freeze (P-audio-005).")]
         [SerializeField, Min(1)] private int bigComboRobots = 10;
         [Tooltip("Refilled stones each play the Stone Added cue, one after another this many seconds apart, rising.")]
         [SerializeField, Range(0f, 0.5f)] private float refillStaggerSeconds = 0.09f;
         [Tooltip("How far left / right a sound pans with its place on screen (0 = centre).")]
         [SerializeField, Range(0f, 1f)] private float panAmount = 0.3f;
 
+        [Header("Duck (the danger cue and the big boom stay on top: P-audio-004 / 005)")]
+        [Tooltip("Other sound effects play at this share while a ducking cue plays.")]
+        [SerializeField, Range(0f, 1f)] private float duckTo = 0.6f;
+        [Tooltip("How long the duck holds after a ducking cue starts (real seconds).")]
+        [SerializeField, Min(0f)] private float duckSeconds = 0.4f;
+        [Tooltip("Then they come back to full over this long.")]
+        [SerializeField, Min(0f)] private float duckReleaseSeconds = 0.25f;
+
         [Header("Music (one placeholder loop; dynamic music is later)")]
         [SerializeField] private AudioClip nightLoop;
+        [Tooltip("The music fades in on the first throw, not at load: browsers keep sound off until the first click, and until " +
+                 "the title scene exists (M11.T8-c) that click is the first throw. Off = it fades in at load.")]
+        [SerializeField] private bool musicStartsOnFirstThrow = true;
         [SerializeField, Min(0f)] private float musicFadeInSeconds = 2f;
         [SerializeField, Min(0f)] private float musicFadeSeconds = 1.5f;
         [Tooltip("Music share after the night ends (the stingers sit on top).")]
@@ -117,11 +138,11 @@ namespace Piglings.Definitions
 
         [Header("Cues: the throw and the hits")]
         [SerializeField] private AudioCue throwRelease = new AudioCue { maxVoices = 2, priority = 6 };
-        [SerializeField] private AudioCue knock = new AudioCue { followsStrength = true, chainSemitones = 1.5f, maxVoices = 4, cooldown = 0.02f, priority = 7 };
+        [SerializeField] private AudioCue knock = new AudioCue { followsStrength = true, chainSemitones = 1f, maxVoices = 4, cooldown = 0.02f, priority = 7, pitchJitterSemitones = 0.2f };
         [SerializeField] private AudioCue stoneOnHold = new AudioCue { followsStrength = true, maxVoices = 3, priority = 4 };
-        [SerializeField] private AudioCue ballOnHold = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 2 };
+        [SerializeField] private AudioCue ballOnHold = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 2, volume = 0.5f };
         [SerializeField] private AudioCue ballOnBall = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 3 };
-        [SerializeField] private AudioCue ballOnWall = new AudioCue { followsStrength = true, maxVoices = 2, cooldown = 0.05f, priority = 2 };
+        [SerializeField] private AudioCue ballOnWall = new AudioCue { followsStrength = true, maxVoices = 2, cooldown = 0.05f, priority = 2, volume = 0.5f };
         [SerializeField] private AudioCue stoneOnWall = new AudioCue { followsStrength = true, maxVoices = 2, priority = 3 };
         [SerializeField] private AudioCue bodyOnRobot = new AudioCue { followsStrength = true, maxVoices = 2, priority = 3 };
         [SerializeField] private AudioCue ballLands = new AudioCue { maxVoices = 3, cooldown = 0.05f, priority = 1, volume = 0.6f };
@@ -142,9 +163,9 @@ namespace Piglings.Definitions
         [SerializeField] private AudioCue breach = new AudioCue { maxVoices = 2, cooldown = 0.2f, priority = 8 };
         [SerializeField] private AudioCue stoneStolen = new AudioCue { maxVoices = 2, priority = 7 };
         [SerializeField] private AudioCue stoneAdded = new AudioCue { levelSemitones = 1f, maxVoices = 4, cooldown = 0f, priority = 5, pitchJitterSemitones = 0f };
-        [SerializeField] private AudioCue dangerWarning = new AudioCue { maxVoices = 1, cooldown = 1.2f, priority = 10, pitchJitterSemitones = 0f, volume = 0.9f };
+        [SerializeField] private AudioCue dangerWarning = new AudioCue { maxVoices = 1, cooldown = 1.2f, priority = 10, pitchJitterSemitones = 0f, volume = 0.9f, ducksOthers = true };
         [SerializeField] private AudioCue comboMilestone = new AudioCue { levelSemitones = 4f, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f };
-        [SerializeField] private AudioCue bigComboBoom = new AudioCue { maxVoices = 1, cooldown = 0.5f, priority = 10, pitchJitterSemitones = 0.3f, volume = 1f };
+        [SerializeField] private AudioCue bigComboBoom = new AudioCue { maxVoices = 1, cooldown = 0.5f, priority = 10, pitchJitterSemitones = 0.3f, volume = 1f, ducksOthers = true };
         [SerializeField] private AudioCue hourReached = new AudioCue { levelSemitones = 2f, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f };
         [SerializeField] private AudioCue dawnReached = new AudioCue { maxVoices = 1, priority = 10, pitchJitterSemitones = 0f, volume = 1f };
         [SerializeField] private AudioCue nightWon = new AudioCue { maxVoices = 1, priority = 10, pitchJitterSemitones = 0f };
@@ -167,6 +188,11 @@ namespace Piglings.Definitions
         public float SemitonesAtStrong => semitonesAtStrong;
         public float UnknownStrength => unknownStrength;
         public ChainPitchBy ChainPitchBy => chainPitchBy;
+        public ChainScale ChainScale => chainScale;
+        public float DuckTo => duckTo;
+        public float DuckSeconds => duckSeconds;
+        public float DuckReleaseSeconds => duckReleaseSeconds;
+        public bool MusicStartsOnFirstThrow => musicStartsOnFirstThrow;
         public float ChainPitchCapSemitones => chainPitchCapSemitones;
         public float LevelPitchCapSemitones => levelPitchCapSemitones;
         public int BigComboRobots => bigComboRobots;
@@ -183,7 +209,10 @@ namespace Piglings.Definitions
         public string VolumeParameter(AudioBus bus) =>
             bus == AudioBus.Music ? musicVolumeParameter : bus == AudioBus.Ui ? uiVolumeParameter : sfxVolumeParameter;
 
-        /// <summary>A bus's volume, 0..1. The settings menu (#111) will set these at runtime; AudioDirector applies them.</summary>
+        /// <summary>
+        /// A bus's volume, 0..1. These are the defaults. The settings menu (#111) must keep the player's volumes in the profile
+        /// (the save) and apply them through SetVolume at load: in the editor's Play mode, SetVolume writes the asset itself.
+        /// </summary>
         public float Volume(AudioBus bus) => bus == AudioBus.Music ? musicVolume : bus == AudioBus.Ui ? uiVolume : sfxVolume;
 
         public void SetVolume(AudioBus bus, float volume)

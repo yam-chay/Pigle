@@ -120,3 +120,5 @@ InitTestScene*.unity*
 # Unity test tooling leftovers from builds
 /Assets/Resources/PerformanceTestRun*
 /Assets/Resources/PerformanceTestRun*.meta
+# Sonniss GDC bundle originals: their licence forbids redistributing the files (#109). Only trimmed clips in Audio/SFX are committed.
+/Assets/_Piglings/Audio/Source~/sonniss/

@@ -7,6 +7,9 @@ namespace Piglings.Presentation
     /// pitch, how a chain step or a level raises the pitch (capped, so a long chain never turns shrill), and the clamps.
     /// Pitch is worked in semitones (musical steps) and turned into a playback ratio once at the end.
     /// </summary>
+    /// <summary>The ladder a chain climbs (mirrors Definitions' ChainScale; AudioDirector maps it).</summary>
+    public enum PitchLadder { Pentatonic, WholeTone, Free }
+
     public static class AudioMath
     {
         /// <summary>A hit's place between "silent" and "full", 0..1. Below silent it's 0 (and Audible says no).</summary>
@@ -40,6 +43,40 @@ namespace Piglings.Presentation
             cap = Math.Abs(cap);
             float raw = steps * perStep;
             return raw > cap ? cap : raw < -cap ? -cap : raw;
+        }
+
+        /// <summary>
+        /// The chain's climb in semitones (P-audio-003, musical): step n of a major pentatonic (0, 2, 4, 7, 9, 12, 14…) or a
+        /// whole-tone ladder (0, 2, 4, 6…), or Free = n × PerStep. With a ladder, PerStep only says on (≠ 0) and its sign the
+        /// direction. Held within ± Cap; a ladder note above the cap is not played — the cap itself is (7 = a fifth up).
+        /// </summary>
+        public static float ChainSemitones(int steps, PitchLadder ladder, float perStep, float cap)
+        {
+            if (steps <= 0 || perStep == 0f) return 0f;
+            if (ladder == PitchLadder.Free) return StepSemitones(steps, perStep, cap);
+            float up;
+            if (ladder == PitchLadder.WholeTone) up = steps * 2f;
+            else
+            {
+                int octave = steps / 5, degree = steps % 5;
+                up = octave * 12 + (degree == 0 ? 0 : degree == 1 ? 2 : degree == 2 ? 4 : degree == 3 ? 7 : 9);
+            }
+            cap = Math.Abs(cap);
+            if (up > cap) up = cap;
+            return perStep < 0f ? -up : up;
+        }
+
+        /// <summary>
+        /// The other sounds' share while a ducking cue (danger, the big boom) is on: DuckTo until DuckUntil, then back to 1
+        /// over Release. The Web mixer can't duck (volume only), so this is done per voice in code.
+        /// </summary>
+        public static float DuckShare(float now, float duckUntil, float duckTo, float release)
+        {
+            duckTo = Clamp01(duckTo);
+            if (now < duckUntil) return duckTo;
+            float t = now - duckUntil;
+            if (release <= 0f || t >= release || float.IsInfinity(t)) return 1f;
+            return duckTo + (1f - duckTo) * (t / release);
         }
 
         /// <summary>Semitones → playback ratio: +12 = ×2 (an octave up), −12 = ×0.5.</summary>
