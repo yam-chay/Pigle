@@ -30,8 +30,8 @@ namespace Piglings.Definitions
         [Tooltip("The game's time scale during an impact stop. 0 = a full freeze; 0.05 = a crawl.")]
         [SerializeField, Range(0f, 1f)] private float impactStopTimeScale = 0f;
         [Tooltip("Real seconds of stop when a Bomb goes off, however many robots it catches. Its victims never stop time " +
-                 "themselves, however hard it throws them. Ignores the Cooldown (the stone often knocks a robot loose " +
-                 "just before it reaches the bomb), but counts toward Max Per Second. 0 = the bomb doesn't stop time.")]
+                 "themselves, however hard it throws them. A bomb always gets its stop: the Cooldown and Max Per Second never " +
+                 "refuse it, but it counts toward both for the hits after it. 0 = the bomb doesn't stop time.")]
         [SerializeField, Min(0f)] private float bombStopSeconds = 0.18f;
         [Tooltip("After a Bomb's freeze, real seconds for the game to ease back from slow to normal speed, so you see what the " +
                  "blast throws. 0 = snap back.")]

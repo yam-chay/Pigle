@@ -623,7 +623,19 @@ static void ImpactStopChecks(){
  var b=new ImpactStopGate();
  Check(b.TryStart(10f,0.05f,0.15f,3) && b.TryStart(10.1f,0.18f,0.15f,3,true),"impact gate: a bomb stops time even in the cooldown of the stone hit just before it");
  Check(!b.TryStart(10.4f,0.1f,0.15f,3) && b.TryStart(10.44f,0.1f,0.15f,3),"impact gate: ...and the hits after it wait for the bomb's stop + cooldown");
- Check(!b.TryStart(10.9f,0.18f,0.15f,3,true),"impact gate: a bomb still counts toward max per second");
+ Check(!b.TryStart(10.9f,0.1f,0f,3) && b.TryStart(10.9f,0.18f,0.15f,3,true),"impact gate: three stops in the last second refuse a hit, never a bomb");
+ Check(!b.TryStart(11.3f,0.1f,0f,2),"impact gate: ...and that bomb counts for the hits after it");
+ var h=new ImpactStopGate();
+ Check(h.TryStart(10f,0.13f,0.15f,3) && h.TryStart(10f,0.08f,0.75f,3,true) && !h.TryStart(10f,0.13f,0.15f,3) && !h.TryStart(10.87f,0.13f,0.15f,3) && h.TryStart(10.89f,0.13f,0.15f,3),
+   "impact gate: a harder hit in the bomb's own step, before or after it, can't cost the bomb its slow return");
+ // Long chains with random hard hits, then a bomb: it must win every time (refused in 13-34% of them before).
+ var rnd=new Random(7); int won=0;
+ for(int i=0;i<2000;i++){
+  var c=new ImpactStopGate(); float at=0f; float every=i%2==0?0.25f:0.125f;
+  for(int k=0;k<20;k++){ at+=every*(0.5f+(float)rnd.NextDouble()); c.TryStart(at,ImpactStopGate.DurationFor(4f+9f*(float)rnd.NextDouble(),6.5f,11f,0.05f,0.13f),0.15f,3); }
+  if(c.TryStart(at+(i%3==0?0f:0.05f*(float)rnd.NextDouble()),0.08f,0.75f,3,true)) won++;
+ }
+ Check(won==2000,$"impact gate: a bomb at the end of a hard chain always gets its stop ({won} of 2000)");
  var d=new ImpactStopGate();
  Check(d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.18f,0.15f,3,true) && !d.TryStart(10f,0.1f,0.15f,3)
    && d.TryStart(10.4f,0.1f,0f,3) && d.TryStart(10.6f,0.1f,0f,3),"impact gate: two bombs, or a bomb and a hit, in the same step are one stop");

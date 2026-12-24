@@ -216,7 +216,7 @@ namespace Piglings.Simulation
             if (f == null) return;
             // The cooldown covers the slow return too, so the hits it causes don't cut it up with stops of their own.
             if (!_impactGate.TryStart(Time.unscaledTime, f.BombStopSeconds, f.ImpactStopCooldown + f.BombReturnSeconds,
-                                      f.ImpactStopMaxPerSecond, ignoreCooldown: true)) return;
+                                      f.ImpactStopMaxPerSecond, bomb: true)) return;
             _beats.StartStop(f.BombStopSeconds, f.ImpactStopTimeScale);
             _beats.StartReturn(f.BombReturnSeconds, f.BombReturnFrom);
         }

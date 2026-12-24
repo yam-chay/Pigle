@@ -14,8 +14,9 @@ namespace Piglings.Simulation
     /// Limiter: a deep chain is many hits in a row. Without a limit every link would stop the game and the chain would
     /// stutter. So a new stop needs the last one to be over plus a cooldown, and at most Max Per Second stops start in any
     /// one second of real time. A refused hit is simply not stopped — it never queues for later.
-    /// A bomb ignores the cooldown: the stone that sets it off often stopped time on a robot a moment before, and the
-    /// bigger moment must not be the one that is swallowed. It still counts, so the links after it are held back.
+    /// A bomb always gets its stop, whatever came before it: the stone that sets it off often stopped time on a robot a moment
+    /// before, or a long chain used up the second, and the bigger moment must not be the one that is swallowed. It still
+    /// counts, and no hit in its own step can take it over, so the links after it are held back.
     ///
     /// Real seconds (Time.unscaledTime): the stop slows game time itself. Engine-free so Tools/CoreCheck can check it.
     /// </summary>
@@ -24,6 +25,7 @@ namespace Piglings.Simulation
         private readonly Queue<float> _starts = new Queue<float>();
         private float _readyAt = float.NegativeInfinity;
         private float _lastStart = float.NegativeInfinity, _lastSeconds;
+        private bool _lastWasBomb;
 
         /// <summary>
         /// Real seconds a hit of <paramref name="impactSpeed"/> stops the game: 0 below <paramref name="minSpeed"/>; from
@@ -49,27 +51,29 @@ namespace Piglings.Simulation
         /// <summary>
         /// Asks to start a stop of <paramref name="seconds"/> at real time <paramref name="now"/>. True = start it (and it
         /// is counted); false = too soon after the last one, or this second already had <paramref name="maxPerSecond"/>.
-        /// <paramref name="ignoreCooldown"/> skips the first reason only (a bomb).
+        /// <paramref name="bomb"/>: neither reason holds; only a second bomb in the same step is refused (one stop for both).
         /// </summary>
-        public bool TryStart(float now, float seconds, float cooldown, int maxPerSecond, bool ignoreCooldown = false)
+        public bool TryStart(float now, float seconds, float cooldown, int maxPerSecond, bool bomb = false)
         {
-            if (!(seconds > 0f) || maxPerSecond <= 0) return false;
+            if (!(seconds > 0f) || (maxPerSecond <= 0 && !bomb)) return false;
 
             // Several hits in the same physics step arrive at the same real time: the hardest one sets the stop, and
             // it is still one stop (not counted again).
             if (now == _lastStart)
             {
-                if (seconds <= _lastSeconds) return false;
-                _lastSeconds = seconds;
-                _readyAt = now + seconds + Math.Max(0f, cooldown);
+                // A bomb takes over from any hit, even a harder one (the longer stop still plays out); nothing takes over from it.
+                if (_lastWasBomb || (!bomb && seconds <= _lastSeconds)) return false;
+                _lastSeconds = Math.Max(seconds, _lastSeconds);
+                _lastWasBomb = bomb;
+                _readyAt = now + _lastSeconds + Math.Max(0f, cooldown);
                 return true;
             }
-            if (now < _readyAt && !ignoreCooldown) return false;
+            if (now < _readyAt && !bomb) return false;
             while (_starts.Count > 0 && now - _starts.Peek() >= 1f) _starts.Dequeue();
-            if (_starts.Count >= maxPerSecond) return false;
+            if (_starts.Count >= maxPerSecond && !bomb) return false;
 
             _starts.Enqueue(now);
-            _lastStart = now; _lastSeconds = seconds;
+            _lastStart = now; _lastSeconds = seconds; _lastWasBomb = bomb;
             _readyAt = now + seconds + Math.Max(0f, cooldown);
             return true;
         }
