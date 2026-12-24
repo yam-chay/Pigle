@@ -163,7 +163,7 @@ namespace Piglings.Definitions
         [Tooltip("The weapon picker's tag on the weapon the pig throws.")]
         public string labelEquipped = "Equipped";
         [Tooltip("The peg picker's tag on a type that goes into the night.")]
-        public string labelOnShelf = "On the shelf";
+        public string labelPegIn = "In";
 
         // #107 / #108: the barn's pickers. Narrator voice (UI chrome, Yam's hybrid pick on #85); "wolfbots" on screen.
         [Header("Barn pickers ▸ the night map (#108)")]
@@ -200,14 +200,16 @@ namespace Piglings.Definitions
         [Tooltip("A locked peg: {night} (the night whose dawn unlocks it)")]
         public string pickerUnlockOn = "Unlocks at dawn, night {night}";
 
-        [Tooltip("The peg picker's title line: {title} (the title above) {count} (how many types the shelf holds)")]
-        public string pegPickerHeading = "{title} · {count} fit on the shelf";
-        [Tooltip("A type that's off the shelf: {peg} (the one that would leave)")]
-        public string pegTakesPlace = "Takes the place of {peg}";
-        [Tooltip("The type on the shelf that leaves on the next swap.")]
-        public string pegNextOut = "Next to leave the shelf";
-        [Tooltip("Right after a swap, on the type that came in: {peg} (the one that left)")]
-        public string pegSwappedIn = "In for the night · {peg} is out";
+        [Tooltip("The peg picker's title line: {title} (the title above) {count} (how many types go into the night)")]
+        public string pegPickerPick = "{title} · pick {count} for the night";
+        [Tooltip("A place on the shelf with no peg type in it.")]
+        public string pegPlaceEmpty = "Empty";
+        [Tooltip("The shelf is full and another type was clicked: nothing changed.")]
+        public string pegShelfFull = "Take one off first";
+        [Tooltip("The only type on the shelf was clicked: it can't come off.")]
+        public string pegLastOne = "At least one goes in";
+        [Tooltip("The mark on a type a dawn unlocked, until the player has been in the peg picker (its row, and the barn's pegboard).")]
+        public string pegNew = "New";
 
         [Header("Title screen (its scene isn't built yet — M11.T8-c)")]
         public string titlePlay = "Play";
@@ -254,7 +256,7 @@ namespace Piglings.Definitions
                 case UiLabel.WeaponPickerTitle: return labelWeaponPickerTitle;
                 case UiLabel.Tonight: return labelTonight;
                 case UiLabel.Equipped: return labelEquipped;
-                case UiLabel.OnShelf: return labelOnShelf;
+                case UiLabel.PegIn: return labelPegIn;
                 default: return null;
             }
         }
@@ -271,6 +273,6 @@ namespace Piglings.Definitions
         TitlePlay, TitleContinue, TitleResetSave, TitleResetQuestion, TitleResetConfirm, TitleResetCancel, TitleNextTip,
         StoneGained,
         NightMapTitle, PegPickerTitle, WeaponPickerTitle, Tonight, Equipped,   // #107 / #108
-        OnShelf,   // #107
+        PegIn,   // #107
     }
 }

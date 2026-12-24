@@ -46,42 +46,75 @@ static void BarnHubChecks(){
    var three=new[]{"bouncy","bomb","splitter"};
    Check(S(ShelfPick.For(three,new string[0],2))=="bouncy,bomb","shelf: never picked → the first owned types, as many as fit");
    Check(S(ShelfPick.For(new[]{"bouncy"},null,2))=="bouncy","shelf: one type owned, two fit → just that one");
-   Check(S(ShelfPick.For(three,new[]{"splitter","bouncy"},2))=="splitter,bouncy","shelf: a saved pick keeps its order (first = leaves next)");
-   Check(S(ShelfPick.For(new[]{"bouncy","bomb"},new[]{"splitter","bomb"},2))=="bomb,bouncy","shelf: a type not owned (any more) drops out, an owned one fills the place");
-   Check(S(ShelfPick.For(three,new[]{"bomb","bomb","splitter"},2))=="bomb,splitter" && S(ShelfPick.For(three,three,1))=="bouncy" && ShelfPick.For(null,three,2).Count==0,
-         "shelf: doubles count once, a smaller shelf keeps the first, nothing owned = empty");
+   Check(S(ShelfPick.For(three,new[]{"splitter","bouncy"},2))=="bouncy,splitter","shelf: a saved pick, shown in campaign order");
+   Check(S(ShelfPick.For(three,new[]{"splitter"},2))=="splitter","shelf: a place left empty stays empty — nothing fills it behind the player's back");
+   Check(S(ShelfPick.For(new[]{"bouncy","bomb"},new[]{"splitter","bomb"},2))=="bomb" && S(ShelfPick.For(new[]{"bouncy","bomb"},new[]{"splitter"},2))=="bouncy,bomb",
+         "shelf: a type not owned (any more) drops out; if nothing is left of the pick, the default — never an empty shelf");
+   Check(S(ShelfPick.For(three,new[]{"bomb","bomb","splitter"},2))=="bomb,splitter" && S(ShelfPick.For(three,three,2))=="bouncy,bomb" && ShelfPick.For(null,three,2).Count==0,
+         "shelf: doubles count once, never more than fit, nothing owned = empty");
    var shelf=ShelfPick.For(three,null,2);
-   Check(ShelfPick.NextOut(shelf,three)=="bouncy" && ShelfPick.NextOut(shelf,new[]{"bouncy","bomb"})==null,"next out: the longest there — nobody when everything owned fits");
-   var r=ShelfPick.Pick(shelf,three,"splitter");
-   Check(r.Kind==ShelfPickKind.Swapped && r.In=="splitter" && r.Out=="bouncy" && S(r.Shelf)=="bomb,splitter" && S(shelf)=="bouncy,bomb",
-         "pick a type that's off a full shelf: it comes in, the longest there leaves — and the result names both");
-   var m=ShelfPick.Pick(shelf,three,"bomb");
-   Check(m.Kind==ShelfPickKind.NextOut && S(m.Shelf)=="bomb,bouncy" && S(ShelfPick.Pick(m.Shelf,three,"splitter").Shelf)=="bouncy,splitter",
-         "pick a type that's on it: it's the next to leave — so the player decides who goes (any pair can be reached)");
-   Check(ShelfPick.Pick(new[]{"bouncy","bomb"},new[]{"bouncy","bomb"},"bomb").Kind==ShelfPickKind.Kept,"everything fits: a click changes nothing");
-   Check(ShelfPick.Pick(shelf,new[]{"bouncy","bomb"},"splitter").Kind==ShelfPickKind.Refused && ShelfPick.Pick(new string[0],three,"bomb").Kind==ShelfPickKind.Refused,
-         "a locked type, or no shelf: refused");
+   var full=ShelfPick.Pick(shelf,three,"splitter",2);
+   Check(full.Kind==ShelfPickKind.Full && !full.Changed && S(full.Shelf)=="bouncy,bomb","a third type on a full shelf: nothing changes, one has to come off first");
+   var off=ShelfPick.Pick(shelf,three,"bouncy",2); var on=ShelfPick.Pick(off.Shelf,three,"splitter",2);
+   Check(off.Kind==ShelfPickKind.TakenOff && off.Changed && off.Peg=="bouncy" && S(off.Shelf)=="bomb" && on.Kind==ShelfPickKind.PutIn && S(on.Shelf)=="bomb,splitter" && S(shelf)=="bouncy,bomb",
+         "take one off, put another in: the swap, one switch at a time");
+   Check(ShelfPick.Pick(off.Shelf,three,"bomb",2).Kind==ShelfPickKind.LastOne && S(ShelfPick.Pick(off.Shelf,three,"bomb",2).Shelf)=="bomb","the only type in can't come off: the night needs one");
+   Check(ShelfPick.Pick(shelf,new[]{"bouncy","bomb"},"splitter",2).Kind==ShelfPickKind.Refused,"a locked type: refused");
+   { bool undone=true, reach=true, never=true;
+     var seen=new HashSet<string>(); var todo=new Queue<List<string>>(); todo.Enqueue(shelf); seen.Add(S(shelf));
+     while(todo.Count>0){ var s=todo.Dequeue(); if(s.Count==0||s.Count>2) never=false;
+       foreach(var id in three){ var one=ShelfPick.Pick(s,three,id,2); if(!one.Changed){ if(S(one.Shelf)!=S(s)) undone=false; continue; }
+         if(S(ShelfPick.Pick(one.Shelf,three,id,2).Shelf)!=S(s)) undone=false;
+         if(seen.Add(S(one.Shelf))) todo.Enqueue(new List<string>(one.Shelf)); } }
+     foreach(var pair in new[]{"bouncy,bomb","bouncy,splitter","bomb,splitter"}) if(!seen.Contains(pair)) reach=false;
+     Check(undone,"from every shelf: a second click on the same type always undoes the first, and a refused click changes nothing");
+     Check(reach && never,"every pair can be reached by clicking, and the shelf is never empty or over-full"); }
+   Check(ShelfPick.Places(three,2)==2 && ShelfPick.Places(new[]{"bouncy"},2)==1 && ShelfPick.Places(null,2)==0,"places: as many as fit, but none the player has nothing to put in");
 
    var plan=new CampaignPlan(new[]{"n1","n2","n3"},new[]{"bomb","splitter",null},new[]{"bouncy"});
    var bus=new EventBus(); var prog=new Progression(bus,null); var p=prog.Profile;
    Check(S(plan.ShelfFor(p,2))=="bouncy","campaign shelf, a new save: the starting type");
-   prog.SetShelf(new[]{"bouncy"}); p.Dawns["n1"]=1;
-   Check(S(plan.ShelfFor(p,2))=="bouncy,bomb","a dawn unlocks a type and there's room: it's on the shelf by itself");
+   p.Dawns["n1"]=1;
+   Check(S(plan.ShelfFor(p,2))=="bouncy,bomb","never picked: a dawn's type joins while there's room");
    p.Dawns["n2"]=1;
-   Check(S(plan.ShelfFor(p,2))=="bouncy,bomb","the third type waits beside a full shelf");
+   Check(S(plan.ShelfFor(p,2))=="bouncy,bomb","the third type stays beside a full shelf…");
+   Check(S(plan.NewPegs(p))=="bomb,splitter","…and says so: unlocked types the player hasn't seen in the picker are new, the starting one never is");
+   prog.MarkPegsSeen(plan.NewPegs(p)); prog.MarkPegsSeen(new[]{"bomb"});
+   Check(plan.NewPegs(p).Count==0 && p.SeenPegs.Count==2 && S(plan.ShelfFor(p,2))=="bouncy,bomb","after a visit nothing is new, and seeing a type doesn't put it on the shelf");
 
    // The save.
-   prog.SetShelf(ShelfPick.Pick(plan.ShelfFor(p,2),plan.UnlockedPegs(p),"splitter").Shelf);
-   Check(p.HasProgress && ProfileJson.Read(ProfileJson.Write(p),out var back,out _)==ProfileReadResult.Ok && S(back.Shelf)=="bomb,splitter" && S(plan.ShelfFor(back,2))=="bomb,splitter",
-         "the pick is saved and read back, in order");
+   prog.SetShelf(ShelfPick.Pick(ShelfPick.Pick(plan.ShelfFor(p,2),plan.UnlockedPegs(p),"bouncy",2).Shelf,plan.UnlockedPegs(p),"splitter",2).Shelf);
+   var saved=ProfileJson.Read(ProfileJson.Write(p),out var back,out _);
+   Check(p.HasProgress && saved==ProfileReadResult.Ok && S(back.Shelf)=="bomb,splitter" && S(plan.ShelfFor(back,2))=="bomb,splitter",
+         "the pick is saved and read back");
+   Check(S(back.SeenPegs)=="bomb,splitter" && plan.NewPegs(back).Count==0,"what's been seen is saved too");
    Check(ProfileJson.Read("{\"version\":1,\"campaign\":{\"night\":2,\"dawns\":{\"n1\":1,\"n2\":3}},\"tower\":[\"barn\"]}",out var old,out _)==ProfileReadResult.Ok
          && old.Shelf.Count==0 && S(plan.ShelfFor(old,2))=="bouncy,bomb" && old.Tower.Count==1,
          "a save from before the shelf pick: loads, keeps everything, and gets the default shelf");
+   Check(S(plan.NewPegs(old))=="bomb,splitter","…and its unlocked types show as new once: that player has never seen the picker");
+   Check(ProfileJson.Read("{\"version\":1,\"seenPegs\":[1]}",out _,out _)==ProfileReadResult.Corrupt,"damaged seenPegs: reported");
    Check(ProfileJson.Read("{\"version\":1,\"shelf\":\"bomb\"}",out _,out _)==ProfileReadResult.Corrupt && ProfileJson.Read("{\"version\":1,\"shelf\":[3]}",out _,out _)==ProfileReadResult.Corrupt
          && ProfileJson.Read("{\"version\":1,\"shelf\":[\"\"]}",out _,out _)==ProfileReadResult.Corrupt && ProfileJson.Read("{\"version\":1,\"tower\":[\"\"]}",out _,out _)==ProfileReadResult.Corrupt,
          "a damaged shelf (or tower) is reported, never half-loaded");
    Check(ProfileJson.Read("{\"version\":1,\"shelf\":null}",out var none,out _)==ProfileReadResult.Ok && none.Shelf.Count==0,"\"shelf\": null reads as never picked");
    prog.Dispose(); }
+
+ // --- The peg picker's frame: every peg in view and clear of the panel (CameraFraming.SpotBeside) ---
+ { // TestNight's numbers: the v2 board (720×300 px at 400 a unit, scaled 0.95 × 0.9) at (0, 1.793); its holes' columns and rows;
+   // a hanging peg is 160 px at 350 a unit × Peg Scale 0.3. The panel starts at 0.56 of the frame (BarnHubTools ▸ PanelLeft).
+   const float cx=0f, cy=1.793f, w=720f/400f*0.95f, h=300f/400f*0.9f, peg=160f/350f*0.3f/2f, wide=16f/9f, panel=0.56f;
+   float[] columns={44.7f,102f,159.3f,216.7f,274f,331.3f,388.7f,446f,503.3f,560.7f,618f,675.3f}, rows={81.9f,194.1f};
+   bool Clear(float aspect,out CameraPose f){ f=CameraFraming.SpotBeside(cx,cy,w/2f,h/2f,0.6f,0.6f,0f,0.03f,panel-0.03f,aspect,wide);
+     float box=Math.Min(aspect,wide)*f.Size, left=f.X-aspect*f.Size, panelAt=f.X-box+panel*2f*box; bool ok=true;
+     foreach(var px in columns) foreach(var py in rows){ float x=cx-w/2f+px/400f*0.95f, y=cy+h/2f-py/400f*0.9f;
+       if(x-peg<left||x+peg>panelAt||y+peg>f.Y+f.Size||y-peg<f.Y-f.Size) ok=false; }
+     return ok && cx-w/2f>left && cx+w/2f<panelAt; }
+   Check(Clear(wide,out var frame),$"16:9: all 24 peg places of all three types — and the whole board — are in the picture and left of the panel ({frame})");
+   Check(Clear(16f/10f,out _) && Clear(21f/9f,out _) && Clear(4f/3f,out _) && Clear(9f/16f,out _),"16:10, 21:9, 4:3 and portrait windows too");
+   var before=CameraFraming.Spot(cx,cy,h/2f,0.6f,0.6f,0f);
+   Check(cx-w/2f+44.7f/400f*0.95f-peg<before.X+0.373f-wide*before.Size,"(the old frame did cut Bouncy's first peg off: this check would have caught it)");
+   var tall=CameraFraming.SpotBeside(-0.5f,0.8f,0.2f,0.5f,0.6f,0.6f,0f,0.03f,0.53f,wide,wide);
+   Check(Near(tall.Size,0.8f) && tall.X>-0.5f,"a tall, narrow thing (the pig) is still framed by its height, left of the panel"); }
 
  // --- Another night (or shelf) in place, before the night begins (Prepare) ---
  { var bus=new EventBus(); var st=new NightState(); var tr=new ChainTracker(bus,st);

@@ -324,7 +324,7 @@ namespace Piglings.Simulation
         /// </summary>
         public event System.Action NightChanged;
 
-        /// <summary>A click on a peg type in the picker did something (who came in, who left). The shelf views follow it.</summary>
+        /// <summary>A peg type was put on the shelf or taken off it. The shelf views follow it.</summary>
         public event System.Action<ShelfPickResult> ShelfChanged;
 
         /// <summary>How many floors a night's tower has, from the player's own tower (before going there).</summary>
@@ -357,28 +357,42 @@ namespace Piglings.Simulation
             return true;
         }
 
-        /// <summary>The peg types on tonight's shelf, by id, the longest there first (it leaves next).</summary>
+        /// <summary>The peg types on tonight's shelf, by id, in campaign order.</summary>
         public IReadOnlyList<string> ShelfTypes =>
             Plan != null ? (IReadOnlyList<string>)Plan.ShelfFor(Profile, campaign.PegTypesOnShelf) : System.Array.Empty<string>();
 
+        /// <summary>How many places the shelf has for this player: Peg Types On Shelf, or fewer while they own fewer types.</summary>
+        public int ShelfPlaces => Plan != null ? ShelfPick.Places(Plan.UnlockedPegs(Profile), campaign.PegTypesOnShelf) : 0;
+
         /// <summary>
-        /// The peg picker: a click on a type (ShelfPick's rule — it comes in and the longest there leaves, or it's marked as
-        /// the next to leave). Only in Dusk. A changed pick is saved, and the night's placement rounds use it.
+        /// The peg picker: a click on a type (ShelfPick's rule: in → off, off → in if there's room). Only in Dusk. A changed pick is
+        /// saved, and the night's placement rounds use it.
         /// </summary>
         public ShelfPickResult PickPeg(PegDefinition peg)
         {
             var shelf = ShelfTypes;
             if (peg == null || Plan == null || State.Phase != NightPhase.Dusk) return new ShelfPickResult(ShelfPickKind.Refused, shelf);
-            var result = ShelfPick.Pick(shelf, Plan.UnlockedPegs(Profile), peg.Id);
-            if (result.Kind == ShelfPickKind.Refused) return result;
-            if (result.Kind != ShelfPickKind.Kept)
-            {
-                _progression.SetShelf(result.Shelf);
-                if (result.Kind == ShelfPickKind.Swapped) PrepareRules();
-                Save($"shelf pick (shelf: {string.Join(", ", result.Shelf)})");
-            }
+            var result = ShelfPick.Pick(shelf, Plan.UnlockedPegs(Profile), peg.Id, campaign.PegTypesOnShelf);
+            if (!result.Changed) return result;
+            _progression.SetShelf(result.Shelf);
+            PrepareRules();
+            Save($"shelf pick (shelf: {string.Join(", ", result.Shelf)})");
             ShelfChanged?.Invoke(result);
             return result;
+        }
+
+        /// <summary>The player has been in the peg picker: the new types lose their mark. Raised once they did.</summary>
+        public event System.Action PegsSeen;
+
+        /// <summary>Called by the peg picker as it closes. Saves only when something was new.</summary>
+        public void MarkPegsSeen()
+        {
+            if (Plan == null) return;
+            var fresh = Plan.NewPegs(Profile);
+            if (fresh.Count == 0) return;
+            _progression.MarkPegsSeen(fresh);
+            Save($"seen in the peg picker ({string.Join(", ", fresh)})");
+            PegsSeen?.Invoke();
         }
 
         // The Rules set up again from tonight's night and shelf. The same Rules objects, never new ones: they subscribed to

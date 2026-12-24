@@ -77,7 +77,14 @@ namespace Piglings.Meta
             }
         }
 
-        /// <summary>The peg types picked for the shelf (#107), the longest on the shelf first (ShelfPick's order). Replaces the pick.</summary>
+        /// <summary>The player has seen these peg types in the peg picker: they aren't new any more.</summary>
+        public void MarkPegsSeen(IReadOnlyList<string> pegIds)
+        {
+            if (pegIds == null) return;
+            foreach (var id in pegIds) if (!string.IsNullOrEmpty(id) && !Profile.SeenPegs.Contains(id)) Profile.SeenPegs.Add(id);
+        }
+
+        /// <summary>The peg types picked for the shelf (#107). Replaces the pick.</summary>
         public void SetShelf(IReadOnlyList<string> pegIds)
         {
             if (pegIds == null) return;

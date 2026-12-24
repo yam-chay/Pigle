@@ -12,10 +12,11 @@ namespace Piglings.Simulation
         public readonly int Copies;        // owned copies (0 when locked)
         public readonly int UnlockNight;   // the night (1-based) whose dawn unlocks it; 0 = owned from the start
         public readonly bool OnShelf;      // picked for the coming night
+        public readonly bool New;          // unlocked, and the player hasn't been in the picker since
 
-        public PegPickerEntry(PegDefinition peg, bool owned, int copies, int unlockNight, bool onShelf)
+        public PegPickerEntry(PegDefinition peg, bool owned, int copies, int unlockNight, bool onShelf, bool isNew)
         {
-            Peg = peg; Owned = owned; Copies = copies; UnlockNight = unlockNight; OnShelf = onShelf;
+            Peg = peg; Owned = owned; Copies = copies; UnlockNight = unlockNight; OnShelf = onShelf; New = isNew;
         }
     }
 
@@ -23,8 +24,9 @@ namespace Piglings.Simulation
     /// The peg picker (#107), opened by clicking the pegboard in the barn room: every peg type of the campaign in the order
     /// the player meets them (NightSession.CampaignPegTypes — the pegboard's own order), owned ones with their copies, the
     /// rest under a lock with the night that unlocks them. It picks which types go on the shelf for the coming night
-    /// (Campaign ▸ Peg Types On Shelf): a click on a type that's off the shelf swaps it in at once, a click on one that's on it
-    /// makes that one the next to leave. The rule is Meta's ShelfPick; NightSession.PickPeg applies and saves it.
+    /// (Campaign ▸ Peg Types On Shelf). Each type is a switch: a click takes it off or puts it in; with no room, nothing changes and
+    /// the row says to take one off first. The rule is Meta's ShelfPick; NightSession.PickPeg applies and saves it.
+    /// A visit makes the new types seen (when it ends, so their marks stay up while the player is looking at them).
     /// </summary>
     public sealed class PegPicker : BarnPicker
     {
@@ -33,45 +35,40 @@ namespace Piglings.Simulation
         public IReadOnlyList<PegPickerEntry> Entries => _entries;
         public override int Count => _entries.Count;
 
-        /// <summary>How many types the shelf holds.</summary>
-        public int ShelfSize => session != null && session.Campaign != null ? session.Campaign.PegTypesOnShelf : 0;
-        /// <summary>The type that leaves when another comes in; null when everything owned fits.</summary>
-        public PegDefinition NextOut { get; private set; }
-        /// <summary>The last swap of this visit (who came in, who left), for the row that says it. Null = none yet.</summary>
-        public PegDefinition LastIn { get; private set; }
-        public PegDefinition LastOut { get; private set; }
+        /// <summary>How many places the shelf has for this player (ShelfPick.Places), filled or empty.</summary>
+        public int Places => session != null ? session.ShelfPlaces : 0;
+        /// <summary>The last click that changed nothing, and why; the row says it until the next click. -1 = none.</summary>
+        public int RefusedEntry { get; private set; } = -1;
+        public ShelfPickKind RefusedWhy { get; private set; }
 
         public override bool CanChoose(int index) => index >= 0 && index < _entries.Count && _entries[index].Owned;
 
-        protected override void Opened() => LastIn = LastOut = null;
+        protected override void Opened() => RefusedEntry = -1;
+        protected override void Closed() { if (session != null) session.MarkPegsSeen(); }
 
         protected override void Refresh()
         {
             _entries.Clear();
-            NextOut = null;
             if (session == null || session.Plan == null) return;
             var shelf = new List<string>(session.ShelfTypes);
-            var owned = session.Plan.UnlockedPegs(session.Profile);
+            var fresh = session.Plan.NewPegs(session.Profile);
             foreach (var peg in session.CampaignPegTypes())
             {
                 bool has = session.IsPegUnlocked(peg);
-                _entries.Add(new PegPickerEntry(peg, has, has ? session.CopiesOwned(peg) : 0, session.Plan.UnlockNightOf(peg.Id), shelf.Contains(peg.Id)));
+                _entries.Add(new PegPickerEntry(peg, has, has ? session.CopiesOwned(peg) : 0, session.Plan.UnlockNightOf(peg.Id), shelf.Contains(peg.Id),
+                                                fresh.Contains(peg.Id)));
             }
-            var next = ShelfPick.NextOut(shelf, owned);
-            if (next != null) NextOut = session.Campaign.FindPeg(next);
         }
 
-        protected override void Chosen(int index)
+        protected override PickAnswer Chosen(int index)
         {
             Selected = index;
             var result = session.PickPeg(_entries[index].Peg);
-            if (result.Kind == ShelfPickKind.Swapped)
-            {
-                LastIn = session.Campaign.FindPeg(result.In);
-                LastOut = session.Campaign.FindPeg(result.Out);
-            }
-            else if (result.Kind == ShelfPickKind.NextOut) LastIn = LastOut = null;   // the rows are about the next swap now
+            RefusedEntry = result.Changed ? -1 : index;
+            RefusedWhy = result.Kind;
             Refresh();
+            return result.Kind == ShelfPickKind.PutIn ? PickAnswer.Picked
+                : result.Kind == ShelfPickKind.TakenOff ? PickAnswer.TakenBack : PickAnswer.Rejected;
         }
     }
 }

@@ -22,6 +22,13 @@ namespace Piglings.Definitions
         [Range(0f, 1f)] public float flashStrength = 0.9f;
         [Min(0.01f)] public float beatSeconds = 0.35f;
 
+        [Header("The row, when a click changes nothing")]
+        [Tooltip("It shakes its head: how far it tilts (degrees), how many times, and how long it takes. No pop, no flash — those " +
+                 "mean a choice was made.")]
+        [Min(0f)] public float refuseDegrees = 1f;
+        [Min(1)] public int refuseShakes = 3;
+        [Min(0.01f)] public float refuseSeconds = 0.25f;
+
         [Header("Leaving after a choice")]
         [Tooltip("The night map: the beat plays this long before the camera leaves with the choice (seconds).")]
         [Min(0f)] public float confirmSeconds = 0.35f;
@@ -38,6 +45,14 @@ namespace Piglings.Definitions
         /// <summary>The row's size during its beat, <paramref name="since"/> seconds after the choice (1 before and after it).</summary>
         public float PopAt(float since) =>
             since < 0f || since >= beatSeconds ? 1f : 1f + (popScale - 1f) * Mathf.Sin(Mathf.PI * since / beatSeconds);
+
+        /// <summary>Something was taken back: the pop the other way, a dip.</summary>
+        public float DipAt(float since) => 2f - PopAt(since);
+
+        /// <summary>The refusal's tilt (degrees), dying down; 0 before and after.</summary>
+        public float RefuseAt(float since) =>
+            since < 0f || since >= refuseSeconds ? 0f
+                : refuseDegrees * (1f - since / refuseSeconds) * Mathf.Sin(2f * Mathf.PI * refuseShakes * since / refuseSeconds);
 
         /// <summary>How far toward Flash Colour the row is (0..1): full at the choice, fading over the beat.</summary>
         public float FlashAt(float since)

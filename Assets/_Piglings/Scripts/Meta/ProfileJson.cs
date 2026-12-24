@@ -21,12 +21,14 @@ namespace Piglings.Meta
     ///   "pegs":    { "peg_bomb":      { "knocks": 12, "triggers": [9, 2, 0] } },
     ///   "campaign": { "night": 1, "dawns": { "night_01": 3 }, "startInNight": false },
     ///   "tower":   ["slice_barn", "slice_wood", "slice_barn"],
-    ///   "shelf":   ["peg_bomb", "peg_bouncy"],
+    ///   "shelf":   ["peg_bouncy", "peg_bomb"],
+    ///   "seenPegs": ["peg_bomb"],
     ///   "records": { "bestThrow": 620, "longestChain": 9, "deepestChain": 3, "bestNightScore": 4100, "mostWolves": 94 },
     ///   "debug":   { "origin": "scenario Scenario_Night3" }
     /// }
     /// ("debug" — M11.T3, written only when the save came from the debug panel — is one more of those additions.)
-    /// ("shelf" — #107, the peg types picked for the night — is another; a save without it gets the default pick.)
+    /// ("shelf" — #107, the peg types picked for the night — and "seenPegs" are two more; a save without them gets
+    /// the default pick, and its unlocked types show as new once.)
     /// ("pegs", "triggers", "campaign", "tower" (R3; the per-night "towers" before it is ignored), and M10.E's "dropped", "swept", "startInNight" and "records" came later, inside
     /// version 1: an older build reads the file fine and ignores them — but would drop them if it then saved.)
     /// </code>
@@ -77,6 +79,7 @@ namespace Piglings.Meta
                 ["campaign"] = new JObject { ["night"] = profile.CurrentNight, ["dawns"] = dawns, ["startInNight"] = profile.StartInNight },
                 ["tower"] = new JArray(profile.Tower),
                 ["shelf"] = new JArray(profile.Shelf),
+                ["seenPegs"] = new JArray(profile.SeenPegs),
                 ["records"] = new JObject
                 {
                     ["bestThrow"] = profile.Records.BestThrow, ["longestChain"] = profile.Records.LongestChain,
@@ -163,6 +166,7 @@ namespace Piglings.Meta
             if (!ReadIds(root, "tower", result.Tower, ref problem)) return ProfileReadResult.Corrupt;
             // #107: missing in an older save = never picked (the default pick, CampaignPlan.ShelfFor).
             if (!ReadIds(root, "shelf", result.Shelf, ref problem)) return ProfileReadResult.Corrupt;
+            if (!ReadIds(root, "seenPegs", result.SeenPegs, ref problem)) return ProfileReadResult.Corrupt;
 
             if (!ReadSection(root, "records", out var records, ref problem)) return ProfileReadResult.Corrupt;
             if (records != null)

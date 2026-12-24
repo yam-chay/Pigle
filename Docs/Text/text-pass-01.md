@@ -140,6 +140,7 @@ a mock. #86 can blank them.
 | A placed special | **peg** | peg rows, `Level Up` | — |
 | An empty socket / the plain one | **hold** | `plain hold` (popup tooltip), Peg name `Plain` | Plain pegs and holds are the same to the player. Keep `Plain` as the name; never show "hold". |
 | Peg names | **Bouncy, Splitter, Bomb, Plain** | same | Names are fine; their voice could follow §3 (decision D4). |
+| A peg type picked for the coming night (#107, proposed) | **in** | tag `In`; `pick 2 for the night` | Not "on the shelf": the player is looking at the board on the wall, the shelf is up on the roof. |
 | Owning several of a peg | **copies** | `{count}`, `{before} → {after}` | — |
 | A peg's follow-ups (placing it brings more of the same peg, one after another; one per few copies — `followUpEveryCopies`) | **in a row** | `6 = 2 in a row` | Opaque: says neither what "6" is nor what is in a row. Both voices now name both: copies, and pegs placed in a row (§4). |
 | The night's points | **score** | `Total Score`, `Best Night`, `best throw` | `Best Night` = best night score. Keep `score` for the number, `night` for the record name. |

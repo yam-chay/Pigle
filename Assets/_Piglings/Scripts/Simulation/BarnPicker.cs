@@ -2,6 +2,9 @@ using UnityEngine;
 
 namespace Piglings.Simulation
 {
+    /// <summary>What a click on an entry came to: something was chosen, something was taken back, or nothing changed.</summary>
+    public enum PickAnswer { Picked, TakenBack, Rejected }
+
     /// <summary>
     /// One of the barn's pickers (#107): the peg shelf, the stone pile, the night map (the materials pile has its own
     /// SlicePicker, which drags slices in the world). The same contract as the SlicePicker: NightFlow decides WHEN —
@@ -27,6 +30,10 @@ namespace Piglings.Simulation
         /// Raised after the choice has happened, never for a refused click.
         /// </summary>
         public event System.Action<int> Picked;
+        /// <summary>An entry was taken back (a peg type off the shelf). Something changed, but nothing was chosen: a quieter answer.</summary>
+        public event System.Action<int> TakenBack;
+        /// <summary>A pressable entry was clicked and nothing changed (the shelf is full). Never looks or sounds like a choice.</summary>
+        public event System.Action<int> Rejected;
 
         /// <summary>Can this entry be chosen? Locked entries never can — they show, under a lock.</summary>
         public abstract bool CanChoose(int index);
@@ -57,9 +64,14 @@ namespace Piglings.Simulation
                           $"{(index >= 0 && index < Count && CanChoose(index))}).", this);
                 return;
             }
-            Chosen(index);
+            var answer = Chosen(index);
             Changed?.Invoke();
-            Picked?.Invoke(index);
+            switch (answer)
+            {
+                case PickAnswer.Picked: Picked?.Invoke(index); break;
+                case PickAnswer.TakenBack: TakenBack?.Invoke(index); break;
+                default: Rejected?.Invoke(index); break;
+            }
         }
 
         /// <summary>Read the entries again from the Campaign and the save (on every Begin: the save can change between visits).</summary>
@@ -69,7 +81,7 @@ namespace Piglings.Simulation
         protected virtual void Opened() { }
         protected virtual void Closed() { }
 
-        /// <summary>What choosing does. Only called for an entry CanChoose allowed.</summary>
-        protected abstract void Chosen(int index);
+        /// <summary>What choosing does, and how it should be answered. Only called for an entry CanChoose allowed.</summary>
+        protected abstract PickAnswer Chosen(int index);
     }
 }
