@@ -99,6 +99,9 @@ namespace Piglings.Simulation
             if (_cancelled) return;
 
             int socket = board.NearestValid(world, shelf.HeldPegId, snapRadius, session);
+            // The Kicker in the hand turns to the side it would kick from the aimed socket, so the direction is seen before the
+            // throw. It keeps that side in the air, and on the wall PegBoardView mirrors it the same way.
+            if (socket >= 0) shelf.HeldPeg.flipX = board.KickSideAt(socket, session.FindPeg(shelf.HeldPegId)) < 0;
             CurrentAim = socket >= 0 ? Solve(origin.position, board.Position(socket), true) : Solve(origin.position, world, false);
 
             if (released && socket >= 0 && CurrentAim.InRange) Launch(socket);

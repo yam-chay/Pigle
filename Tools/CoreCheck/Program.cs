@@ -28,6 +28,7 @@ static void Main(){
  PegEffectChecks();
  SplitterChecks();
  BombChecks();
+ KickerChecks();
  CampaignChecks();
  FlowChecks();
  BarnChecks();

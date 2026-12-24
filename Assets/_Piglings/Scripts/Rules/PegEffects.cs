@@ -11,6 +11,7 @@ namespace Piglings.Rules
         Bounced,   // a Bouncy peg gave the chain its mult bonus
         Split,     // a Splitter needle splits the stone: launch NewPieces more from it (StoneSplit published)
         Exploded,  // a Bomb went off: knock the climbing robots in its radius loose (BombExploded published)
+        Kicked,    // a Kicker throws the hitter sideways (PegKicked published)
     }
 
     public readonly struct PegHitResult
@@ -45,6 +46,9 @@ namespace Piglings.Rules
     ///   plain hold and keeps its charge) and the trigger is in an open chain. The explosion is its own hitter (a new
     ///   GameId), its victims 1 deep from a stone, the ball's depth + 1 from a ball. Then it's spent for CooldownAt(level)
     ///   seconds of Running time (Advance), a plain hold until PegRecharged.
+    /// - Kicker: a stone or a falling ball is thrown sideways, once per peg per stone / ball. Any later contact of the same
+    ///   one scores like a plain hold, so a Kicker is never worth less than the hold it replaced. It calls no other peg: it
+    ///   feeds them by moving bodies into them.
     ///
     /// The peg's type and level come from NightState.Sockets (the board, written by NightReferee), never from the caller.
     /// Construct after ChainTracker and NightReferee.
@@ -62,6 +66,10 @@ namespace Piglings.Rules
 
         // Splitter: (socket, stone) pairs that already split there (and new pieces at their needle). Once per needle.
         private readonly HashSet<(int socket, GameId stone)> _split = new HashSet<(int, GameId)>();
+
+        // Kicker: (socket, stone / ball) pairs already kicked there. Once each, or two Kickers facing each other could
+        // keep a ball in the air, and its chain open.
+        private readonly HashSet<(int socket, GameId hitter)> _kicked = new HashSet<(int, GameId)>();
 
         public PegEffects(EventBus bus, NightState state, ChainTracker chains, PegSetup pegs, IdAllocator ids)
         {
@@ -107,6 +115,7 @@ namespace Piglings.Rules
             if (effect == PegEffect.Bouncy) return Bounce(socket, type, placed.Level, hitterId, chain);
             if (effect == PegEffect.Splitter && hitter == PegHitter.Stone) return Split(socket, type, placed.Level, hitterId, chain);
             if (effect == PegEffect.Bomb) return Explode(socket, placed, hitter, hitterId, chain, type);
+            if (effect == PegEffect.Kicker) return Kick(socket, type, placed.Level, hitter, hitterId, chain, time);
             return PegHitResult.None;
         }
 
@@ -174,15 +183,34 @@ namespace Piglings.Rules
             return new PegHitResult(PegOutcome.Bounced);
         }
 
+        private PegHitResult Kick(int socket, PegType type, int level, PegHitter hitter, GameId hitterId, ChainId chain, float time)
+        {
+            if (!_chains.IsOpen(chain)) return PegHitResult.None;
+            if (!_kicked.Add((socket, hitterId)))
+            {
+                _chains.TouchPlain(chain, socket, hitterId, time);
+                return PegHitResult.None;
+            }
+            _chains.AddPegGain(chain, socket, hitterId, System.Math.Max(0, type.ScoreValueAt(level)), type.MultBonusAt(level));
+            _bus.Publish(new PegKicked(socket, hitter, hitterId, chain));
+            return new PegHitResult(PegOutcome.Kicked);
+        }
+
         // A new piece is born at its needle, touching it: it must not split there again on its first contact.
         private void OnPieceLaunched(StonePieceLaunched e) => _split.Add((e.Socket, e.Piece));
 
         // A removed ball or stone can't hit anything again: forget it, so the sets don't grow all night.
-        private void OnRobotRemoved(RobotRemoved e) => _bounced.RemoveWhere(b => b.hitter == e.Robot);
+        private void OnRobotRemoved(RobotRemoved e)
+        {
+            _bounced.RemoveWhere(b => b.hitter == e.Robot);
+            _kicked.RemoveWhere(k => k.hitter == e.Robot);
+        }
+
         private void OnThrowableRemoved(ThrowableRemoved e)
         {
             _split.RemoveWhere(s => s.stone == e.Throwable);
             _bounced.RemoveWhere(b => b.hitter == e.Throwable);
+            _kicked.RemoveWhere(k => k.hitter == e.Throwable);
         }
     }
 }

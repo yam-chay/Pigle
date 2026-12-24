@@ -231,8 +231,9 @@ namespace Piglings.Events
         public PegFollowUpGranted(string pegId, int remaining) { PegId = pegId; Remaining = remaining; }
     }
 
-    /// <summary>What a placed peg does when something hits it. Plain = nothing (a hold with a look).</summary>
-    public enum PegEffect { Plain, Bouncy, Splitter, Bomb }
+    /// <summary>What a placed peg does when something hits it. Plain = nothing (a hold with a look). Saved by number in the
+    /// peg assets: add new ones at the end.</summary>
+    public enum PegEffect { Plain, Bouncy, Splitter, Bomb, Kicker }
 
     /// <summary>What hit a peg: a thrown stone (or a piece of one), or a falling robot ball.</summary>
     public enum PegHitter { Stone, Ball }
@@ -262,6 +263,19 @@ namespace Piglings.Events
         public PegBounced(int socket, GameId hitter, ChainId chain, float multBonus, float chainMult)
         {
             Socket = socket; Hitter = hitter; Chain = chain; MultBonus = multBonus; ChainMult = chainMult;
+        }
+    }
+
+    /// <summary>
+    /// A Kicker threw a stone or a falling ball sideways (once per peg per stone / ball). Which side and how hard is the
+    /// Simulation's: it depends on where the peg is and how the hitter came in (KickShot).
+    /// </summary>
+    public readonly struct PegKicked
+    {
+        public readonly int Socket; public readonly PegHitter Hitter; public readonly GameId HitterId; public readonly ChainId Chain;
+        public PegKicked(int socket, PegHitter hitter, GameId hitterId, ChainId chain)
+        {
+            Socket = socket; Hitter = hitter; HitterId = hitterId; Chain = chain;
         }
     }
 

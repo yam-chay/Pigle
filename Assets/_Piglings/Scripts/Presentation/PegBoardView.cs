@@ -14,6 +14,7 @@ namespace Piglings.Presentation
     ///  - Splitter: when it splits a stone, the needle flashes and sparkles burst out of it;
     ///  - Bomb: going off = a star and an orange ring as wide as its radius; then the spent sprite until it recharges,
     ///    when a few sparkles fizz on the fuse and the sprite swaps back;
+    ///  - Kicker: its art points to the side it kicks (mirrored for left), and the peg jumps that way when it kicks;
     ///  - during a placement round, the sockets the held peg can go into (empty, or a same-type peg it can merge with)
     ///    get the highlight overlay, pulsing; placed pegs it can't go on fade out — the throw ignores them.
     /// Reads the board from NightState and redraws on PegPlaced / PegMerged. Never writes state.
@@ -53,6 +54,8 @@ namespace Piglings.Presentation
             public BouncyEffect Popping;    // whose pop it is (its seconds and amount)
             public float FlashAge = -1f;    // seconds since the last split; < 0 = not flashing
             public SplitterEffect Flashing; // whose flash it is (its colour and seconds)
+            public float LungeAge = -1f;    // seconds since the last kick; < 0 = not jumping
+            public KickerEffect Lunging;    // whose jump it is (its distance and seconds)
         }
 
         private Socket[] _sockets = new Socket[0];
@@ -81,6 +84,7 @@ namespace Piglings.Presentation
             session.Bus.Subscribe<PegSocketSet>(OnPegSocketSet);
             session.Bus.Subscribe<PegHit>(OnPegHit);
             session.Bus.Subscribe<PegBounced>(OnPegBounced);
+            session.Bus.Subscribe<PegKicked>(OnPegKicked);
             session.Bus.Subscribe<StoneSplit>(OnStoneSplit);
             session.Bus.Subscribe<BombExploded>(OnBombExploded);
             session.Bus.Subscribe<PegRecharged>(OnPegRecharged);
@@ -121,6 +125,7 @@ namespace Piglings.Presentation
             session.Bus.Unsubscribe<PegSocketSet>(OnPegSocketSet);
             session.Bus.Unsubscribe<PegHit>(OnPegHit);
             session.Bus.Unsubscribe<PegBounced>(OnPegBounced);
+            session.Bus.Unsubscribe<PegKicked>(OnPegKicked);
             session.Bus.Unsubscribe<StoneSplit>(OnStoneSplit);
             session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
             session.Bus.Unsubscribe<PegRecharged>(OnPegRecharged);
@@ -147,6 +152,15 @@ namespace Piglings.Presentation
             var bouncy = EffectAt<BouncyEffect>(e.Socket);
             if (bouncy == null) return;
             _fx.Spawn(bouncy.bonusRing, peg.transform.position, session.Visuals.Gold, bouncy.bonusRingMotion, peg.sortingLayerID, peg.sortingOrder + 3);
+        }
+
+        private void OnPegKicked(PegKicked e)
+        {
+            if (e.Socket >= _sockets.Length || _sockets[e.Socket].Peg == null) return;
+            var kicker = EffectAt<KickerEffect>(e.Socket);
+            if (kicker == null) return;
+            _sockets[e.Socket].Lunging = kicker;
+            _sockets[e.Socket].LungeAge = 0f;
         }
 
         private void OnBombExploded(BombExploded e)
@@ -218,6 +232,7 @@ namespace Piglings.Presentation
                 // A peg without art keeps the plain sprite, tinted, so it still reads as placed.
                 var def = session.FindPeg(state.PegId);
                 bool hasArt = def != null && def.Sprite != null;
+                s.Peg.flipX = board.KickSideAt(i, def) < 0;
                 s.Peg.sprite = hasArt ? def.Sprite : s.PlainSprite;
                 s.BaseColor = hasArt ? Color.white : (def != null ? def.FallbackTint : s.PlainColor);
                 // A spent bomb: its spent art, or its usual art greyed when there's none.
@@ -255,6 +270,7 @@ namespace Piglings.Presentation
                 s.Level.color = new Color(1f, 1f, 1f, alpha);
 
                 Pop(s);
+                Lunge(s);
             }
             _fx.Update(Time.deltaTime);
         }
@@ -278,6 +294,17 @@ namespace Piglings.Presentation
             float wobble = Mathf.Sin(t * 2f * Mathf.PI) * (1f - t) * s.Popping.popAmount;
             s.Peg.transform.localScale = new Vector3(1f + wobble, 1f - wobble, 1f);
             if (t >= 1f) { s.PopAge = -1f; s.Peg.transform.localScale = Vector3.one; }
+        }
+
+        // The kick: a quick jump toward the side it throws to (the mirrored art already knows which), and back.
+        private void Lunge(Socket s)
+        {
+            if (s.LungeAge < 0f || s.Lunging == null) return;
+            s.LungeAge += Time.deltaTime;
+            float t = Mathf.Clamp01(s.LungeAge / s.Lunging.lungeSeconds);
+            float reach = Mathf.Sin(t * Mathf.PI) * (1f - t) * s.Lunging.lungeDistance;
+            s.Peg.transform.localPosition = Vector3.right * (s.Peg.flipX ? -reach : reach);
+            if (t >= 1f) { s.LungeAge = -1f; s.Peg.transform.localPosition = Vector3.zero; }
         }
 
         private static SpriteRenderer CreateOverlay(Transform parent, SpriteRenderer body, int orderAbove, string name)

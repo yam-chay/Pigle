@@ -825,6 +825,11 @@ namespace Piglings.Simulation
             if (peg.Effect == PegEffect.Splitter && peg.PiecesAt(1) < 2)
                 Debug.LogWarning($"{peg.name}: Splitter with {peg.PiecesAt(1)} piece(s) at level 1 never splits — fill its Levels " +
                                  "list (a new entry starts at 0).", peg);
+            if (peg.Effect == PegEffect.Kicker && peg.KickSpeedAt(1) <= 0f)
+                Debug.LogWarning($"{peg.name}: Kicker with a Kick Speed of {peg.KickSpeedAt(1)} at level 1 barely moves anything — fill " +
+                                 "its Levels list (a new entry starts at 0).", peg);
+            if (peg.Family == PegFamily.Unset)
+                Debug.LogWarning($"{peg.name}: no Family set — pick what it does to the chain (Boost, Spread, Steer or Rig).", peg);
             return new PegType(peg.Id, peg.MaxLevel, peg.Mergeable, peg.Effect, bonuses, pieces,
                                peg.MaxStonesPerThrow, peg.CountSplitHitsForMastery, cooldowns, followUps, values);
         }

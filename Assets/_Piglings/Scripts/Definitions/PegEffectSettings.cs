@@ -29,6 +29,7 @@ namespace Piglings.Definitions
                 case PegEffect.Bouncy: return new BouncyEffect();
                 case PegEffect.Splitter: return new SplitterEffect();
                 case PegEffect.Bomb: return new BombEffect();
+                case PegEffect.Kicker: return new KickerEffect();
                 default: return new PlainEffect();
             }
         }
@@ -41,7 +42,7 @@ namespace Piglings.Definitions
     [System.Serializable]
     public class PegEffectLevel
     {
-        [Tooltip("Peg mastery per trigger at this level (a Bouncy bonus granted, a split, an explosion). 0 = the level itself " +
+        [Tooltip("Peg mastery per trigger at this level (a Bouncy bonus granted, a split, an explosion, a kick). 0 = the level itself " +
                  "(level 2 counts double).")]
         [Min(0f)] public float masteryWeight = 0f;
         [Tooltip("This peg's SCORE value at this level — a Plain peg adds it on every contact (its Contact Cooldown applies), a " +
@@ -55,7 +56,7 @@ namespace Piglings.Definitions
     public class SpecialPegLevel : PegEffectLevel
     {
         [Tooltip("What this peg adds to its chain's MULT when it triggers at this level (Bouncy: a stone or ball bouncing off " +
-                 "it, once per peg per stone / ball; Splitter: a split; Bomb: an explosion). 0 = none.")]
+                 "it, once per peg per stone / ball; Splitter: a split; Bomb: an explosion; Kicker: a kick). 0 = none.")]
         [Min(0f)] public float multBonus = 0f;
     }
 
@@ -197,5 +198,39 @@ namespace Piglings.Definitions
         public override int LevelCount => levels.Count;
         public override PegEffectLevel LevelAt(int level) => At(levels, level);
         public BombLevel Level(int level) => At(levels, level);
+    }
+
+    // ---------- Kicker ----------
+
+    [System.Serializable]
+    public sealed class KickerLevel : SpecialPegLevel
+    {
+        [Tooltip("The kick's own speed (world units a second), before the hitter's share (Impact Share) is added.")]
+        [Min(0f)] public float kickSpeed = 3f;
+    }
+
+    /// <summary>Kicker: a stone or falling ball that hits it is thrown sideways, once per peg per stone / ball.</summary>
+    [System.Serializable]
+    public sealed class KickerEffect : PegEffectSettings
+    {
+        [Tooltip("Which way it throws. Away From Nearer Wall = across the tower: the socket the player picks decides the side.")]
+        public KickSide side = KickSide.AwayFromNearerWall;
+        [Tooltip("How much of the hitter's incoming speed is added to the kick: a harder hit flies faster. 0 = every kick is the same.")]
+        [Min(0f)] public float impactShare = 0.25f;
+        [Tooltip("Degrees above level the kick aims.")]
+        [Range(-45f, 60f)] public float liftDegrees = 15f;
+        [Tooltip("Degrees added when it's hit right on top, taken off when it's hit from right below: where it's hit shapes the shot.")]
+        [Range(0f, 45f)] public float contactTiltDegrees = 15f;
+        public List<KickerLevel> levels = new List<KickerLevel> { new KickerLevel() };
+
+        [Header("Look")]
+        [Tooltip("The peg jumps this far (world units) toward the side it kicks, and settles back.")]
+        [Min(0f)] public float lungeDistance = 0.12f;
+        [Min(0.01f)] public float lungeSeconds = 0.25f;
+
+        public override PegEffect Kind => PegEffect.Kicker;
+        public override int LevelCount => levels.Count;
+        public override PegEffectLevel LevelAt(int level) => At(levels, level);
+        public KickerLevel Level(int level) => At(levels, level);
     }
 }

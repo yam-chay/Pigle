@@ -21,11 +21,15 @@ namespace Piglings.Definitions
         [SerializeField] private string id = "peg_plain";
         [Tooltip("The name players read (post-run, tips). Empty = made from the id (peg_bouncy → Bouncy).")]
         [SerializeField] private string displayName = "";
+        [Tooltip("What it does to the chain, for finding pegs of a kind (one per peg, never read by the rules). Boost = worth more; " +
+                 "Spread = more bodies; Steer = sends bodies elsewhere; Rig = changes the wall around it.")]
+        [SerializeField] private PegFamily family = PegFamily.Unset;
         [Tooltip("Throwing a peg onto a placed peg of the same type levels it up, up to this level.")]
         [SerializeField, Min(1)] private int maxLevel = 3;
         [Tooltip("Off: a placed peg of this type can't be levelled up — same-type pegs need their own sockets.")]
         [SerializeField] private bool mergeable = true;
-        [Tooltip("How it looks on the shelf, in the hand and on a Hold (160×160, pivot Center). Empty = the plain hold sprite, tinted.")]
+        [Tooltip("How it looks on the shelf, in the hand and on a Hold (160×160, pivot Center). Empty = the plain hold sprite, tinted. " +
+                 "A Kicker's art points right: it's mirrored where it kicks left.")]
         [SerializeField] private Sprite sprite;
         [Tooltip("Used only when Sprite is empty, so a peg without art still reads as different from a plain hold.")]
         [SerializeField] private Color fallbackTint = new Color(0.6f, 0.9f, 1f);
@@ -62,6 +66,7 @@ namespace Piglings.Definitions
             }
         }
 
+        public PegFamily Family => family;
         public int MaxLevel => maxLevel;
         public bool Mergeable => mergeable;
         public Sprite Sprite => sprite;
@@ -110,6 +115,9 @@ namespace Piglings.Definitions
 
         /// <summary>Bomb: the push given to falling balls and flying stones in its radius (0 = none).</summary>
         public float ImpulseAt(int level) => (Settings as BombEffect)?.Level(level)?.impulse ?? 0f;
+
+        /// <summary>Kicker: the kick's own speed at this level (0 for other effects).</summary>
+        public float KickSpeedAt(int level) => (Settings as KickerEffect)?.Level(level)?.kickSpeed ?? 0f;
 
         public IReadOnlyList<int> CopyThresholds => copyThresholds;
         public int MaxCopies => maxCopies;
