@@ -204,6 +204,12 @@ namespace Piglings.Definitions
         [Tooltip("Soft fade on each side of the line, as a share of its width (0 = hard edge).")]
         [SerializeField, Range(0f, 2f)] private float comboWaveSoftness = 0.6f;
         [SerializeField] private int comboWaveOrder = -99;
+        [Tooltip("How the ring is drawn. Mesh = a runtime ring mesh (smooth thick-to-thin). Sprite = a fallback if the mesh " +
+                 "doesn't show with the sprite material: a few runtime ring textures of different widths, swapped as it spreads.")]
+        [SerializeField] private ComboWaveRenderer comboWaveRenderer = ComboWaveRenderer.Mesh;
+        [Tooltip("Sprite fallback only: the line widths drawn as textures, each a share of the ring's radius (thick to thin). " +
+                 "The closest one to the current width is shown. Drawn in Start.")]
+        [SerializeField] private float[] comboWaveSpriteWidths = { 0.4f, 0.2f, 0.1f, 0.04f };
         [Tooltip("When the milestone wolfbot was knocked loose by a BOMB, its ring would start on the bomb's own orange ring. " +
                  "Skip = no wave (the edge glow still plays), Delay = start it Bomb Delay later, Same = no change.")]
         [SerializeField] private ComboWaveBombRule comboWaveWhenBombCaused = ComboWaveBombRule.Delay;
@@ -315,6 +321,8 @@ namespace Piglings.Definitions
         public float ComboWaveWidthEnd => comboWaveWidthEnd;
         public float ComboWaveSoftness => comboWaveSoftness;
         public int ComboWaveOrder => comboWaveOrder;
+        public ComboWaveRenderer ComboWaveRenderer => comboWaveRenderer;
+        public float[] ComboWaveSpriteWidths => comboWaveSpriteWidths;
         public ComboWaveBombRule ComboWaveWhenBombCaused => comboWaveWhenBombCaused;
         public float ComboWaveBombDelay => comboWaveBombDelay;
         public float ComboTierBlendSeconds => comboTierBlendSeconds;
@@ -354,6 +362,13 @@ namespace Piglings.Definitions
         EdgeBoost = 1,
         ImpactWave = 2,
         EdgeAndWave = 3,
+    }
+
+    /// <summary>How the impact wave ring is drawn (#110 review): a mesh, or ring textures on a sprite as a fallback.</summary>
+    public enum ComboWaveRenderer
+    {
+        Mesh = 0,
+        Sprite = 1,
     }
 
     /// <summary>What the impact wave does when its wolfbot was knocked loose by a bomb (#110 review: the rings would overlap).</summary>

@@ -209,6 +209,39 @@ namespace Piglings.Presentation
         }
 
         /// <summary>
+        /// The ring's alpha at radius <paramref name="r"/>: 0 inside InnerFade, rising linearly to 1 at Inner, 1 to Outer,
+        /// falling to 0 at OuterFade (the same profile as the mesh's vertex alphas), 0 outside.
+        /// </summary>
+        public static float RingAlphaAt(float r, RingEdges e)
+        {
+            if (r <= e.InnerFade || r >= e.OuterFade) return 0f;
+            if (r < e.Inner) return (r - e.InnerFade) / Math.Max(0.0001f, e.Inner - e.InnerFade);
+            if (r <= e.Outer) return 1f;
+            return (e.OuterFade - r) / Math.Max(0.0001f, e.OuterFade - e.Outer);
+        }
+
+        /// <summary>
+        /// The sprite fallback's ring in texture space (radius 1 = the texture's edge): a line <paramref name="widthShare"/>
+        /// of its radius wide whose outer fade ends exactly at 1. Returns that ring's centre radius.
+        /// </summary>
+        public static float SpriteRingRadius(float widthShare, float softness) =>
+            1f / (1f + Math.Max(0f, widthShare) * (0.5f + Math.Max(0f, softness)));
+
+        /// <summary>The index of the width share closest to <paramref name="share"/> (the sprite fallback's texture to show). -1 = none.</summary>
+        public static int ClosestWidth(float[] shares, float share)
+        {
+            if (shares == null) return -1;
+            int best = -1; float bestDiff = float.MaxValue;
+            for (int i = 0; i < shares.Length; i++)
+            {
+                if (!(shares[i] > 0f)) continue;
+                float d = Math.Abs(shares[i] - share);
+                if (d < bestDiff) { bestDiff = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>
         /// How far a higher tier has taken over a running pulse, 0..1 (smooth), <paramref name="t"/> real seconds after it
         /// came. Seconds 0 = at once.
         /// </summary>

@@ -105,6 +105,11 @@ namespace Piglings.Presentation
         private Mesh _waveMesh;
         private Vector3[] _waveVertices;
         private Color[] _waveColours;
+        private SpriteRenderer _waveSprite;   // the Sprite fallback: one of a few ring textures, thick to thin
+        private readonly List<Texture2D> _ringTextures = new List<Texture2D>();
+        private readonly List<Sprite> _ringSprites = new List<Sprite>();
+        private float[] _ringShares;          // the width shares the ring textures were drawn for
+        private float _ringSoftness = float.NaN;
         private const int RingSegments = 64;   // smooth at the ring's biggest size on screen; not a tuning value
 
         public bool LightingOn { get => lightingOn; set => lightingOn = value; }
@@ -129,6 +134,7 @@ namespace Piglings.Presentation
             // Textures and sprites made here must be freed here (the renderers go with this object).
             DestroyEdgeTexture();
             if (_waveMesh != null) Destroy(_waveMesh);
+            DestroyRingTextures();
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
             session.Bus.Unsubscribe<ChainGained>(OnChainGained);
@@ -308,11 +314,27 @@ namespace Piglings.Presentation
             _wave.sharedMaterial = screenFlashMaterial;
             _wave.sortingLayerName = definition.ComboScreenFlashLayer;
             _wave.sortingOrder = definition.ComboWaveOrder;
-            // The sprite material reads _MainTex; a mesh has no sprite to give it one, so give it plain white.
+            // The sprite shaders read per-renderer data that only a SpriteRenderer fills: the texture, its colour
+            // (_RendererColor / unity_SpriteColor) and its flip (_Flip / unity_SpriteProps). Left empty, a mesh could draw
+            // black or not at all, so give it neutral values: a white texture, white colour, no flip. The ring's colour
+            // and alpha come from its vertex colours. If it still doesn't show, Combo Wave Renderer = Sprite.
             var block = new MaterialPropertyBlock();
             block.SetTexture("_MainTex", Texture2D.whiteTexture);
+            block.SetColor("_RendererColor", Color.white);
+            block.SetColor("unity_SpriteColor", Color.white);
+            block.SetVector("_Flip", new Vector4(1f, 1f, 0f, 0f));
+            block.SetVector("unity_SpriteProps", new Vector4(1f, 1f, 0f, 0f));
             _wave.SetPropertyBlock(block);
             _wave.enabled = false;
+
+            var spriteGo = new GameObject("Combo impact wave (sprite fallback)");
+            spriteGo.transform.SetParent(transform, false);
+            _waveSprite = spriteGo.AddComponent<SpriteRenderer>();
+            _waveSprite.sharedMaterial = screenFlashMaterial;
+            _waveSprite.sortingLayerName = definition.ComboScreenFlashLayer;
+            _waveSprite.sortingOrder = definition.ComboWaveOrder;
+            _waveSprite.enabled = false;
+            if (definition.ComboWaveRenderer == ComboWaveRenderer.Sprite) DrawRingTexturesIfChanged();
 
             int n = RingSegments;
             _waveVertices = new Vector3[n * 4];
@@ -341,10 +363,19 @@ namespace Piglings.Presentation
         // The impact wave at the last knocked wolfbot: radius and line width in world units.
         private void ApplyWave(float alpha, float radius, float width)
         {
-            if (_wave == null) return;
             bool on = alpha > 0.001f && radius > 0f && width > 0f;
-            if (_wave.enabled != on) _wave.enabled = on;
+            bool sprite = definition.ComboWaveRenderer == ComboWaveRenderer.Sprite;
+            if (_waveSprite != null && !(on && sprite) && _waveSprite.enabled) _waveSprite.enabled = false;
+            if (_wave != null && !(on && !sprite) && _wave.enabled) _wave.enabled = false;
             if (!on) return;
+            if (sprite) ApplyWaveSprite(alpha, radius, width);
+            else ApplyWaveMesh(alpha, radius, width);
+        }
+
+        private void ApplyWaveMesh(float alpha, float radius, float width)
+        {
+            if (_wave == null) return;
+            if (!_wave.enabled) _wave.enabled = true;
             var ring = NightLightBlend.Ring(radius, width, definition.ComboWaveSoftness);
             var full = definition.ComboWaveColour; full.a = Mathf.Clamp01(alpha);
             var clear = full; clear.a = 0f;
@@ -362,6 +393,72 @@ namespace Piglings.Presentation
             _waveMesh.colors = _waveColours;
             _waveMesh.RecalculateBounds();
             _wave.transform.position = new Vector3(_waveAt.x, _waveAt.y, 0f);
+        }
+
+        // The fallback: the ring texture whose width (as a share of the radius) is closest to now, scaled to the radius.
+        private void ApplyWaveSprite(float alpha, float radius, float width)
+        {
+            if (_waveSprite == null) return;
+            DrawRingTexturesIfChanged();   // only does work when switched to Sprite in Play mode or the widths were tuned
+            int k = NightLightBlend.ClosestWidth(_ringShares, width / radius);
+            if (k < 0) { if (_waveSprite.enabled) _waveSprite.enabled = false; return; }
+            if (_waveSprite.sprite != _ringSprites[k]) _waveSprite.sprite = _ringSprites[k];
+            if (!_waveSprite.enabled) _waveSprite.enabled = true;
+            var c = definition.ComboWaveColour; c.a = Mathf.Clamp01(alpha);
+            _waveSprite.color = c;
+            // The texture's ring sits at SpriteRingRadius of its half-size; a 1-unit sprite has a half-size of 0.5.
+            float textureRadius = NightLightBlend.SpriteRingRadius(_ringShares[k], definition.ComboWaveSoftness);
+            _waveSprite.transform.position = new Vector3(_waveAt.x, _waveAt.y, 0f);
+            _waveSprite.transform.localScale = Vector3.one * (2f * radius / textureRadius);
+        }
+
+        private void DrawRingTexturesIfChanged()
+        {
+            var shares = definition.ComboWaveSpriteWidths;
+            float soft = definition.ComboWaveSoftness;
+            if (_ringShares != null && shares != null && soft == _ringSoftness && SameValues(_ringShares, shares)) return;
+            DestroyRingTextures();
+            _ringSoftness = soft;
+            _ringShares = shares != null ? (float[])shares.Clone() : new float[0];
+            const int size = 256;
+            foreach (float share in _ringShares)
+            {
+                float r = NightLightBlend.SpriteRingRadius(share, soft);
+                var edges = NightLightBlend.Ring(r, Mathf.Max(0f, share) * r, soft);
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Combo wave ring (runtime)",
+                };
+                var pixels = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
+                    float a = NightLightBlend.RingAlphaAt(Mathf.Sqrt(u * u + v * v), edges);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f));
+                }
+                tex.SetPixels32(pixels);
+                tex.Apply(false, true);
+                _ringTextures.Add(tex);
+                _ringSprites.Add(Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect));
+            }
+        }
+
+        private static bool SameValues(float[] a, float[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        private void DestroyRingTextures()
+        {
+            foreach (var sp in _ringSprites) if (sp != null) Destroy(sp);
+            foreach (var t in _ringTextures) if (t != null) Destroy(t);
+            _ringSprites.Clear();
+            _ringTextures.Clear();
+            _ringShares = null;
+            if (_waveSprite != null) _waveSprite.sprite = null;
         }
 
         private void OnDawn(DawnReached e) { if (_dawnAt < 0f) _dawnAt = Time.time; }

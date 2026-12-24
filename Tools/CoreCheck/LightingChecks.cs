@@ -81,6 +81,15 @@ static void LightingChecks(){
   Check(r.InnerFade>0f,"impact wave: hollow — the ring's inside is empty (not the bomb's filled burst)");
   var z=NightLightBlend.Ring(0.05f,0.3f,0.6f); Check(z.InnerFade==0f && z.Inner==0f,"impact wave: a ring smaller than its line never goes inside out");
  }
+ {
+  // Sprite fallback (#110 review): ring textures whose outer fade ends exactly at the texture's edge, the same profile as the mesh.
+  var e=NightLightBlend.Ring(2f,0.2f,0.5f);
+  Check(NightLightBlend.RingAlphaAt(0f,e)==0f && NightLightBlend.RingAlphaAt(2f,e)==1f && Near(NightLightBlend.RingAlphaAt(1.85f,e),0.5f) && NightLightBlend.RingAlphaAt(2.3f,e)==0f,"wave sprite: hollow, full on the line, linear soft edges, nothing outside");
+  float r=NightLightBlend.SpriteRingRadius(0.1f,0.6f); var t=NightLightBlend.Ring(r,0.1f*r,0.6f);
+  Check(Near(t.OuterFade,1f) && t.InnerFade>0f,"wave sprite: the texture's ring fades out exactly at its edge and stays hollow");
+  var ws=new[]{0.4f,0.2f,0.1f,0.04f};
+  Check(NightLightBlend.ClosestWidth(ws,0.5f)==0 && NightLightBlend.ClosestWidth(ws,0.03f)==3 && NightLightBlend.ClosestWidth(ws,0.12f)==2 && NightLightBlend.ClosestWidth(null,0.1f)==-1 && NightLightBlend.ClosestWidth(new[]{0f},0.1f)==-1,"wave sprite: shows the closest width (thick to thin as it spreads); none = none");
+ }
  Check(NightLightBlend.TierBlend(float.PositiveInfinity,0.2f)==1f && NightLightBlend.TierBlend(0f,0.2f)==0f && Near(NightLightBlend.TierBlend(0.1f,0.2f),0.5f) && NightLightBlend.TierBlend(0.05f,0f)==1f,"combo takeover: a higher tier blends in smoothly (no radius or alpha jump); 0 s = at once");
  Check(NightLightBlend.WaveSpread(0f,1f)==0f && NightLightBlend.WaveSpread(0.5f,1f)>0.5f && NightLightBlend.WaveSpread(1f,1f)==1f,"impact wave: spreads ease-out (fast start, slow soft end)");
  Check(NightLightBlend.WaveStrength(0f,1f,0.08f)==0f && Near(NightLightBlend.WaveStrength(0.04f,1f,0.08f),0.5f) && NightLightBlend.WaveStrength(1f,1f,0.08f)==0f,"impact wave: fades in over Rise (no pop) and is gone at Seconds");
