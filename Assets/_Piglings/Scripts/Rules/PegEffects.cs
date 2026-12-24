@@ -47,7 +47,8 @@ namespace Piglings.Rules
     ///   GameId), its victims 1 deep from a stone, the ball's depth + 1 from a ball. Then it's spent for CooldownAt(level)
     ///   seconds of Running time (Advance), a plain hold until PegRecharged.
     /// - Gravity: a stone or a falling ball falls up until the golden line (or its limits: GravityRestored). Once per peg per
-    ///   stone / ball, so N gravity pegs can lift a body at most N times and its chain always closes. A body that is already
+    ///   stone / ball, and MaxLiftsPerChain bodies per peg per chain: without the second limit a lifted ball knocks new robots
+    ///   loose, each gets its own lifts, and the chain feeds itself while the wall keeps spawning. A body that is already
     ///   going up isn't flipped back, and doesn't use the peg up. One at or above the line isn't flipped. In all these the peg
     ///   scores like a plain hold, so it's never worth less than the hold it replaced. A Splitter's piece goes on as its
     ///   stone was: going up if it was, and not lifted again by the pegs that already lifted it. It calls no other peg: it
@@ -73,6 +74,7 @@ namespace Piglings.Rules
         // Gravity: (socket, stone / ball) pairs that peg already lifted, and the bodies going up right now.
         private readonly HashSet<(int socket, GameId hitter)> _flipped = new HashSet<(int, GameId)>();
         private readonly HashSet<GameId> _goingUp = new HashSet<GameId>();
+        private readonly Dictionary<(int socket, GameId chain), int> _lifts = new Dictionary<(int, GameId), int>();   // forgotten when the chain closes
 
         public PegEffects(EventBus bus, NightState state, ChainTracker chains, PegSetup pegs, IdAllocator ids)
         {
@@ -81,6 +83,7 @@ namespace Piglings.Rules
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Subscribe<ThrowableRemoved>(OnThrowableRemoved);
             _bus.Subscribe<GravityRestored>(OnGravityRestored);
+            _bus.Subscribe<ChainClosed>(OnChainClosed);
         }
 
         public void Dispose()
@@ -89,6 +92,7 @@ namespace Piglings.Rules
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
             _bus.Unsubscribe<GravityRestored>(OnGravityRestored);
+            _bus.Unsubscribe<ChainClosed>(OnChainClosed);
         }
 
         /// <summary>The day phase changed the shelf or the night: the same setup NightReferee.Prepare got. Before the night only.</summary>
@@ -193,11 +197,14 @@ namespace Piglings.Rules
         {
             // A ball outside an open chain (the end-of-night sweep) just falls.
             if (!_chains.IsOpen(chain)) return PegHitResult.None;
-            if (!belowLine || _goingUp.Contains(hitterId) || !_flipped.Add((socket, hitterId)))
+            _lifts.TryGetValue((socket, chain.Id), out int lifts);
+            bool spent = type.MaxLiftsPerChain > 0 && lifts >= type.MaxLiftsPerChain;
+            if (spent || !belowLine || _goingUp.Contains(hitterId) || !_flipped.Add((socket, hitterId)))
             {
                 _chains.TouchPlain(chain, socket, hitterId, time);
                 return PegHitResult.None;
             }
+            _lifts[(socket, chain.Id)] = lifts + 1;
             _goingUp.Add(hitterId);
             _chains.AddPegGain(chain, socket, hitterId, System.Math.Max(0, type.ScoreValueAt(level)), type.MultBonusAt(level));
             _bus.Publish(new PegGravityFlipped(socket, hitter, hitterId, chain));
@@ -205,6 +212,11 @@ namespace Piglings.Rules
         }
 
         private void OnGravityRestored(GravityRestored e) => _goingUp.Remove(e.HitterId);
+
+        private void OnChainClosed(ChainClosed e)
+        {
+            for (int i = 0; i < _state.Sockets.Length; i++) _lifts.Remove((i, e.Chain.Id));
+        }
 
         // A new piece is born at its needle, touching it: it must not split there again on its first contact.
         // It also goes on as its stone was: up, if the stone was going up, and past the gravity pegs that already lifted it

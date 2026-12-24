@@ -53,11 +53,39 @@ static void GravityPegChecks(){
  Check(!n.Tr.IsOpen(c),"bodies removed on their way up: the chain still closes");
  fx.Dispose(); tally.Dispose();
 
+ // --- A chain can't feed itself: every lifted ball knocks two new robots loose, and each of them finds all three pegs ---
+ (int flips,int most,bool closed,int next) Feed(int limit){
+  var peg=new PegType("peg_gravity",3,true,PegEffect.Gravity,maxLiftsPerChain:limit); var set=new PegSetup(new[]{(peg,3)},1,3);
+  var f=new Night(Hours(100000),new ScoreCurve(),set); var e=new PegEffects(f.Bus,f.St,f.Tr,set,f.Ids);
+  for(int i=0;i<3;i++){ f.St.Sockets[i].PegId="peg_gravity"; f.St.Sockets[i].Level=1; }
+  var per=new int[3]; int all=0; f.Bus.Subscribe<PegGravityFlipped>(x=>{ per[x.Socket]++; all++; });
+  var ch=new ChainId(f.Ids.Next()); var st=f.Ids.Next(); f.Bus.Publish(new ThrowReleased(ch,st,"stone"));
+  var falling=new System.Collections.Generic.Queue<GameId>();
+  GameId Knock(Attribution by){ var x=f.Ids.Next(); f.Bus.Publish(new RobotLostGrip(x,ch,by)); falling.Enqueue(x); return x; }
+  Knock(Attribution.FromThrowable(st)); f.Bus.Publish(new ThrowableRemoved(st,ch));
+  while(falling.Count>0 && all<500){
+   var ball=falling.Dequeue(); int depth=f.Tr.DepthOf(ch,ball);
+   for(int i=0;i<3;i++) if(e.Hit(i,PegHitter.Ball,ball,ch).Outcome==PegOutcome.Flipped){
+    Knock(Attribution.FromRobotBall(ball,depth)); Knock(Attribution.FromRobotBall(ball,depth));
+    f.Bus.Publish(new GravityRestored(PegHitter.Ball,ball,ch,GravityRestoreReason.ReachedLine)); }
+   f.Bus.Publish(new RobotRemoved(ball,ch,RemovalReason.HitGround));
+  }
+  bool closed=!f.Tr.IsOpen(ch); int most=Math.Max(per[0],Math.Max(per[1],per[2])), flipsInChain=all;
+  // The next throw's chain starts fresh.
+  var ch2=new ChainId(f.Ids.Next()); f.Bus.Publish(new ThrowReleased(ch2,f.Ids.Next(),"stone")); int next=0;
+  for(int i=0;i<4;i++){ var s2=f.Ids.Next(); f.Bus.Publish(new StonePieceLaunched(ch2,s2,GameId.None,9)); if(e.Hit(0,PegHitter.Stone,s2,ch2).Outcome==PegOutcome.Flipped) next++; }
+  e.Dispose(); return (flipsInChain,most,closed,next);
+ }
+ var free=Feed(0); var two=Feed(2);
+ Check(!free.closed && free.flips>=500,"without a limit the chain feeds itself: still open after 500 lifts");
+ Check(two.closed && two.most==2 && two.flips==6,$"with 2 lifts per peg per chain it closes after {two.flips} lifts (3 pegs), however many robots join");
+ Check(two.next==2,"the next chain gets its own 2 lifts, stones and balls alike");
+
  // --- How a trip ends (GravityLift) ---
  Check(GravityLift.FlippedScale(1f,1f)==-1f && GravityLift.FlippedScale(2f,1.5f)==-3f && GravityLift.FlippedScale(1f,0f)==-1f,"flipped gravity: the body's own, upside down, x the strength; an empty strength counts as 1");
  const float line=6.28f, step=0.02f;   // TestNight's line, Unity's default physics step
  (float t,GravityRestoreReason why,float y) Trip(float y,float vy,float ceiling){
-  var l=new GravityLift(); l.Start(3f,0.4f,0.1f); float t=0f;
+  var l=new GravityLift(); l.Start(5f,0.4f,0.1f); float t=0f;
   while(true){
    vy+=9.81f*step; y+=vy*step; if(y>ceiling){ y=ceiling; vy=0f; } t+=step;
    if(l.Step(step,y,line,MathF.Abs(vy),out var why)) return (t,why,y);
@@ -65,12 +93,12 @@ static void GravityPegChecks(){
   }
  }
  var low=Trip(0.5f,-5f,100f);
- Check(low.why==GravityRestoreReason.ReachedLine && low.t<3f && low.y>=line && low.y<line+0.3f,$"from the lowest holds, still falling at 5: reaches the line in {low.t:0.0} s, inside the 3 s limit");
+ Check(low.why==GravityRestoreReason.ReachedLine && low.t<5f && low.y>=line && low.y<line+0.3f,$"from the lowest holds, still falling at 5: reaches the line in {low.t:0.0} s, inside the 5 s limit");
  var under=Trip(2f,0f,3f);
  Check(under.why==GravityRestoreReason.Stuck && under.t<1.5f,$"held against the underside of a hold: falls again after {under.t:0.0} s");
- var none=new GravityLift(); none.Start(3f,0.4f,0.1f); float air=0f; GravityRestoreReason end=default;
+ var none=new GravityLift(); none.Start(5f,0.4f,0.1f); float air=0f; GravityRestoreReason end=default;
  while(air<10f){ air+=step; if(none.Step(step,2f,float.PositiveInfinity,1f,out end)) break; }
- Check(end==GravityRestoreReason.TimeLimit && MathF.Abs(air-3f)<0.05f,"moving about but never at the line (or no line in the scene): the time limit ends it");
+ Check(end==GravityRestoreReason.TimeLimit && MathF.Abs(air-5f)<0.05f,"moving about but never at the line (or no line in the scene): the time limit ends it");
  Check(!none.IsActive && !none.Step(step,9f,line,1f,out _),"a trip ends once");
  var parent=new GravityLift(); parent.Start(1f,0f,0f); parent.Step(0.6f,0f,line,1f,out _); var child=new GravityLift(); child.ContinueFrom(parent);
  Check(child.IsActive && !child.Step(0.3f,0f,line,1f,out _) && child.Step(0.2f,0f,line,1f,out end) && end==GravityRestoreReason.TimeLimit,"a piece gets the time its stone had left, not a new trip");

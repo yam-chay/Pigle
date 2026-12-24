@@ -840,7 +840,7 @@ namespace Piglings.Simulation
             if (peg.Families == PegFamily.None)
                 Debug.LogWarning($"{peg.name}: no family set, so a search by family won't find it. Tick Score, Manipulation or Environmental.", peg);
             return new PegType(peg.Id, peg.MaxLevel, peg.Mergeable, peg.Effect, bonuses, pieces,
-                               peg.MaxStonesPerThrow, peg.CountSplitHitsForMastery, cooldowns, followUps, values);
+                               peg.MaxStonesPerThrow, peg.CountSplitHitsForMastery, cooldowns, followUps, values, peg.MaxLiftsPerChain);
         }
 
         private static int[] ToArray(IReadOnlyList<int> list)

@@ -217,9 +217,13 @@ namespace Piglings.Definitions
     [System.Serializable]
     public sealed class GravityEffect : PegEffectSettings
     {
-        [Tooltip("Game seconds a body can go up before its gravity is normal again, line or no line. The full height takes " +
-                 "about 1 to 2. A stone's own Lifetime and a wolfbot's Max Fall Seconds keep counting meanwhile.")]
-        [Min(0.1f)] public float maxSeconds = 3f;
+        [Tooltip("How many bodies one peg lifts in one chain. After that it's a plain hold for that chain; the next chain " +
+                 "starts fresh. Without a limit a chain feeds itself: every lifted wolfbot knocks down more of them, and each " +
+                 "one is lifted again. 0 = no limit.")]
+        [Min(0)] public int maxLiftsPerChain = 2;
+        [Tooltip("Game seconds a body can go up before its gravity is normal again, line or no line. Bumping into " +
+                 "holds, the full height of a 4-floor tower can take over 3. A stone's own Lifetime and a wolfbot's Max Fall Seconds keep counting meanwhile.")]
+        [Min(0.1f)] public float maxSeconds = 5f;
         [Tooltip("A body held up against a hold falls down again after this many seconds without moving. Keep it below the " +
                  "wolfbot's Stuck Seconds. 0 = only the limit above.")]
         [Min(0f)] public float stuckSeconds = 0.4f;

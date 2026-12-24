@@ -132,6 +132,8 @@ namespace Piglings.Definitions
         public float PieceScale => (Settings as SplitterEffect)?.pieceScale ?? 1f;
         /// <summary>Splitter: pieces' direct hits count for the stone's mastery (true for other effects — never read).</summary>
         public bool CountSplitHitsForMastery => (Settings as SplitterEffect)?.countSplitHitsForMastery ?? true;
+        /// <summary>Gravity: how many bodies it lifts in one chain (0 = no limit, and for other effects).</summary>
+        public int MaxLiftsPerChain => (Settings as GravityEffect)?.maxLiftsPerChain ?? 0;
         /// <summary>Plain: seconds before the same hitter scores on the same hold again (0.2 for other effects — never read).</summary>
         public float ContactCooldown => (Settings as PlainEffect)?.contactCooldown ?? 0.2f;
 
