@@ -315,17 +315,17 @@ namespace Piglings.Simulation
                     }
                     if (!CameraMoving) SetState(FlowState.Night);
                     break;
-                case FlowState.Night:
-                    if (session.State.Ended) SetState(FlowState.Settling);
-                    break;
-                case FlowState.Settling:
-                    UpdateSettling();
-                    break;
                 case FlowState.Leaving:
                     // Retry's reload, after its short beat (To the barn reloads as it enters this state).
                     if (_retryAt < 0f || Time.unscaledTime < _retryAt) break;
                     _retryAt = -1f;
                     session.RetryNight("Retry");
+                    break;
+                case FlowState.Night:
+                    if (session.State.Ended) SetState(FlowState.Settling);
+                    break;
+                case FlowState.Settling:
+                    UpdateSettling();
                     break;
                 case FlowState.Descending:
                     if (CameraMoving) break;
