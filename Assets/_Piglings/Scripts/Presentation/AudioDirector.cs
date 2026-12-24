@@ -237,12 +237,14 @@ namespace Piglings.Presentation
                 return;
             }
             float intensity = AudioMath.ChainEndIntensity(e.RobotsDropped, milestones[milestones.Length - 1], definition.ChainEndCapRobots);
-            _pending.Add(new Pending { Id = SoundId.BigComboBoom, Level = 1, Share = 1f,
+            // The boom lands with the burst, not with the swallow glow before it.
+            float due = Time.unscaledTime + (comboDefinition != null ? comboDefinition.ChainEndBurstDelay : 0f);
+            _delayed.Add(new Pending { Id = SoundId.BigComboBoom, Level = 1, Share = 1f, Due = due,
                                        Attenuation = 1f - AudioMath.Lerp(definition.BoomVolumeAtTop, 1f, intensity),
                                        HasDuck = true, DuckTo = AudioMath.Lerp(definition.DuckTo, definition.DuckToAtCap, intensity) });
             // A bigger chain layers the sting (at its top note) under the boom, fading in with the size.
             if (intensity > 0f)
-                _pending.Add(new Pending { Id = SoundId.ComboMilestone, Level = milestones.Length, Share = 1f, Attenuation = 1f - intensity });
+                _delayed.Add(new Pending { Id = SoundId.ComboMilestone, Level = milestones.Length, Share = 1f, Due = due, Attenuation = 1f - intensity });
         }
 
         private void OnNightEnded(NightEnded e)
