@@ -34,6 +34,7 @@ static void Main(){
  PostRunChecks();
  DebugChecks();
  BalanceChecks();
+ PolishChecks();
  LightingChecks();
 }
 // Scoring (M10.S): each chain keeps SCORE (stone base + wolves + plain holds) and MULT (1 + one per new depth + special

@@ -26,8 +26,33 @@ namespace Piglings.Presentation
         private Color[] _breachColors;   // each part's colour when the breach started, already faded; null until then
         private Color[] _placementColors; // each part's colour when a placement round started; null outside a round
 
+        // The angry face (#128). The art's face is the cute one; close to the danger line two brows come down over the eyes,
+        // the eyes go from blue to red and the smile becomes a snarl. NightLighting hands over the sprites and the line.
+        private PolishArt _faceArt;
+        private Transform _dangerLine;
+        private SpriteRenderer _eyesBlue, _eyesRed, _brows, _snarl;
+        private Transform _faceBone;
+        private float _faceTurn;    // from the bone's axes to the robot's upright, degrees
+        private float _faceUnit;    // the ball's radius in the rig's own units
+        private float _anger;       // 0 = cute, 1 = angry
+
         // Cached before anything is parented to the robot, so a stolen stone riding on it is never faded.
-        private void Awake() => _renderers = GetComponentsInChildren<SpriteRenderer>(includeInactive: true);
+        private void Awake()
+        {
+            _renderers = GetComponentsInChildren<SpriteRenderer>(includeInactive: true);
+            foreach (var r in _renderers)
+            {
+                if (r.name == "eye_on") _eyesBlue = r;
+                else if (r.name == "eye_red") _eyesRed = r;
+            }
+        }
+
+        /// <summary>From the night's start: the face's sprites and the line that makes it angry. Without it, the clips' own eyes show.</summary>
+        public void WearAngryFace(PolishArt art, Transform dangerLine)
+        {
+            _faceArt = art;
+            _dangerLine = dangerLine;
+        }
 
         private void OnEnable() => robot.StateChanged += OnState;
 
@@ -56,6 +81,7 @@ namespace Piglings.Presentation
         private void LateUpdate()
         {
             bool placing = robot.Session != null && robot.Session.State.Phase == NightPhase.PegPlacement;
+            ApplyAnger(placing);   // first, so a fade below starts from the eyes as they are
             if (placing && _placementColors == null)
             {
                 _placementColors = new Color[_renderers.Length];
@@ -78,6 +104,83 @@ namespace Piglings.Presentation
                 c.a *= fade;
                 _renderers[i].color = c;
             }
+        }
+
+        // By distance to the danger line, never by an event, so it grows on the face. After the Animator: the clips key the
+        // eyes' alpha (blue in Climb, red in ClimbDanger); while it climbs this decides instead. Once it breaks, the clip's
+        // X eyes own the face again.
+        private void ApplyAnger(bool placing)
+        {
+            var def = robot.Definition;
+            if (_faceArt == null || _dangerLine == null || def == null) return;
+            bool climbing = robot.State == RobotState.Climbing, breaching = robot.State == RobotState.Breaching;
+            if (climbing)
+            {
+                float target = PolishShapes.Anger(_dangerLine.position.y, transform.position.y, def.AngerStartDistance, def.AngerFullDistance);
+                _anger = Mathf.MoveTowards(_anger, target, Time.deltaTime / Mathf.Max(0.05f, def.AngerSeconds));
+                SetAlpha(_eyesBlue, 1f);
+                SetAlpha(_eyesRed, _anger);   // drawn over the blue ones
+            }
+            else if (!breaching) _anger = 0f;
+
+            if (_anger <= 0f)
+            {
+                if (_brows != null) _brows.enabled = _snarl.enabled = false;
+                return;
+            }
+            if (_brows == null && !MakeFace()) return;
+
+            // The brows come down first, the teeth last.
+            float fade = (breaching ? breachOpacity : 1f) * (placing ? placementOpacity : 1f);
+            float teeth = Mathf.Clamp01((_anger - 0.45f) / 0.35f), open = Mathf.Lerp(0.35f, 1f, teeth);
+            const float mouth = -0.32f;   // the snarl's middle, in ball radii (PolishShapes): it opens from there
+            Place(_brows, 0.2f * (1f - _anger), 1f, Mathf.Clamp01(_anger / 0.4f) * fade);
+            Place(_snarl, mouth * (1f - open), open, teeth * fade);
+        }
+
+        // Children of the body's bone, so they tilt and squash with it. Made the first time a robot gets angry: most never do.
+        private bool MakeFace()
+        {
+            foreach (var t in GetComponentsInChildren<Transform>()) if (t.name == "body_1") { _faceBone = t; break; }
+            if (_faceBone == null || _eyesRed == null || !TryGetComponent(out CircleCollider2D ball)) return false;
+            _faceUnit = ball.radius;
+            // The PSD Importer's bone lies along the body (a quarter turn). It may be mid-tilt now, so take the nearest quarter.
+            _faceTurn = Mathf.Round(Mathf.DeltaAngle(_faceBone.eulerAngles.z, transform.eulerAngles.z) / 90f) * 90f;
+            _brows = NewPart("Angry brows", PolishShape.Brows);
+            _snarl = NewPart("Snarl", PolishShape.Snarl);
+            return true;
+        }
+
+        private SpriteRenderer NewPart(string partName, PolishShape shape)
+        {
+            var go = new GameObject(partName);
+            go.transform.SetParent(_faceBone, false);
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, _faceTurn);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = _faceArt[shape];
+            sr.sharedMaterial = _eyesRed.sharedMaterial;   // lit like the rest of the robot
+            sr.sortingLayerID = _eyesRed.sortingLayerID;
+            int top = 0;
+            foreach (var r in _renderers) if (r) top = Mathf.Max(top, r.sortingOrder);
+            sr.sortingOrder = top + 1;
+            return sr;
+        }
+
+        // up: in ball radii; tall: 1 = its full height.
+        private void Place(SpriteRenderer part, float up, float tall, float alpha)
+        {
+            float size = 2f * PolishShapes.Reach * _faceUnit;
+            part.transform.localPosition = Quaternion.Euler(0f, 0f, _faceTurn) * new Vector3(0f, up * _faceUnit, 0f);
+            part.transform.localScale = new Vector3(size, size * tall, 1f);
+            part.color = new Color(1f, 1f, 1f, alpha);
+            part.enabled = alpha > 0.001f;
+        }
+
+        private static void SetAlpha(SpriteRenderer part, float alpha)
+        {
+            if (part == null) return;
+            var c = part.color; c.a = alpha;
+            part.color = c;
         }
 
         // Every robot hears every danger event; it only reacts to its own. A few dozen a night.

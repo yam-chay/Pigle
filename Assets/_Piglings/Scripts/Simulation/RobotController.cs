@@ -33,6 +33,9 @@ namespace Piglings.Simulation
         // A swept robot still holding on (a loss: it lets go after the wolf's beat) is already counted — nothing may knock it again.
         public bool CanLoseGrip => State == RobotState.Climbing && !_swept;
 
+        /// <summary>Its design data, for views (null until Initialize).</summary>
+        public RobotDefinition Definition => _def;
+
         /// <summary>The breach sequence's length (RobotDefinition). StonePile times the stolen stone's hop from it.</summary>
         public float BreachSeconds => _def != null ? _def.BreachSeconds : 0f;
 

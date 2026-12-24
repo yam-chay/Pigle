@@ -9,6 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/PolishShapes.cs" /><!-- the wall shadows and the angry face (#128) -->
     <Compile Include="../../Assets/_Piglings/Scripts/Events/**/*.cs;../../Assets/_Piglings/Scripts/Runtime/**/*.cs;../../Assets/_Piglings/Scripts/Rules/**/*.cs;../../Assets/_Piglings/Scripts/Meta/**/*.cs" />
     <!-- One engine-free file from Simulation: the throw math. Compiling it here also guards that it stays free of UnityEngine. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ThrowSolver.cs" />

@@ -35,6 +35,14 @@ namespace Piglings.Definitions
                  "theft or catch) is counted when the sequence starts, so this changes only how long it's on screen.")]
         [SerializeField, Min(0.1f)] private float breachSeconds = 1.5f;
 
+        [Header("Its face (#128, Yam 2026-12-25: cute while climbing, angry as it gets close to the roof)")]
+        [Tooltip("How far below the danger line (world units) the face starts to change; above this it's the cute one. 1.6 = one slice.")]
+        [SerializeField, Min(0f)] private float angerStartDistance = 2.4f;
+        [Tooltip("How far below the danger line it's fully angry. The change is spread evenly between the two distances.")]
+        [SerializeField, Min(0f)] private float angerFullDistance = 0.4f;
+        [Tooltip("The fastest the whole change may happen (seconds), however the robot moves: it never pops.")]
+        [SerializeField, Min(0.05f)] private float angerSeconds = 0.5f;
+
         public string Id => id;
         public int ScoreValue => scoreValue;
         public float ClimbSpeed => climbSpeed;
@@ -46,6 +54,9 @@ namespace Piglings.Definitions
         public float StuckSpeed => stuckSpeed;
         public float StuckSeconds => stuckSeconds;
         public float BreachSeconds => breachSeconds;
+        public float AngerStartDistance => angerStartDistance;
+        public float AngerFullDistance => angerFullDistance;
+        public float AngerSeconds => angerSeconds;
 
         // Break Duration is the truth; the clip only gets checked against it (1/60 s = one frame at the clip's sample rate).
         private void OnValidate()
