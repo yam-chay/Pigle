@@ -242,6 +242,36 @@ namespace Piglings.Presentation
         }
 
         /// <summary>
+        /// The chain-close flash's size (Yam, 2026-12-24: once per chain, at its close): -1 below the first milestone (no
+        /// flash); 0 at the first (gentle) rising to 1 at the last (big), shaped by RisePower (2 = like the camera shake's
+        /// trauma²: slow, then faster); 1 past the last. One milestone = 1 from it on. No milestones = -1.
+        /// </summary>
+        public static float ComboCloseRamp(int dropped, int[] milestones, float risePower)
+        {
+            if (milestones == null || milestones.Length == 0 || dropped < milestones[0]) return -1f;
+            int first = milestones[0], top = milestones[milestones.Length - 1];
+            if (top <= first || dropped >= top) return 1f;
+            float t = (dropped - first) / (float)(top - first);
+            return (float)Math.Pow(t, Math.Max(0.01f, risePower));
+        }
+
+        /// <summary>
+        /// Past the last milestone the flash keeps growing slowly toward Cap (1 = no growth), never past it: about two
+        /// thirds of the way after GrowthRobots more. 1 up to the last milestone.
+        /// </summary>
+        public static float ComboCloseGrowth(int dropped, int[] milestones, float cap, float growthRobots)
+        {
+            if (milestones == null || milestones.Length == 0 || cap <= 1f) return 1f;
+            int beyond = dropped - milestones[milestones.Length - 1];
+            if (beyond <= 0) return 1f;
+            return 1f + (cap - 1f) * (1f - (float)Math.Exp(-beyond / Math.Max(0.5f, growthRobots)));
+        }
+
+        /// <summary>A per-tier value at this size: from the first tier's value to the top's by Ramp, times Growth.</summary>
+        public static float Sized(float firstValue, float topValue, float ramp, float growth) =>
+            (firstValue + (topValue - firstValue) * Clamp01(ramp)) * Math.Max(1f, growth);
+
+        /// <summary>
         /// How far a higher tier has taken over a running pulse, 0..1 (smooth), <paramref name="t"/> real seconds after it
         /// came. Seconds 0 = at once.
         /// </summary>

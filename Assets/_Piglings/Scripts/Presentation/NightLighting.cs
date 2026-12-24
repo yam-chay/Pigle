@@ -77,26 +77,30 @@ namespace Piglings.Presentation
 
         private float _dawnAt = -1f;   // Time.time of DawnReached; -1 = not yet
         private float _flashAt = float.NegativeInfinity;   // unscaled time of the last combo flash (plays through hit-stop)
-        private float _flashStrength;
-        private int _flashTier = -1;
         private SpriteRenderer _screenFlash;   // the big combo's full-screen overlay, made once in Start
         private Camera _camera;
         private float _warning;   // the danger warning this frame, 0..1: the danger warning wins over a combo flash
 
-        // #110 subtle combo styles. Robots by id, so the impact wave starts where the last knocked wolfbot is (ChainGained
-        // carries an id, not a position — same pattern as ScorePopupSpawner). Bomb victims are remembered so their wave
-        // can be delayed or skipped (it would start on the bomb's own ring).
+        // #110: the combo flash plays once, when a chain closes, if it knocked enough wolfbots loose (Yam, 2026-12-24). The
+        // impact wave starts where that chain's LAST wolfbot was knocked loose: remembered per chain at the knock, because
+        // by the close every one of its robots is gone. Positions come from the spawner (RobotLostGrip carries an id) —
+        // same pattern as ScorePopupSpawner. A bomb's victim is remembered too: its wave would start on the bomb's ring.
         private readonly Dictionary<GameId, Transform> _robots = new Dictionary<GameId, Transform>();
-        private readonly HashSet<GameId> _bombKnocked = new HashSet<GameId>();
-        private GameId _waveRobot;
+        private readonly Dictionary<GameId, LastKnock> _lastKnock = new Dictionary<GameId, LastKnock>();   // by chain id
         private Vector3 _waveAt;
         private bool _hasWaveAt;
-        private bool _waveDecided;     // the bomb rule is applied in LateUpdate, once every knock of the frame is known
         private bool _waveSkipped;
         private float _waveDelay;
-        private int _prevTier = -1;    // a higher tier blends in from this one (#110 review: no jumps on a takeover)
-        private float _prevStrength;
-        private float _tierAt = float.NegativeInfinity;   // unscaled time a higher tier took over; -inf = no blend
+        private float _ramp, _growth = 1f;               // this pulse's size (NightLightBlend.ComboCloseRamp / Growth)
+        private float _prevRamp, _prevGrowth = 1f;       // a bigger chain inside the gap blends in from these
+        private float _sizeAt = float.NegativeInfinity;  // unscaled time a bigger chain took over; -inf = no blend
+
+        private readonly struct LastKnock
+        {
+            public readonly Vector3 At; public readonly bool HasAt; public readonly bool ByBomb;
+            public LastKnock(Vector3 at, bool hasAt, bool byBomb) { At = at; HasAt = hasAt; ByBomb = byBomb; }
+        }
+
         private SpriteRenderer _edge;  // made once in Start, hidden until a combo
         private Texture2D _edgeTexture;
         private Sprite _edgeSprite;
@@ -121,7 +125,7 @@ namespace Piglings.Presentation
             MakeComboSprites();
             if (session == null) return;
             session.Bus.Subscribe<DawnReached>(OnDawn);
-            session.Bus.Subscribe<ChainGained>(OnChainGained);
+            session.Bus.Subscribe<ChainClosed>(OnChainClosed);
             session.Bus.Subscribe<RobotRemoved>(OnRobotRemoved);
             session.Bus.Subscribe<RobotLostGrip>(OnLostGrip);
         }
@@ -137,68 +141,69 @@ namespace Piglings.Presentation
             DestroyRingTextures();
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
-            session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+            session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
             session.Bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             session.Bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
         }
 
         private void OnSpawned(RobotController robot) => _robots[robot.Id] = robot.transform;
-        private void OnRobotRemoved(RobotRemoved e) { _robots.Remove(e.Robot); _bombKnocked.Remove(e.Robot); }
-        private void OnLostGrip(RobotLostGrip e) { if (e.Cause.Kind == CauseKind.Peg) _bombKnocked.Add(e.Robot); }
+        private void OnRobotRemoved(RobotRemoved e) => _robots.Remove(e.Robot);
 
-        // A wolfbot knocked loose in a chain: read the chain's own running count (ChainTracker, via the session) — no
-        // counter of our own.
-        private void OnChainGained(ChainGained e)
+        // Every knock in a chain overwrites the last: at the close this is the chain's last wolfbot.
+        private void OnLostGrip(RobotLostGrip e)
         {
-            if (e.Cause != ChainGainCause.Wolf || definition == null || !definition.ComboFlashOn) return;
-            int tier = NightLightBlend.ComboTier(session.ChainDropped(e.Chain), definition.ComboMilestones, definition.ComboRepeatEvery);
-            if (tier < 0) return;
-            // Photosensitivity (#110): one pulse per milestone and never more than 3 a second. A milestone inside the gap
-            // starts nothing new; if it is a higher tier it takes over the running pulse without restarting it (blended over
-            // Combo Tier Blend Seconds), so the light never jumps back up from zero.
+            if (e.Chain.IsNone) return;
+            bool hasAt = _robots.TryGetValue(e.Robot, out var robot) && robot != null;
+            _lastKnock[e.Chain.Id] = new LastKnock(hasAt ? robot.position : Vector3.zero, hasAt, e.Cause.Kind == CauseKind.Peg);
+        }
+
+        // The chain is over: one flash, sized by how many wolfbots it knocked loose (ChainTracker's own count, the same the
+        // popups and the post-run use) — nothing below the first milestone, gentle at it, big at the last, then slowly a
+        // little more, capped. Like the chain-close camera shake: it scales with the chain, it never strobes mid-chain.
+        private void OnChainClosed(ChainClosed e)
+        {
+            bool known = _lastKnock.TryGetValue(e.Chain.Id, out var last);
+            _lastKnock.Remove(e.Chain.Id);
+            if (definition == null || !definition.ComboFlashOn) return;
+            var milestones = definition.ComboMilestones;
+            float ramp = NightLightBlend.ComboCloseRamp(e.RobotsDropped, milestones, definition.ComboCloseRisePower);
+            if (ramp < 0f) return;
+            float growth = NightLightBlend.ComboCloseGrowth(e.RobotsDropped, milestones, definition.ComboCloseGrowthCap,
+                definition.ComboCloseGrowthRobots);
+            // Photosensitivity (#110): never more than 3 pulses a second. A chain closing inside the gap starts nothing new;
+            // if it is bigger it takes over the running pulse without restarting it (blended over Combo Tier Blend Seconds).
             if (!NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _flashAt, definition.ComboPulseMinGap))
             {
-                if (tier <= _flashTier) return;
-                _prevTier = _flashTier; _prevStrength = _flashStrength;
-                _flashTier = tier; _flashStrength = definition.ComboTierStrength(tier);
-                _tierAt = Time.unscaledTime;
+                if (ramp + growth <= _ramp + _growth) return;
+                _prevRamp = CurrentRamp(); _prevGrowth = CurrentGrowth();
+                _ramp = ramp; _growth = growth;
+                _sizeAt = Time.unscaledTime;
                 return;
             }
             _flashAt = Time.unscaledTime;
-            _flashStrength = _prevStrength = definition.ComboTierStrength(tier);
-            _flashTier = _prevTier = tier;
-            _tierAt = float.NegativeInfinity;
-            // The bus is synchronous: the robot that made this milestone is still exactly where it was knocked loose.
-            _waveRobot = e.Source;
-            _hasWaveAt = _robots.TryGetValue(e.Source, out var robot) && robot != null;
-            if (_hasWaveAt) _waveAt = robot.position;
-            _waveDecided = false;
-        }
-
-        // A per-tier value during a takeover: from the old tier's to the new one's, smoothly. Otherwise just the tier's.
-        private float Tiered(System.Func<int, float> valueAt)
-        {
-            float b = NightLightBlend.TierBlend(Time.unscaledTime - _tierAt, definition.ComboTierBlendSeconds);
-            return b >= 1f ? valueAt(_flashTier) : Mathf.Lerp(valueAt(_prevTier), valueAt(_flashTier), b);
-        }
-
-        private float TieredStrength() =>
-            Mathf.Lerp(_prevStrength, _flashStrength, NightLightBlend.TierBlend(Time.unscaledTime - _tierAt, definition.ComboTierBlendSeconds));
-
-        // Whether the milestone wolfbot was a bomb's victim is known only after every handler of that knock has run (the
-        // chain's count is published from inside the same knock), so the rule is applied here, once per pulse.
-        private void DecideWave()
-        {
-            if (_waveDecided) return;
-            _waveDecided = true;
+            _ramp = _prevRamp = ramp;
+            _growth = _prevGrowth = growth;
+            _sizeAt = float.NegativeInfinity;
+            _hasWaveAt = known && last.HasAt;
+            _waveAt = last.At;
             _waveSkipped = false;
             _waveDelay = 0f;
-            if (!_bombKnocked.Contains(_waveRobot)) return;
-            switch (definition.ComboWaveWhenBombCaused)
+            if (known && last.ByBomb)
             {
-                case ComboWaveBombRule.Skip: _waveSkipped = true; break;
-                case ComboWaveBombRule.Delay: _waveDelay = definition.ComboWaveBombDelay; break;
+                if (definition.ComboWaveWhenBombCaused == ComboWaveBombRule.Skip) _waveSkipped = true;
+                else if (definition.ComboWaveWhenBombCaused == ComboWaveBombRule.Delay) _waveDelay = definition.ComboWaveBombDelay;
             }
+        }
+
+        private float SizeBlend() => NightLightBlend.TierBlend(Time.unscaledTime - _sizeAt, definition.ComboTierBlendSeconds);
+        private float CurrentRamp() => Mathf.Lerp(_prevRamp, _ramp, SizeBlend());
+        private float CurrentGrowth() => Mathf.Lerp(_prevGrowth, _growth, SizeBlend());
+
+        // A per-tier value (first entry = the first milestone, last entry = the top one) at this pulse's size.
+        private float Sized(System.Func<int, float> valueAt, bool grows = true)
+        {
+            int top = definition.ComboMilestones != null ? definition.ComboMilestones.Length - 1 : 0;
+            return NightLightBlend.Sized(valueAt(0), valueAt(top), CurrentRamp(), grows ? CurrentGrowth() : 1f);
         }
 
         // One camera-sized white sprite, child of this object, unlit so the night never dims it; hidden until a big combo.
@@ -496,23 +501,23 @@ namespace Piglings.Presentation
             if (dangerLine != null) dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff;
             ApplyDangerWarning();
 
-            // Combo flash: night only (× the night weight), on the world light only (the actors keep their contrast, the
-            // danger line is never flashed), and the danger warning wins: the closer a robot is to the line, the less flash.
-            // The big tier adds the extra world boost, the extra floor flare and the full-screen flash (new fields, so an
-            // existing asset gets them without edits).
+            // Combo flash (at a chain's close, sized by the chain): night only (× the night weight), on the world light only
+            // (the actors keep their contrast, the danger line is never flashed), and the danger warning wins: the closer a
+            // robot is to the line, the less flash. Per-tier values run from their first entry (first milestone) to their
+            // last (top milestone) with the chain's size.
             float since = Time.unscaledTime - _flashAt;
             float gate = w.Night * (1f - _warning);
             float env = gate * NightLightBlend.FlashEnvelope(since, definition.ComboAttack, definition.ComboDecay);
-            float strength = TieredStrength();
+            float strength = Sized(definition.ComboTierStrength);
             var style = definition.ComboFlashStyle;
             bool full = style == ComboFlashStyle.FullScreenFlash;
             // The subtle styles (#110) keep only a share of the world boost and none of the big tier's extras: raising the
             // whole world light is itself a full-screen brightness jump, the thing Yam found too much.
             float worldBoost = full
-                ? definition.ComboWorldBoost * strength + Tiered(definition.ComboExtraWorldBoost)
+                ? definition.ComboWorldBoost * strength + Sized(definition.ComboExtraWorldBoost)
                 : definition.ComboWorldBoost * strength * definition.SubtleWorldBoostShare;
             float floorBoost = full
-                ? definition.ComboFloorLineBoost * strength + Tiered(definition.ComboExtraFloorLineBoost)
+                ? definition.ComboFloorLineBoost * strength + Sized(definition.ComboExtraFloorLineBoost)
                 : definition.ComboFloorLineBoost * strength * definition.SubtleFloorLineShare;
             if (env > 0f && worldGlobal != null)
             {
@@ -522,23 +527,22 @@ namespace Piglings.Presentation
             }
             float floorFlare = 1f + floorBoost * env;
             ApplyScreenFlash(full
-                ? Tiered(definition.ComboScreenFlashAlpha) * gate
+                ? Sized(definition.ComboScreenFlashAlpha, grows: false) * gate
                   * NightLightBlend.ScreenFlash(since, definition.ComboScreenFlashHold, definition.ComboScreenFlashDecay)
                 : 0f);
 
             bool edge = style == ComboFlashStyle.EdgeBoost || style == ComboFlashStyle.EdgeAndWave;
             bool wave = style == ComboFlashStyle.ImpactWave || style == ComboFlashStyle.EdgeAndWave;
             float pulse = NightLightBlend.SoftPulse(since, definition.ComboEdgeAttack, definition.ComboEdgeHold, definition.ComboEdgeRelease);
-            ApplyEdge(edge ? Tiered(definition.ComboEdgeAlpha) * gate * pulse : 0f,
+            ApplyEdge(edge ? Sized(definition.ComboEdgeAlpha, grows: false) * gate * pulse : 0f,
                       Mathf.Lerp(definition.ComboEdgeOpenScale, 1f, pulse));
-            if (wave && _hasWaveAt) DecideWave();
             float waveSince = since - _waveDelay;
             float spread = NightLightBlend.WaveSpread(waveSince, definition.ComboWaveSeconds);
             ApplyWave(wave && _hasWaveAt && !_waveSkipped
-                          ? Tiered(definition.ComboWaveAlpha) * gate
+                          ? Sized(definition.ComboWaveAlpha) * gate
                             * NightLightBlend.WaveStrength(waveSince, definition.ComboWaveSeconds, definition.ComboWaveRise)
                           : 0f,
-                      Mathf.Lerp(definition.ComboWaveStartRadius, Tiered(definition.ComboWaveEndRadius), spread),
+                      Mathf.Lerp(definition.ComboWaveStartRadius, Sized(definition.ComboWaveEndRadius), spread),
                       NightLightBlend.WaveWidth(spread, definition.ComboWaveWidthStart, definition.ComboWaveWidthEnd));
 
             ApplyFloorLines(w, floorFlare);

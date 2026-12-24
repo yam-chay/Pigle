@@ -108,7 +108,9 @@ namespace Piglings.Definitions
         [Header("Combo flash (Yam's director, 2026-12-22: a flash of light at 5 and 10 wolves in a row)")]
         [Tooltip("A quick warm flash of the world light when one chain reaches a milestone count of knocked-loose wolfbots. Night only.")]
         [SerializeField] private bool comboFlashOn = true;
-        [Tooltip("Robots knocked loose in ONE chain that flash, rising (5 = small, 10 = big). Same count the chain popups use.")]
+        [Tooltip("Robots knocked loose in ONE chain. The flash plays once, when the chain closes: below the first milestone " +
+                 "nothing, at the first a gentle flash, rising to the big one at the last (#110). Same count the chain popups use; " +
+                 "the big combo freeze (ThrowController) still reads these mid-chain.")]
         [SerializeField] private int[] comboMilestones = { 5, 10 };
         [Tooltip("Strength of each milestone's flash, 0..1 of the boosts below (same order as Combo Milestones; missing = 1).")]
         [SerializeField] private float[] comboTierStrength = { 0.5f, 1f };
@@ -158,6 +160,16 @@ namespace Piglings.Definitions
         [SerializeField, Range(0f, 1f)] private float subtleWorldBoostShare = 0.25f;
         [Tooltip("Subtle styles: share of the floor-line flare (Combo Floor Line Boost) they keep; the Extra Floor Line Boost is not used.")]
         [SerializeField, Range(0f, 1f)] private float subtleFloorLineShare = 0.5f;
+
+        [Header("Combo flash at the chain's close (Yam, 2026-12-24: once per chain, when it ends, only if it was big)")]
+        [Tooltip("How the flash grows from the first milestone (gentle: the per-tier values' first entry) to the top one " +
+                 "(the last entry): 1 = evenly, 2 = slow at first then faster, like the camera shake's trauma².")]
+        [SerializeField, Range(0.5f, 4f)] private float comboCloseRisePower = 2f;
+        [Tooltip("Past the top milestone the flash keeps growing slowly, up to this many times its top values (1 = no growth). " +
+                 "The edge glow's alpha never grows past its top value (screen-area safety).")]
+        [SerializeField, Min(1f)] private float comboCloseGrowthCap = 1.3f;
+        [Tooltip("Robots past the top milestone to get about two thirds of the way to the cap (bigger = slower growth).")]
+        [SerializeField, Min(0.5f)] private float comboCloseGrowthRobots = 10f;
 
         [Header("Combo style ▸ Edge Boost (a warm glow closes in from the edges, then opens)")]
         [Tooltip("Warm gold: yellower and paler than the bomb's orange (1, 0.55, 0.15).")]
@@ -210,13 +222,13 @@ namespace Piglings.Definitions
         [Tooltip("Sprite fallback only: the line widths drawn as textures, each a share of the ring's radius (thick to thin). " +
                  "The closest one to the current width is shown. Drawn in Start.")]
         [SerializeField] private float[] comboWaveSpriteWidths = { 0.4f, 0.2f, 0.1f, 0.04f };
-        [Tooltip("When the milestone wolfbot was knocked loose by a BOMB, its ring would start on the bomb's own orange ring. " +
+        [Tooltip("When the chain's last wolfbot was knocked loose by a BOMB, its ring would start where the bomb's orange ring was. " +
                  "Skip = no wave (the edge glow still plays), Delay = start it Bomb Delay later, Same = no change.")]
         [SerializeField] private ComboWaveBombRule comboWaveWhenBombCaused = ComboWaveBombRule.Delay;
         [Tooltip("Real seconds the wave waits when Combo Wave When Bomb Caused = Delay.")]
         [SerializeField, Min(0f)] private float comboWaveBombDelay = 0.25f;
-        [Tooltip("Real seconds a higher tier takes to take over a running pulse (6 then 10 within the gap): its alpha and the " +
-                 "ring's end radius blend over this instead of jumping.")]
+        [Tooltip("Real seconds a bigger chain takes to take over a pulse still running (two chains closing within the gap): " +
+                 "its alpha and the ring's end radius blend over this instead of jumping.")]
         [SerializeField, Min(0f)] private float comboTierBlendSeconds = 0.2f;
 
         [Header("Big combo freeze (Yam's director, 2026-12-22: a short \"rage\" beat while the big light bursts, not a long stop)")]
@@ -298,6 +310,9 @@ namespace Piglings.Definitions
         public string ComboScreenFlashLayer => comboScreenFlashLayer;
         public int ComboScreenFlashOrder => comboScreenFlashOrder;
         public ComboFlashStyle ComboFlashStyle => comboFlashStyle;
+        public float ComboCloseRisePower => comboCloseRisePower;
+        public float ComboCloseGrowthCap => comboCloseGrowthCap;
+        public float ComboCloseGrowthRobots => comboCloseGrowthRobots;
         public float ComboPulseMinGap => comboPulseMinGap;
         public float SubtleWorldBoostShare => subtleWorldBoostShare;
         public float SubtleFloorLineShare => subtleFloorLineShare;

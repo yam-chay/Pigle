@@ -90,6 +90,17 @@ static void LightingChecks(){
   var ws=new[]{0.4f,0.2f,0.1f,0.04f};
   Check(NightLightBlend.ClosestWidth(ws,0.5f)==0 && NightLightBlend.ClosestWidth(ws,0.03f)==3 && NightLightBlend.ClosestWidth(ws,0.12f)==2 && NightLightBlend.ClosestWidth(null,0.1f)==-1 && NightLightBlend.ClosestWidth(new[]{0f},0.1f)==-1,"wave sprite: shows the closest width (thick to thin as it spreads); none = none");
  }
+ {
+  // Yam, 2026-12-24: one flash at the chain's close, sized by the chain (milestones 6 / 10 as in his asset).
+  var m=new[]{6,10};
+  Check(NightLightBlend.ComboCloseRamp(5,m,2f)==-1f && NightLightBlend.ComboCloseRamp(0,m,2f)==-1f,"close flash: a chain under the first milestone flashes nothing");
+  Check(NightLightBlend.ComboCloseRamp(6,m,2f)==0f && NightLightBlend.ComboCloseRamp(10,m,2f)==1f && Near(NightLightBlend.ComboCloseRamp(8,m,2f),0.25f) && Near(NightLightBlend.ComboCloseRamp(8,m,1f),0.5f),"close flash: gentle at the first milestone, big at the top, rising like the shake's trauma² (power 2)");
+  bool rising=true; float prev=-2f; for(int size=6;size<=40;size++){ float sv=NightLightBlend.Sized(0.2f,0.3f,NightLightBlend.ComboCloseRamp(size,m,2f),NightLightBlend.ComboCloseGrowth(size,m,1.3f,10f)); if(sv<prev-1e-6f) rising=false; prev=sv; }
+  Check(rising,"close flash: never gets smaller as the chain gets bigger");
+  Check(NightLightBlend.ComboCloseGrowth(10,m,1.3f,10f)==1f && NightLightBlend.ComboCloseGrowth(20,m,1.3f,10f)>1.15f && NightLightBlend.ComboCloseGrowth(1000,m,1.3f,10f)<=1.3f+1e-5f,"close flash: past the top it keeps growing slowly, never past the cap");
+  Check(NightLightBlend.ComboCloseGrowth(30,m,1f,10f)==1f && NightLightBlend.ComboCloseRamp(3,new[]{3},2f)==1f && NightLightBlend.ComboCloseRamp(3,null,2f)==-1f,"close flash: cap 1 = no growth; one milestone = full from it; none = never");
+  Check(Near(NightLightBlend.Sized(0.2f,0.3f,0f,1f),0.2f) && Near(NightLightBlend.Sized(0.2f,0.3f,1f,1.3f),0.39f),"close flash: per-tier values run from the first entry to the last, times the growth");
+ }
  Check(NightLightBlend.TierBlend(float.PositiveInfinity,0.2f)==1f && NightLightBlend.TierBlend(0f,0.2f)==0f && Near(NightLightBlend.TierBlend(0.1f,0.2f),0.5f) && NightLightBlend.TierBlend(0.05f,0f)==1f,"combo takeover: a higher tier blends in smoothly (no radius or alpha jump); 0 s = at once");
  Check(NightLightBlend.WaveSpread(0f,1f)==0f && NightLightBlend.WaveSpread(0.5f,1f)>0.5f && NightLightBlend.WaveSpread(1f,1f)==1f,"impact wave: spreads ease-out (fast start, slow soft end)");
  Check(NightLightBlend.WaveStrength(0f,1f,0.08f)==0f && Near(NightLightBlend.WaveStrength(0.04f,1f,0.08f),0.5f) && NightLightBlend.WaveStrength(1f,1f,0.08f)==0f,"impact wave: fades in over Rise (no pop) and is gone at Seconds");
