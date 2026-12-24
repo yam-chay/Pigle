@@ -74,7 +74,7 @@ namespace Piglings.Presentation
         private readonly Dictionary<GameId, Tune> _tunes = new Dictionary<GameId, Tune>();         // the open chains
         private readonly ShuffleBag _contourBag = new ShuffleBag();
         private readonly ShuffleBag _startBag = new ShuffleBag();
-        private readonly ShuffleBag _phraseBag = new ShuffleBag();
+        private readonly PhraseOrder _phrases = new PhraseOrder();
         private readonly System.Random _random = new System.Random();
         private AudioSource[] _voices;
         private AudioSource _music;
@@ -86,7 +86,9 @@ namespace Piglings.Presentation
         private float _musicLevel;
         private float _musicTarget;
         private bool _musicStarted;
-        private float _phraseStart;
+        private float _phraseFrom;             // where in the clip it starts
+        private float _phraseElapsed;
+        private float _phraseShare;            // its fade, 0..1
         private float _phraseLength;           // 0 = no phrase is playing
         private float _nextPhraseAt;
         private int _hour = 1;
@@ -307,34 +309,48 @@ namespace Piglings.Presentation
 
         // A phrase, a breath, another phrase. The breath is also what makes this safe on the Web: a compressed clip starts
         // there a few hundredths of a second late, which would be heard at a seam between two phrases but not after silence.
+        //
+        // The phrase has its own clock, because the tab can lose focus: a frame counts for at most MaxFrame, so a jump of the
+        // real clock doesn't skip the rest of the phrase; and if the browser kept playing without us, the clip's position is
+        // ahead and the clock catches up with it. Either way the music only stops after a short fade, never mid-note.
+        private const float MaxFrame = 0.1f;
+        private const float CutFadeSeconds = 0.15f;
+
         private void UpdateMusic(float now)
         {
             if (!_musicStarted) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, MaxFrame);
             float seconds = _musicTarget > _musicLevel ? definition.MusicFadeInSeconds : definition.MusicFadeSeconds;
-            _musicLevel = AudioMath.Approach(_musicLevel, _musicTarget, seconds, Time.unscaledDeltaTime);
+            _musicLevel = AudioMath.Approach(_musicLevel, _musicTarget, seconds, dt);
 
-            if (_phraseLength > 0f && now - _phraseStart >= _phraseLength)
+            if (_phraseLength > 0f)
             {
-                _music.Stop();
-                _phraseLength = 0f;
-                _nextPhraseAt = now + AudioMath.Breath(_hour, definition.BreathShortestAtHour, definition.BreathFirstHour,
-                                                       definition.BreathLastHour, (float)_random.NextDouble());
+                _phraseElapsed += dt;
+                float heard = _music.time - _phraseFrom;
+                if (heard > _phraseElapsed + 0.5f) _phraseElapsed = heard;
+                float share = AudioMath.PhraseShare(_phraseElapsed, _phraseLength, definition.PhraseFadeInSeconds, definition.PhraseFadeOutSeconds);
+                _phraseShare = share >= _phraseShare ? share : Mathf.Max(share, _phraseShare - dt / CutFadeSeconds);
+                if (_phraseElapsed >= _phraseLength && (_phraseShare <= 0f || !_music.isPlaying))
+                {
+                    _music.Stop();
+                    _phraseLength = 0f;
+                    _nextPhraseAt = now + AudioMath.Breath(_hour, definition.BreathShortestAtHour, definition.BreathFirstHour,
+                                                           definition.BreathLastHour, (float)_random.NextDouble());
+                }
             }
-            if (_phraseLength <= 0f && now >= _nextPhraseAt)
+            else if (now >= _nextPhraseAt)
             {
-                int i = _phraseBag.Next(definition.MusicPhraseCount, _random);
-                if (i < 0) return;
+                int i = _phrases.Next(definition.MusicTunes(), _random);
+                if (i < 0) { _nextPhraseAt = float.PositiveInfinity; return; }
                 var clip = definition.MusicPhraseAt(i, out float from, out float to);
-                if (clip == null || to <= from) return;   // an empty slot: the next frame deals another
+                if (clip == null || to <= from) { _nextPhraseAt = now + 1f; return; }   // an empty slot: deal another
+                _phraseFrom = from; _phraseLength = to - from; _phraseElapsed = 0f; _phraseShare = 0f;
                 _music.clip = clip;
                 _music.volume = 0f;
                 _music.Play();
                 _music.time = from;
-                _phraseStart = now;
-                _phraseLength = to - from;
             }
-            _music.volume = _musicLevel * BusShare(AudioBus.Music) *
-                            AudioMath.PhraseShare(now - _phraseStart, _phraseLength, definition.PhraseFadeInSeconds, definition.PhraseFadeOutSeconds);
+            _music.volume = _musicLevel * _phraseShare * BusShare(AudioBus.Music);
         }
 
         private void LateUpdate()
@@ -343,7 +359,9 @@ namespace Piglings.Presentation
             for (int i = _delayed.Count - 1; i >= 0; i--)
                 if (_delayed[i].Due <= now) { _pending.Add(_delayed[i]); _delayed.RemoveAt(i); }
 
-            // 1. Sounds caused by a hit take that hit's strength (and place).
+            // 1. Sounds caused by a hit take that hit's strength (and place). Of the robots knocked in one frame only one is
+            // heard (the knock's cooldown), so it is the one furthest along the chain, as loud as the hardest of them.
+            int top = -1; float hardest = 0f;
             for (int i = 0; i < _pending.Count; i++)
             {
                 var p = _pending[i];
@@ -358,6 +376,19 @@ namespace Piglings.Presentation
                         p.HasX = true; p.X = hit.E.X;
                     }
                     else p.Share = definition.UnknownStrength;   // a bomb's victims, or a hit the physics didn't report
+                    _pending[i] = p;
+                }
+                if (p.Id != SoundId.Knock) continue;
+                if (top < 0 || p.Steps > _pending[top].Steps) top = i;
+                hardest = Mathf.Max(hardest, p.Share);
+            }
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                var p = _pending[i];
+                if (p.Id == SoundId.Knock)
+                {
+                    if (i != top) continue;
+                    p.Share = hardest;
                 }
                 Play(p);
             }
@@ -417,9 +448,10 @@ namespace Piglings.Presentation
             float share = p.Share < 0f ? definition.UnknownStrength : p.Share;
             float strengthSemitones = cue.followsStrength ? AudioMath.StrengthSemitones(share, definition.SemitonesAtWeak, definition.SemitonesAtStrong) : 0f;
             float semitones = Jitter(cue.pitchJitterSemitones) + strengthSemitones * cue.strengthPitch;
-            semitones += AudioMath.ChainSemitones(p.Steps, p.Tune.Start, p.Tune.Degrees, Ladder(definition.ChainScale), cue.chainSemitones, definition.ChainPitchCapSemitones);
+            semitones += AudioMath.LadderSemitones(AudioMath.ChainRung(p.Steps, p.Tune.Start, p.Tune.Degrees, definition.ChainTopDegree, definition.ChainEndCapRobots),
+                                                   Ladder(definition.ChainScale), cue.chainSemitones, definition.ChainPitchCapSemitones);
             semitones += cue.levelOnScale
-                ? AudioMath.ChainSemitones(p.Level - 1, 0, null, PitchLadder.Pentatonic, cue.levelSemitones, definition.LevelPitchCapSemitones)
+                ? AudioMath.LadderSemitones(Mathf.Max(0, p.Level - 1), PitchLadder.Pentatonic, cue.levelSemitones, definition.LevelPitchCapSemitones)
                 : AudioMath.StepSemitones(p.Level - 1, cue.levelSemitones, definition.LevelPitchCapSemitones);
             float pitch = AudioMath.Pitch(semitones, definition.MinPitch, definition.MaxPitch);
 

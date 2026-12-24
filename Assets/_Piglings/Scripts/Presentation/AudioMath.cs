@@ -58,32 +58,30 @@ namespace Piglings.Presentation
             return octave * 12 + (note == 0 ? 0 : note == 1 ? 2 : note == 2 ? 4 : note == 3 ? 7 : 9);
         }
 
-        /// <summary>
-        /// Which rung of the ladder a chain's step plays: the contour's own list (0, 2, 1, 3…), and past its end its last
-        /// three rungs again and again — a long chain keeps moving at the top instead of hammering one note. No contour =
-        /// one rung per step.
-        /// </summary>
-        public static int ContourDegree(int step, int[] contour)
+        /// <summary>A step on the ladder in semitones, held within ± Cap. PerStep 0 = off; with a scale only its sign counts.</summary>
+        public static float LadderSemitones(int step, PitchLadder ladder, float perStep, float cap)
         {
-            if (step < 0) step = 0;
-            if (contour == null || contour.Length == 0) return step;
-            if (step < contour.Length) return contour[step];
-            int tail = Math.Min(3, contour.Length);
-            return contour[contour.Length - tail + (step - contour.Length) % tail];
+            if (perStep == 0f) return 0f;
+            float up = Math.Min(LadderNote(step, ladder, Math.Abs(perStep)), Math.Abs(cap));
+            return perStep < 0f ? -up : up;
         }
 
         /// <summary>
-        /// The chain's note in semitones (P-audio-003): the contour's rung for this step, counted from the chain's own start
-        /// rung, on the ladder. All chains share one key, so a chain starting lower is another phrase of the same tune. A note
-        /// above Cap plays Cap. PerStep 0 = the cue doesn't climb; with a scale only its sign counts (negative = downwards).
+        /// Which rung a chain's robot plays (step 0 = the first): its tune, a short contour, sung again and again, each time
+        /// from a higher rung — from Start in the first phrase to TopStart in the phrase that reaches FullAt robots. So the
+        /// height says how big the chain is all the way there, every tune arrives at the same height, and past FullAt the
+        /// last phrase goes round instead of hammering one note. No contour = a steady climb from Start to TopStart.
         /// </summary>
-        public static float ChainSemitones(int step, int startDegree, int[] contour, PitchLadder ladder, float perStep, float cap)
+        public static int ChainRung(int step, int start, int[] contour, int topStart, int fullAt)
         {
-            if (perStep == 0f) return 0f;
-            float up = LadderNote(startDegree + ContourDegree(step, contour), ladder, Math.Abs(perStep));
-            cap = Math.Abs(cap);
-            if (up > cap) up = cap;
-            return perStep < 0f ? -up : up;
+            if (step < 0) step = 0;
+            int length = contour == null || contour.Length == 0 ? 1 : contour.Length;
+            int phraseStart = step - step % length;
+            int lastPhrase = fullAt - length;
+            float t = lastPhrase <= 0 ? 1f : Clamp01((float)phraseStart / lastPhrase);
+            if (phraseStart == 0) t = 0f;
+            int rung = start + (int)Math.Floor((topStart - start) * t + 0.5f);
+            return length == 1 ? rung : rung + contour[step % length];
         }
 
         /// <summary>
@@ -178,6 +176,34 @@ namespace Piglings.Presentation
         }
 
         private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
+    }
+
+    /// <summary>
+    /// The order of the music phrases: round robin (ShuffleBag), and never the same tune twice in a row when another tune is
+    /// left to play — a phrase that would do that waits one turn.
+    /// </summary>
+    public sealed class PhraseOrder
+    {
+        private readonly ShuffleBag _bag = new ShuffleBag();
+        private int _held = -1;
+        private int _lastTune = int.MinValue;
+
+        /// <summary>Tunes[i] = which tune phrase i plays. Returns the next phrase, -1 = there are none.</summary>
+        public int Next(int[] tunes, Random random)
+        {
+            int count = tunes.Length;
+            if (_held >= count) _held = -1;   // the list got shorter while playing
+            int i = _held >= 0 ? _held : _bag.Next(count, random);
+            _held = -1;
+            if (i < 0) return -1;
+            if (tunes[i] == _lastTune)
+            {
+                int other = _bag.Next(count, random);
+                if (tunes[other] != _lastTune) { _held = i; i = other; }
+            }
+            _lastTune = tunes[i];
+            return i;
+        }
     }
 
     /// <summary>

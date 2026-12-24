@@ -8,8 +8,8 @@ Needs ffmpeg and numpy. To change a sound, change its recipe below and run again
 Writes <output>/SFX/*.wav (and deletes clips there that no recipe makes any more) and <output>/licence-log.md.
 
 A recipe is a list of layers: (pack, file, semitones, volume, delay in seconds[, wobble Hz]). Every clip then gets the same
-finish: mono, silence trimmed at both ends, cut to `max seconds`, fade out, peak at -1 dBFS or lower, so that all variations
-of a cue are equally loud (otherwise the round robin is heard as a volume pattern).
+finish: mono, silence trimmed at both ends, cut to `max seconds`, fade out, peak at -1 dBFS or lower, so that the variations
+of a cue are close in loudness (otherwise the round robin is heard as a volume pattern).
 
 <cue>Detail clips are a cue's second layer: the game plays one next to the main clip, from its own round robin
 (AudioCue.detailClips), so 13 knocks and 8 cracks make 104 pairs. The main clip carries the note, the detail the texture.
@@ -87,13 +87,15 @@ CUES = {
     # the wall and the night
     # two rising sax notes, twice: the nearest thing to a kazoo; no other cue uses the sax set. One clip on purpose: an alarm must be recognised
     "dangerWarning": (0.60, [[(J, "jingles_SAX08", 3, .85, 0), (J, "jingles_SAX08", 3, 1, .27)]]),
-    "breach": (0.60, [[(R, f"metalPot{p}", -3, 1, 0), (R, f"creak{c}", -5, .8, .05)] for p, c in ((2, 1), (3, 2), (1, 3), (2, 3))]),
+    "breach": (0.60, [[(R, f"metalPot{p}", -3, 1, 0), (R, f"creak{c}", -5, .8, .05)] for p, c in ((2, 1), (3, 2), (1, 3))] + [[(I, "impactPlate_heavy_004", -2, 1, 0), (R, "creak2", -8, .8, .05)]]),
     "stoneStolen": (0.45, [[(F, f"scratch_{n:03d}", -2, .8, 0), (F, f"back_{b:03d}", 5, .7, .12)] for n, b in ((1, 1), (2, 2), (4, 3), (5, 4))]),
     "stoneAdded": (0.20, one(I, *nn("impactPlate_light", 0, 1, 2, 3, 4))),
     # one rising tune, played by plucked strings, by steel drums
     "comboMilestone": (0.90, [[(J, "jingles_PIZZI10", 0, 1, 0)], [(J, "jingles_STEEL10", 0, 1, 0)]]),
-    # an octave down + a quiet steel-drum or plucked sparkle behind it
-    "bigComboBoom": (1.60, [[(I, f"impactPunch_heavy_{n:03d}", -12, 1, 0), (I, f"impactMining_{m:03d}", -12, .8, 0), (I, f"impactPlank_medium_{n:03d}", -5, .4, 0), (J, j, 12, .22, .12)]
+    # an octave down for the chest, the same hits at their own pitch for small speakers, and a steel-drum or plucked chord
+    # that lands with it and rings on
+    "bigComboBoom": (1.60, [[(I, f"impactPunch_heavy_{n:03d}", -12, 1, 0), (I, f"impactMining_{m:03d}", -12, .8, 0), (I, f"impactPlank_medium_{n:03d}", -2, .8, 0), (I, f"impactMetal_heavy_{n:03d}", -9, .6, 0),
+                             (I, f"impactMining_{n:03d}", 7, .6, .01), (J, j, 0, .8, .02), (J, j, 12, .4, .1)]
                             for n, m, j in ((1, 1, "jingles_STEEL02"), (3, 3, "jingles_STEEL10"), (0, 4, "jingles_PIZZI02"), (4, 2, "jingles_PIZZI10"))]),
     # two bells, one note (240 Hz): the hour's own pitch step stays readable
     "hourReached": (1.20, [[(I, "impactBell_heavy_001", 0, 1, 0)], [(I, "impactBell_heavy_000", -8, 1, 0), (I, "impactBell_heavy_001", 0, .5, 0)]]),
@@ -103,7 +105,7 @@ CUES = {
     "nightLost": (1.50, [[(J, "jingles_PIZZI14", -3, 1, 0)], [(J, "jingles_STEEL14", -3, 1, 0)], [(J, "jingles_PIZZI07", -3, 1, 0)]]),
     # the barn at night, heard now and then between the music's phrases: old wood, a door, tin and cloth, all far away (FAR)
     "nightAmbience": (1.10, one(R, "creak1", "creak2", "creak3", st=-7) + one(R, "doorClose_2", "doorClose_4", "doorOpen_1", st=-4) + one(R, "metalPot1", "metalPot3", st=-6) +
-                            one(R, "clothBelt", "cloth1", st=-3) + [[(I, "impactWood_heavy_002", 0, 1, 0), (I, "impactWood_heavy_004", -2, .5, .32)], [(I, "impactBell_heavy_003", -9, 1, 0)]]),
+                            one(R, "clothBelt", "cloth1", st=-3) + [[(I, "impactWood_heavy_002", 0, 1, 0), (I, "impactWood_heavy_004", -2, .5, .32)], [(R, "doorOpen_2", -7, 1, 0)]]),
     # flow and UI
     "postRunAppear": (0.45, one(R, "bookFlip1", "bookFlip2")),
     "slicePlaced": (0.35, [[(I, f"impactWood_heavy_{n:03d}", -4, 1, 0), (I, f"impactPlank_medium_{n:03d}", -4, .6, .01)] for n in (0, 1, 3, 4)]),
@@ -111,6 +113,8 @@ CUES = {
     "uiClick": (0.12, one(U, "click1", "click2", "click4", "click5")),
 }
 FAR = {"nightAmbience"}
+DRIVE = {"bigComboBoom": 3, "hourReached": 2}   # pushed into a soft ceiling: louder on every speaker at the same peak
+SQUASH_MOST = 3
 MUSIC_ROWS = ["| `Music/nightLoop.ogg` | nightLoop | Flowerbed Fields [Loop] | https://opengameart.org/content/flowerbed-fields-loop | Zane Little Music | CC0 1.0 | 2026-12-24 | none |"]
 
 
@@ -157,7 +161,12 @@ def loudness(x):
     return np.sqrt(np.convolve(y, np.ones(SR // 20) / (SR // 20)).max())
 
 
-def build(root, layers, longest, distant):
+def squash(x, drive):
+    """Pushes the clip into a soft ceiling: the peaks round off, everything under them comes up."""
+    return np.tanh(x / np.abs(x).max() * drive)
+
+
+def build(root, layers, longest, distant, drive):
     parts = []
     for pack, name, st, vol, delay, *wobble in layers:
         x = trim(load(root, pack, name))
@@ -166,6 +175,7 @@ def build(root, layers, longest, distant):
     out = np.zeros(max(d + len(x) for d, x in parts))
     for d, x in parts: out[d:d + len(x)] += x
     if distant: out = far(out)
+    if drive: out = squash(out, drive)
     out = trim(out)[:int(longest * SR)]
     # A clip that was cut needs a longer fade than one that ended by itself.
     fade = min(len(out) // 2, int(SR * (.08 if len(out) == int(longest * SR) else .02)))
@@ -179,9 +189,14 @@ def main(root, out):
     old = set(os.listdir(folder))
     rows, made, seconds = [], set(), 0
     for cue, (longest, variations) in CUES.items():
-        clips = [build(root, layers, longest, cue in FAR) for layers in variations]
-        # Down to the cue's middle loudness; a clip that is quieter than that stays at its -1 dBFS peak.
+        clips = [build(root, layers, longest, cue in FAR, DRIVE.get(cue)) for layers in variations]
+        # Louder clips come down to the cue's middle loudness. Quieter ones are already at the -1 dBFS peak: they come up by
+        # squashing their first spike, but no further than SQUASH_MOST, so that they still sound like a hit.
         middle = np.median([loudness(x) for x in clips])
+        for i, x in enumerate(clips):
+            for drive in np.arange(1, SQUASH_MOST, .25):
+                if loudness(clips[i]) >= middle * .95: break
+                clips[i] = squash(x, drive) / np.abs(squash(x, drive)).max() * 10 ** (-1 / 20)
         for i, (layers, x) in enumerate(zip(variations, clips), 1):
             name = f"{cue}_{i:02d}.wav"
             x = x * min(1, middle / loudness(x))

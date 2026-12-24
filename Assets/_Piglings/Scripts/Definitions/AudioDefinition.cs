@@ -72,11 +72,11 @@ namespace Piglings.Definitions
         public bool HasClips => clips != null && clips.Length > 0;
     }
 
-    /// <summary>One way for a chain to climb: the rung of the ladder each robot plays. Past the end, the last three repeat.</summary>
+    /// <summary>A chain's tune: the rung of the ladder each robot plays. Sung again from a higher rung each time (AudioMath.ChainRung).</summary>
     [Serializable]
     public sealed class ChainContour
     {
-        [Tooltip("0 = the chain's start note, 1 = one note of the scale higher… Must climb overall; small steps back make it a phrase.")]
+        [Tooltip("0 = the chain's start note, 1 = one note of the scale higher… Short, and ending higher than it begins; small steps back make it a phrase.")]
         public int[] degrees;
         public ChainContour() { }
         public ChainContour(params int[] degrees) { this.degrees = degrees; }
@@ -88,7 +88,9 @@ namespace Piglings.Definitions
     {
         [Min(0f)] public float from;
         [Min(0f)] public float to;
-        public MusicPhrase(float from, float to) { this.from = from; this.to = to; }
+        [Tooltip("Phrases with the same number are the same tune: they are never played one after the other.")]
+        public int tune;
+        public MusicPhrase(float from, float to, int tune) { this.from = from; this.to = to; this.tune = tune; }
     }
 
     /// <summary>
@@ -108,8 +110,9 @@ namespace Piglings.Definitions
         [SerializeField] private string sfxVolumeParameter = "SfxVolume";
         [SerializeField] private string uiVolumeParameter = "UiVolume";
         [Tooltip("0..1, set on the mixer as decibels. Without a mixer they multiply each sound directly.")]
-        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.55f;
-        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.9f;
+        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.4f;
+        [Tooltip("The headroom of the whole mix: the Web has no limiter, so above about 0.75 a big chain can clip.")]
+        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.6f;
         [SerializeField, Range(0f, 1f)] private float uiVolume = 0.8f;
 
         [Header("Budget (WebGL first)")]
@@ -137,18 +140,21 @@ namespace Piglings.Definitions
         [SerializeField] private ChainPitchBy chainPitchBy = ChainPitchBy.RunningCount;
         [SerializeField] private ChainScale chainScale = ChainScale.Pentatonic;
         [Tooltip("The highest note a chain may reach, in semitones above the clip's own pitch.")]
-        [SerializeField, Range(0f, 24f)] private float chainPitchCapSemitones = 12f;
-        [Tooltip("Each chain climbs by one of these, round robin, so two chains in a row are never the same tune. Empty = one note per robot, always.")]
+        [SerializeField, Range(0f, 24f)] private float chainPitchCapSemitones = 14f;
+        [Tooltip("Each chain sings one of these, round robin, so two chains in a row are never the same tune. The tune comes back a little higher each time, " +
+                 "up to Chain Top Degree at Chain End Cap Robots (the size where the boom is full too). Empty = a steady climb.")]
         [SerializeField] private ChainContour[] chainContours =
         {
-            new ChainContour(0, 1, 2, 3, 4, 5),                 // the straight climb
-            new ChainContour(0, 2, 1, 3, 2, 4, 3, 5),           // in thirds
-            new ChainContour(0, 0, 1, 2, 2, 3, 4, 4, 5),        // long-short
-            new ChainContour(0, 1, 0, 2, 1, 3, 4, 3, 5),        // hesitates, then goes
-            new ChainContour(0, 1, 3, 2, 3, 4, 3, 4, 5),        // leaps early
+            new ChainContour(0, 1, 2, 3),         // the straight climb
+            new ChainContour(0, 2, 1, 2, 3),      // a jump, then fills it in
+            new ChainContour(0, 0, 1, 2, 3),      // long-short
+            new ChainContour(0, 1, 0, 2, 1, 3),   // hesitates, then goes
+            new ChainContour(0, 1, 3, 2, 3),      // leaps early
         };
         [Tooltip("The rung each chain starts on, round robin (0 = the clip's own pitch, -1 = a note lower…). Same key, another phrase.")]
         [SerializeField] private int[] chainStartDegrees = { 0, -1, -2 };
+        [Tooltip("The rung every tune starts from once the chain is at Chain End Cap Robots, whatever it started on.")]
+        [SerializeField, Range(0, 10)] private int chainTopDegree = 4;
         [SerializeField, Range(0f, 24f)] private float levelPitchCapSemitones = 12f;
 
         [Header("Chain end (Yam, 2026-12-24: the big moment is ONCE, when a big enough chain ends)")]
@@ -159,7 +165,7 @@ namespace Piglings.Definitions
         [Tooltip("The chain size where the boom reaches full strength. From the top milestone up to here it grows smoothly, then holds.")]
         [SerializeField, Min(1)] private int chainEndCapRobots = 25;
         [Tooltip("The boom's volume share at the top milestone (it reaches 1 at the cap).")]
-        [SerializeField, Range(0f, 1f)] private float boomVolumeAtTop = 0.75f;
+        [SerializeField, Range(0f, 1f)] private float boomVolumeAtTop = 0.85f;
         [Tooltip("The duck under the boom at the cap (at the top milestone it is Duck To): bigger chains clear more room.")]
         [SerializeField, Range(0f, 1f)] private float duckToAtCap = 0.35f;
         [Tooltip("Refilled stones each play the Stone Added cue, one after another this many seconds apart, rising.")]
@@ -181,7 +187,7 @@ namespace Piglings.Definitions
                  "Flowerbed Fields: 145 BPM, 16 bars = 26.48 s, tunes A B A' B'.")]
         [SerializeField] private MusicPhrase[] nightLoopPhrases =
         {
-            new MusicPhrase(0f, 26.483f), new MusicPhrase(26.483f, 52.966f), new MusicPhrase(52.966f, 79.448f), new MusicPhrase(79.448f, 105.9f),
+            new MusicPhrase(0f, 26.483f, 1), new MusicPhrase(26.483f, 52.966f, 2), new MusicPhrase(52.966f, 79.448f, 1), new MusicPhrase(79.448f, 105.9f, 2),
         };
         [Tooltip("Optional more tracks (files nightLoop_02, nightLoop_03…). Each one is a phrase of its own, played whole.")]
         [SerializeField] private AudioClip[] moreNightMusic;
@@ -190,7 +196,7 @@ namespace Piglings.Definitions
         [Tooltip("The same from Breath Shortest At Hour on: the night closes in.")]
         [SerializeField, Min(0f)] private float breathLastHour = 2f;
         [SerializeField, Min(1)] private int breathShortestAtHour = 5;
-        [SerializeField, Min(0f)] private float phraseFadeInSeconds = 0.15f;
+        [SerializeField, Min(0f)] private float phraseFadeInSeconds = 0.02f;
         [Tooltip("One bar of Flowerbed Fields is 1.66 s.")]
         [SerializeField, Min(0f)] private float phraseFadeOutSeconds = 1.66f;
         [Tooltip("The music fades in on the first throw, not at load: browsers keep sound off until the first click, and until " +
@@ -207,37 +213,37 @@ namespace Piglings.Definitions
         [SerializeField] private AudioCue nightAmbience = new AudioCue { maxVoices = 2, priority = 0, volume = 0.3f, volumeJitter = 0.4f, pitchJitterSemitones = 2f };
 
         [Header("Cues: the throw and the hits")]
-        [SerializeField] private AudioCue throwRelease = new AudioCue { maxVoices = 2, priority = 6 };
-        [SerializeField] private AudioCue knock = new AudioCue { followsStrength = true, chainSemitones = 1f, maxVoices = 4, cooldown = 0.02f, priority = 7, pitchJitterSemitones = 0.15f, strengthPitch = 0.25f };
-        [SerializeField] private AudioCue stoneOnHold = new AudioCue { followsStrength = true, maxVoices = 3, priority = 4 };
+        [SerializeField] private AudioCue throwRelease = new AudioCue { maxVoices = 2, priority = 6, volume = 0.6f };
+        [SerializeField] private AudioCue knock = new AudioCue { followsStrength = true, chainSemitones = 1f, maxVoices = 4, cooldown = 0.02f, priority = 7, pitchJitterSemitones = 0.15f, strengthPitch = 0.25f, volume = 1f };
+        [SerializeField] private AudioCue stoneOnHold = new AudioCue { followsStrength = true, maxVoices = 3, priority = 4, volume = 0.7f };
         [SerializeField] private AudioCue ballOnHold = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 2, volume = 0.5f };
-        [SerializeField] private AudioCue ballOnBall = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 3 };
-        [SerializeField] private AudioCue ballOnWall = new AudioCue { followsStrength = true, maxVoices = 2, cooldown = 0.05f, priority = 2, volume = 0.5f };
+        [SerializeField] private AudioCue ballOnBall = new AudioCue { followsStrength = true, maxVoices = 3, cooldown = 0.04f, priority = 3, volume = 0.28f };
+        [SerializeField] private AudioCue ballOnWall = new AudioCue { followsStrength = true, maxVoices = 2, cooldown = 0.05f, priority = 2, volume = 0.4f };
         [SerializeField] private AudioCue stoneOnWall = new AudioCue { followsStrength = true, maxVoices = 2, priority = 3 };
         [SerializeField] private AudioCue bodyOnRobot = new AudioCue { followsStrength = true, maxVoices = 2, priority = 3 };
         [SerializeField] private AudioCue ballLands = new AudioCue { maxVoices = 3, cooldown = 0.05f, priority = 1, volume = 0.6f };
-        [SerializeField] private AudioCue robotSwept = new AudioCue { maxVoices = 2, cooldown = 0.08f, priority = 2 };
+        [SerializeField] private AudioCue robotSwept = new AudioCue { maxVoices = 2, cooldown = 0.08f, priority = 2, volume = 0.5f };
 
         [Header("Cues: pegs")]
         [SerializeField] private AudioCue pegPlain = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 3, priority = 4 };
         [SerializeField] private AudioCue pegBouncy = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 3, priority = 6 };
-        [SerializeField] private AudioCue pegSplitter = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 2, priority = 6 };
+        [SerializeField] private AudioCue pegSplitter = new AudioCue { followsStrength = true, levelSemitones = 2f, maxVoices = 2, priority = 6, volume = 0.55f };
         [SerializeField] private AudioCue stoneSplit = new AudioCue { levelSemitones = 2f, maxVoices = 2, priority = 7 };
         [SerializeField] private AudioCue bombExploded = new AudioCue { levelSemitones = -1.5f, maxVoices = 2, cooldown = 0.05f, priority = 9, volume = 1f };
-        [SerializeField] private AudioCue pegRecharged = new AudioCue { maxVoices = 2, priority = 3, volume = 0.5f };
-        [SerializeField] private AudioCue pegThrow = new AudioCue { maxVoices = 1, priority = 5 };
+        [SerializeField] private AudioCue pegRecharged = new AudioCue { maxVoices = 2, priority = 3, volume = 0.09f };
+        [SerializeField] private AudioCue pegThrow = new AudioCue { maxVoices = 1, priority = 5, volume = 0.6f };
         [SerializeField] private AudioCue pegPlaced = new AudioCue { maxVoices = 1, priority = 6 };
-        [SerializeField] private AudioCue pegMerged = new AudioCue { levelSemitones = 3f, maxVoices = 1, priority = 7 };
+        [SerializeField] private AudioCue pegMerged = new AudioCue { levelSemitones = 3f, maxVoices = 1, priority = 7, volume = 0.6f };
 
         [Header("Cues: the wall and the night")]
-        [SerializeField] private AudioCue breach = new AudioCue { maxVoices = 2, cooldown = 0.2f, priority = 8 };
-        [SerializeField] private AudioCue stoneStolen = new AudioCue { maxVoices = 2, priority = 7 };
+        [SerializeField] private AudioCue breach = new AudioCue { maxVoices = 2, cooldown = 0.2f, priority = 8, volume = 0.45f };
+        [SerializeField] private AudioCue stoneStolen = new AudioCue { maxVoices = 2, priority = 7, volume = 0.45f };
         [SerializeField] private AudioCue stoneAdded = new AudioCue { levelSemitones = 1f, levelOnScale = true, maxVoices = 4, cooldown = 0f, priority = 5, pitchJitterSemitones = 0f };
         [SerializeField] private AudioCue dangerWarning = new AudioCue { maxVoices = 1, cooldown = 1.2f, priority = 10, pitchJitterSemitones = 0f, volume = 0.9f, ducksOthers = true };
-        [SerializeField] private AudioCue comboMilestone = new AudioCue { levelSemitones = 4f, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f };
+        [SerializeField] private AudioCue comboMilestone = new AudioCue { levelSemitones = 4f, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f, volume = 0.6f };
         [SerializeField] private AudioCue bigComboBoom = new AudioCue { maxVoices = 1, cooldown = 0.5f, priority = 10, pitchJitterSemitones = 0.3f, volume = 1f, ducksOthers = true };
-        [SerializeField] private AudioCue hourReached = new AudioCue { levelSemitones = 2f, levelOnScale = true, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f };
-        [SerializeField] private AudioCue dawnReached = new AudioCue { maxVoices = 1, priority = 10, pitchJitterSemitones = 0f, volume = 1f };
+        [SerializeField] private AudioCue hourReached = new AudioCue { levelSemitones = 2f, levelOnScale = true, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f, ducksOthers = true, volume = 1f };
+        [SerializeField] private AudioCue dawnReached = new AudioCue { maxVoices = 1, priority = 10, pitchJitterSemitones = 0f, volume = 0.8f };
         [SerializeField] private AudioCue nightWon = new AudioCue { maxVoices = 1, priority = 10, pitchJitterSemitones = 0f };
         [SerializeField] private AudioCue nightLost = new AudioCue { maxVoices = 1, priority = 10, pitchJitterSemitones = 0f };
 
@@ -273,6 +279,7 @@ namespace Piglings.Definitions
         public float PanAmount => panAmount;
         public ChainContour[] ChainContours => chainContours;
         public int[] ChainStartDegrees => chainStartDegrees;
+        public int ChainTopDegree => chainTopDegree;
         public float BreathFirstHour => breathFirstHour;
         public float BreathLastHour => breathLastHour;
         public int BreathShortestAtHour => breathShortestAtHour;
@@ -286,8 +293,15 @@ namespace Piglings.Definitions
 
         private int LoopPhrases => nightLoop == null ? 0 : nightLoopPhrases == null || nightLoopPhrases.Length == 0 ? 1 : nightLoopPhrases.Length;
 
-        /// <summary>How many music phrases there are: Night Loop's parts, then each extra track.</summary>
-        public int MusicPhraseCount => LoopPhrases + (moreNightMusic == null ? 0 : moreNightMusic.Length);
+        /// <summary>One entry per music phrase, the tune it plays: Night Loop's parts, then each extra track (a tune of its own).</summary>
+        public int[] MusicTunes()
+        {
+            int own = LoopPhrases;
+            var tunes = new int[own + (moreNightMusic == null ? 0 : moreNightMusic.Length)];
+            for (int i = 0; i < tunes.Length; i++)
+                tunes[i] = i >= own ? -1 - i : nightLoopPhrases != null && nightLoopPhrases.Length > 0 ? nightLoopPhrases[i].tune : 0;
+            return tunes;
+        }
 
         /// <summary>Phrase i: which clip, and from where to where in it (a To past the clip's end means its end). Null clip = an empty slot.</summary>
         public AudioClip MusicPhraseAt(int i, out float from, out float to)
