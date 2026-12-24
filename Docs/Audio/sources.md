@@ -85,7 +85,7 @@ Lower an octave (the big boom): `sox in.wav out.wav pitch -1200`.
 1. `git status`; pull `studio/109-audio-foundation`.
 2. Download the packs above (re-check each licence on its page). Edit, rename to `<cue>_NN.wav`, put in `Assets/_Piglings/Audio/SFX/` / `Music/`.
 3. Add one row per file to `Docs/Audio/licence-log.md`.
-4. Import settings per `sound-list.md ▸ WebGL budget` (select all SFX → mono, 22 050 Hz, Decompress On Load; then `nightAmbience*`,
+4. Import settings per `sound-list.md ▸ WebGL budget` (select all SFX → mono, 22 050 Hz, Decompress On Load; `pegRecharged*` stays at 44 100 Hz; then `nightAmbience*`,
    `nightWon*`, `nightLost*`, `dawnReached*`, `postRunAppear*` and the music → Compressed In Memory).
 5. Create the mixer: `Assets/_Piglings/Audio/PiglingsMixer.mixer`, groups **Music**, **SFX**, **UI** under Master; on each
    group's Volume, right-click → *Expose to script*, then rename the exposed parameters (Exposed Parameters menu, top right

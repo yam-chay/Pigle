@@ -25,16 +25,25 @@ toy-like, never harsh. Hits are short and dry; the big moments (boom, dawn) are 
 - **Two layers, two round robins:** a hit = the main clip (it carries the note) + a quieter *detail* clip (the crack, the grit,
   loose pitch). Files `<cue>Detail_NN.wav`. A detail is 4 priority steps below its cue, so in a full chain it is the first to go.
 - **Variations are different recordings or layerings**, not one file repitched. `Tools/Audio/measure_sfx.py <SFX folder>` compares them.
-  All variations of a cue are equally loud, and all knocks are tuned to one note (1020 Hz or the octave below).
-- **Every chain has its own tune:** one of five climbing contours × one of three start notes, both dealt round robin, on one
-  pentatonic scale. Small steps back make it a phrase; it still climbs (CoreCheck). Past its end the last three notes go round,
-  so a 20-robot chain never hammers one note. It follows the chain's running count: by depth it stopped climbing at robot 3 or 4.
-  Hit strength now moves the knock's own note only a quarter as much (`Strength Pitch`): at full it bent the note by up to 3.5
+  Variations of a cue are within half a dB of each other in loudness (A-weighted; `nightAmbience` is not: far thuds are fainter than creaks), and all knocks are tuned to one note (1020 Hz or the octave below).
+- **Every chain has its own tune:** one of five short contours × one of three start notes, both dealt round robin, on one
+  pentatonic scale. The tune comes back every 4 to 6 robots from a higher note, so the height tells the chain's size all the way
+  to `Chain End Cap Robots` (25, where the boom is full too), and every tune arrives at the same height (capped at +14 semitones).
+  Past that the last phrase goes round. CoreCheck holds all 15 tunes to it.
+  It follows the chain's running count: by depth it stopped climbing at robot 3 or 4. Of several robots knocked in one frame, the
+  one furthest along the chain is heard, as loud as the hardest hit.
+  Hit strength moves the knock's own note only a quarter as much (`Strength Pitch`): at full it bent the note by up to 3.5
   semitones, more than the step between two notes. Volume and the detail layer still take all of it.
+- **Loudness order** (`measure_sfx.py` prints it): the boom and the danger warning, the hour chime, the sting, breach, the knock,
+  then everything a chain does by itself. The boom has the same hits at their own pitch and a chord on top of the octave-down
+  ones, so a small speaker plays it too. The hour chime ducks the rest.
+- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.6). In 80 simulated 25-robot chains (about 3 s, with music)
+  the highest peak was 0.71 of full scale; in 40 storms of two overlapping big chains, a bomb, the danger warning and a chime, 0.89.
 - **Hour chime and refilled stones** climb the same scale.
 - **Music is phrases, not a loop:** Flowerbed Fields is cut at its own bar lines into four 16-bar phrases (A B A' B'), dealt
-  round robin with a breath between them: about 8 s in hour 1, 2 s by hour 5. The breath was chosen over seamless joins
-  because compressed clips start a little late on the Web, which would be heard at a seam.
+  round robin, never the same tune twice in a row, with a breath between them: about 8 s in hour 1, 2 s by hour 5. The breath was chosen over seamless joins
+  because compressed clips start a little late on the Web, which would be heard at a seam. If the tab loses focus, a phrase
+  carries on where the music is and only ever ends in a short fade (simulated; test it in the browser, #114).
 - **Night ambience:** a distant creak, door, tin or cloth every 5 to 13 s, quiet, lowest priority, only while the night runs.
 
 Every number above is on the `AudioDefinition` asset. A simulated 7-minute night (about 2,900 sounds) peaked at 11 of 24 voices.
@@ -46,9 +55,9 @@ Every number above is on the `AudioDefinition` asset. A simulated 7-minute night
 | `ThrowReleased` | a short whoosh of the stone leaving the pig's hand | `throwRelease` | — | 8 × 4 | 6 | 2 / — | 1 |
 | `RobotLostGrip` (any cause) | **the knock**: stone/ball on tin robot, a hollow metallic clonk + a crack of the grip letting go | `knock` | strength, chain (pentatonic) | 13 × 8 | 7 | 4 / 0.02 | 1 |
 | `BodyImpact` stone → empty hold | stone tapping wood | `stoneOnHold` | strength | 8 × 5 | 4 | 3 / 0.03 | 1 |
-| `BodyImpact` ball → empty hold | small tin ball on a wooden peg (light tick; starts at volume 0.5 — a bed under the knocks) | `ballOnHold` | strength | 12 | 2 | 3 / 0.04 | 1 |
+| `BodyImpact` ball → empty hold | small tin ball on a wooden peg (light tick; volume 0.5 — a bed under the knocks) | `ballOnHold` | strength | 12 | 2 | 3 / 0.04 | 1 |
 | `BodyImpact` ball ↔ ball, stone → ball | two tin balls clacking | `ballOnBall` | strength | 8 × 4 | 3 | 3 / 0.04 | 2 |
-| `BodyImpact` ball → barn wall | tin on planks, duller (volume 0.5) | `ballOnWall` | strength | 8 | 2 | 2 / 0.05 | 2 |
+| `BodyImpact` ball → barn wall | tin on planks, duller (volume 0.4) | `ballOnWall` | strength | 8 | 2 | 2 / 0.05 | 2 |
 | `BodyImpact` stone → wall / ground | stone on wood / dirt | `stoneOnWall` | strength | 6 | 3 | 2 / 0.03 | 2 |
 | `BodyImpact` → robot not knocked | a dull tin bonk (robot already losing grip) | `bodyOnRobot` | strength | 5 | 3 | 2 / 0.03 | 3 |
 | `RobotRemoved` (HitGround) | a ball landing in the dirt / hay, soft thud | `ballLands` | — | 8 | 1 | 3 / 0.05 | 2 |
@@ -77,7 +86,7 @@ Every number above is on the `AudioDefinition` asset. A simulated 7-minute night
 | `StonesChanged` Stolen | a stone snatched (scrape + a cheeky pickup) | `stoneStolen` | — | 4 | 7 | 2 / 0.03 | 2 |
 | `StonesChanged` Added | one stone landing on the pile per stone, rising | `stoneAdded` | level (+1 st per stone) | 5 | 5 | 4 / 0 | 2 |
 | `ChainClosed`, dropped ≥ the first combo milestone (Yam's 6) | a rising sting: the chain was good | `comboMilestone` | level = tier (+4 st) | 2 | 9 | 1 / 0.03 | 1 |
-| `ChainClosed`, dropped ≥ the top milestone (Yam's 10) | **the big combo boom**: one deep, round boom + sparkle tail. It grows with the chain up to `Chain End Cap Robots` (25): volume 75 % → 100 %, the sting layered under it fading in, the duck deepening 60 % → 35 % | `bigComboBoom` | chain size | 4 | 10 | 1 / 0.5 | 1 |
+| `ChainClosed`, dropped ≥ the top milestone (Yam's 10) | **the big combo boom**: one deep, round boom + sparkle tail. It grows with the chain up to `Chain End Cap Robots` (25): volume 85 % → 100 %, the sting layered under it fading in, the duck deepening 60 % → 35 % | `bigComboBoom` | chain size | 4 | 10 | 1 / 0.5 | 1 |
 | `HourReached` | a clock chime, one step higher each hour | `hourReached` | level = hour (+2 st) | 2 | 9 | 1 / 0.03 | 1 |
 | `DawnReached` | the rooster + a warm swell | `dawnReached` | — | 1 | 10 | 1 / 0.03 | 1 |
 | `NightEnded` Won | a short victory jingle | `nightWon` | — | 2 | 10 | 1 / 0.03 | 2 |
@@ -121,8 +130,9 @@ By hour only the breaths change; real dynamic music is later.
   desktop; Web uses AAC whatever is set. Preload Audio Data on.
 - **Import settings (music):** stereo, Load Type **Compressed In Memory** (Unity's advice for Web music), quality 0.4, keep the
   source a WAV for clean loop points.
-- **Import settings (exceptions):** `nightAmbience`, `nightWon`, `nightLost`, `dawnReached`, `postRunAppear` → **Compressed In Memory**:
+- **Import settings (exceptions):** `pegRecharged` keeps **44 100 Hz** (it lives at 8 to 13 kHz). `nightAmbience`, `nightWon`, `nightLost`, `dawnReached`, `postRunAppear` → **Compressed In Memory**:
   they are long and a few hundredths of a second late is fine.
+- **Provenance data:** the WAVs handed over carry about 6 KB of C2PA metadata each (added by the outputs folder, not by the script). Leave it.
 - **Memory estimate (198 clips, 2026-12-24):** on the Web, Decompress On Load clips are decoded to **32-bit float at the
   AudioContext's rate (usually 48 kHz)**: 43 s of clips ≈ **8.3 MB**. The five cues above stay compressed (≈ 0.3 MB; decoded they
   would add 3.7 MB). The music **must stay Compressed In Memory** (≈ 1.7 MB; decoded ~40 MB). **Total ≈ 10.5 MB in memory (budget 11), ≈ 2.5 MB

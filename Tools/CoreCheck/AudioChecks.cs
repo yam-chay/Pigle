@@ -30,18 +30,18 @@ static void AudioChecks(){
  bool rising=true; float prev=-1f; for(int d=0;d<12;d++){ float p=AudioMath.Pitch(AudioMath.StepSemitones(d,1.5f,7f),0.5f,1.9f); if(p<prev) rising=false; prev=p; }
  Check(rising && prev<=1.9f,"audio: deeper never plays lower, and the deepest stays under Max Pitch");
  { var P=PitchLadder.Pentatonic; var W=PitchLadder.WholeTone;
-   float Step(int d,PitchLadder l,float per,float cap)=>AudioMath.ChainSemitones(d,0,null,l,per,cap);
+   float Step(int d,PitchLadder l,float per,float cap)=>AudioMath.LadderSemitones(d,l,per,cap);
    Check(Step(0,P,1f,7f)==0f && Step(1,P,1f,7f)==2f && Step(2,P,1f,7f)==4f && Step(3,P,1f,7f)==7f,"audio: the pentatonic ladder: step 0, 1, 2, 3 = 0, 2, 4, 7 semitones (notes, not clonks)");
    Check(Step(4,P,1f,7f)==7f && Step(50,P,1f,7f)==7f && Step(4,P,1f,24f)==9f && Step(5,P,1f,24f)==12f && Step(6,P,1f,24f)==14f,"audio: a note above the cap plays the cap; with room the ladder carries on into the next octave (9, 12, 14)");
    Check(AudioMath.LadderNote(-1,P,1f)==-3f && AudioMath.LadderNote(-2,P,1f)==-5f && AudioMath.LadderNote(-5,P,1f)==-12f && AudioMath.LadderNote(-6,P,1f)==-15f,"audio: below 0 the ladder goes down through the same notes (-3, -5 … -12)");
    Check(Step(3,W,1f,7f)==6f && Step(4,W,1f,7f)==7f && AudioMath.LadderNote(-2,W,1f)==-4f,"audio: the whole-tone ladder moves 2 per step, capped");
    Check(Step(3,PitchLadder.Free,1.5f,7f)==4.5f && Step(9,PitchLadder.Free,1.5f,7f)==7f,"audio: Free = Chain Semitones per step");
-   Check(AudioMath.ChainSemitones(2,-2,null,P,0f,7f)==0f && Step(2,P,-1f,7f)==-4f,"audio: a cue's 0 turns the climb off, its start note too; a negative value climbs down");
-   var c=new[]{0,2,1,3,2,4,3,5};
-   Check(AudioMath.ContourDegree(1,c)==2 && AudioMath.ContourDegree(2,c)==1 && AudioMath.ContourDegree(-4,c)==0,"chain tune: each robot plays its place in the contour");
-   Check(AudioMath.ContourDegree(8,c)==4 && AudioMath.ContourDegree(9,c)==3 && AudioMath.ContourDegree(10,c)==5 && AudioMath.ContourDegree(11,c)==4,"chain tune: past its end the last three notes go round, so a long chain never hammers one note");
-   Check(AudioMath.ContourDegree(7,new[]{0,1})==1 && AudioMath.ContourDegree(3,new int[0])==3,"chain tune: a contour shorter than three goes round whole; an empty one climbs straight");
-   Check(AudioMath.ChainSemitones(0,-1,c,P,1f,12f)==-3f && AudioMath.ChainSemitones(1,-1,c,P,1f,12f)==2f,"chain tune: a lower start note shifts the phrase along the scale, in the same key"); }
+   Check(Step(-2,P,0f,7f)==0f && Step(2,P,-1f,7f)==-4f && Step(-1,P,1f,7f)==-3f,"audio: a cue's 0 turns the climb off, its start note too; a negative value climbs down");
+   var c=new[]{0,2,1,2,3};
+   Check(AudioMath.ChainRung(0,-1,c,3,25)==-1 && AudioMath.ChainRung(1,-1,c,3,25)==1 && AudioMath.ChainRung(4,-1,c,3,25)==2 && AudioMath.ChainRung(-3,-1,c,3,25)==-1,"chain tune: the first robots sing the contour from the chain's own start rung");
+   Check(AudioMath.ChainRung(5,-1,c,3,25)==0 && AudioMath.ChainRung(10,-1,c,3,25)==1 && AudioMath.ChainRung(20,-1,c,3,25)==3,"chain tune: then again from higher rungs, the top one in the phrase that reaches 25 robots");
+   Check(AudioMath.ChainRung(20,-2,c,3,25)==AudioMath.ChainRung(20,0,c,3,25) && AudioMath.ChainRung(40,0,c,3,25)==3 && AudioMath.ChainRung(41,0,c,3,25)==5,"chain tune: every start arrives at the same height, and past 25 the last phrase goes round (never one note hammered)");
+   Check(AudioMath.ChainRung(0,-2,null,3,25)==-2 && AudioMath.ChainRung(24,-2,null,3,25)==3 && AudioMath.ChainRung(2,0,c,3,3)==1,"chain tune: no contour = a steady climb; a full size smaller than one phrase still starts at the start"); }
  // The chain's end (Yam, 2026-12-24): one moment, at ChainClosed, only for a big enough chain, growing with its size.
  { var ms=new[]{6,10};
    Check(AudioMath.ChainEndTier(5,ms)==-1 && AudioMath.ChainEndTier(0,ms)==-1,"chain end: below the first milestone (6) = nothing special");
@@ -81,6 +81,10 @@ static void AudioChecks(){
    p.Next(6,rr); int a=p.Next(2,rr), z=p.Next(2,rr); Check(a+z==1,"round robin: the list changing while playing starts a new bag, never past its end"); }
 
  // --- the music: phrases with a breath between them
+ { bool twice=false; var count=new int[4]; var tunes=new[]{1,2,1,2}; var r=new Random(5); var order=new PhraseOrder(); int last=-1;
+   for(int i=0;i<4000;i++){ int k=order.Next(tunes,r); if(tunes[k]==last) twice=true; last=tunes[k]; count[k]++; }
+   Check(!twice && Array.TrueForAll(count,n=>n>980&&n<1020),"music: two tunes in four phrases: never the same tune twice in a row, every phrase heard equally often");
+   var one=new PhraseOrder(); Check(one.Next(new[]{7},r)==0 && one.Next(new[]{7},r)==0 && one.Next(new int[0],r)==-1,"music: a single tune simply repeats; no phrases = nothing"); }
  Check(AudioMath.PhraseShare(0f,26f,0.2f,1.6f)==0f && Near(AudioMath.PhraseShare(0.1f,26f,0.2f,1.6f),0.5f) && AudioMath.PhraseShare(10f,26f,0.2f,1.6f)==1f && Near(AudioMath.PhraseShare(25.2f,26f,0.2f,1.6f),0.5f) && AudioMath.PhraseShare(26f,26f,0.2f,1.6f)==0f,"music: a phrase fades in, holds, and is silent by its end");
  Check(AudioMath.PhraseShare(3f,0f,0f,0f)==0f && AudioMath.PhraseShare(0f,5f,0f,0f)==1f,"music: no phrase = silence; no fades = full at once");
  Check(Near(AudioMath.Breath(1,5,8f,2f,0.5f),8f) && Near(AudioMath.Breath(3,5,8f,2f,0.5f),5f) && Near(AudioMath.Breath(9,5,8f,2f,0.5f),2f) && Near(AudioMath.Breath(1,5,8f,2f,0f),6f) && Near(AudioMath.Breath(1,1,8f,2f,1f),2.5f),"music: the breath shrinks from 8 s in hour 1 to 2 s in hour 5, give or take a quarter");
@@ -121,15 +125,20 @@ static void AudioChecks(){
      if(!src.Contains("private AudioCue "+n+" ")) missing.Add(id+" (field "+n+")");
      if(!src.Contains("case SoundId."+id+": return "+n+";")) missing.Add(id+" (case)");
    }
-   // The seeded chain tunes: each one starts on 0, only ever steps a little back, and ends clearly higher than it began.
-   int tunes=0; bool climbs=true;
-   foreach(System.Text.RegularExpressions.Match t in System.Text.RegularExpressions.Regex.Matches(src,@"new ChainContour\(([\d, ]+)\),")){
-     tunes++; var d=Array.ConvertAll(t.Groups[1].Value.Split(','),int.Parse); int top=0;
-     foreach(int x in d){ if(x<top-1) climbs=false; top=Math.Max(top,x); }
-     if(d[0]!=0||d[d.Length-1]!=top||top<5) climbs=false;
-     float early=0, late=0; for(int i=0;i<4;i++){ early+=AudioMath.ChainSemitones(i,0,d,PitchLadder.Pentatonic,1f,12f); late+=AudioMath.ChainSemitones(i+8,0,d,PitchLadder.Pentatonic,1f,12f); }
-     if((late-early)/4f<5f) climbs=false; }
-   Check(tunes>=5 && climbs,$"chain tune: all {tunes} seeded contours climb: never more than one note back, robots 9-12 at least 5 semitones above robots 1-4");
+   // The seeded chain tunes, from every seeded start: the chain keeps growing in the ear up to the size the boom is full at.
+   int Int(string field)=>int.Parse(System.Text.RegularExpressions.Regex.Match(src,field+@" = (\d+)").Groups[1].Value);
+   int full=Int("chainEndCapRobots"), topRung=Int("chainTopDegree"), cap=Int("chainPitchCapSemitones");
+   var starts=Array.ConvertAll(System.Text.RegularExpressions.Regex.Match(src,@"chainStartDegrees = \{ ([-\d, ]+) \}").Groups[1].Value.Split(','),int.Parse);
+   int tunes=0; bool climbs=true, capped=true, small=true; float lowTop=99f, highTop=-99f;
+   foreach(System.Text.RegularExpressions.Match t in System.Text.RegularExpressions.Regex.Matches(src,@"new ChainContour\(([\d, ]+)\),")) foreach(int start in starts){
+     tunes++; var d=Array.ConvertAll(t.Groups[1].Value.Split(','),int.Parse);
+     float Avg(int from,int to){ float sum=0f; for(int robot=from;robot<=to;robot++){ float n=AudioMath.LadderSemitones(AudioMath.ChainRung(robot-1,start,d,topRung,full),PitchLadder.Pentatonic,1f,cap); if(n>cap) capped=false; sum+=n; } return sum/(to-from+1); }
+     float a=Avg(1,4), b=Avg(5,8), c=Avg(9,13), e=Avg(15,19), f=Avg(20,25);
+     if(!(a+1f<b && b+0.5f<c && c+1f<e && e+1f<f)) { climbs=false; Console.WriteLine($"  tune {t.Groups[1].Value} from {start}: {a:0.0} {b:0.0} {c:0.0} {e:0.0} {f:0.0}"); }
+     if(Avg(4,5)<=Avg(1,2)) small=false;
+     lowTop=Math.Min(lowTop,f); highTop=Math.Max(highTop,f); }
+   Check(tunes>=15 && climbs,$"chain tune: in all {tunes} tunes robots 1-4, 5-8, 9-13, 15-19 and 20-25 average higher each time");
+   Check(capped && small && highTop-lowTop<2.5f,$"chain tune: never above the cap, a five-robot chain already climbs, and all tunes end at about the same height ({lowTop:0.0} to {highTop:0.0} semitones)");
    Check(ids.Length>=30 && missing.Count==0,$"audio: all {ids.Length} sounds have a cue field and a case in AudioDefinition"+(missing.Count>0?": missing "+string.Join(", ",missing):"")); }
 }
 }

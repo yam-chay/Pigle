@@ -359,18 +359,19 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
 - **Pitch** is worked in semitones (`AudioMath`, engine-free, CoreCheck): the hit's strength (weak higher, strong lower; a cue
   takes a share of it, `Strength Pitch`), the chain's tune, the level (peg level, hour, combo tier, refilled stone; capped), a
   little random jitter — then one clamp to `Min / Max Pitch` (the Web plays positive pitch only).
-- **A chain's tune** (P-audio-003): at its first knock a chain is dealt a climbing contour and a start note (`Chain Contours`,
-  `Chain Start Degrees`), kept until `ChainClosed`; the robot's place in the chain (`Chain Pitch By`: running count by default)
-  picks the note on the `Chain Scale` (pentatonic by default), capped. Past the contour's end its last three notes go round.
+- **A chain's tune** (P-audio-003): at its first knock a chain is dealt a short contour and a start note (`Chain Contours`,
+  `Chain Start Degrees`), kept until `ChainClosed`. The robot's place in the chain (`Chain Pitch By`: running count by default)
+  picks the note on the `Chain Scale` (pentatonic by default): the contour repeats from a higher rung each time, reaching
+  `Chain Top Degree` at `Chain End Cap Robots`, capped (`AudioMath.ChainRung`). One knock per frame: the furthest along the chain.
 - **Nothing repeats close together** (P-audio-006): clips, contours, start notes and music phrases each come from a **`ShuffleBag`**
   (engine-free, CoreCheck): each once, in random order, and at least half the others between two plays of the same one. A cue may
   have a **second layer** (`detailClips`, files `<cue>Detail_NN`) with its own bag, voices and loose pitch, 4 priority steps lower.
 - **Music is phrases, not a loop:** `Night Loop Phrases` (seconds of the one clip, cut on bar lines) and any extra tracks, with a
-  breath between them that shrinks by the hour. No seamless joins on purpose: a compressed clip starts late on the Web.
+  breath between them that shrinks by the hour, never the same tune twice in a row (`PhraseOrder`). No seamless joins on purpose: a compressed clip starts late on the Web.
   `nightAmbience` plays one distant sound now and then while the night runs.
 - **Voice limiting** (`AudioVoiceLimiter`, engine-free, CoreCheck): per cue a cooldown and a most-at-once; in total `Max
   Voices`; when all are busy a more important cue (priority 0..10) takes the oldest least important voice, else it is dropped.
-  The danger cue and the big combo boom are priority 10, and **duck** every other sound effect (`Duck To` for `Duck Seconds`,
+  The danger cue and the big combo boom are priority 10; they and the hour chime **duck** every other sound effect (`Duck To` for `Duck Seconds`,
   then back over `Duck Release Seconds`; `AudioMath.DuckShare`) — in code, because the Web mixer can't duck.
 - Real time throughout: the big combo's freeze stops the game, not the sound. **The chain's big moment is once, at its end**
   (Yam, 2026-12-24): at `ChainClosed`, by `RobotsDropped` against the night lighting asset's combo milestones (`AudioMath.
