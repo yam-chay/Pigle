@@ -173,6 +173,12 @@ namespace Piglings.Definitions
         [Tooltip("How it looks while spent (after going off, until it recharges). Empty = its sprite, tinted Spent Tint.")]
         public Sprite spentSprite;
         public List<BombLevel> levels = new List<BombLevel> { new BombLevel() };
+        [Tooltip("The push on a climbing robot at the very edge of the radius, as a share of the push right at the bomb. 0 = nothing at " +
+                 "the edge (it just drops); 1 = everyone is thrown as hard.")]
+        [Range(0f, 1f)] public float flingEdgeShare = 0.6f;
+        [Tooltip("Bends the throw upward: 0 = straight away from the bomb (a robot below it is thrown down); 1 = halfway between away " +
+                 "and up, so a robot below is thrown sideways.")]
+        [Range(0f, 1f)] public float flingLift = 0.9f;
 
         [Header("Look")]
         [Tooltip("The explosion's colour: its star, its ring and the recharge sparkles.")]
@@ -184,6 +190,38 @@ namespace Piglings.Definitions
         public Sprite ring;
         [Tooltip("The ring's end size is set from the radius; Seconds and Start Scale are used as is.")]
         public FxMotion ringMotion = new FxMotion { seconds = 0.45f, startScale = 0.2f, endScale = 1f };
+        [Header("Look: the impact frame")]
+        [Tooltip("The mark: the Star, over everything, at the bomb. It shows through the bomb's freeze (Feel ▸ Bomb Stop Seconds) plus " +
+                 "these game seconds, and only then the blast's star and ring open. Time is slow right after the freeze, so 0.01 " +
+                 "game seconds is about 0.05 real ones. 0 = no mark, the blast opens at once.")]
+        [Min(0f)] public float markSeconds = 0.01f;
+        public Color markColour = Color.white;
+        public Color markOutline = new Color(0.1f, 0.05f, 0.1f, 1f);
+        [Tooltip("How far the mark's points reach, × the bomb's radius.")]
+        [Min(0f)] public float markSize = 1f;
+        [Tooltip("The dark outline's size, × the mark's.")]
+        [Min(1f)] public float markOutlineSize = 1.25f;
+        [Tooltip("How dark the wall gets while the mark shows (Darkness is for after it).")]
+        [Range(0f, 1f)] public float markDarkness = 0.85f;
+        [Tooltip("A second star in the bomb's Colour behind the mark, its points between the mark's. Size × the mark's; 0 = none.")]
+        [Min(0f)] public float markBackSize = 1.6f;
+        [Tooltip("Real seconds at the start with the mark's two colours swapped (dark star, white outline). 0 = never.")]
+        [Min(0f)] public float markSwapSeconds = 0.035f;
+        [Tooltip("The mark slams in: it starts this many times its size...")]
+        [Min(0f)] public float markSlamScale = 1.4f;
+        [Tooltip("...and reaches its size in this many real seconds. 0 = no slam.")]
+        [Min(0f)] public float markSlamSeconds = 0.06f;
+        [Tooltip("Game seconds for the flash to spread and fade. It starts at full strength and holds there during the bomb's freeze " +
+                 "(Feel ▸ Bomb Stop Seconds). 0 = no flash.")]
+        [Min(0f)] public float flashSeconds = 0.35f;
+        [Tooltip("How dark the wall gets behind the robots (0 = not at all, 1 = black).")]
+        [Range(0f, 1f)] public float darkness = 0.65f;
+        public Color lightColour = new Color(1f, 0.8f, 0.45f, 1f);
+        [Min(0f)] public float lightIntensity = 3f;
+        [Tooltip("The light's radius at the start, × the bomb's radius.")]
+        [Min(0f)] public float lightStartRadius = 1.8f;
+        [Tooltip("...and when it has spread, × the bomb's radius.")]
+        [Min(0f)] public float lightEndRadius = 5f;
         [Tooltip("A spent bomb without a Spent Sprite is tinted this instead.")]
         public Color spentTint = new Color(0.45f, 0.45f, 0.45f, 1f);
         [Tooltip("fx_sparkle: fizzes on the fuse when it recharges. Empty = none.")]

@@ -48,6 +48,11 @@ namespace Piglings.Simulation
     ///    time, so every rule, timer and the balance log stay as they are (only the wall gets there sooner). Not in a peg
     ///    placement round (there the right button swaps the peg in the hand — PegThrower), and never while the F2 panel is
     ///    open (it pauses with the time scale). Outside those, this is the time scale's one owner.
+    ///
+    /// The hit-stops (Issue #76) live here for the same reason: they are time-scale writes, and two writers would fight
+    /// every frame. A hard hit that knocks a robot loose (RobotKnocked, Feel ▸ Impact hit-stop), a bomb (BombExploded) — and, if switched on, a
+    /// deep chain closing (Feel ▸ Hit-stop) — sets the scale to the stop's for a few real seconds; when it ends, the scale
+    /// is computed again from the right button — so fast-forward comes back by itself.
     /// </summary>
     public sealed class ThrowController : MonoBehaviour
     {
@@ -72,6 +77,15 @@ namespace Piglings.Simulation
 
         private bool _cancelled;        // this left press was cancelled: no aim, no throw until it's released
         private bool _rightCancelled;   // this right press cancelled a throw: it doesn't also fast-forward
+
+        private readonly HitStopTimer _hitStop = new HitStopTimer();
+        private readonly ImpactStopGate _impactGate = new ImpactStopGate();
+        private readonly SlowReturn _slowReturn = new SlowReturn();   // after a bomb's stop: slow, easing back to normal
+        private bool _returnInForce;    // last frame's scale was slowed by it
+        private float _baseFixedStep;   // the physics step at normal speed; 0 = untouched
+        private float _stopScale;       // the time scale of the stop with the most time left (impact and chain-close have their own)
+        private bool _stopInForce;      // last frame's scale was the stop's: the time since then counts down the stop
+        private float _lastScale = 1f;  // the scale this component last wrote, so OnDestroy undoes only its own
 
         /// <summary>The current aim, for TrajectoryView. Default (IsAiming false) when not aiming.</summary>
         public ThrowAim CurrentAim { get; private set; }
@@ -139,19 +153,100 @@ namespace Piglings.Simulation
                 _rightCancelled = true;
             }
 
-            if (session.GameplayInputBlocked) return;   // the F2 panel pauses through the time scale: leave it alone
+            // The F2 panel pauses through the time scale: leave it alone. The stop's clock waits too (it restores the scale
+            // it found, the stop's, and the stop goes on from there).
+            if (session.GameplayInputBlocked) return;
+
+            // Count only frames the stop was really in force, so its first frame (the chain closed after this ran) isn't lost.
+            // The slow return waits behind a stop: it starts when the stop is over.
+            if (_stopInForce) _hitStop.Advance(Time.unscaledDeltaTime);
+            else if (_returnInForce) _slowReturn.Advance(Time.unscaledDeltaTime);
+            _stopInForce = _hitStop.IsStopping;
+            _returnInForce = !_stopInForce && _slowReturn.IsReturning;
+
             bool fast = rightHeld && !_rightCancelled && !leftHeld && session.State.Phase != NightPhase.PegPlacement;
-            float scale = fast ? fastForwardSpeed : 1f;
+            // A stop only starts with a Feel asset (OnChainClosed / OnRobotKnocked / OnBombExploded); checked again in case it was cleared in the Inspector mid-stop.
+            var feel = session.Feel;
+            float slow = _returnInForce ? _slowReturn.Scale : 1f;
+            float scale = _stopInForce && feel != null ? _stopScale : (fast ? fastForwardSpeed : 1f) * slow;
+            SetPhysicsStep(slow);
             if (Time.timeScale != scale) Time.timeScale = scale;
+            _lastScale = scale;
+        }
+
+        // A deep chain lands with a beat (Issue #76) — optional since round 2 (Feel ▸ Chain Close Stop). How deep and how
+        // long are the Feel asset's; overlapping stops keep the longest left, never the sum. No Feel asset = no stop.
+        private void OnChainClosed(ChainClosed e)
+        {
+            var f = session.Feel;
+            if (f == null || !f.ChainCloseStop) return;
+            StartStop(HitStopTimer.DurationFor(e.MaxDepth, f.HitStopMinDepth, f.HitStopBaseSeconds,
+                                               f.HitStopSecondsPerDepth, f.HitStopMaxSeconds), f.HitStopTimeScale);
+        }
+
+        // A hard hit stops time for a moment, longer the harder it was (Issue #76 round 2). The gate keeps a chain of hits
+        // from stuttering: a cooldown after each stop and a cap per second. A refused hit just plays on. A bomb's victims never ask.
+        private void OnRobotKnocked(RobotKnocked e)
+        {
+            var f = session.Feel;
+            if (f == null) return;
+            float seconds = ImpactStopGate.DurationFor(e, f.ImpactStopMinSpeed, f.ImpactStopFullSpeed,
+                                                       f.ImpactStopMinSeconds, f.ImpactStopMaxSeconds);
+            if (_impactGate.TryStart(Time.unscaledTime, seconds, f.ImpactStopCooldown, f.ImpactStopMaxPerSecond))
+                StartStop(seconds, f.ImpactStopTimeScale);
+        }
+
+        // A bomb gets its own stop (Yam, 2026-12-22): one per explosion, the same length whatever it catches.
+        private void OnBombExploded(BombExploded e)
+        {
+            var f = session.Feel;
+            if (f == null) return;
+            // The cooldown covers the slow return too, so the hits it causes don't cut it up with stops of their own.
+            if (!_impactGate.TryStart(Time.unscaledTime, f.BombStopSeconds, f.ImpactStopCooldown + f.BombReturnSeconds,
+                                      f.ImpactStopMaxPerSecond, ignoreCooldown: true)) return;
+            StartStop(f.BombStopSeconds, f.ImpactStopTimeScale);
+            _slowReturn.Start(f.BombReturnSeconds, f.BombReturnFrom);
+        }
+
+        // Bodies move once per physics step. In slow motion the usual step comes only every few frames and the balls would
+        // jerk along, so the step shrinks with the speed and goes back to normal after.
+        private void SetPhysicsStep(float slow)
+        {
+            if (slow < 1f)
+            {
+                if (_baseFixedStep <= 0f) _baseFixedStep = Time.fixedDeltaTime;
+                Time.fixedDeltaTime = _baseFixedStep * slow;
+            }
+            else if (_baseFixedStep > 0f)
+            {
+                Time.fixedDeltaTime = _baseFixedStep;
+                _baseFixedStep = 0f;
+            }
+        }
+
+        // The stop with the most time left decides the scale; a shorter one arriving during it changes nothing.
+        private void StartStop(float seconds, float timeScale)
+        {
+            if (seconds <= _hitStop.Remaining) return;
+            _stopScale = timeScale;
+            _hitStop.Start(seconds);
         }
 
         private bool IsAimAllowed() =>
             session.State.CanThrow && Time.time >= readyAt && (pile == null || pile.HasStoneInHand);
 
-        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward must not start fast.
+        // The time scale outlives the scene: a reload (Retry, Next night) mid fast-forward or mid hit-stop must not start
+        // fast or frozen. Only a scale this component wrote is undone (the F2 panel restores its own pause).
         private void OnDestroy()
         {
-            if (Time.timeScale > 1f) Time.timeScale = 1f;
+            if (session != null && session.Bus != null)
+            {
+                session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
+                session.Bus.Unsubscribe<RobotKnocked>(OnRobotKnocked);
+                session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
+            }
+            if (_lastScale != 1f && Time.timeScale == _lastScale) Time.timeScale = 1f;
+            SetPhysicsStep(1f);
         }
 
         private ThrowAim Solve(Vector2 from, Vector2 target)
@@ -177,7 +272,16 @@ namespace Piglings.Simulation
 
         private float readyAt;   // Time.time when the next aim is allowed
 
-        private void Start() => CheckHop();
+        private void Start()
+        {
+            CheckHop();
+            session.Bus.Subscribe<ChainClosed>(OnChainClosed);
+            session.Bus.Subscribe<RobotKnocked>(OnRobotKnocked);
+            session.Bus.Subscribe<BombExploded>(OnBombExploded);
+            if (session.Feel == null)
+                Debug.LogWarning($"{name}: NightSession has no Feel asset — the hit-stops are off. Create one " +
+                                 "(Create ▸ Piglings ▸ Feel) and assign it to NightSession ▸ Feel.", session);
+        }
 
         // The hidden coupling (audit): the next stone hops to the hand after a throw; a hop as long as the cooldown or
         // longer means the cooldown ends with an empty hand, and the wait reads as input lag. Warned in the editor (on

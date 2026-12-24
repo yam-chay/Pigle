@@ -7786,6 +7786,7 @@ MonoBehaviour:
   tower: {fileID: 1064185512}
   visuals: {fileID: 11400000, guid: 639236544c96f6a459671cf40f905096, type: 2}
   uiTexts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
+  feel: {fileID: 11400000, guid: 31e06bd366d3c4547ae143175b220192, type: 2}
   balanceKnobs: {fileID: 11400000, guid: 2f768f4542d17914b92bbf55edac84e1, type: 2}
   writeBalanceLog: 1
   startImmediately: 0

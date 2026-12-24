@@ -37,34 +37,52 @@ MonoBehaviour:
           multBonus: 0
           bombRadius: 1
           cooldownSeconds: 9
-          impulse: 0.5
+          impulse: 10
         - masteryWeight: 0
           scoreValue: 10
           multBonus: 0
           bombRadius: 1.4
           cooldownSeconds: 6
-          impulse: 0.75
+          impulse: 11
         - masteryWeight: 0
           scoreValue: 15
           multBonus: 0
           bombRadius: 1.8
           cooldownSeconds: 3
-          impulse: 1
+          impulse: 12
+        flingEdgeShare: 0.6
+        flingLift: 0.9
         colour: {r: 1, g: 0.55, b: 0.15, a: 1}
         star: {fileID: 21300000, guid: b082a797dbf35f9468158263d0235eca, type: 3}
         starMotion:
           seconds: 0.3
-          startScale: 0.8
-          endScale: 1.6
+          startScale: 3
+          endScale: 3.8
           rise: 0
           spin: 60
         ring: {fileID: 21300000, guid: a47aa05c22925d145a3deb34bad83512, type: 3}
         ringMotion:
           seconds: 0.45
-          startScale: 0.2
+          startScale: 2.2
           endScale: 1
           rise: 0
           spin: 0
+        markSeconds: 0.01
+        markColour: {r: 1, g: 1, b: 1, a: 1}
+        markOutline: {r: 0.1, g: 0.05, b: 0.1, a: 1}
+        markSize: 1
+        markOutlineSize: 1.25
+        markDarkness: 0.85
+        markBackSize: 1.6
+        markSwapSeconds: 0.035
+        markSlamScale: 1.4
+        markSlamSeconds: 0.06
+        flashSeconds: 0.35
+        darkness: 0.65
+        lightColour: {r: 1, g: 0.8, b: 0.45, a: 1}
+        lightIntensity: 3
+        lightStartRadius: 1.8
+        lightEndRadius: 5
         spentTint: {r: 0.45, g: 0.45, b: 0.45, a: 1}
         rechargeSparkle: {fileID: 0}
         fuseOffset: {x: 0.05, y: 0.12}

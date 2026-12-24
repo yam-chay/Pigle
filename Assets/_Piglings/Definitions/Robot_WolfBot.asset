@@ -17,6 +17,15 @@ MonoBehaviour:
   climbSpeed: 0.5
   breakDuration: 0.35
   breakClip: {fileID: 7400000, guid: fa38233304adcf7459423e144a66a8a6, type: 2}
+  knockShare: 0.5
+  knockTangentRatio: 0.35
+  knockMinSpeed: 1
+  knockKneeSpeed: 3
+  knockCeilingSpeed: 8
+  knockSpinShare: 0.7
+  knockMaxSpin: 1080
+  randomSpinOnFall: 1
+  knockRandomSpinShare: 0.25
   ballRadius: 0.174
   ballMass: 1
   ballMaterial: {fileID: 6200000, guid: 0480178cfe783694d99eff3656d98f5d, type: 2}
