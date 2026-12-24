@@ -2,15 +2,20 @@ using System;
 
 namespace Piglings.Simulation
 {
-    /// <summary>A camera frame: the centre height and the orthographic size (half the visible height). x never changes.</summary>
+    /// <summary>
+    /// A camera frame: the centre height, the orthographic size (half the visible height) and a sideways offset X from where
+    /// the camera stands in the scene. X is 0 for every whole-barn frame (Night, Doors, Barn room, Tower); only the barn's
+    /// picker spots (#107: the peg shelf, the stones, the pig) sit to one side.
+    /// </summary>
     public readonly struct CameraPose
     {
         public readonly float Y;
         public readonly float Size;
+        public readonly float X;
 
-        public CameraPose(float y, float size) { Y = y; Size = size; }
+        public CameraPose(float y, float size, float x = 0f) { Y = y; Size = size; X = x; }
 
-        public override string ToString() => $"y {Y:0.##}, size {Size:0.##}";
+        public override string ToString() => X == 0f ? $"y {Y:0.##}, size {Size:0.##}" : $"x {X:0.##}, y {Y:0.##}, size {Size:0.##}";
     }
 
     /// <summary>The shape of a camera move (M10.S): slow at both ends, or one end at full speed — so two moves can join
@@ -61,7 +66,7 @@ namespace Piglings.Simulation
         public static CameraPose Between(CameraPose from, CameraPose to, float t)
         {
             t = Clamp01(t);
-            return new CameraPose(from.Y + (to.Y - from.Y) * t, from.Size + (to.Size - from.Size) * t);
+            return new CameraPose(from.Y + (to.Y - from.Y) * t, from.Size + (to.Size - from.Size) * t, from.X + (to.X - from.X) * t);
         }
 
         /// <summary>
@@ -87,6 +92,25 @@ namespace Piglings.Simulation
         {
             if (topY < bottomY) { float swap = topY; topY = bottomY; bottomY = swap; }
             return new CameraPose((topY + bottomY) / 2f, Math.Max(0.01f, (topY - bottomY) / 2f));
+        }
+
+        /// <summary>
+        /// A picker spot in the barn (#107): a frame centred on a thing (its bounds' centre, relative to the camera's home x),
+        /// tall enough to show it with <paramref name="padding"/> (a share of its height) around it, and never closer than
+        /// <paramref name="minSize"/> — a small thing doesn't fill the screen. The picker's panel sits beside it.
+        /// </summary>
+        public static CameraPose Spot(float centreX, float centreY, float halfHeight, float padding, float minSize, float homeX)
+        {
+            float size = Math.Abs(halfHeight) * (1f + Math.Max(0f, padding));
+            if (size < minSize) size = minSize;
+            return new CameraPose(centreY, Math.Max(0.01f, size), centreX - homeX);
+        }
+
+        /// <summary>How far the camera's centre travels between two frames (world units): up / down and sideways together.</summary>
+        public static float Distance(CameraPose from, CameraPose to)
+        {
+            float dx = to.X - from.X, dy = to.Y - from.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
         private static float Clamp01(float v) => v < 0f ? 0f : (v > 1f ? 1f : v);

@@ -10,6 +10,8 @@ namespace Piglings.Definitions
         [Tooltip("Save key: the player's mastery for this weapon is saved under this id. Never rename it once players " +
                  "have a save — their progress would be orphaned (it'd need a migration in ProfileJson).")]
         [SerializeField] private string id = "stone";
+        [Tooltip("The name players read (the main-weapon picker, #107). Empty = made from the id (stone → Stone).")]
+        [SerializeField] private string displayName = "";
         [Tooltip("World radius at level 1. A level's Radius Scale multiplies it; the sprite is sized to match.")]
         [SerializeField, Min(0.01f)] private float radius = 0.08f;
         [SerializeField, Min(0.01f)] private float mass = 1f;
@@ -32,6 +34,10 @@ namespace Piglings.Definitions
         [SerializeField] private int[] levels = { 10, 25, 45, 70, 100, 140, 190, 250, 320, 400 };
 
         public string Id => id;
+
+        /// <summary>The name players read: Display Name, or the id capitalised.</summary>
+        public string DisplayName => !string.IsNullOrWhiteSpace(displayName) ? displayName
+            : string.IsNullOrEmpty(id) ? name : char.ToUpperInvariant(id[0]) + id.Substring(1).Replace('_', ' ');
         public float Radius => radius;
         public float Mass => mass;
         public float Lifetime => lifetime;

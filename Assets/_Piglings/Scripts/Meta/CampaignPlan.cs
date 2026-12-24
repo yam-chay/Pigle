@@ -2,6 +2,9 @@ using System.Collections.Generic;
 
 namespace Piglings.Meta
 {
+    /// <summary>Where a night stands on the night map (#108): can't be played yet, can be played, or dawn was reached on it.</summary>
+    public enum NightStatus { Locked, Open, Won }
+
     /// <summary>
     /// The campaign as plain values (Meta can't read the CampaignDefinition asset; NightSession builds this from it):
     /// the nights in order (by NightDefinition id), what a dawn on each night unlocks (a peg type; slices — R3), and what's
@@ -58,6 +61,22 @@ namespace Piglings.Meta
 
         /// <summary>"Next night" is offered after a dawn on this night, when there is a next night.</summary>
         public bool CanGoNext(PlayerProfile profile, int nightIndex) => HasDawn(profile, nightIndex) && nightIndex + 1 < _nights.Length;
+
+        /// <summary>
+        /// The night map's rule (#108): night 1 is always open; a night opens with a dawn on the night before it (the same
+        /// rule as Next night), and the night the save is on is always open (a debug edit can put the player anywhere —
+        /// they must never be stuck on a night they can't pick). Won = a dawn saved on it. Outside the campaign: Locked.
+        /// </summary>
+        public NightStatus StatusOf(PlayerProfile profile, int nightIndex)
+        {
+            if (nightIndex < 0 || nightIndex >= _nights.Length) return NightStatus.Locked;
+            if (HasDawn(profile, nightIndex)) return NightStatus.Won;
+            bool open = nightIndex == 0 || HasDawn(profile, nightIndex - 1) || nightIndex == CurrentNight(profile);
+            return open ? NightStatus.Open : NightStatus.Locked;
+        }
+
+        /// <summary>Can this night be picked on the night map (open or won)?</summary>
+        public bool CanPlay(PlayerProfile profile, int nightIndex) => StatusOf(profile, nightIndex) != NightStatus.Locked;
 
         public bool IsUnlocked(PlayerProfile profile, string pegId)
         {

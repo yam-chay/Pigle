@@ -15,14 +15,20 @@ namespace Piglings.Simulation
         PostRun,      // the post-run over the Night frame (M10.E): Retry / To the barn / Next night
         Descending,   // To the barn / Next night pressed: the camera goes down to the doors, they open
         Leaving,      // the scene is reloading (after the doors, or at once for a fast Retry)
+        // #107 / #108: the barn's other pickers, opened from the barn room like the Tower (append only).
+        PegPicker,    // the camera on the pegboard: the peg picker
+        WeaponPicker, // the camera on the stone pile: the main-weapon picker
+        NightMap,     // the camera on the pig: the night map — pick which night to play
     }
 
     /// <summary>
     /// The campaign scene's flow from load to reload (M10.C; the post-run moved to the Night frame in M10.E, PROTOTYPE_V2.md):
     ///
-    ///   Boot (Doors → Barn room) → BarnRoom ⇄ Tower → Rising (→ Night frame) → Night → Settling → PostRun (Night frame)
+    ///   Boot (Doors → Barn room) → BarnRoom ⇄ Tower / PegPicker / WeaponPicker / NightMap → Rising (→ Night frame) → Night → Settling → PostRun (Night frame)
     ///   → To the barn / Next night: Descending (→ Doors, they open) → Leaving (save + reload)
     ///   → Retry: Leaving at once (save + reload straight into the night — boot at the Night frame, no barn room)
+    ///
+    /// The night map (#108) can also leave: another night → Descending (from day) → Leaving, into that night's barn room.
     ///
     /// Restart = reload: every button saves where the player goes (NightSession.GoToNight / RetryNight) and reloads the
     /// scene, so every night starts clean. A reload that boots in the barn starts at the Doors — where To the barn / Next
@@ -51,9 +57,20 @@ namespace Piglings.Simulation
                  "Tower state is left. Its own settings are on it. Empty = no slice placement.")]
         [SerializeField] private SlicePicker picker;
 
+        [Header("The barn's other pickers (#107 / #108)")]
+        [Tooltip("The peg shelf opens it. The flow starts it once the camera has reached the shelf, ends it when the state is left. " +
+                 "Empty = the shelf can't be clicked.")]
+        [SerializeField] private BarnPicker pegPicker;
+        [Tooltip("The stone pile opens it (the main weapon). Empty = the pile can't be clicked.")]
+        [SerializeField] private BarnPicker weaponPicker;
+        [Tooltip("The pig opens it: the night map. Empty = the pig can't be clicked.")]
+        [SerializeField] private BarnPicker nightMap;
+
         [Header("Camera moves")]
         [Tooltip("Barn room ⇄ Tower (seconds).")]
         [SerializeField, Min(0f)] private float towerSeconds = 1f;
+        [Tooltip("Barn room ⇄ a picker spot: the peg shelf, the stones, the pig (seconds).")]
+        [SerializeField, Min(0f)] private float pickerSeconds = 0.8f;
         [Tooltip("Start night: the doors close first, for this beat (seconds) — then the camera rises.")]
         [SerializeField, Min(0f)] private float doorsCloseSeconds = 0.3f;
         [Tooltip("Start night: the barn room up to the Night frame (seconds; the moon rises meanwhile).")]
@@ -105,9 +122,11 @@ namespace Piglings.Simulation
                 float moved = director != null ? director.Progress : 1f;
                 switch (State)
                 {
-                    case FlowState.Boot: case FlowState.BarnRoom: case FlowState.Tower: return 1f;
+                    case FlowState.Boot: case FlowState.BarnRoom: case FlowState.Tower:
+                    case FlowState.PegPicker: case FlowState.WeaponPicker: case FlowState.NightMap: return 1f;
                     case FlowState.Rising: return _riseStarted ? 1f - moved : 1f;
-                    case FlowState.Descending: return moved;
+                    // From the night map the player is already in daylight: it stays day all the way to the doors.
+                    case FlowState.Descending: return _descendFromDay ? 1f : moved;
                     case FlowState.Leaving: return _leavingToDay ? 1f : 0f;
                     default: return 0f;
                 }
@@ -117,6 +136,7 @@ namespace Piglings.Simulation
         private bool _riseStarted;     // Rising: the doors' beat is over, the camera is moving
         private float _risingSince;
         private bool _leavingToDay;    // Leaving after the descent (the barn) vs a fast Retry (still night)
+        private bool _descendFromDay;  // Descending from the night map (day) rather than from the post-run (night)
 
         /// <summary>
         /// Out of stones, after the beat: the wolf starts his climb to the chimney, for this many seconds (Wolf Seconds); the
@@ -129,6 +149,21 @@ namespace Piglings.Simulation
         public bool CanStartNight => !CameraMoving && (State == FlowState.BarnRoom || State == FlowState.Tower);
         public bool CanOpenTower => !CameraMoving && State == FlowState.BarnRoom;
         public bool CanLeaveTower => !CameraMoving && State == FlowState.Tower;
+
+        /// <summary>The day phase: from the boot into the barn room until Start night (the barn room, the Tower, the pickers).</summary>
+        public bool InDayPhase => State == FlowState.Boot || State == FlowState.BarnRoom || State == FlowState.Tower || InPicker;
+        /// <summary>One of the barn's other pickers (#107): the peg shelf, the stones, the night map.</summary>
+        public bool InPicker => State == FlowState.PegPicker || State == FlowState.WeaponPicker || State == FlowState.NightMap;
+        /// <summary>Descending / Leaving started from the night map (day), not from the post-run (#108).</summary>
+        public bool LeavingFromDay => _descendFromDay && (State == FlowState.Descending || State == FlowState.Leaving);
+        /// <summary>The F2 debug panel is open: the barn's clicks and Esc stand down, like every other gameplay input.</summary>
+        public bool GameplayInputBlocked => session != null && session.GameplayInputBlocked;
+        /// <summary>A barn room spot can be opened: in the barn room, camera still.</summary>
+        public bool CanOpenSpot => !CameraMoving && State == FlowState.BarnRoom;
+        /// <summary>Back to the barn room from the Tower or any picker (the same Back button for all of them).</summary>
+        public bool CanBackToBarn => !CameraMoving && (State == FlowState.Tower || InPicker);
+        /// <summary>The night map can send the player to a night: it's open and the camera is still.</summary>
+        public bool CanPlayNight => !CameraMoving && State == FlowState.NightMap;
         /// <summary>The post-run's buttons can be pressed: it's showing, and the camera is still.</summary>
         public bool CanChoose => !CameraMoving && State == FlowState.PostRun;
         /// <summary>A dawn on this night, and a night after it: Next night is a choice (CampaignPlan.CanGoNext).</summary>
@@ -147,6 +182,54 @@ namespace Piglings.Simulation
         public void StartNight() { if (CanStartNight) SetState(FlowState.Rising); }
         public void OpenTower() { if (CanOpenTower) SetState(FlowState.Tower); }
         public void LeaveTower() { if (CanLeaveTower) SetState(FlowState.BarnRoom); }
+        public void BackToBarn() { if (CanBackToBarn) SetState(FlowState.BarnRoom); }
+
+        /// <summary>
+        /// A barn room spot was clicked (#107, BarnInteraction): the materials open the Tower (as before); the peg shelf, the
+        /// stones and the pig open their pickers — the same move and the same Back. A spot without its picker does nothing.
+        /// </summary>
+        public void OpenSpot(BarnSpot spot)
+        {
+            if (!CanOpenSpot) return;
+            switch (spot)
+            {
+                case BarnSpot.Materials: OpenTower(); break;
+                case BarnSpot.PegShelf: if (pegPicker != null) SetState(FlowState.PegPicker); break;
+                case BarnSpot.Stones: if (weaponPicker != null) SetState(FlowState.WeaponPicker); break;
+                case BarnSpot.Pig: if (nightMap != null) SetState(FlowState.NightMap); break;
+            }
+        }
+
+        /// <summary>Has this spot something to open? (BarnInteraction only lights up spots that do.)</summary>
+        public bool HasSpot(BarnSpot spot)
+        {
+            switch (spot)
+            {
+                case BarnSpot.Materials: return true;
+                case BarnSpot.PegShelf: return pegPicker != null;
+                case BarnSpot.Stones: return weaponPicker != null;
+                case BarnSpot.Pig: return nightMap != null;
+                default: return false;
+            }
+        }
+
+        /// <summary>
+        /// The night map picked a night (#108). Tonight again: back to the barn room — it IS that night's day phase. Another
+        /// night: the same way To the barn goes — down to the doors, save the night, reload into its barn room (the boot
+        /// eases in from the doors, so it reads as one move). Locked nights are refused (CampaignPlan.CanPlay).
+        /// </summary>
+        public void PlayNight(int index)
+        {
+            var plan = session.Plan;
+            if (!CanPlayNight || plan == null || !plan.CanPlay(session.Profile, index))
+            {
+                Debug.Log($"NightFlow: night {index + 1} picked on the night map but refused — state {State}, camera moving {CameraMoving}, " +
+                          $"{(plan == null ? "not a campaign" : plan.StatusOf(session.Profile, index).ToString())}.", this);
+                return;
+            }
+            if (index == session.NightIndex) { SetState(FlowState.BarnRoom); return; }
+            Leave(index, "Night map", fromDay: true);
+        }
 
         /// <summary>A post-run button: does what it's showing (PostRunButtons passes Primary / Secondary). Refused unless offered.</summary>
         public void Choose(PostRunAction action)
@@ -179,8 +262,9 @@ namespace Piglings.Simulation
         public void NextNight() => Choose(PostRunAction.NextNight);
 
         // To the barn / Next night: down to the doors first (the reload boots there), then save + reload.
-        private void Leave(int index, string why)
+        private void Leave(int index, string why, bool fromDay = false)
         {
+            _descendFromDay = fromDay;
             Debug.Log($"NightFlow: {why} pressed — down to the doors, then night {index + 1}'s barn room.", this);
             _leaveTo = index;
             _leaveWhy = why;
@@ -244,11 +328,21 @@ namespace Piglings.Simulation
                     }
                     break;
                 case FlowState.BarnRoom:
-                    // From Boot the camera is already there; from the Tower it comes back.
-                    if (director != null && director.Target != CameraFrame.BarnRoom) director.MoveTo(CameraFrame.BarnRoom, towerSeconds);
+                    // From Boot the camera is already there; from the Tower or a picker it comes back (at that one's speed).
+                    if (director != null && director.Target != CameraFrame.BarnRoom)
+                        director.MoveTo(CameraFrame.BarnRoom, director.Target == CameraFrame.Tower ? towerSeconds : pickerSeconds);
                     break;
                 case FlowState.Tower:
                     if (director != null) director.MoveTo(CameraFrame.Tower, towerSeconds);
+                    break;
+                case FlowState.PegPicker:
+                    if (director != null) director.MoveTo(CameraFrame.PegShelf, pickerSeconds);
+                    break;
+                case FlowState.WeaponPicker:
+                    if (director != null) director.MoveTo(CameraFrame.Stones, pickerSeconds);
+                    break;
+                case FlowState.NightMap:
+                    if (director != null) director.MoveTo(CameraFrame.Pig, pickerSeconds);
                     break;
                 case FlowState.Rising:
                     // The doors close as the camera leaves the barn room; after their beat, the rise (Update).
@@ -280,7 +374,7 @@ namespace Piglings.Simulation
                     float seconds = director != null
                         ? CameraFraming.SecondsAtPeakSpeed(director.DistanceTo(CameraFrame.Doors), transitSpeed) : 0f;
                     if (director != null) director.MoveTo(CameraFrame.Doors, seconds, CameraEase.In);
-                    MoonSets?.Invoke(seconds);
+                    if (!_descendFromDay) MoonSets?.Invoke(seconds);   // from the night map it's already day: no moon to set
                     break;
             }
         }
@@ -294,6 +388,10 @@ namespace Piglings.Simulation
                 if (placing) picker.Begin();
                 else picker.End();
             }
+            // The other pickers the same way (#107): open once their spot is reached and still, closed when it's left.
+            Run(pegPicker, FlowState.PegPicker);
+            Run(weaponPicker, FlowState.WeaponPicker);
+            Run(nightMap, FlowState.NightMap);
 
             switch (State)
             {
@@ -326,6 +424,15 @@ namespace Piglings.Simulation
                     session.GoToNight(_leaveTo, _leaveWhy);
                     break;
             }
+        }
+
+        private void Run(BarnPicker barnPicker, FlowState state)
+        {
+            if (barnPicker == null) return;
+            bool open = State == state && !CameraMoving;
+            if (open == barnPicker.IsOpen) return;
+            if (open) barnPicker.Begin();
+            else barnPicker.End();
         }
 
         // One line on what the post-run offers and why, so "Next night didn't show" can be read straight off the console.

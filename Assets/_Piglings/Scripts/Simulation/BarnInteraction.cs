@@ -4,13 +4,17 @@ using UnityEngine.InputSystem;
 
 namespace Piglings.Simulation
 {
-    /// <summary>What can be pointed at in the barn room.</summary>
-    public enum BarnSpot { None, Materials }
+    /// <summary>What can be pointed at in the barn room. Append only (MaterialsPileView saves one as a number).</summary>
+    public enum BarnSpot { None, Materials, PegShelf, Stones, Pig }
 
     /// <summary>
-    /// The barn room's input (M10.F): hovering the materials pile leans the camera toward it, clicking it opens the
-    /// Tower (slice placement). Only in the BarnRoom state, never while the camera moves, never through a UI button.
-    /// The hit area is the pile's sprite bounds — no colliders, so nothing in the physics ever meets it.
+    /// The barn room's input (M10.F; every spot since #107): hovering a spot leans the camera toward it, clicking it opens
+    /// its picker — the materials pile → the Tower (slice placement), the peg shelf → the peg picker, the stone pile → the
+    /// main-weapon picker, the pig → the night map (#108). Only in the BarnRoom state, never while the camera moves, never
+    /// through a UI button. In a picker (or the Tower), Escape goes back — the same as the Back button.
+    /// The hit areas are the art's bounds (BarnBounds) — no colliders, so nothing in the physics ever meets them.
+    /// The materials pile keeps its single Renderer (as wired since M10.F); the other spots take a root, because the
+    /// pegboard, the rug's stones and the pig are drawn by many renderers.
     /// Views (lift, glow, sparkles) read Hovered; HoverStarted is the sound hook.
     /// </summary>
     public sealed class BarnInteraction : MonoBehaviour
@@ -20,6 +24,12 @@ namespace Piglings.Simulation
         [SerializeField] private Camera cam;
         [Tooltip("The materials pile's sprite: its bounds are what can be hovered and clicked.")]
         [SerializeField] private Renderer materials;
+        [Tooltip("The pegboard (#107): every sprite under it counts. Empty = not clickable.")]
+        [SerializeField] private Transform pegShelf;
+        [Tooltip("The stone pile on the rug (#107): every sprite under it counts — the stones are spawned at start. Empty = not clickable.")]
+        [SerializeField] private Transform stones;
+        [Tooltip("The barn room's pig (#107 → the night map): every sprite under it counts. Empty = not clickable.")]
+        [SerializeField] private Transform pig;
         [Tooltip("Grows (or shrinks, if negative) the hit area beyond the sprite's bounds, in world units.")]
         [SerializeField] private float hitPadding = 0f;
 
@@ -29,6 +39,10 @@ namespace Piglings.Simulation
         [Tooltip("How much closer it zooms (0.05 = 5%).")]
         [SerializeField, Range(0f, 0.3f)] private float zoomIn = 0.05f;
 
+        // The spots' bounds, read when the barn room is entered (the rug's stones exist by then) — not every frame.
+        private Bounds _pegShelf, _stones, _pig;
+        private bool _hasPegShelf, _hasStones, _hasPig, _measured;
+
         public BarnSpot Hovered { get; private set; }
 
         /// <summary>The pointer started hovering a spot (the material sound plays here, later).</summary>
@@ -36,6 +50,15 @@ namespace Piglings.Simulation
 
         private void Update()
         {
+            if (flow != null && !flow.GameplayInputBlocked && (flow.InPicker || flow.State == FlowState.Tower) && Keyboard.current != null
+                && Keyboard.current.escapeKey.wasPressedThisFrame)
+                flow.BackToBarn();
+
+            // Measure once per visit to the barn room: the pieces don't move while it's showing.
+            bool inRoom = flow != null && flow.State == FlowState.BarnRoom;
+            if (!inRoom) _measured = false;
+            else if (!_measured && !flow.CameraMoving) Measure();
+
             var was = Hovered;
             Hovered = PointedAt(out var pointer);
             if (Hovered != was)
@@ -43,35 +66,58 @@ namespace Piglings.Simulation
                 if (Hovered != BarnSpot.None) HoverStarted?.Invoke(Hovered);
                 Lean(Hovered);
             }
-            if (Hovered == BarnSpot.Materials && pointer.press.wasPressedThisFrame)
+            if (Hovered != BarnSpot.None && pointer.press.wasPressedThisFrame)
             {
+                var spot = Hovered;
                 Hovered = BarnSpot.None;
-                flow.OpenTower();   // the camera's move eases the nudge out
+                flow.OpenSpot(spot);   // the camera's move eases the nudge out
             }
+        }
+
+        private void Measure()
+        {
+            _measured = true;
+            _hasPegShelf = BarnBounds.TryOf(pegShelf, out _pegShelf);
+            _hasStones = BarnBounds.TryOf(stones, out _stones);
+            _hasPig = BarnBounds.TryOf(pig, out _pig);
         }
 
         private BarnSpot PointedAt(out Pointer pointer)
         {
             pointer = Pointer.current;
-            if (flow == null || flow.State != FlowState.BarnRoom || flow.CameraMoving || cam == null || pointer == null) return BarnSpot.None;
+            if (flow == null || flow.State != FlowState.BarnRoom || flow.CameraMoving || flow.GameplayInputBlocked || cam == null || pointer == null)
+                return BarnSpot.None;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return BarnSpot.None;
             Vector2 world = cam.ScreenToWorldPoint(pointer.position.ReadValue());
-            if (materials != null && Contains(materials.bounds, world)) return BarnSpot.Materials;
+            // The pig sits in front of everything, so it wins an overlap; the materials pile keeps its old place next.
+            if (_hasPig && flow.HasSpot(BarnSpot.Pig) && BarnBounds.Contains(_pig, world, hitPadding)) return BarnSpot.Pig;
+            if (materials != null && BarnBounds.Contains(materials.bounds, world, hitPadding)) return BarnSpot.Materials;
+            if (_hasStones && flow.HasSpot(BarnSpot.Stones) && BarnBounds.Contains(_stones, world, hitPadding)) return BarnSpot.Stones;
+            if (_hasPegShelf && flow.HasSpot(BarnSpot.PegShelf) && BarnBounds.Contains(_pegShelf, world, hitPadding)) return BarnSpot.PegShelf;
             return BarnSpot.None;
         }
 
-        private bool Contains(Bounds bounds, Vector2 point)
+        /// <summary>Where a spot is drawn (for its hover view). False if it isn't wired or nothing is drawn.</summary>
+        public bool TryBoundsOf(BarnSpot spot, out Bounds bounds)
         {
-            bounds.Expand(hitPadding * 2f);
-            return point.x >= bounds.min.x && point.x <= bounds.max.x && point.y >= bounds.min.y && point.y <= bounds.max.y;
+            switch (spot)
+            {
+                case BarnSpot.Materials:
+                    bounds = materials != null ? materials.bounds : default;
+                    return materials != null;
+                case BarnSpot.PegShelf: bounds = _pegShelf; return _hasPegShelf;
+                case BarnSpot.Stones: bounds = _stones; return _hasStones;
+                case BarnSpot.Pig: bounds = _pig; return _hasPig;
+                default: bounds = default; return false;
+            }
         }
 
         // Lean toward what's hovered (a small pan + zoom); back to the plain frame when nothing is.
         private void Lean(BarnSpot spot)
         {
             if (director == null) return;
-            if (spot == BarnSpot.None || materials == null) { director.Nudge(Vector2.zero, 0f); return; }
-            Vector2 toward = (Vector2)materials.bounds.center - (Vector2)cam.transform.position;
+            if (spot == BarnSpot.None || !TryBoundsOf(spot, out var b)) { director.Nudge(Vector2.zero, 0f); return; }
+            Vector2 toward = (Vector2)b.center - (Vector2)cam.transform.position;
             director.Nudge(toward * leanToward, zoomIn);
         }
     }

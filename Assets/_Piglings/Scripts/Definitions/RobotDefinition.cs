@@ -9,6 +9,8 @@ namespace Piglings.Definitions
         [Tooltip("Save key: this robot type's ball stats are saved under this id. Never rename it once players have a " +
                  "save — their progress would be orphaned (it'd need a migration in ProfileJson).")]
         [SerializeField] private string id = "wolfbot_basic";
+        [Tooltip("What players read for this robot type, plural (the night map, #108). Glossary: wolfbots (Yam, #85).")]
+        [SerializeField] private string displayName = "wolfbots";
         [Tooltip("SCORE: what this robot adds to its chain when it's knocked loose (any cause: stone, ball, bomb, a split piece). " +
                  "Also what the dawn sweep scores for it, flat. (Moved here from the Scoring asset's Wolf Value, R2.)")]
         [SerializeField, Min(0)] private int scoreValue = 10;
@@ -36,6 +38,8 @@ namespace Piglings.Definitions
         [SerializeField, Min(0.1f)] private float breachSeconds = 1.5f;
 
         public string Id => id;
+        /// <summary>The plural name players read ("wolfbots"); never empty.</summary>
+        public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? "wolfbots" : displayName;
         public int ScoreValue => scoreValue;
         public float ClimbSpeed => climbSpeed;
         public float BreakDuration => breakDuration;

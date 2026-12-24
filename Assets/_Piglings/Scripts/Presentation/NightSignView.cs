@@ -32,7 +32,7 @@ namespace Piglings.Presentation
         private void LateUpdate()
         {
             if (flow == null) return;
-            bool day = flow.State == FlowState.Boot || flow.State == FlowState.BarnRoom || flow.State == FlowState.Tower;
+            bool day = flow.InDayPhase;   // the barn room, the Tower and the barn pickers (#107)
             if (panel != null) { if (panel.activeSelf != day) panel.SetActive(day); }
             else if (label != null) label.enabled = day;
         }

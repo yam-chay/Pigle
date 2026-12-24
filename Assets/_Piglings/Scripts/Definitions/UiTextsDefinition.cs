@@ -152,6 +152,51 @@ namespace Piglings.Definitions
         public string labelEvolved = "Evolved";
         [Tooltip("The stone hits bar's tag when it fills. A full bar gives +1 stone (stones evolve, they never level), so it has its own key; the default is today's \"Level Up\" so nothing changes until the asset does.")]
         public string labelStoneGained = "Level Up";
+        [Tooltip("The night map's title (#108).")]
+        public string labelNightMapTitle = "THE NIGHTS";
+        [Tooltip("The peg picker's title (#107).")]
+        public string labelPegPickerTitle = "PEGS";
+        [Tooltip("The main-weapon picker's title (#107).")]
+        public string labelWeaponPickerTitle = "WEAPONS";
+        [Tooltip("The night map's tag on the night the barn is getting ready for.")]
+        public string labelTonight = "Tonight";
+        [Tooltip("The weapon picker's tag on the weapon the pig throws.")]
+        public string labelEquipped = "Equipped";
+
+        // #107 / #108: the barn's pickers. Narrator voice (UI chrome, Yam's hybrid pick on #85); "wolfbots" on screen.
+        [Header("Barn pickers ▸ the night map (#108)")]
+        [Tooltip("A night's name: {night}")]
+        public string nightMapName = "Night {night}";
+        [Tooltip("What's in it: {hours} {slices} (its tower's height) {wolfbots} (its robot's name, from the Robot asset)")]
+        public string nightMapContents = "{hours} hours · {slices} slices · {wolfbots}";
+        [Tooltip("An open night, what a dawn on it gives: {rewards}")]
+        public string nightMapRewardOpen = "Dawn unlocks {rewards}";
+        [Tooltip("An open night whose dawn gives nothing new.")]
+        public string nightMapNothingNew = "Dawn unlocks nothing new";
+        [Tooltip("A won night: {rewards} (what its dawn unlocked)")]
+        public string nightMapRewardWon = "Dawn reached · unlocked {rewards}";
+        [Tooltip("A won night whose dawn gave nothing new.")]
+        public string nightMapWon = "Dawn reached";
+        [Tooltip("A locked night: {night} (the night to win first)")]
+        public string nightMapLocked = "Locked · dawn on night {night} opens it";
+        [Tooltip("Between two rewards (a peg and slices).")]
+        public string rewardJoin = " + ";
+        [Tooltip("A peg reward: {peg} (its name)")]
+        public string rewardPeg = "{peg}";
+        [Tooltip("{count} = 1.")]
+        public string rewardOneSlice = "1 slice";
+        [Tooltip("{count}")]
+        public string rewardSlices = "{count} slices";
+
+        [Header("Barn pickers ▸ pegs and weapons (#107)")]
+        [Tooltip("{count} = 1.")]
+        public string pickerOneCopy = "1 copy";
+        [Tooltip("{count}")]
+        public string pickerCopies = "{count} copies";
+        [Tooltip("A locked peg or weapon's detail line.")]
+        public string pickerLocked = "Locked";
+        [Tooltip("A locked peg: {night} (the night whose dawn unlocks it)")]
+        public string pickerUnlockOn = "Unlocks at dawn, night {night}";
 
         [Header("Title screen (its scene isn't built yet — M11.T8-c)")]
         public string titlePlay = "Play";
@@ -193,6 +238,11 @@ namespace Piglings.Definitions
                 case UiLabel.TitleResetCancel: return titleResetCancel;
                 case UiLabel.TitleNextTip: return titleNextTip;
                 case UiLabel.StoneGained: return labelStoneGained;
+                case UiLabel.NightMapTitle: return labelNightMapTitle;
+                case UiLabel.PegPickerTitle: return labelPegPickerTitle;
+                case UiLabel.WeaponPickerTitle: return labelWeaponPickerTitle;
+                case UiLabel.Tonight: return labelTonight;
+                case UiLabel.Equipped: return labelEquipped;
                 default: return null;
             }
         }
@@ -208,5 +258,6 @@ namespace Piglings.Definitions
         NewRecord, ProgressTitle, Stones, BarnFooter, BestPerHour, HoursReached, Ready, LevelUp, Evolved,
         TitlePlay, TitleContinue, TitleResetSave, TitleResetQuestion, TitleResetConfirm, TitleResetCancel, TitleNextTip,
         StoneGained,
+        NightMapTitle, PegPickerTitle, WeaponPickerTitle, Tonight, Equipped,   // #107 / #108
     }
 }
