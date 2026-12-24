@@ -50,7 +50,7 @@ namespace Piglings.Simulation
 
         private void Update()
         {
-            if (flow != null && (flow.InPicker || flow.State == FlowState.Tower) && Keyboard.current != null
+            if (flow != null && !flow.GameplayInputBlocked && (flow.InPicker || flow.State == FlowState.Tower) && Keyboard.current != null
                 && Keyboard.current.escapeKey.wasPressedThisFrame)
                 flow.BackToBarn();
 
@@ -85,7 +85,8 @@ namespace Piglings.Simulation
         private BarnSpot PointedAt(out Pointer pointer)
         {
             pointer = Pointer.current;
-            if (flow == null || flow.State != FlowState.BarnRoom || flow.CameraMoving || cam == null || pointer == null) return BarnSpot.None;
+            if (flow == null || flow.State != FlowState.BarnRoom || flow.CameraMoving || flow.GameplayInputBlocked || cam == null || pointer == null)
+                return BarnSpot.None;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return BarnSpot.None;
             Vector2 world = cam.ScreenToWorldPoint(pointer.position.ReadValue());
             // The pig sits in front of everything, so it wins an overlap; the materials pile keeps its old place next.

@@ -29,7 +29,10 @@ static void BarnHubChecks(){
    var mid=CameraFraming.Between(barn,spot,0.5f);
    Check(Math.Abs(mid.X+0.75f)<1e-5f && Math.Abs(mid.Y-1.08f)<1e-5f && Math.Abs(mid.Size-0.875f)<1e-5f,
          "between: x moves with y and size (halfway is halfway)");
-   Check(CameraFraming.Between(spot,barn,1f).X==0f,"back to the barn room: x lands exactly on 0"); }
+   Check(CameraFraming.Between(spot,barn,1f).X==0f,"back to the barn room: x lands exactly on 0");
+   Check(Math.Abs(CameraFraming.Distance(new CameraPose(1f,1f,-3f),new CameraPose(5f,2f,0f))-5f)<1e-5f,
+         "move distance counts sideways too (3 across, 4 down = 5): the descent from the night map gets its time");
+   Check(CameraFraming.Distance(new CameraPose(2f,1f),new CameraPose(6f,3f))==4f,"x = 0 frames: the distance is the height difference, as before"); }
  { var s=CameraFraming.Spot(-1f,1.2f,0.4f,0.5f,0.3f,0.5f);
    Check(Math.Abs(s.X+1.5f)<1e-5f && s.Y==1.2f && Math.Abs(s.Size-0.6f)<1e-5f,
          "spot: centred on the thing (x relative to the camera's home), its half height + 50% padding");

@@ -135,8 +135,11 @@ namespace Piglings.Simulation
                 ? CameraFraming.Night(nightBottomY, tower.TopY + towerAboveTop)
                 : cam != null ? Current() : new CameraPose(transform.position.y, 5f);
 
-        /// <summary>How far (world units, up / down) the camera is from a frame right now — for timing a move by its speed.</summary>
-        public float DistanceTo(CameraFrame frame) => cam != null ? Mathf.Abs(PoseOf(frame).Y - Current().Y) : 0f;
+        /// <summary>
+        /// How far (world units) the camera is from a frame right now — for timing a move by its speed. Up / down and, since
+        /// the picker spots (#107), sideways too: leaving the night map for the doors slides back to the middle as it goes down.
+        /// </summary>
+        public float DistanceTo(CameraFrame frame) => cam != null ? CameraFraming.Distance(Current(), PoseOf(frame)) : 0f;
 
         /// <summary>Jump to a frame, no move (the boot after a reload: the same view as before it, so the cut is invisible).</summary>
         public void SnapTo(CameraFrame frame)

@@ -156,6 +156,8 @@ namespace Piglings.Simulation
         public bool InPicker => State == FlowState.PegPicker || State == FlowState.WeaponPicker || State == FlowState.NightMap;
         /// <summary>Descending / Leaving started from the night map (day), not from the post-run (#108).</summary>
         public bool LeavingFromDay => _descendFromDay && (State == FlowState.Descending || State == FlowState.Leaving);
+        /// <summary>The F2 debug panel is open: the barn's clicks and Esc stand down, like every other gameplay input.</summary>
+        public bool GameplayInputBlocked => session != null && session.GameplayInputBlocked;
         /// <summary>A barn room spot can be opened: in the barn room, camera still.</summary>
         public bool CanOpenSpot => !CameraMoving && State == FlowState.BarnRoom;
         /// <summary>Back to the barn room from the Tower or any picker (the same Back button for all of them).</summary>

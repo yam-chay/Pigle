@@ -23,6 +23,7 @@ namespace Piglings.EditorTools
     internal static class BarnHubTools
     {
         private const string RootName = "BarnHub";
+        private const float PegShelfPop = 0.015f;   // seed only: the pegboard look's Pop, tune it on the look afterwards
         private const string LockSprite = "Assets/_Piglings/Art/Barn/barn_open_doors/icon_lock.png";
 
         [MenuItem("Piglings/Barn/Add barn hub pickers to open scene")]
@@ -74,7 +75,8 @@ namespace Piglings.EditorTools
                 Set(p, ("session", session), ("flow", flow));
 
             // ---------- the panels (Presentation) ----------
-            var canvas = Canvas(root.transform);
+            var gameCam = director.GetComponent<Camera>();
+            var canvas = Canvas(root.transform, gameCam);
             var lockSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LockSprite);
             var texts = new SerializedObject(session).FindProperty("uiTexts").objectReferenceValue as UiTextsDefinition;
 
@@ -93,8 +95,8 @@ namespace Piglings.EditorTools
             // ---------- the flow, the input, the camera ----------
             Set(flow, ("pegPicker", pegPicker), ("weaponPicker", weaponPicker), ("nightMap", nightMap));
             Set(interaction, ("pegShelf", pegShelf), ("stones", stones), ("pig", pig));
-            var cam = director.GetComponent<Camera>();
-            float aspect = cam != null ? cam.aspect : 16f / 9f;
+            // The game always plays at FixedAspect's ratio (16:9), whatever shape the Game view has while this runs.
+            float aspect = GameAspect(gameCam);
             Spot(director, "pegShelfSpot", pegShelf, aspect);
             Spot(director, "stonesSpot", stones, aspect);
             Spot(director, "pigSpot", pig, aspect);
@@ -105,7 +107,8 @@ namespace Piglings.EditorTools
             if (materialsLook != null)
             {
                 var looksRoot = Child(root.transform, "Hover looks");
-                looks += HoverLook(looksRoot.transform, materialsLook, interaction, BarnSpot.PegShelf, pegShelf) ? 1 : 0;
+                // The pegboard is big: the materials pile's 4% pop reads heavy on it (review of #118) — a smaller one, in its look.
+                looks += HoverLook(looksRoot.transform, materialsLook, interaction, BarnSpot.PegShelf, pegShelf, PegShelfPop) ? 1 : 0;
                 looks += HoverLook(looksRoot.transform, materialsLook, interaction, BarnSpot.Stones, stones) ? 1 : 0;
                 looks += HoverLook(looksRoot.transform, materialsLook, interaction, BarnSpot.Pig, pig) ? 1 : 0;
             }
@@ -128,7 +131,9 @@ namespace Piglings.EditorTools
             return go;
         }
 
-        private static RectTransform Canvas(Transform parent)
+        // Same scaler as the game's other canvases (1920×1080, match 0.5), and a game-frame child that keeps the panels on
+        // the 16:9 camera rect (GameFrameRect): never over the black bars, one layout in any window shape.
+        private static RectTransform Canvas(Transform parent, Camera gameCam)
         {
             var go = Child(parent, "Picker canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = go.GetComponent<Canvas>();
@@ -136,58 +141,89 @@ namespace Piglings.EditorTools
             canvas.sortingOrder = 20;   // over the barn room's buttons' canvas, under nothing the night shows (it's hidden then)
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
-            return (RectTransform)go.transform;
+            var frame = Child(go.transform, "Game frame", typeof(RectTransform), typeof(GameFrameRect));
+            var frameRt = (RectTransform)frame.transform;
+            frameRt.sizeDelta = new Vector2(1920f, 1080f);
+            Set(frame.GetComponent<GameFrameRect>(), ("cam", gameCam));
+            return frameRt;
         }
 
-        // A right-hand panel: a title and a vertical list with one row template (icon | name / detail / note | tag).
-        private static GameObject Panel(RectTransform canvas, string name, BarnPicker picker, UiTextsDefinition texts, UiLabel tagKey,
+        private static float GameAspect(Camera gameCam)
+        {
+            var fixedAspect = gameCam != null ? gameCam.GetComponent<FixedAspect>() : null;
+            if (fixedAspect == null) return 16f / 9f;
+            var a = new SerializedObject(fixedAspect).FindProperty("aspect").vector2Value;
+            return a.y > 0f ? a.x / a.y : 16f / 9f;
+        }
+
+        // A right-hand panel (laid out at 1920×1080): a title and a scrolling list with one row template
+        // (icon | name / detail / note | tag). Detail and note wrap, the name shrinks to fit — nothing is cut with "…".
+        private static GameObject Panel(RectTransform frame, string name, BarnPicker picker, UiTextsDefinition texts, UiLabel tagKey,
                                         out CanvasGroup group, out TMP_Text title, out TemplateSlot row)
         {
-            var panel = Child(canvas, name, typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(VerticalLayoutGroup));
+            var panel = Child(frame, name, typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(VerticalLayoutGroup));
             var rt = (RectTransform)panel.transform;
-            rt.anchorMin = new Vector2(0.58f, 0.12f);
-            rt.anchorMax = new Vector2(0.97f, 0.88f);
+            rt.anchorMin = new Vector2(0.56f, 0.1f);
+            rt.anchorMax = new Vector2(0.97f, 0.9f);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             panel.GetComponent<Image>().color = new Color(0.08f, 0.06f, 0.05f, 0.8f);
             group = panel.GetComponent<CanvasGroup>();
             group.alpha = 0f; group.interactable = false; group.blocksRaycasts = false;
             var layout = panel.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(16, 16, 14, 14);
-            layout.spacing = 8f;
+            layout.padding = new RectOffset(24, 24, 21, 21);
+            layout.spacing = 12f;
             layout.childControlWidth = true; layout.childControlHeight = true;
             layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
 
-            title = Text(panel.transform, "Title", 30f, FontStyles.Bold, TextAlignmentOptions.Left, 40f);
+            title = Text(panel.transform, "Title", 45f, FontStyles.Bold, TextAlignmentOptions.Left, wrap: false);
+            title.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
 
-            var rowGo = Child(panel.transform, "Row (template)", typeof(RectTransform), typeof(Image), typeof(Button),
+            // The list scrolls when the rows don't fit (a longer campaign); the template sits in its content.
+            var scroll = Child(panel.transform, "Scroll", typeof(RectTransform), typeof(RectMask2D), typeof(ScrollRect), typeof(LayoutElement));
+            scroll.GetComponent<LayoutElement>().flexibleHeight = 1f;
+            var content = Child(scroll.transform, "Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            var contentRt = (RectTransform)content.transform;
+            contentRt.anchorMin = new Vector2(0f, 1f); contentRt.anchorMax = new Vector2(1f, 1f); contentRt.pivot = new Vector2(0.5f, 1f);
+            contentRt.offsetMin = contentRt.offsetMax = Vector2.zero;
+            var list = content.GetComponent<VerticalLayoutGroup>();
+            list.spacing = 12f;
+            list.childControlWidth = true; list.childControlHeight = true; list.childForceExpandWidth = true; list.childForceExpandHeight = false;
+            content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var sr = scroll.GetComponent<ScrollRect>();
+            sr.content = contentRt; sr.viewport = (RectTransform)scroll.transform;
+            sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped; sr.scrollSensitivity = 40f;
+
+            var rowGo = Child(content.transform, "Row (template)", typeof(RectTransform), typeof(Image), typeof(Button),
                               typeof(HorizontalLayoutGroup), typeof(LayoutElement), typeof(TemplateSlot), typeof(PickerRow));
-            rowGo.GetComponent<LayoutElement>().preferredHeight = 78f;
+            rowGo.GetComponent<LayoutElement>().minHeight = 117f;   // grows when the detail or note wraps
             var h = rowGo.GetComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(10, 10, 6, 6); h.spacing = 10f;
-            h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = true;
+            h.padding = new RectOffset(15, 15, 9, 9); h.spacing = 15f;
+            h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
             h.childAlignment = TextAnchor.MiddleLeft;
             var bg = rowGo.GetComponent<Image>();
             bg.color = new Color(0.16f, 0.12f, 0.09f, 0.85f);
             rowGo.GetComponent<Button>().targetGraphic = bg;
 
             var icon = Child(rowGo.transform, "Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-            icon.GetComponent<LayoutElement>().preferredWidth = 60f;
+            var iconLayout = icon.GetComponent<LayoutElement>();
+            iconLayout.preferredWidth = iconLayout.minWidth = 90f; iconLayout.preferredHeight = 90f;
             icon.GetComponent<Image>().preserveAspect = true;
 
             var words = Child(rowGo.transform, "Words", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
             words.GetComponent<LayoutElement>().flexibleWidth = 1f;
             var v = words.GetComponent<VerticalLayoutGroup>();
             v.childControlWidth = true; v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
-            var label = Text(words.transform, "Name", 22f, FontStyles.Bold, TextAlignmentOptions.Left, 26f);
-            var detail = Text(words.transform, "Detail", 16f, FontStyles.Normal, TextAlignmentOptions.Left, 20f);
-            var note = Text(words.transform, "Note", 14f, FontStyles.Italic, TextAlignmentOptions.Left, 18f);
+            var label = Text(words.transform, "Name", 33f, FontStyles.Bold, TextAlignmentOptions.Left, wrap: false);
+            var detail = Text(words.transform, "Detail", 24f, FontStyles.Normal, TextAlignmentOptions.Left, wrap: true);
+            var note = Text(words.transform, "Note", 21f, FontStyles.Italic, TextAlignmentOptions.Left, wrap: true);
 
             var badge = Child(rowGo.transform, "Tag", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-            badge.GetComponent<LayoutElement>().preferredWidth = 96f;
+            var badgeLayout = badge.GetComponent<LayoutElement>();
+            badgeLayout.preferredWidth = badgeLayout.minWidth = 135f; badgeLayout.preferredHeight = 42f;
             badge.GetComponent<Image>().color = new Color(1f, 0.75f, 0.25f, 0.9f);
-            var tagText = Text(badge.transform, "Text", 14f, FontStyles.Bold, TextAlignmentOptions.Center, 0f);
+            var tagText = Text(badge.transform, "Text", 21f, FontStyles.Bold, TextAlignmentOptions.Center, wrap: false);
             var tagRt = tagText.rectTransform; tagRt.anchorMin = Vector2.zero; tagRt.anchorMax = Vector2.one; tagRt.offsetMin = tagRt.offsetMax = Vector2.zero;
             tagText.color = new Color(0.15f, 0.1f, 0.05f);
             tagText.text = texts != null ? texts.Label(tagKey) : tagKey.ToString();
@@ -202,14 +238,20 @@ namespace Piglings.EditorTools
             return panel;
         }
 
-        private static TMP_Text Text(Transform parent, string name, float size, FontStyles style, TextAlignmentOptions align, float height)
+        // Wrapping texts grow their row; a one-line text (a name, a title, a tag) shrinks to fit instead of being cut.
+        private static TMP_Text Text(Transform parent, string name, float size, FontStyles style, TextAlignmentOptions align, bool wrap)
         {
             var go = Child(parent, name, typeof(RectTransform), typeof(TextMeshProUGUI));
             var t = go.GetComponent<TextMeshProUGUI>();
             t.fontSize = size; t.fontStyle = style; t.alignment = align; t.color = new Color(1f, 0.95f, 0.85f);
-            t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Ellipsis;
             t.raycastTarget = false;
-            if (height > 0f) go.AddComponent<LayoutElement>().preferredHeight = height;
+            t.overflowMode = TextOverflowModes.Overflow;
+            if (wrap) t.textWrappingMode = TextWrappingModes.Normal;
+            else
+            {
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = size * 0.6f;
+            }
             return t;
         }
 
@@ -227,7 +269,8 @@ namespace Piglings.EditorTools
         }
 
         // The materials pile's "click me" look on another spot: the same glow sprite sized to the thing, the same sparkles.
-        private static bool HoverLook(Transform parent, MaterialsPileView materials, BarnInteraction interaction, BarnSpot spot, Transform target)
+        private static bool HoverLook(Transform parent, MaterialsPileView materials, BarnInteraction interaction, BarnSpot spot, Transform target,
+                                      float pop = -1f)
         {
             if (target == null) return false;
             // The rug's stones are spawned at play: nothing drawn yet means a lift without a glow (still the same view).
@@ -252,7 +295,10 @@ namespace Piglings.EditorTools
             var view = look.AddComponent<MaterialsPileView>();
             Set(view, ("interaction", interaction), ("pile", target), ("glow", glow),
                 ("sparkle", src.FindProperty("sparkle").objectReferenceValue), ("fxMaterial", src.FindProperty("fxMaterial").objectReferenceValue));
-            var so = new SerializedObject(view); so.FindProperty("spot").intValue = (int)spot; so.ApplyModifiedPropertiesWithoutUndo();
+            var so = new SerializedObject(view);
+            so.FindProperty("spot").intValue = (int)spot;
+            if (pop >= 0f) so.FindProperty("pop").floatValue = pop;   // else the code default (the materials pile's 4%)
+            so.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }
 

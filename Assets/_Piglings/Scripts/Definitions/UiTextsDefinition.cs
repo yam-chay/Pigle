@@ -178,7 +178,7 @@ namespace Piglings.Definitions
         [Tooltip("A won night whose dawn gave nothing new.")]
         public string nightMapWon = "Dawn reached";
         [Tooltip("A locked night: {night} (the night to win first)")]
-        public string nightMapLocked = "Locked · win night {night} first";
+        public string nightMapLocked = "Locked · dawn on night {night} opens it";
         [Tooltip("Between two rewards (a peg and slices).")]
         public string rewardJoin = " + ";
         [Tooltip("A peg reward: {peg} (its name)")]
@@ -196,7 +196,7 @@ namespace Piglings.Definitions
         [Tooltip("A locked peg or weapon's detail line.")]
         public string pickerLocked = "Locked";
         [Tooltip("A locked peg: {night} (the night whose dawn unlocks it)")]
-        public string pickerUnlockOn = "Dawn on night {night} unlocks it";
+        public string pickerUnlockOn = "Unlocks at dawn, night {night}";
 
         [Header("Title screen (its scene isn't built yet — M11.T8-c)")]
         public string titlePlay = "Play";

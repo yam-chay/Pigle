@@ -106,6 +106,13 @@ namespace Piglings.Simulation
             return new CameraPose(centreY, Math.Max(0.01f, size), centreX - homeX);
         }
 
+        /// <summary>How far the camera's centre travels between two frames (world units): up / down and sideways together.</summary>
+        public static float Distance(CameraPose from, CameraPose to)
+        {
+            float dx = to.X - from.X, dy = to.Y - from.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
         private static float Clamp01(float v) => v < 0f ? 0f : (v > 1f ? 1f : v);
     }
 }
