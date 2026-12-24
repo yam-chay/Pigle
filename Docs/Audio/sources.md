@@ -29,12 +29,12 @@ File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`) in `Assets/_Piglings/
 
 | Cue (P) | 1st choice | Fallback |
 |---|---|---|
-| `throwRelease` (1) | Kenney **RPG Audio** — the cloth / swing whooshes | Kenney Impact Sounds; Sonniss "whoosh" folders |
-| `knock` (1) | Kenney **Impact Sounds** — `impactMetal_*` (light / medium / heavy) layered with `impactPlank_*` for the grip crack (sox mix, see edits) | Sonniss metal impact folders (tin, can, sheet metal) |
+| `throwRelease` (1) | Kenney **RPG Audio** — the cloth / swing whooshes | Kenney Impact Sounds |
+| `knock` (1) | Kenney **Impact Sounds** — `impactMetal_*` (light / medium / heavy) layered with `impactPlank_*` for the grip crack (sox mix, see edits) | none: CC0 only |
 | `stoneOnHold` (1) | Kenney Impact Sounds — `impactWood_light_*` | Freesound CC0 search "stone on wood" |
 | `ballOnHold` (1) | Kenney Impact Sounds — `impactGeneric_light_*`, high-passed and short | Kenney Interface Sounds `tick_*` |
 | `ballOnBall` (2) | Kenney Impact Sounds — `impactMetal_light_*` | Kenney Digital Audio short blips (too synthetic — last resort) |
-| `ballOnWall` (2) | Kenney Impact Sounds — `impactPlank_medium_*` | Sonniss wood knocks |
+| `ballOnWall` (2) | Kenney Impact Sounds — `impactPlank_medium_*` | none: CC0 only |
 | `stoneOnWall` (2) | Kenney Impact Sounds — `impactPlank_heavy_*` / `footstep_*` on wood | — |
 | `bodyOnRobot` (3) | Kenney Impact Sounds — `impactMetal_heavy_*`, pitched down | — |
 | `ballLands` (2) | Kenney Impact Sounds — `impactSoft_*` / `footstep_grass_*` | Kenney RPG Audio footsteps |
@@ -43,19 +43,19 @@ File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`) in `Assets/_Piglings/
 | `pegBouncy` (1) | a real **spring / jaw-harp boing**: Freesound CC0 "boing" / "spring" (CC0 badge only) | a wood hit layered with a short pitch-up (sox `pitch`); Kenney Digital Audio last |
 | `pegSplitter` (2) | Kenney Impact Sounds — `impactBell_*` / Interface Sounds `glass_*` | — |
 | `stoneSplit` (2) | Kenney Impact Sounds — `impactGlass_*` + RPG Audio pebbles | Freesound CC0 "gravel scatter" |
-| `bombExploded` (1) | a **cartoon / toy boom**: Kenney Impact Sounds heavy hits layered with a wood crack and a low-passed thump (sox) | Sonniss explosion folders (trim ≤ 1.2 s); Kenney Sci-fi `explosionCrunch_*` last |
+| `bombExploded` (1) | a **cartoon / toy boom**: Kenney Impact Sounds heavy hits layered with a wood crack and a low-passed thump (sox) | Kenney Sci-fi `explosionCrunch_*` last |
 | `pegRecharged` (3) | a real **fuse / match fizz**: Freesound CC0 "fuse", "match strike" | Kenney Sci-fi short fizz |
 | `pegThrow` (2) | same family as `throwRelease`, lighter | — |
 | `pegPlaced` (2) | Kenney Impact Sounds — `impactWood_heavy_*` | — |
 | `pegMerged` (2) | `pegPlaced` + Kenney **Music Jingles** single note / Interface Sounds `confirmation_*` | — |
-| `dangerWarning` (1) | a **kazoo-ish or tin-whistle two-note** (Freesound CC0 "kazoo", "tin whistle"), or a small hand bell rung twice; must be unlike every other cue | Kenney Interface Sounds `error_*`; Sonniss alarm, very short |
+| `dangerWarning` (1) | a **kazoo-ish or tin-whistle two-note** (Freesound CC0 "kazoo", "tin whistle"), or a small hand bell rung twice; must be unlike every other cue | Kenney Interface Sounds `error_*` |
 | `breach` (2) | Kenney Impact Sounds metal + RPG Audio creak | — |
 | `stoneStolen` (2) | Kenney RPG Audio — item pickup / cloth | — |
 | `stoneAdded` (2) | Kenney Impact Sounds — `impactPlate_light_*` (stone on stones) | — |
 | `comboMilestone` (1) | Kenney **Music Jingles** — the shortest rising stinger | Interface Sounds `confirmation_*` |
-| `bigComboBoom` (1) | Sonniss deep boom / cinematic hit, trimmed to ~1.5 s + Kenney Music Jingles sparkle tail | Kenney explosion layered an octave down (sox) |
+| `bigComboBoom` (1) | Kenney Impact Sounds heavy hit, layered an octave down (sox) + Kenney Music Jingles sparkle tail | Kenney explosion layered an octave down (sox) |
 | `hourReached` (1) | Kenney Music Jingles — a single bell / chime note (one note, pitched per hour in code) | Kenney Impact Sounds `impactBell_*` |
-| `dawnReached` (1) | a **CC0 rooster crow** (Freesound, CC0 badge only) + Kenney Music Jingles warm swell | Sonniss farm-animal folders |
+| `dawnReached` (1) | a **CC0 rooster crow** (Freesound, CC0 badge only) + Kenney Music Jingles warm swell | none: CC0 only |
 | `nightWon` / `nightLost` (2) | Kenney **Music Jingles** — one "win" and one "lose" jingle in the same instrument family | — |
 | `postRunAppear` (2) | Kenney Interface Sounds — `maximize_*` / paper swish | — |
 | `slicePlaced` (3) | Kenney Impact Sounds — `impactWood_heavy_*` | — |

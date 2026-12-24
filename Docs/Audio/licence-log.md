@@ -3,8 +3,8 @@
 One row per file in `Assets/_Piglings/Audio/`, added **in the same commit as the file** (audio principle P-audio-001).
 No row, no sound. A file that is an edit or a layer of several downloads lists every source, one row each, same file name.
 
-Allowed licences: **CC0 1.0**, **Kenney (CC0)**, **Sonniss GDC** (royalty-free, no attribution; no redistribution — never
-commit the original bundle files). Anything else (CC-BY, CC-BY-NC, "free for personal use", unknown) is not used.
+Allowed licences: **CC0 1.0**, **Kenney (CC0)**. This repo is public, so nothing
+that forbids redistribution. Anything else (Sonniss GDC, CC-BY, CC-BY-NC, "free for personal use", unknown) is not used.
 "Checked" = the date someone opened the source page and saw the licence on it.
 
 | File (in Assets/_Piglings/Audio) | Cue | Source (pack / sound name) | URL (the page, not the download link) | Author | Licence | Checked | Edits (commands, or "none") |
