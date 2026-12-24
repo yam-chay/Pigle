@@ -106,6 +106,23 @@ namespace Piglings.Simulation
             return new CameraPose(centreY, Math.Max(0.01f, size), centreX - homeX);
         }
 
+        /// <summary>
+        /// A picker spot with a panel beside it: the whole thing — width and height — inside the free part of the frame.
+        /// <paramref name="freeFrom"/>..<paramref name="freeTo"/> is that part, as shares of the panel's frame from its left edge (0..1).
+        /// The panels are laid out in a centred <paramref name="panelAspect"/> box (GameFrameRect), so in a wider view the free part
+        /// is a share of that box, not of the view. Never closer than <paramref name="minSize"/>; the thing sits in the middle of the free part.
+        /// </summary>
+        public static CameraPose SpotBeside(float centreX, float centreY, float halfWidth, float halfHeight, float padding, float minSize,
+                                            float homeX, float freeFrom, float freeTo, float aspect, float panelAspect)
+        {
+            float box = Math.Max(0.01f, Math.Min(aspect, panelAspect));
+            float free = Math.Max(0.01f, freeTo - freeFrom);
+            float size = Spot(centreX, centreY, halfHeight, padding, minSize, homeX).Size;
+            size = Math.Max(size, Math.Abs(halfWidth) / (free * box));
+            float freeCentre = (freeFrom + freeTo - 1f) * size * box;   // from the frame's centre
+            return new CameraPose(centreY, size, centreX - homeX - freeCentre);
+        }
+
         /// <summary>How far the camera's centre travels between two frames (world units): up / down and sideways together.</summary>
         public static float Distance(CameraPose from, CameraPose to)
         {

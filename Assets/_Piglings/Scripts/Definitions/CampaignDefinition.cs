@@ -33,8 +33,9 @@ namespace Piglings.Definitions
         [SerializeField, Min(0)] private int pegThrowsPerRound = 1;
 
         [Tooltip("How many peg types fit on the shelf for one night (#107): the player picks them on the barn's pegboard, from " +
-                 "the types they own. At most 5 (the shelf's own limit, PegSetup.ShelfCapacity).")]
-        [SerializeField, Range(1, 5)] private int pegTypesOnShelf = 2;
+                 "the types they own. 2 to 5: with 1 there would be nothing to take off first (ShelfPick), 5 is the shelf's own limit " +
+                 "(PegSetup.ShelfCapacity).")]
+        [SerializeField, Range(2, 5)] private int pegTypesOnShelf = 2;
 
         public IReadOnlyList<CampaignNight> Nights => nights;
         public string SaveName => saveName;

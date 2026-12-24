@@ -146,6 +146,8 @@ namespace Piglings.Presentation
                 if (_rims[step] == null)
                 {
                     Debug.LogWarning($"MaterialsPileView ({spot}): nothing drawn under {pile.name}, so there's no outline to glow.", this);
+                    glow.sprite = null;
+                    foreach (var made in _rims) RimGlow.Release(made);
                     _rims = null;   // once, not every frame
                     return;
                 }

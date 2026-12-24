@@ -3,6 +3,7 @@ using System.Globalization;
 using Piglings.Definitions;
 using Piglings.Meta;
 using Piglings.Simulation;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -16,8 +17,9 @@ namespace Piglings.Presentation
     /// itself says how many you own. Built once, at Start (copies don't change by day). Reads only.
     ///
     /// The board shows the pick for the night too (#107): the types on the shelf hang bright and full size, the owned ones that
-    /// stay behind are faint and smaller. When a pick is made, the type that comes in hops up into place one peg after another and
-    /// the one that leaves sinks back (Visuals ▸ Picking).
+    /// stay behind are faint and smaller. A type put in hops up into place one peg after another; one taken off sinks back
+    /// (Visuals ▸ Picking). A type a dawn unlocked carries a "New" mark, and its pegs glow and fade, until the player has been in
+    /// the peg picker: it doesn't push its way onto a full shelf, so it has to be seen.
     ///
     /// Hole positions: the Holes File (one "x,y" per line, pixels from the PNG's top-left, group order type 1 row 1,
     /// type 1 row 2, type 2 row 1…), else the Hole Pixels list. With a Hole Sprite the code draws a hole at every slot that
@@ -62,6 +64,15 @@ namespace Piglings.Presentation
         [SerializeField] private Color restingTint = new Color(1f, 1f, 1f, 0.4f);
         [Tooltip("Its pegs' size × Peg Scale.")]
         [SerializeField, Range(0.1f, 1f)] private float restingScale = 0.8f;
+
+        [Header("A new type, until the player has been in the peg picker")]
+        [Tooltip("The mark (UI Texts ▸ Peg New) sits in the middle of the type's second row, which a new type hasn't filled yet.")]
+        [SerializeField] private Color newColour = new Color(1f, 0.85f, 0.42f, 1f);
+        [Tooltip("The word's height on the board (world units), and its pulses per second.")]
+        [SerializeField, Min(0.01f)] private float newSize = 0.13f;
+        [SerializeField, Min(0f)] private float newPulse = 0.8f;
+
+        private readonly Dictionary<string, TextMeshPro> _newMarks = new Dictionary<string, TextMeshPro>();   // by peg id
 
         // One hanging peg of an owned type.
         private sealed class Hanging
@@ -112,14 +123,55 @@ namespace Piglings.Presentation
                 }
                 if (!unlocked && lockIcon != null) Place(lockIcon, firstRowCentre / firstRow, Color.white, lockScale, 4, "Lock");
             }
+            foreach (var id in session.Plan != null ? session.Plan.NewPegs(session.Profile) : new List<string>())
+            {
+                int g = types.FindIndex(t => t.Id == id);
+                if (g >= 0 && g < groups) MarkNew(id, g);
+            }
             session.ShelfChanged += OnShelfPicked;
+            session.PegsSeen += ClearNew;
             CheckCopies();
             if (types.Count * slotsPerType > _holes.Length)
                 Debug.LogWarning($"BarnPegboardView: the campaign has {types.Count} peg types but the board has holes for only " +
                                  $"{_holes.Length / slotsPerType} ({_holes.Length} holes, {slotsPerType} per type) — the rest aren't shown.", this);
         }
 
-        private void OnDestroy() { if (session != null) session.ShelfChanged -= OnShelfPicked; }
+        private void OnDestroy()
+        {
+            if (session == null) return;
+            session.ShelfChanged -= OnShelfPicked;
+            session.PegsSeen -= ClearNew;
+        }
+
+        // The mark in the middle of the group's last row (row 2 on the v2 board).
+        private void MarkNew(string id, int group)
+        {
+            int last = group * slotsPerType + slotsPerType - 1, first = last - Mathf.Min(slotsPerRow, slotsPerType) + 1;
+            var go = new GameObject($"New ({id})");
+            go.transform.SetParent(pegboard.transform, worldPositionStays: false);
+            go.transform.position = (HoleWorld(first) + HoleWorld(last)) / 2f;
+            var board = pegboard.transform.lossyScale;
+            go.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, Mathf.Abs(board.x)), 1f / Mathf.Max(0.0001f, Mathf.Abs(board.y)), 1f);
+            var mark = go.AddComponent<TextMeshPro>();
+            mark.rectTransform.sizeDelta = new Vector2(Mathf.Abs(HoleWorld(last).x - HoleWorld(first).x) * 1.2f, newSize * 1.5f);
+            mark.text = session.Texts.pegNew;
+            mark.fontSize = newSize * 10f;   // a world-space text's size is in tenths of a unit
+            mark.fontStyle = FontStyles.Bold;
+            mark.alignment = TextAlignmentOptions.Center;
+            mark.textWrappingMode = TextWrappingModes.NoWrap;
+            mark.color = newColour;
+            mark.sortingLayerID = pegboard.sortingLayerID;
+            mark.sortingOrder = pegboard.sortingOrder + 4;
+            _newMarks[id] = mark;
+        }
+
+        private void ClearNew()
+        {
+            foreach (var mark in _newMarks.Values) if (mark != null) Destroy(mark.gameObject);
+            _newMarks.Clear();
+            _moving = true;   // one more pass, so their pegs end on their own colour
+        }
+
 
         private void Keep(PegDefinition peg, int place, SpriteRenderer drawn)
         {
@@ -131,17 +183,15 @@ namespace Piglings.Presentation
             Draw(h, 0f);
         }
 
-        // A pick: the type that came in hops into place, the one that left fades back; a click on a type that's already on the
-        // shelf hops it too, so every click is answered.
+        // Only real changes get here (a click that changed nothing is answered on its row, and the board stays still).
         private void OnShelfPicked(ShelfPickResult pick)
         {
             var feel = session.Visuals.Picking;
-            string answers = pick.In ?? (pick.Shelf.Count > 0 && pick.Kind == ShelfPickKind.NextOut ? pick.Shelf[0] : null);
             foreach (var h in _hanging)
             {
                 h.From = h.OnShelf;
                 h.To = Contains(pick.Shelf, h.Id) ? 1f : 0f;
-                h.Hop = h.Id == answers || (pick.Kind == ShelfPickKind.Kept && h.To > 0f) ? 1f : 0f;
+                h.Hop = pick.Kind == ShelfPickKind.PutIn && h.Id == pick.Peg ? 1f : 0f;
                 h.StartsAt = Time.unscaledTime + h.Place * feel.hopStagger;
             }
             _moving = true;
@@ -149,7 +199,9 @@ namespace Piglings.Presentation
 
         private void LateUpdate()
         {
-            if (!_moving) return;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * newPulse * 2f * Mathf.PI);
+            foreach (var mark in _newMarks.Values) mark.color = new Color(newColour.r, newColour.g, newColour.b, newColour.a * Mathf.Lerp(0.55f, 1f, pulse));
+            if (!_moving && _newMarks.Count == 0) return;
             var feel = session.Visuals.Picking;
             _moving = false;
             foreach (var h in _hanging)
@@ -158,6 +210,7 @@ namespace Piglings.Presentation
                 if (since < feel.hopSeconds) _moving = true;
                 h.OnShelf = Mathf.Lerp(h.From, h.To, since / feel.hopSeconds);
                 Draw(h, feel.HopAt(since) * h.Hop);
+                if (_newMarks.ContainsKey(h.Id)) h.Renderer.color = Color.Lerp(h.Renderer.color, Color.white, pulse);
             }
         }
 

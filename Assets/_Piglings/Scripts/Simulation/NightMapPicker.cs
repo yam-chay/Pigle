@@ -57,11 +57,12 @@ namespace Piglings.Simulation
             Selected = session.NightIndex >= 0 && session.NightIndex < _entries.Count ? session.NightIndex : -1;
         }
 
-        protected override void Chosen(int index)
+        protected override PickAnswer Chosen(int index)
         {
             Selected = index;
             _going = index;
             _goAt = Time.unscaledTime + session.Visuals.Picking.confirmSeconds;
+            return PickAnswer.Picked;
         }
 
         // The beat is over: go. (Back or Esc during the beat closes the picker, and the choice with it.)

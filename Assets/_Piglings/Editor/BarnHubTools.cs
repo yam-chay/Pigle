@@ -24,6 +24,7 @@ namespace Piglings.EditorTools
     internal static class BarnHubTools
     {
         private const string RootName = "BarnHub";
+        private const float PanelLeft = 0.56f;      // where the panels begin, as a share of the 16:9 frame
         private const float PegShelfPop = 0.015f;   // seed only: the pegboard look's Pop, tune it on the look afterwards
         private const string LockSprite = "Assets/_Piglings/Art/Barn/barn_open_doors/icon_lock.png";
 
@@ -85,9 +86,9 @@ namespace Piglings.EditorTools
             var nightView = nightPanel.AddComponent<NightMapView>();
             Set(nightView, ("session", session), ("group", nightGroup), ("title", nightTitle), ("row", nightRow), ("picker", nightMap), ("lockSprite", lockSprite));
 
-            var pegPanel = Panel(canvas, "Peg picker", pegPicker, texts, UiLabel.OnShelf, out var pegGroup, out var pegTitle, out var pegRow);
+            var pegPanel = Panel(canvas, "Peg picker", pegPicker, texts, UiLabel.PegIn, out var pegGroup, out var pegTitle, out var pegRow);
             var pegView = pegPanel.AddComponent<PegPickerView>();
-            Set(pegView, ("session", session), ("group", pegGroup), ("title", pegTitle), ("row", pegRow), ("picker", pegPicker));
+            Set(pegView, ("session", session), ("group", pegGroup), ("title", pegTitle), ("row", pegRow), ("picker", pegPicker), ("place", Places(pegPanel.transform)));
 
             var weaponPanel = Panel(canvas, "Weapon picker", weaponPicker, texts, UiLabel.Equipped, out var weaponGroup, out var weaponTitle, out var weaponRow);
             var weaponView = weaponPanel.AddComponent<WeaponPickerView>();
@@ -98,11 +99,13 @@ namespace Piglings.EditorTools
             Set(towerChange, ("tower", One<TowerBuilder>()));
             Set(flow, ("pegPicker", pegPicker), ("weaponPicker", weaponPicker), ("nightMap", nightMap), ("towerChange", towerChange));
             Set(interaction, ("pegShelf", pegShelf), ("stones", stones), ("pig", pig));
-            // The game always plays at FixedAspect's ratio (16:9), whatever shape the Game view has while this runs.
-            float aspect = GameAspect(gameCam);
-            Spot(director, "pegShelfSpot", pegShelf, aspect);
-            Spot(director, "stonesSpot", stones, aspect);
-            Spot(director, "pigSpot", pig, aspect);
+            // The frames themselves are worked out at play, from the thing's size and the window (CameraFraming.SpotBeside).
+            Spot(director, "pegShelfSpot", pegShelf);
+            Spot(director, "stonesSpot", stones);
+            Spot(director, "pigSpot", pig);
+            if (gameCam == null || gameCam.GetComponent<FixedAspect>() == null)
+                Debug.LogWarning("barn hub: the main camera has no FixedAspect, so a window that isn't 16:9 shows the barn cropped or past its " +
+                                 "sides, with the panel over it. Add FixedAspect to the camera (M11.T8-b).");
 
             // ---------- the hover looks: the materials pile's, copied ----------
             var materialsLook = roots.SelectMany(r => r.GetComponentsInChildren<MaterialsPileView>(true)).FirstOrDefault();
@@ -153,14 +156,6 @@ namespace Piglings.EditorTools
             return frameRt;
         }
 
-        private static float GameAspect(Camera gameCam)
-        {
-            var fixedAspect = gameCam != null ? gameCam.GetComponent<FixedAspect>() : null;
-            if (fixedAspect == null) return 16f / 9f;
-            var a = new SerializedObject(fixedAspect).FindProperty("aspect").vector2Value;
-            return a.y > 0f ? a.x / a.y : 16f / 9f;
-        }
-
         // A right-hand panel (laid out at 1920×1080): a title and a scrolling list with one row template
         // (icon | name / detail / note | tag). Detail and note wrap, the name shrinks to fit — nothing is cut with "…".
         private static GameObject Panel(RectTransform frame, string name, BarnPicker picker, UiTextsDefinition texts, UiLabel tagKey,
@@ -168,7 +163,7 @@ namespace Piglings.EditorTools
         {
             var panel = Child(frame, name, typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(VerticalLayoutGroup));
             var rt = (RectTransform)panel.transform;
-            rt.anchorMin = new Vector2(0.56f, 0.1f);
+            rt.anchorMin = new Vector2(PanelLeft, 0.1f);
             rt.anchorMax = new Vector2(0.97f, 0.9f);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             panel.GetComponent<Image>().color = new Color(0.08f, 0.06f, 0.05f, 0.8f);
@@ -258,17 +253,43 @@ namespace Piglings.EditorTools
             return t;
         }
 
-        // A spot frame on the thing, slid so the thing sits left of centre and the panel (right) has room.
-        private static void Spot(CameraDirector director, string field, Transform target, float aspect)
+        // The thing, and the part of the picture the panel leaves for it (a small gap before the panel).
+        private static void Spot(CameraDirector director, string field, Transform target)
         {
             var so = new SerializedObject(director);
             var spot = so.FindProperty(field);
             spot.FindPropertyRelative("target").objectReferenceValue = target;
-            float padding = spot.FindPropertyRelative("padding").floatValue;
-            float minSize = spot.FindPropertyRelative("minSize").floatValue;
-            float size = BarnBounds.TryOf(target, out var b) ? Mathf.Max(b.extents.y * (1f + padding), minSize) : minSize;
-            spot.FindPropertyRelative("offset").vector2Value = new Vector2(size * aspect * 0.35f, 0f);
+            spot.FindPropertyRelative("freeTo").floatValue = PanelLeft - 0.03f;
             so.ApplyModifiedProperties();
+        }
+
+        // The peg panel's shelf, under its title: a row with one place laid out (icon + name), cloned by PegPickerView.
+        private static TemplateSlot Places(Transform panel)
+        {
+            var shelf = Child(panel, "Shelf places", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            shelf.transform.SetSiblingIndex(1);
+            shelf.GetComponent<LayoutElement>().preferredHeight = 84f;
+            shelf.GetComponent<LayoutElement>().minHeight = 84f;
+            var line = shelf.GetComponent<HorizontalLayoutGroup>();
+            line.spacing = 12f;
+            line.childControlWidth = true; line.childControlHeight = true; line.childForceExpandWidth = true; line.childForceExpandHeight = true;
+
+            var place = Child(shelf.transform, "Place (template)", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(TemplateSlot));
+            place.GetComponent<Image>().raycastTarget = false;
+            var h = place.GetComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(12, 12, 6, 6); h.spacing = 9f;
+            h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            var icon = Child(place.transform, "Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            var size = icon.GetComponent<LayoutElement>();
+            size.preferredWidth = size.minWidth = 63f; size.preferredHeight = 63f;
+            icon.GetComponent<Image>().preserveAspect = true;
+            icon.GetComponent<Image>().raycastTarget = false;
+            var name = Text(place.transform, "Name", 27f, FontStyles.Bold, TextAlignmentOptions.Left, wrap: false);
+            name.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            var slot = place.GetComponent<TemplateSlot>();
+            Set(slot, ("label", name), ("marker", icon.GetComponent<Image>()));
+            return slot;
         }
 
         // The materials pile's "click me" look on another spot: the same colours and sparkles, and a glow the view makes at play

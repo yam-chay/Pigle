@@ -5,22 +5,24 @@ namespace Piglings.Meta
     /// <summary>What a click on a peg type did to the shelf.</summary>
     public enum ShelfPickKind
     {
-        Refused,   // not owned, or no shelf: nothing changed
-        Kept,      // already on the shelf and everything owned fits: nothing to change
-        Swapped,   // it's on the shelf now, In; the one that had been there longest left, Out
-        NextOut,   // already on the shelf: it's now the one that leaves on the next swap
+        Refused,   // not owned: nothing changed
+        PutIn,     // it goes into the night now
+        TakenOff,  // it stays home now, and its place is empty
+        Full,      // no room: nothing changed, one has to come off first
+        LastOne,   // it's the only one in: nothing changed, the night needs at least one type
     }
 
-    /// <summary>One click's result: the shelf after it, and who came and went (null = nobody).</summary>
+    /// <summary>One click's result: the shelf after it, and the type that was clicked.</summary>
     public readonly struct ShelfPickResult
     {
         public readonly ShelfPickKind Kind;
         public readonly IReadOnlyList<string> Shelf;
-        public readonly string In, Out;
+        public readonly string Peg;
+        public bool Changed => Kind == ShelfPickKind.PutIn || Kind == ShelfPickKind.TakenOff;
 
-        public ShelfPickResult(ShelfPickKind kind, IReadOnlyList<string> shelf, string pegIn = null, string pegOut = null)
+        public ShelfPickResult(ShelfPickKind kind, IReadOnlyList<string> shelf, string peg = null)
         {
-            Kind = kind; Shelf = shelf; In = pegIn; Out = pegOut;
+            Kind = kind; Shelf = shelf; Peg = peg;
         }
     }
 
@@ -28,49 +30,49 @@ namespace Piglings.Meta
     /// The rule for which peg types go on the shelf (#107; Yam, December 2026: the player chooses the types per night).
     /// Plain ids and a capacity (Campaign ▸ Peg Types On Shelf), so Tools/CoreCheck can check it.
     ///
-    /// The shelf is always as full as it can be, like the tower is always whole: there is no gap to fill and no way to walk
-    /// into the night with fewer types by mistake. The list's order is the swap order: the first one (the longest on the
-    /// shelf) leaves next. Clicking a type that's off the shelf swaps it in at once; clicking one that's on it makes that one
-    /// the next to leave, so the player decides who goes. The picker's rows say both before the click.
+    /// Each type is a switch: a click on one that's in takes it off, a click on one that's off puts it in if there's room. So a
+    /// second click always undoes the first, and nothing else on the shelf ever moves by itself. An empty place is allowed (it
+    /// shows, and it's kept), an empty shelf isn't. That needs a capacity of 2 or more: with 1, the only type could never
+    /// be exchanged.
     /// </summary>
     public static class ShelfPick
     {
         /// <summary>
-        /// The shelf from a saved pick: the saved types still owned, in their order, then owned types (campaign order) until
-        /// it's full. An older save has no pick: it gets the first owned types.
+        /// The shelf from a saved pick, in campaign order: the saved types still owned — places the player left empty stay empty.
+        /// Nothing saved (an older save, a new one) or nothing of it owned: the first owned types, as many as fit.
         /// </summary>
         public static List<string> For(IReadOnlyList<string> owned, IReadOnlyList<string> saved, int capacity)
         {
-            var shelf = new List<string>();
-            if (owned == null) return shelf;
+            var picked = new List<string>();
+            if (owned == null) return picked;
             if (saved != null)
                 foreach (var id in saved)
-                    if (shelf.Count < capacity && Contains(owned, id) && !shelf.Contains(id)) shelf.Add(id);
+                    if (picked.Count < capacity && Contains(owned, id) && !picked.Contains(id)) picked.Add(id);
+            bool never = picked.Count == 0;
+            var shelf = new List<string>();
             foreach (var id in owned)
-                if (shelf.Count < capacity && !shelf.Contains(id)) shelf.Add(id);
+                if (never ? shelf.Count < capacity : picked.Contains(id)) shelf.Add(id);
             return shelf;
         }
 
-        /// <summary>Who leaves when another type comes in: the longest on the shelf. Null when everything owned fits (nothing ever leaves).</summary>
-        public static string NextOut(IReadOnlyList<string> shelf, IReadOnlyList<string> owned) =>
-            shelf != null && owned != null && shelf.Count > 0 && owned.Count > shelf.Count ? shelf[0] : null;
+        /// <summary>How many places the shelf shows: what fits, but never more than the player could fill.</summary>
+        public static int Places(IReadOnlyList<string> owned, int capacity) =>
+            owned == null || capacity < 1 ? 0 : owned.Count < capacity ? owned.Count : capacity;
 
         /// <summary>A click on a type. <paramref name="shelf"/> is what For gave; it isn't changed, the result carries the new one.</summary>
-        public static ShelfPickResult Pick(IReadOnlyList<string> shelf, IReadOnlyList<string> owned, string id)
+        public static ShelfPickResult Pick(IReadOnlyList<string> shelf, IReadOnlyList<string> owned, string id, int capacity)
         {
             var now = shelf != null ? new List<string>(shelf) : new List<string>();
-            if (now.Count == 0 || owned == null || !Contains(owned, id)) return new ShelfPickResult(ShelfPickKind.Refused, now);
+            if (owned == null || !Contains(owned, id)) return new ShelfPickResult(ShelfPickKind.Refused, now, id);
             if (now.Contains(id))
             {
-                if (NextOut(now, owned) == null) return new ShelfPickResult(ShelfPickKind.Kept, now);
+                if (now.Count == 1) return new ShelfPickResult(ShelfPickKind.LastOne, now, id);
                 now.Remove(id);
-                now.Insert(0, id);
-                return new ShelfPickResult(ShelfPickKind.NextOut, now);
+                return new ShelfPickResult(ShelfPickKind.TakenOff, now, id);
             }
-            string leaving = now[0];
-            now.RemoveAt(0);
+            if (now.Count >= capacity) return new ShelfPickResult(ShelfPickKind.Full, now, id);
             now.Add(id);
-            return new ShelfPickResult(ShelfPickKind.Swapped, now, id, leaving);
+            return new ShelfPickResult(ShelfPickKind.PutIn, For(owned, now, capacity), id);
         }
 
         private static bool Contains(IReadOnlyList<string> list, string id)

@@ -17,7 +17,7 @@ namespace Piglings.Simulation
 
     /// <summary>
     /// A picker spot in the barn (#107): framed on a thing's sprites (all the renderers under <see cref="target"/>), so the
-    /// frame follows the art wherever it's placed. Offset slides the frame so the picker's panel has room beside the thing.
+    /// frame follows the art wherever it's placed. The whole thing, its width too, is kept in the free part beside the picker's panel.
     /// </summary>
     [System.Serializable]
     public sealed class SpotFrame
@@ -28,8 +28,10 @@ namespace Piglings.Simulation
         [Min(0f)] public float padding = 0.6f;
         [Tooltip("Never closer than this orthographic size, so a small thing doesn't fill the screen.")]
         [Min(0.1f)] public float minSize = 0.6f;
-        [Tooltip("Slides the frame (world units) — e.g. so the picker's panel sits beside the thing, not over it.")]
-        public Vector2 offset;
+        [Tooltip("The part of the picture the panel leaves free, from the left edge (0) to the right (1). The thing is fitted into " +
+                 "it and centred in it. The menu step sets the end from the panel it builds.")]
+        [Range(0f, 1f)] public float freeFrom = 0.03f;
+        [Range(0f, 1f)] public float freeTo = 0.53f;
     }
 
     /// <summary>
@@ -81,6 +83,8 @@ namespace Piglings.Simulation
         [Header("Nudge (hovering something in the barn)")]
         [Tooltip("Seconds to ease into a nudge and back out of it.")]
         [SerializeField, Min(0.01f)] private float nudgeSeconds = 0.25f;
+
+        private const float PanelAspect = 16f / 9f;   // the frame the panels are laid out in (GameFrameRect, 1920×1080)
 
         private float _x;
         private CameraPose _rest;        // the frame's own pose, without the nudge
@@ -221,7 +225,8 @@ namespace Piglings.Simulation
         private CameraPose SpotPose(SpotFrame spot)
         {
             if (spot != null && spot.target != null && BarnBounds.TryOf(spot.target, out var b))
-                return CameraFraming.Spot(b.center.x + spot.offset.x, b.center.y + spot.offset.y, b.extents.y, spot.padding, spot.minSize, _x);
+                return CameraFraming.SpotBeside(b.center.x, b.center.y, b.extents.x, b.extents.y, spot.padding, spot.minSize, _x,
+                                                spot.freeFrom, spot.freeTo, cam != null ? cam.aspect : PanelAspect, PanelAspect);
             if (!_warnedNoSpot)
             {
                 _warnedNoSpot = true;

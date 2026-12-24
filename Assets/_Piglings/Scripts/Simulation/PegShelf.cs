@@ -107,18 +107,20 @@ namespace Piglings.Simulation
             session.Bus.Subscribe<PegMerged>(OnPegMerged);
         }
 
-        private void OnShelfPicked(ShelfPickResult pick) { if (pick.Kind == ShelfPickKind.Swapped) BuildPiles(); }
+        private void OnShelfPicked(ShelfPickResult pick) => BuildPiles();
 
-        // One pile per type in NightState.Shelf; the old piles (if any) go first.
+        // One pile per type in NightState.Shelf; the old piles (if any) go first. A place the player left empty keeps its room, so the
+        // gap shows up here too.
         private void BuildPiles()
         {
             foreach (var old in _piles) old.Items.Reconcile(0);
             _piles.Clear();
             var shelf = session.State.Shelf;
+            int places = Mathf.Max(shelf.Count, session.ShelfPlaces);
             for (int i = 0; i < shelf.Count; i++)
             {
                 var pile = new Pile { Id = shelf[i].PegId, Def = session.FindPeg(shelf[i].PegId) };
-                var anchor = PileAnchor(i, shelf.Count);
+                var anchor = PileAnchor(i, places);
                 var p = pile;   // captured by the callbacks below
                 pile.Items = new ItemPile<SpriteRenderer>(() => CreatePeg(p), s => Destroy(s.gameObject), slot => SlotPosition(anchor, slot));
                 _piles.Add(pile);

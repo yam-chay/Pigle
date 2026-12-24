@@ -27,9 +27,13 @@ namespace Piglings.Meta
         public readonly SortedDictionary<string, int> Dawns = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public readonly List<string> Tower = new List<string>();
 
-        // The peg types picked for the shelf (#107), by peg id, the longest on the shelf first. A choice, like Tower. Empty =
-        // never picked: ShelfPick.For gives the default. Read it through CampaignPlan.ShelfFor, never raw.
+        // The peg types picked for the shelf (#107), by peg id. A choice, like Tower. Empty = never picked: ShelfPick.For gives
+        // the default. Read it through CampaignPlan.ShelfFor, never raw.
         public readonly List<string> Shelf = new List<string>();
+
+        // The unlocked peg types the player has seen in the peg picker (#107): the others carry the "new" mark. A cause, like
+        // Dawns (which types are new is derived, CampaignPlan.NewPegs).
+        public readonly List<string> SeenPegs = new List<string>();
 
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
