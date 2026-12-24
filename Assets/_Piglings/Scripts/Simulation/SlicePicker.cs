@@ -301,6 +301,8 @@ namespace Piglings.Simulation
                 _jiggle = new float[n];
                 _landedAt = new float[n];
                 for (int i = 0; i < n; i++) _landedAt[i] = float.NegativeInfinity;
+                // Another night's tower (#108): the tray is centred on the tower's middle, so lay it out again.
+                if (_trayRoot != null) { Destroy(_trayRoot.gameObject); _trayRoot = null; _tray.Clear(); }
             }
             if (_trayRoot != null) return;
 

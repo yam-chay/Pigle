@@ -106,6 +106,7 @@ namespace Piglings.Presentation
             session.Bus.Subscribe<ChainGained>(OnChainGained);
             session.Bus.Subscribe<ChainScored>(OnChainScored);
             session.Bus.Subscribe<NightEnded>(OnNightEnded);
+            session.NightChanged += ShowAgain;
             ShowBest();
         }
 
@@ -115,7 +116,11 @@ namespace Piglings.Presentation
             session.Bus.Unsubscribe<ChainGained>(OnChainGained);
             session.Bus.Unsubscribe<ChainScored>(OnChainScored);
             session.Bus.Unsubscribe<NightEnded>(OnNightEnded);
+            session.NightChanged -= ShowAgain;
         }
+
+        // Another night was picked in the day phase (#108): the score is still 0, but the targets and the hour's mult are its own.
+        private void ShowAgain() => _shownScore = -1;
 
         // A chain grows: its live row ticks "SCORE × MULT × H" (a new chain gets a new row, on top).
         private void OnChainGained(ChainGained e)

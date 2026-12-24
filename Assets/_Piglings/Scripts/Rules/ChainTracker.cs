@@ -36,7 +36,7 @@ namespace Piglings.Rules
 
         private readonly EventBus _bus;
         private readonly NightState _state;
-        private readonly ScoreCurve _curve;
+        private ScoreCurve _curve;   // replaced only before the night begins (Prepare)
         private readonly Dictionary<GameId, Open> _open = new Dictionary<GameId, Open>();
 
         public int OpenChainCount => _open.Count;
@@ -61,6 +61,17 @@ namespace Piglings.Rules
             _bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
+        }
+
+        /// <summary>
+        /// The day phase picked another night: score with that night's curve from now on. Refused (false) while a chain is open —
+        /// a chain is scored with one curve from throw to close.
+        /// </summary>
+        public bool Prepare(ScoreCurve curve)
+        {
+            if (_open.Count > 0) return false;
+            _curve = curve ?? new ScoreCurve();
+            return true;
         }
 
         /// <summary>Is this chain still in play? (A swept robot falls with ChainId.None, which never is.)</summary>

@@ -42,8 +42,8 @@ namespace Piglings.Rules
         private readonly EventBus _bus;
         private readonly NightState _state;
         private readonly ChainTracker _chains;
-        private readonly NightGoal _goal;
-        private readonly PegSetup _pegs;
+        private NightGoal _goal;    // both replaced only in Dusk (Prepare)
+        private PegSetup _pegs;
         private bool _followUpGiven;   // this round's follow-up chain was already given (one chain per round)
 
         // True while Simulation sweeps the wall inside the Ended phase change; RobotSwept only counts then.
@@ -70,14 +70,9 @@ namespace Piglings.Rules
         public NightReferee(EventBus bus, NightState state, ChainTracker chains, NightGoal goal = null, PegSetup pegs = null,
                             bool startImmediately = true)
         {
-            _bus = bus; _state = state; _chains = chains; _goal = goal ?? new NightGoal(); _pegs = pegs ?? new PegSetup();
+            _bus = bus; _state = state; _chains = chains;
             _state.Phase = startImmediately ? NightPhase.Running : NightPhase.Dusk;
-            _state.StonesLeft = _goal.ThrowsAvailable;
-            _state.Sockets = new PegSocket[_pegs.SocketCount];
-            for (int i = 0; i < _state.Sockets.Length; i++) _state.Sockets[i] = new PegSocket();
-            _state.Shelf.Clear();
-            foreach (var (type, count) in _pegs.Loadout) _state.Shelf.Add(new PegStack { PegId = type.Id, Count = count });
-            UpdateCanThrow();
+            SetUp(goal, pegs);
 
             _bus.Subscribe<ThrowReleased>(OnThrow);
             _bus.Subscribe<ChainGained>(OnChainGained);
@@ -93,6 +88,31 @@ namespace Piglings.Rules
             _bus.Unsubscribe<RobotBreached>(OnRobotBreached);
             _bus.Unsubscribe<ChainScored>(OnChainScored);
             _bus.Unsubscribe<RobotSwept>(OnRobotSwept);
+        }
+
+        // The night's starting state: its hours, its stones, empty sockets, the shelf.
+        private void SetUp(NightGoal goal, PegSetup pegs)
+        {
+            _goal = goal ?? new NightGoal();
+            _pegs = pegs ?? new PegSetup();
+            _state.StonesLeft = _goal.ThrowsAvailable;
+            _state.Sockets = new PegSocket[_pegs.SocketCount];
+            for (int i = 0; i < _state.Sockets.Length; i++) _state.Sockets[i] = new PegSocket();
+            _state.Shelf.Clear();
+            foreach (var (type, count) in _pegs.Loadout) _state.Shelf.Add(new PegStack { PegId = type.Id, Count = count });
+            UpdateCanThrow();
+        }
+
+        /// <summary>
+        /// The day phase changed what tonight is (another night on the night map, other pegs on the shelf): start over from
+        /// this setup. Only in Dusk — nothing has happened yet, so there is nothing to undo; false (and nothing changes) in any
+        /// other phase. The same referee keeps its place on the bus: the Rules still hear every event before the views do.
+        /// </summary>
+        public bool Prepare(NightGoal goal, PegSetup pegs)
+        {
+            if (_state.Phase != NightPhase.Dusk) return false;
+            SetUp(goal, pegs);
+            return true;
         }
 
         /// <summary>

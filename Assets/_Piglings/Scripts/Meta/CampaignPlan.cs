@@ -120,6 +120,12 @@ namespace Piglings.Meta
             return false;
         }
 
+        /// <summary>
+        /// The peg types on the shelf for the coming night, the longest there first (ShelfPick): the player's saved pick, kept to
+        /// what's owned and what fits; places left over go to owned types in campaign order.
+        /// </summary>
+        public List<string> ShelfFor(PlayerProfile profile, int capacity) => ShelfPick.For(UnlockedPegs(profile), profile.Shelf, capacity);
+
         // ---------- slices (R3) ----------
 
         public bool IsSliceUnlocked(PlayerProfile profile, string sliceId)
