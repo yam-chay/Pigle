@@ -34,6 +34,8 @@ namespace Piglings.Presentation
         private readonly Transform _root;
         private readonly List<Follower> _followers = new List<Follower>();
         private readonly Stack<SpriteRenderer> _spare = new Stack<SpriteRenderer>();   // a landed ball's shadow, for the next robot
+        private readonly List<SpriteRenderer> _holds = new List<SpriteRenderer>();      // the holds' shadows, only to switch them
+        private bool _holdsOn = true;
         private readonly List<SpriteRenderer> _slices = new List<SpriteRenderer>();     // the slices whose holds have shadows
 
         public WallShadows(NightLightingDefinition definition, NightSession session, RobotSpawner spawner, TowerBuilder tower,
@@ -102,13 +104,19 @@ namespace Piglings.Presentation
         // once. The old ones go with their holds. Up to four comparisons a frame, never a search of the scene.
         private void ShadeNewSlices()
         {
-            if (_tower == null || !_definition.WallShadowsOn) return;
+            if (_tower == null) return;
+            if (_holdsOn != _definition.WallShadowsOn)
+            {
+                _holdsOn = _definition.WallShadowsOn;
+                foreach (var look in _holds) if (look != null) look.enabled = _holdsOn;
+            }
             while (_slices.Count < _tower.SliceCount) _slices.Add(null);
             for (int i = 0; i < _tower.SliceCount; i++)
             {
                 var slice = _tower.SliceLook(i);
                 if (slice == null || slice == _slices[i]) continue;
                 _slices[i] = slice;
+                _holds.RemoveAll(h => h == null);   // a rebuilt tower took its old holds with it
                 foreach (var hold in slice.GetComponentsInChildren<Hold>())
                 {
                     var look = NewShadow(hold.transform, "Wall shadow");
@@ -117,7 +125,8 @@ namespace Piglings.Presentation
                     look.transform.localScale = Vector3.one * (2f * PolishShapes.Reach * _definition.WallShadowPegRadius);
                     look.sprite = _art[PolishShape.BallShadow];
                     look.color = _definition.WallShadowColour;
-                    look.enabled = true;
+                    look.enabled = _holdsOn;
+                    _holds.Add(look);
                 }
             }
         }

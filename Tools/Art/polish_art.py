@@ -15,15 +15,18 @@ What it does, by step of the issue:
               sprite doesn't move, so the skinned meshes, the ball and the collider are untouched.
   3. walls    straw, wood and brick keep their drawing at half the contrast; stripes and zigzag stay as they are.
   4. stones   level 2 and 3 leave the wolf's cold colours: moss green and plum.
-  5. repairs  one per wall: rope in the straw, nailed plank in the wood, new bricks in the brick, a patch on the red one.
+  5. repairs  one per wall: rope round the straw's post, nailed plank in the wood, new bricks in the brick, two boards on the
+              red one. Each wall also gets a second file, <name>_b.png, with the repair on the other side, for stacked floors.
+              It comes with a .meta (a new id, everything else as the first one's), so it uses the same relief map.
 """
 import argparse
 import math
 import pathlib
 import shutil
+import uuid
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage as ndi
 
 DARK = (41, 33, 47)         # the one dark of the whole game
@@ -193,7 +196,11 @@ def draw(size, paint, k=4):
     return im.resize(size, Image.LANCZOS)
 
 
+LEFT = False   # drawing for the mirrored file: its shadows must still fall to the right once it is turned back
+
+
 def shaded(layer, dx=6, dy=9):
+    dx = -dx if LEFT else dx
     al = np.asarray(layer)[..., 3] / 255.0
     sh = np.zeros((*al.shape, 4), "uint8")
     sh[..., 3] = (ndi.gaussian_filter(shift(al, dx, dy), 1.0) * SHADOW_ALPHA * 0.75 * 255).round()
@@ -248,7 +255,7 @@ def repair_red(im, box):
 
 
 def repair_brick(im, box):
-    # Two bricks that fell out and were replaced, from another batch, in fresh pale mortar. On the wall's own grid.
+    # Two bricks that fell out and were replaced, from another batch, on the wall's own grid and in its own mortar.
     a = np.asarray(im).astype(int)
     x0, y0, x1, y1 = box
     wall = a[y0:y1, x0:x1, :3].sum(-1)
@@ -257,32 +264,42 @@ def repair_brick(im, box):
     joints = [y for i, y in enumerate(joints) if i == 0 or y - joints[i - 1] > 20]
     top = [y for y in joints if y > 90][0]
     step = int(round(np.median(np.diff(joints))))
+    mortar = tuple(int(v) for v in np.median(a[y0 + top + 1, x1 - 230:x1 - 30, :3], axis=0))
     def bricks(d, k):
         for x, y, w, c in ((8, 8, 122, (221, 132, 88)), (72, 8 + step, 122, (196, 106, 68))):
-            d.rectangle([(x - 7) * k, (y - 5) * k, (x + w + 7) * k, (y + step - 5) * k], fill=(214, 176, 146))
+            d.rectangle([(x - 7) * k, (y - 5) * k, (x + w + 7) * k, (y + step - 5) * k], fill=mortar)
             d.rectangle([x * k, y * k, (x + w) * k, (y + step - 11) * k], fill=c)
             d.rectangle([x * k, y * k, (x + w) * k, (y + 7) * k], fill=tuple(min(255, v + 22) for v in c))
     return put(im, draw((210, 2 * step + 10), bricks), x1 - 236, y0 + top + 2)
 
 
 def repair_straw(im, box):
-    # A band of rope round the bundle, with a knot and two loose ends.
-    w, h = 210, 130
+    # A rope tied round the post, holding the straw to it: two turns, a knot, two loose ends.
+    post = 2080 - box[2]   # its width in this file (the play area's edge is at 2080)
+    w, h, turn = post + 96, 132, 78   # turn: how far the rope reaches over the straw, to the knot
     rope, dark = (232, 208, 160), (150, 112, 62)
     def paint(d, k):
-        for y in (38, 62):
-            d.rectangle([0, (y - 10) * k, w * k, (y + 10) * k], fill=rope)
-            for x in range(-10, w + 10, 17):
+        for y in (36, 60):
+            d.rounded_rectangle([(96 - turn) * k, (y - 10) * k, (w + 20) * k, (y + 10) * k], 10 * k, fill=rope)
+            for x in range(96 - turn + 8, w + 10, 17):
                 d.line([(x * k, (y + 10) * k), ((x + 13) * k, (y - 10) * k)], fill=dark, width=4 * k)
-        cx = 96
-        for ex, ey in ((cx - 26, 122), (cx + 30, 114)):
-            d.line([(cx * k, 54 * k), (ex * k, ey * k)], fill=dark, width=17 * k)
-            d.line([(cx * k, 54 * k), (ex * k, ey * k)], fill=rope, width=11 * k)
-        d.ellipse([(cx - 25) * k, 25 * k, (cx + 25) * k, 75 * k], fill=dark)
-        d.ellipse([(cx - 20) * k, 30 * k, (cx + 20) * k, 70 * k], fill=rope)
-        d.arc([(cx - 14) * k, 34 * k, (cx + 22) * k, 74 * k], 170, 300, fill=dark, width=5 * k)
-    layer = shaded(draw((w, h), paint), 4, 9)
-    return put(im, layer, box[2] - w, 90)
+        cx = 96 - turn + 14
+        for ex, ey in ((cx - 12, 120), (cx + 32, 110)):
+            d.line([(cx * k, 52 * k), (ex * k, ey * k)], fill=dark, width=17 * k)
+            d.line([(cx * k, 52 * k), (ex * k, ey * k)], fill=rope, width=11 * k)
+        d.ellipse([(cx - 25) * k, 23 * k, (cx + 25) * k, 73 * k], fill=dark)
+        d.ellipse([(cx - 20) * k, 28 * k, (cx + 20) * k, 68 * k], fill=rope)
+        d.arc([(cx - 14) * k, 32 * k, (cx + 22) * k, 72 * k], 170, 300, fill=dark, width=5 * k)
+    return put(im, shaded(draw((w, h), paint), 4, 9), box[2] - 96, 90)
+
+
+def other_side(repair, im, box):
+    global LEFT
+    LEFT = True
+    turned = ImageOps.mirror(im)
+    done = ImageOps.mirror(repair(turned, (im.width - box[2], box[1], im.width - box[0], box[3])))
+    LEFT = False
+    return done
 
 
 # ---- all of it ----
@@ -313,10 +330,17 @@ def main():
     job("Pegs/peg_shelf.png", lambda im: under(im, *SHELF_SHADOW))
     job("Barn/barn_perch.png", stronger_shadow)
     job("Barn/barn_perch_sign.png", stronger_shadow)
-    job(slices + "barn_slice.png", lambda im: repair_red(im, box))
-    job(slices + "barn_slice_wood.png", lambda im: repair_wood(quiet(im, plain), box))
-    job(slices + "barn_slice_brick.png", lambda im: repair_brick(quiet(im, plain), box))
-    job(slices + "barn_slice_straw.png", lambda im: repair_straw(quiet(im, plain), box))
+    for name, repair in (("", repair_red), ("_wood", repair_wood), ("_brick", repair_brick), ("_straw", repair_straw)):
+        rel = f"{slices}barn_slice{name}.png"
+        base = lambda im, n=name: quiet(im, plain) if n else im
+        job(rel, lambda im: repair(base(im), box))
+        second = rel.replace(".png", "_b.png")
+        other_side(repair, base(load(args.art / rel)), box).save(target / second)
+        meta = (args.art / (rel + ".meta")).read_text()
+        guid = uuid.uuid5(uuid.NAMESPACE_URL, "piglings/" + second).hex   # the same id on every run
+        old = meta.split("guid: ", 1)[1].split("\n", 1)[0]
+        (target / (second + ".meta")).write_text(meta.replace("guid: " + old, "guid: " + guid, 1))
+        print("wrote", second, "and its .meta")
     for name, hue in STONE_HUES.items():
         job(f"Props/Weapons/Stone/{name}.png", lambda im, h=hue: recolour(im, *h))
 
