@@ -62,14 +62,28 @@ static void DrumAndMoonChecks(){
  // --- The shelf by hand (ShelfPick.Put) ---
  { string T(IReadOnlyList<string> x)=>string.Join(",",x); var own=new[]{"bouncy","bomb","splitter","gravity"}; var shelf=new[]{"bouncy","bomb","splitter"};
    var put=ShelfPick.Put(shelf,own,"gravity","bomb",3);
-   Check(put.Kind==ShelfPickKind.PutIn && put.Peg=="gravity" && T(put.Shelf)=="bouncy,splitter,gravity" && T(shelf)=="bouncy,bomb,splitter","a peg put on a taken place: it's in and the other is out, in one move, the shelf as full as before");
+   Check(put.Kind==ShelfPickKind.PutIn && put.Peg=="gravity" && T(put.Shelf)=="bouncy,gravity,splitter" && T(shelf)=="bouncy,bomb,splitter","a peg put on a taken place: it's in and the other is out, in one move, the shelf as full as before");
    Check(ShelfPick.Put(shelf,own,"gravity",null,3).Kind==ShelfPickKind.Full && ShelfPick.Put(new[]{"bouncy","bomb"},own,"gravity",null,3).Kind==ShelfPickKind.PutIn,"an empty place takes a peg; a full shelf needs to know which one goes");
    Check(!ShelfPick.Put(shelf,own,"bomb","bouncy",3).Changed && !ShelfPick.Put(shelf,new[]{"bouncy"},"gravity","bomb",3).Changed,"a peg already on the shelf, or not owned: nothing changes");
    Check(ShelfPick.Put(new[]{"bouncy"},own,"gravity","bouncy",1).Changed,"one place only: the drum can still exchange it (the click couldn't)");
    var p=new ShelfPlaces(); p.Follow(shelf,3); Check(p.At(0)=="bouncy" && p.At(2)=="splitter" && p.PlaceOf("gravity")==-1,"places: the saved shelf, in its order");
-   p.Put("gravity",1); p.Follow(put.Shelf,3); Check(p.At(1)=="gravity" && p.At(0)=="bouncy" && p.At(2)=="splitter","places: a peg stays where the hand put it, though the save sorts the shelf");
+   p.Put("gravity",1); p.Follow(put.Shelf,3); Check(p.At(1)=="gravity" && p.At(0)=="bouncy" && p.At(2)=="splitter","places: a peg stays where the hand put it, and the save agrees");
    p.Swap(0,2); p.Follow(put.Shelf,3); Check(p.At(0)=="splitter" && p.At(2)=="bouncy","places: two that traded stay traded");
    p.Follow(new[]{"bouncy","bomb"},3); Check(p.At(2)=="bouncy" && p.At(0)=="bomb" && p.At(1)==null,"places: a type that left leaves its place, a new one takes the first empty one"); }
+
+ { string T(IReadOnlyList<string> x)=>string.Join(",",x); var own=new[]{"bouncy","bomb","splitter"}; var shelf=new[]{"bouncy","bomb","splitter"};
+   var p=new ShelfPlaces(); p.Follow(shelf,3); p.Swap(0,2); var moved=ShelfPick.Arrange(shelf,p.InOrder());
+   Check(moved.Kind==ShelfPickKind.Arranged && moved.Changed && T(moved.Shelf)=="splitter,bomb,bouncy","two pegs that traded places: the new order is a change to save");
+   var bus=new Piglings.Events.EventBus(); var prog=new Progression(bus,null); prog.SetShelf(moved.Shelf); var plan=new CampaignPlan(new[]{"n1"},new string[]{null},own);
+   ProfileJson.Read(ProfileJson.Write(prog.Profile),out var back,out _); var again=new ShelfPlaces(); again.Follow(plan.ShelfFor(back,3),3);
+   Check(again.At(0)=="splitter" && again.At(2)=="bouncy","…and after a reload they still stand that way"); prog.Dispose();
+   Check(!ShelfPick.Arrange(shelf,shelf).Changed && !ShelfPick.Arrange(shelf,new[]{"bomb","splitter"}).Changed && !ShelfPick.Arrange(shelf,new[]{"bomb","bomb","splitter"}).Changed && !ShelfPick.Arrange(shelf,new[]{"bomb","splitter","gravity"}).Changed,"the same order, or other types: nothing to save");
+   p.Follow(new[]{"bouncy","bomb"},3); Check(T(p.InOrder())=="bomb,bouncy","an empty place isn't saved, the order around it is"); }
+
+ // --- The hint: something rattles by itself until the player has moved something ---
+ { var h=new HintClock(); int n=0; for(float t=0;t<10f;t+=0.02f) if(h.Due(t,4f)) n++; Check(n==3,"hint: after 1.2 s, then every 4 s");
+   for(float t=10f;t<20f;t+=0.02f) if(h.Due(t,4f)) n++; Check(n>=5,"hint: it goes on as long as nothing was moved (a stray tap tells it nothing)");
+   h.Finish(); Check(!h.Due(100f,4f) && h.Done && !new HintClock().Due(50f,0f),"hint: moved once, never again; 0 = off"); }
 
  // --- The moon ---
  { var floors=new[]{2,3,4,3,5}; var m=new MoonPath(floors,new[]{true,true,true,false,false});
@@ -85,6 +99,15 @@ static void DrumAndMoonChecks(){
    Check(whole && smooth && within,"moon: every night has its own tower, and between two nights it never jumps");
    Check(m.MostFloors()==4 && new MoonPath(floors,new[]{true,false,false,false,true}).MostFloors()==5 && new MoonPath(new[]{2,6},new[]{true,false}).MostFloors()==4,"moon: the floors to have ready include the locked nights it passes and the little give past the last one");
    var single=new MoonPath(new[]{2},new[]{true}); Check(single.At(0f)==(0f,0f) && single.Hold(5f,out _)==0f && single.Nearest(3f)==0 && new MoonPath(new int[0],new bool[0]).Nearest(0f)==-1,"moon: one night, or none: nothing breaks"); }
+
+ { var m=new MoonPath(new[]{2,3,4},new[]{true,true,true}); var r=new MoonRide(0.4f); r.Set(0f);
+   r.Press(0.1f); Check(!r.Moving && !r.Release(m) && r.Position==0f && !r.Going,"moon: a click on it standing still moves nothing");
+   r.GoTo(2); for(int i=0;i<20;i++) r.Step(1f/60f); float at=r.Position; r.Press(at+0.05f); bool still=true; for(int i=0;i<20;i++){ r.Step(1f/60f); if(r.Position!=at) still=false; }
+   Check(at>0.2f && at<1.8f && still && r.Moving,"moon caught on its way: it stops in the hand, and the choice isn't made yet");
+   r.DragTo(at+0.17f,m,out _); Check(Near(r.Position,at+0.12f),"…and goes on from there with the hand: no jump back");
+   Check(r.Release(m) && r.Going && r.To==m.Nearest(at+0.12f),"…let go, it settles on the nearest night");
+   for(int i=0;i<200 && !r.Step(1f/60f);i++){} Check(r.Position==r.To && !r.Moving,"…and arrives, once");
+   r.Set(0f); r.GoTo(2); for(int i=0;i<15;i++) r.Step(1f/60f); r.Press(r.Position); Check(r.Release(m) && r.Going,"moon caught and let go without a move: it still settles, it never hangs between two nights"); }
 
  // --- The tower by hand: the same curves as the one that changes by itself (TowerChangeTimeline) ---
  { Check(TowerChangeTimeline.AwayAt(3f,2)==0f && TowerChangeTimeline.AwayAt(3f,3)==1f && TowerChangeTimeline.AwayAt(2.5f,2)==0.25f && TowerChangeTimeline.AwayAt(9f,0)==0f,"tower by hand: 3 floors = the third is in and the fourth is out, 2.5 = the third halfway");

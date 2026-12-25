@@ -10,6 +10,7 @@ namespace Piglings.Meta
         TakenOff,  // it stays home now, and its place is empty
         Full,      // no room: nothing changed, one has to come off first
         LastOne,   // it's the only one in: nothing changed, the night needs at least one type
+        Arranged,  // the same types in another order (#125)
     }
 
     /// <summary>One click's result: the shelf after it, and the type that was clicked.</summary>
@@ -18,7 +19,7 @@ namespace Piglings.Meta
         public readonly ShelfPickKind Kind;
         public readonly IReadOnlyList<string> Shelf;
         public readonly string Peg;
-        public bool Changed => Kind == ShelfPickKind.PutIn || Kind == ShelfPickKind.TakenOff;
+        public bool Changed => Kind == ShelfPickKind.PutIn || Kind == ShelfPickKind.TakenOff || Kind == ShelfPickKind.Arranged;
 
         public ShelfPickResult(ShelfPickKind kind, IReadOnlyList<string> shelf, string peg = null)
         {
@@ -38,7 +39,7 @@ namespace Piglings.Meta
     public static class ShelfPick
     {
         /// <summary>
-        /// The shelf from a saved pick, in campaign order: the saved types still owned — places the player left empty stay empty.
+        /// The shelf from a saved pick, in the order it was saved: the saved types still owned — places the player left empty stay empty.
         /// Nothing saved (an older save, a new one) or nothing of it owned: the first owned types, as many as fit.
         /// </summary>
         public static List<string> For(IReadOnlyList<string> owned, IReadOnlyList<string> saved, int capacity)
@@ -48,11 +49,10 @@ namespace Piglings.Meta
             if (saved != null)
                 foreach (var id in saved)
                     if (picked.Count < capacity && Contains(owned, id) && !picked.Contains(id)) picked.Add(id);
-            bool never = picked.Count == 0;
-            var shelf = new List<string>();
-            foreach (var id in owned)
-                if (never ? shelf.Count < capacity : picked.Contains(id)) shelf.Add(id);
-            return shelf;
+            if (picked.Count == 0)
+                foreach (var id in owned)
+                    if (picked.Count < capacity) picked.Add(id);
+            return picked;
         }
 
         /// <summary>How many places the shelf shows: what fits, but never more than the player could fill.</summary>
@@ -72,7 +72,9 @@ namespace Piglings.Meta
             }
             if (now.Count >= capacity) return new ShelfPickResult(ShelfPickKind.Full, now, id);
             now.Add(id);
-            return new ShelfPickResult(ShelfPickKind.PutIn, For(owned, now, capacity), id);
+            // A click says nothing about a place: campaign order, so a second click gives back the same shelf.
+            now.Sort((a, b) => IndexOf(owned, a).CompareTo(IndexOf(owned, b)));
+            return new ShelfPickResult(ShelfPickKind.PutIn, now, id);
         }
 
         /// <summary>
@@ -85,10 +87,31 @@ namespace Piglings.Meta
             var now = shelf != null ? new List<string>(shelf) : new List<string>();
             if (owned == null || !Contains(owned, id) || now.Contains(id)) return new ShelfPickResult(ShelfPickKind.Refused, now, id);
             var next = new List<string>(now);
-            if (instead != null) next.Remove(instead);
-            if (next.Count >= capacity) return new ShelfPickResult(ShelfPickKind.Full, now, id);
-            next.Add(id);
-            return new ShelfPickResult(ShelfPickKind.PutIn, For(owned, next, capacity), id);
+            int at = instead != null ? next.IndexOf(instead) : -1;
+            if (at >= 0) next[at] = id;      // it stands where the other one stood
+            else if (next.Count >= capacity) return new ShelfPickResult(ShelfPickKind.Full, now, id);
+            else next.Add(id);
+            return new ShelfPickResult(ShelfPickKind.PutIn, next, id);
+        }
+
+        /// <summary>The same types in the order the hand put them (#125). Refused if it isn't the same types, or nothing moved.</summary>
+        public static ShelfPickResult Arrange(IReadOnlyList<string> shelf, IReadOnlyList<string> order)
+        {
+            var now = shelf != null ? new List<string>(shelf) : new List<string>();
+            bool moved = false;
+            if (order == null || order.Count != now.Count) return new ShelfPickResult(ShelfPickKind.Refused, now);
+            for (int i = 0; i < order.Count; i++)
+            {
+                if (IndexOf(order, now[i]) < 0) return new ShelfPickResult(ShelfPickKind.Refused, now);
+                moved |= order[i] != now[i];
+            }
+            return moved ? new ShelfPickResult(ShelfPickKind.Arranged, new List<string>(order)) : new ShelfPickResult(ShelfPickKind.Refused, now);
+        }
+
+        private static int IndexOf(IReadOnlyList<string> list, string id)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i] == id) return i;
+            return -1;
         }
 
         private static bool Contains(IReadOnlyList<string> list, string id)

@@ -83,6 +83,12 @@ namespace Piglings.Simulation
             return result.Changed;
         }
 
+        /// <summary>The shelf's pegs in another order, by hand (#125). Nothing is chosen, so no answer; it's saved, and the shelf over the pig stands the same way.</summary>
+        public void Arrange(IReadOnlyList<string> order)
+        {
+            if (IsOpen && session != null) session.ArrangeShelf(order);
+        }
+
         protected override PickAnswer Chosen(int index)
         {
             Selected = index;

@@ -386,6 +386,14 @@ namespace Piglings.Simulation
             return ApplyShelf(ShelfPick.Put(shelf, Plan.UnlockedPegs(Profile), peg.Id, instead, campaign.PegTypesOnShelf));
         }
 
+        /// <summary>The drum (#125): the same types in another order (two of the shelf traded places). Only in Dusk.</summary>
+        public ShelfPickResult ArrangeShelf(IReadOnlyList<string> order)
+        {
+            var shelf = ShelfTypes;
+            if (Plan == null || State.Phase != NightPhase.Dusk) return new ShelfPickResult(ShelfPickKind.Refused, shelf);
+            return ApplyShelf(ShelfPick.Arrange(shelf, order));
+        }
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;
@@ -789,18 +797,17 @@ namespace Piglings.Simulation
         }
 
         // One socket per Hold (PegBoard). No board = no sockets: every round is then just a refill pause.
-        // The shelf: the types the player picked (#107, ShelfTypes) × the copies each one's mastery owns — in campaign order,
-        // so a type keeps its place on the perch whichever order the picks were made in.
+        // The shelf: the types the player picked (#107, ShelfTypes) × the copies each one's mastery owns — in the
+        // shelf's own order, so the perch over the pig stands like the shelf in the barn (#125).
         private PegSetup BuildPegs(int sockets)
         {
             var loadout = new List<(PegType, int)>();
             _pegDefs.Clear();
             // A type earns one same-type follow-up per N copies; the referee gives the chain once per round.
             var followUps = new List<string>();
-            var shelf = new List<string>(ShelfTypes);
-            foreach (var id in Plan.UnlockedPegs(_progression.Profile))
+            foreach (var id in ShelfTypes)
             {
-                var peg = shelf.Contains(id) ? campaign.FindPeg(id) : null;
+                var peg = campaign.FindPeg(id);
                 if (peg == null) continue;
                 var status = PegStatusFor(peg);
                 _pegDefs.Add(peg);

@@ -35,7 +35,7 @@ namespace Piglings.Simulation
     ///  - drop it anywhere else: it flies back. Two pegs of the shelf trade places;
     ///  - drag the wood (or the drum's head): the drum rolls with the hand and settles by itself on a side that has pegs. A click on a
     ///    wedge of the head rolls to it, and every peg of its families rattles, wherever it hangs.
-    /// New, because a finger has no hover: until the first touch something rattles by itself every few seconds.
+    /// New, because a finger has no hover: until the player has moved something, something rattles by itself every few seconds.
     ///
     /// Everything is in this object's own units (its Transform places and scales the whole thing); no colliders, like the rest of the barn
     /// room. NightFlow opens the picker (WHEN), this owns HOW. PegDrumView draws it. What it does to the shelf goes through PegPicker.Put.
@@ -79,7 +79,7 @@ namespace Piglings.Simulation
         [SerializeField, Min(0.01f)] private float rollSeconds = 0.4f;
         [Tooltip("The drum's own wobble as it settles (degrees of roll).")]
         [SerializeField, Min(0f)] private float rollWobble = 2.4f;
-        [Tooltip("Until the first touch: something rattles by itself this often (seconds; 0 = never).")]
+        [Tooltip("Until the player has moved something: something rattles by itself this often (seconds; 0 = never).")]
         [SerializeField, Min(0f)] private float hintSeconds = 4f;
 
         private const float SeenEnough = 0.35f;   // cos of the roll: a peg further round the drum than this can't be taken
@@ -97,8 +97,8 @@ namespace Piglings.Simulation
         private float _rolledLandedAt = float.NegativeInfinity;
         private PegFamily _calling;                  // the families rattling after a click on the head
         private float _callingUntil;
-        private bool _touched, _shown;
-        private float _hintAt;
+        private readonly HintClock _hint = new HintClock();
+        private bool _shown;
 
         // ---------- what the view reads ----------
 
@@ -225,7 +225,7 @@ namespace Piglings.Simulation
                 else if (_pressed != null || _held != null || _rolling) Release(point);
                 // A finger that has left the screen hovers over nothing.
                 if (!down && !overUi && !(pointer is Touchscreen)) hovered = PegAt(point);
-                Hint();
+                if (!down && _hint.Due(Time.time, hintSeconds)) Hint();
             }
             else if (_pressed != null || _held != null || _rolling) Cancel();
 
@@ -239,7 +239,6 @@ namespace Piglings.Simulation
 
         private void Press(Vector2 point)
         {
-            _touched = true;
             _pressPoint = point;
             _pressed = PegAt(point);
             if (_pressed != null) { _grabOffset = PositionOf(_pressed) - point; return; }
@@ -257,7 +256,7 @@ namespace Piglings.Simulation
             var moved = point - _pressPoint;
             if (_rolling)
             {
-                if (!_rolled) { if (!SliceDrag.IsDrag(moved.x, moved.y, dragThreshold)) return; _rolled = true; }
+                if (!_rolled) { if (!SliceDrag.IsDrag(moved.x, moved.y, dragThreshold)) return; _rolled = true; _hint.Finish(); }
                 // On the drum the wood under the hand moves with it; on the head it's a wheel.
                 if (_onHead)
                 {
@@ -272,6 +271,7 @@ namespace Piglings.Simulation
             if (_pressed != null && _held == null)
             {
                 if (!_pressed.Entry.Owned || !SliceDrag.IsDrag(moved.x, moved.y, dragThreshold)) return;
+                _hint.Finish();
                 _held = _pressed;
                 _held.State = DrumPegState.Held;
                 _lastX = point.x;
@@ -307,6 +307,7 @@ namespace Piglings.Simulation
                 case SliceDropKind.Swap:
                     var other = PegOn(target);
                     _places.Swap(from, target);
+                    picker.Arrange(_places.InOrder());   // the shelf over the pig stands the same way
                     held.Place = target;
                     if (other != null) { other.Place = from; Fly(other, PlaceAt(target), rollSeconds); }
                     break;
@@ -343,6 +344,7 @@ namespace Piglings.Simulation
             {
                 int side = _layout.GroupAt(AngleOnHead(point) - _roll.Angle);
                 if (side < 0) return;
+                _hint.Finish();
                 _roll.RollTo(side);
                 _calling = _layout.Groups[side];
                 _callingUntil = Time.time + rollSeconds + 0.9f;
@@ -376,10 +378,6 @@ namespace Piglings.Simulation
 
         private void Hint()
         {
-            if (_touched || hintSeconds <= 0f) return;
-            if (_hintAt <= 0f) { _hintAt = Time.time + 1.2f; return; }
-            if (Time.time < _hintAt) return;
-            _hintAt = Time.time + hintSeconds;
             var can = _pegs.FindAll(p => p.Entry.Owned && p.State == DrumPegState.OnDrum && FacingOf(p) > 0.7f);
             if (can.Count > 0) can[Random.Range(0, can.Count)].LandedAt = Time.time;
             else _rolledLandedAt = Time.time;   // nothing to take on this side: the drum itself

@@ -46,7 +46,7 @@ static void BarnHubChecks(){
    var three=new[]{"bouncy","bomb","splitter"};
    Check(S(ShelfPick.For(three,new string[0],2))=="bouncy,bomb","shelf: never picked → the first owned types, as many as fit");
    Check(S(ShelfPick.For(new[]{"bouncy"},null,2))=="bouncy","shelf: one type owned, two fit → just that one");
-   Check(S(ShelfPick.For(three,new[]{"splitter","bouncy"},2))=="bouncy,splitter","shelf: a saved pick, shown in campaign order");
+   Check(S(ShelfPick.For(three,new[]{"splitter","bouncy"},2))=="splitter,bouncy","shelf: a saved pick, in the order it was saved (#125: the hand gives it one)");
    Check(S(ShelfPick.For(three,new[]{"splitter"},2))=="splitter","shelf: a place left empty stays empty — nothing fills it behind the player's back");
    Check(S(ShelfPick.For(new[]{"bouncy","bomb"},new[]{"splitter","bomb"},2))=="bomb" && S(ShelfPick.For(new[]{"bouncy","bomb"},new[]{"splitter"},2))=="bouncy,bomb",
          "shelf: a type not owned (any more) drops out; if nothing is left of the pick, the default — never an empty shelf");
