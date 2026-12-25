@@ -13,7 +13,7 @@ namespace Piglings.Simulation
         Falling,     // dynamic ball, bouncing through the holds; can knock others loose. Knocked loose = straight here,
                      // the Break clip plays in flight (BreaksInFlight)
         Breaching,   // got to the roof: climbs onto the perch, takes the stone, jumps off; collider off, hard time limit
-        Removed      // hit the ground / timed out / breach over; about to be destroyed
+        Removed      // landed (it still falls out of the picture, collider off) / timed out / breach over; about to be destroyed
     }
 
     /// <summary>
@@ -80,6 +80,11 @@ namespace Piglings.Simulation
         /// <summary>The Break clip's length (RobotDefinition ▸ Break Duration). RobotView hides the limbs after it in flight.</summary>
         public float BreakSeconds => _def != null ? _def.BreakDuration : 0f;
 
+        /// <summary>It touched the warning line and is still climbing (#143). It keeps the mark until it is knocked off or breaches.</summary>
+        public bool PastLine { get; private set; }
+        /// <summary>How close it is to the roof since the line: 0 at the line, 1 at the roof (LineRisk).</summary>
+        public float LineShare => PastLine ? LineRisk.Share(body.position.y - _lineY, _lineToRoof) : 0f;
+
         // For views on the robot prefab: they can't hold a scene reference to the NightSession,
         // so they reach the bus through their robot. Null until Initialize.
         public NightSession Session => _session;
@@ -88,6 +93,8 @@ namespace Piglings.Simulation
 
         private NightSession _session;
         private RobotDefinition _def;
+        private float _lineY, _lineToRoof;   // where it touched the warning line, and the climb from there to the roof
+        private float _fallOut;        // landed: seconds it still falls, out of play (GroundZone); 0 = gone at once
         private bool _swept;           // counted by the end-of-night sweep (RobotSwept); may still be holding on (LetGo)
         private float _climbSpeed;
         private float _breakTimer;
@@ -138,6 +145,8 @@ namespace Piglings.Simulation
             // The events first, as before the hold was removed: the chain counts this robot (RobotLostGrip) and the impact
             // hit-stop starts (RobotKnocked) before the ball moves. Neither depends on how long the robot held on.
             _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
+            // After it: the wolfbot is in the chain by now, so the Rules can pay its bonus into it.
+            if (PastLine) _session.Bus.Publish(new RobotHitPastLine(Id, chain, LineShare, body.position.x, body.position.y));
             _session.Bus.Publish(new RobotKnocked(Id, chain, _knock.ImpactSpeed, _knock.Speed,
                                                   impact.IsBlast ? body.position.x : impact.Point.x,
                                                   impact.IsBlast ? body.position.y : impact.Point.y,
@@ -146,6 +155,15 @@ namespace Piglings.Simulation
             // step, so changing the body type here is safe. Through an impact freeze (time scale 0) the ball waits at the
             // contact with its velocity set and leaves on the first physics step after it.
             SetState(RobotState.Falling);
+        }
+
+        /// <summary>It touched the warning line (DangerZone). <paramref name="toRoof"/>: the climb left from here to the roof.</summary>
+        public void TouchLine(float toRoof)
+        {
+            if (PastLine || !CanLoseGrip) return;
+            PastLine = true;
+            _lineY = body.position.y;
+            _lineToRoof = toRoof;
         }
 
         private KnockResult KnockFor(in RobotImpact impact)
@@ -217,7 +235,14 @@ namespace Piglings.Simulation
             if (!Chain.IsNone)
                 _session.Bus.Publish(new ChainBodyLeft(Id, Chain, reason == RemovalReason.HitGround, at.x, at.y, velocity.x, velocity.y));
             _session.Bus.Publish(new RobotRemoved(Id, Chain, reason));
-            Destroy(gameObject);
+            Destroy(gameObject, _fallOut);
+        }
+
+        // Landed (#144): the line is inside the picture now, so the ball falls on out of it instead of vanishing in view.
+        private void Land(GroundZone ground)
+        {
+            _fallOut = ground.FallOutSeconds;
+            Remove(RemovalReason.HitGround);
         }
 
         private void SetState(RobotState next)
@@ -256,6 +281,9 @@ namespace Piglings.Simulation
                     _breachElapsed = 0f;
                     break;
                 case RobotState.Removed:
+                    // Off, so a ball falling out of the picture can't hit the wolfbots that have only just started to climb.
+                    ballCollider.enabled = false;
+                    if (_fallOut > 0f) break;
                     body.bodyType = RigidbodyType2D.Kinematic;
                     body.linearVelocity = Vector2.zero;
                     break;
@@ -352,7 +380,7 @@ namespace Piglings.Simulation
         {
             // Zones are triggers. Robot-vs-robot hits are real collisions (see OnCollisionEnter2D).
             if (other.TryGetComponent(out BarnTopZone zone)) ReachTop(zone);
-            else if (other.TryGetComponent(out GroundZone _) && State == RobotState.Falling) Remove(RemovalReason.HitGround);
+            else if (other.TryGetComponent(out GroundZone ground) && State == RobotState.Falling) Land(ground);
         }
     }
 }

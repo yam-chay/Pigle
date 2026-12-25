@@ -82,6 +82,10 @@ Every tunable value has **one owner**, and the Inspector shows only what matters
 - **MULT** (depth): starts at 1; + `multPerNewDepth` each time the chain reaches a NEW depth (once per level, never per robot —
   wide chains don't gain mult); + a special peg's `multBonus` when it triggers (`ChainTracker.AddPegGain`: Bouncy by stones and
   balls, once per peg per hitter; Splitter / Bomb 0 by default).
+- **Past the warning line** (#143): a robot knocked off after it touched the danger line and before it breached (by a stone, ball
+  or bomb) adds a bonus to SCORE, once: `Scoring` ▸ Line Bonus At Line (10) rising evenly to At Roof (30); Line Bonus On is the
+  switch. `RobotController` publishes the fact (`RobotHitPastLine`), `ChainTracker` pays it (`ChainGained(Line)`, then
+  `LineBonusPaid(chain, robot, score, share, x, y)`: effects and sound hook that one).
 - **Result** at the close = SCORE × MULT × the hour multiplier of the hour it was thrown in, rounded once (`ScoreCurve.Result`).
 - **Raw, then the remainder**: every SCORE gain goes into `NightState.Score` at once (the bar moves as the chain falls) and is
   published as `ChainGained(cause Stone / Wolf / PlainPeg / Peg, source, socket, scoreAdded, multAdded, running score, mult,
@@ -93,7 +97,7 @@ Every tunable value has **one owner**, and the Inspector shows only what matters
   `RobotScored`, Bouncy's score-only multiplier, the Splitter's value share.
 
 Outside chains, the wall publishes night-level facts:
-- A climbing robot crosses the danger line → `RobotEnteredDangerZone(robot)`, once per robot (published by `DangerZone`). A warning only: no robot state, and it never ends or changes the night.
+- A climbing robot crosses the danger line → `RobotEnteredDangerZone(robot)`, once per robot (published by `DangerZone`, which also marks the robot for the line bonus). No robot state, and it never ends or changes the night.
 - A climbing robot reaches the roof → it enters `Breaching` and publishes `RobotBreached(robot)`: **that is the breach**, counted by `NightReferee` at that moment. With stones left it takes the top stone (`StonesChanged(Stolen, robot)`); on an empty pile it takes nothing (M10.E — the loss is running out of stones, not a breach). When the breach sequence ends, `RobotRemoved(EnteredBarn)` is cleanup only and never counts again.
 - A flying stone or a falling ball touches something → `BodyImpact(body, chain, kind, surface, strength, point)` (#109), for sound and feel only — see "Audio".
 - Every change to the stone count → `StonesChanged(count, delta, cause, robot)`, published only by `NightReferee` (Thrown / Stolen / Added).
@@ -208,7 +212,7 @@ Only `RobotClimbing` touches `Zones`, so zones only ever see climbing (or just-h
 |---|---|---|
 | `BarnTopZone` | the breach line, just under the pig's hole (y ≈ 7.2) | A climbing robot touching it calls `ReachTop` → `Breaching` + `RobotBreached` = the breach, counted at that moment. `RobotRemoved(EnteredBarn)` follows after `BreachSeconds` as cleanup (not counted). Owns the perch's breach slots (claimed / released by breaching robots). Its other children are art only (perch pieces + the hanging "no wolves" sign): no colliders. |
 | `DangerZone` | just above the wall's top beam (y ≈ 6.275) | Has `NightSession` (serialized). A climbing robot entering it → `RobotEnteredDangerZone`, once per robot, all night. `RobotView` sets the Animator bool `InDanger`. No robot state. A warning only: it never ends or changes the night. |
-| `GroundZone` | below the barn | Marker. Falling balls and throwables touching it are removed. |
+| `GroundZone` | its top 0.1 above the bottom of the Night frame (#144; read from `CameraDirector` every step) | The landing line. A falling ball or stone touching it has landed: out of its chain, collider off, and it falls on out of the picture before it's destroyed. |
 
 ## The stones: one life, a real pile on the perch (M7.1)
 

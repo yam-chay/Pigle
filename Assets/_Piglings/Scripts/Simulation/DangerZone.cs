@@ -8,15 +8,17 @@ namespace Piglings.Simulation
     /// Trigger a little below the roof line (BarnTopZone). A climbing robot crossing it is about
     /// to breach: publishes RobotEnteredDangerZone, once per robot, all night long.
     ///
-    /// Unlike BarnTopZone (a plain marker the robot checks for), this zone publishes the event
-    /// itself: entering it changes nothing about the robot, so the robot shouldn't have to know
-    /// about it. No robot state either — "in danger" is a warning for views, never a rule: it doesn't
-    /// end or change the night. Not a phase of the robot's life.
+    /// It also marks the robot (TouchLine, #143): knocked off from here on, it pays a bonus that grows until the roof.
+    /// Not a phase of the robot's life: it climbs on as before, and the line never ends or changes the night.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public sealed class DangerZone : MonoBehaviour
     {
         [SerializeField] private NightSession session;
+        [Tooltip("The breach line: the bonus for a wolfbot past the warning line grows until it gets there. Empty = it stays at its smallest.")]
+        [SerializeField] private BarnTopZone roof;
+
+        private Collider2D _line, _roofLine;
 
         // Robots already announced. Ids are unique for the night, so this only grows by one per
         // robot that ever reaches the line — a few dozen a night at most.
@@ -30,6 +32,9 @@ namespace Piglings.Simulation
 
         private void Awake()
         {
+            _line = GetComponent<Collider2D>();
+            if (roof != null) _roofLine = roof.GetComponent<Collider2D>();
+            else Debug.LogWarning("DangerZone: no Roof, so the line's bonus doesn't grow. Run Piglings ▸ Test build ▸ Set up open scene.", this);
             if (session != null) session.SetGoldenLine(this);
         }
 
@@ -38,6 +43,8 @@ namespace Piglings.Simulation
             // Only a climbing robot is "about to breach". A robot already breaking has lost its grip.
             if (!other.TryGetComponent(out RobotController robot) || !robot.CanLoseGrip) return;
             if (!_announced.Add(robot.Id)) return;   // once per robot, even if it re-enters
+            // A robot touches both with the same point (its top), so the climb between is from bottom edge to bottom edge.
+            robot.TouchLine(_roofLine != null ? _roofLine.bounds.min.y - _line.bounds.min.y : 0f);
             session.Bus.Publish(new RobotEnteredDangerZone(robot.Id));
         }
     }
