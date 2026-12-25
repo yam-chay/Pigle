@@ -207,6 +207,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #120 local half: `Peg_Gravity` asset + placeholder sprite, families on the four existing pegs, Campaign ▸ night 3 unlocks it on dawn, Peg Types On Shelf = 3, room for a fourth type on the barn pegboard; play-check and capture. Steps in the PR.
 - [x] ☁ #125 Pegs and nights with no panel, cloud half (Yam's picks, 2026-12-25): the peg drum (`PegDrum`, `DrumLayout`, `DrumRoll`, `ShelfPick.Put`) and the night moon (`NightMoon`, `MoonPath`, `TowerChange` by hand). CoreCheck. Yam's optional idea, not built: pull the roof too, with a click to choose between nights of the same height.
   - [ ] 🖥 #125 Run the barn hub menu item again in TestNight, play the drum and the moon (mouse and touch), tune, commit scene, assets and `.meta`, capture.
+- [x] ☁ #127 The game's font, cloud half (Lilita One, Yam's pick, 2026-12-25): `GameFontTool`, sizes for the texts that got too wide, `›` instead of the arrow, peg names on the drum's tag. CoreCheck.
+  - [ ] 🖥 #127 Copy `LilitaOne-Regular.ttf` and `OFL.txt` to `Assets/_Piglings/Art/Fonts/`, open TestNight, run Piglings ▸ UI ▸ 3, read its report, look at the boards and popups, commit font assets, scene, prefabs, TMP Settings and `.meta`.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

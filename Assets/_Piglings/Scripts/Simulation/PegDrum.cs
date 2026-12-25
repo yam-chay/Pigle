@@ -77,6 +77,8 @@ namespace Piglings.Simulation
         [SerializeField, Min(0.01f)] private float homeSeconds = 0.18f;
         [Tooltip("The drum settling on a side, and a peg flying home from the shelf (seconds).")]
         [SerializeField, Min(0.01f)] private float rollSeconds = 0.4f;
+        [Tooltip("A clicked peg shows its name this long (seconds).")]
+        [SerializeField, Min(0f)] private float nameSeconds = 1.6f;
         [Tooltip("The drum's own wobble as it settles (degrees of roll).")]
         [SerializeField, Min(0f)] private float rollWobble = 2.4f;
         [Tooltip("Until the player has moved something: something rattles by itself this often (seconds; 0 = never).")]
@@ -90,6 +92,7 @@ namespace Piglings.Simulation
         private DrumLayout _layout;
         private string _built;                       // what the layout was made for
 
+        private DrumPeg _clicked;
         private DrumPeg _pressed, _held;             // under the pointer since the press; being dragged
         private bool _rolling, _rolled, _onHead;     // the press is on the wood; it has moved; it's on the head
         private Vector2 _pressPoint, _grabOffset;
@@ -109,6 +112,10 @@ namespace Piglings.Simulation
         public float Roll { get; private set; }
         public int Places => _places.Count;
         public DrumPeg Held => _held;
+        /// <summary>The peg whose name shows: the one in the hand, or an owned one just clicked (for a moment). Null = none.</summary>
+        public DrumPeg Named =>
+            _held ?? (_clicked != null && _clicked.Entry.Owned && _clicked.State != DrumPegState.Flying && Time.time - _clicked.LandedAt < nameSeconds
+                ? _clicked : null);
         /// <summary>The held peg's lean (degrees).</summary>
         public float Lean => _lean;
         /// <summary>The place the held peg would land on; -1 = none.</summary>
@@ -296,7 +303,7 @@ namespace Piglings.Simulation
             }
             var peg = _pressed;
             _pressed = null;
-            if (_held == null) { if (peg != null) peg.LandedAt = Time.time; return; }   // a click: a wobble (a locked peg says no the same way)
+            if (_held == null) { if (peg != null) { peg.LandedAt = Time.time; _clicked = peg; } return; }   // a click: a wobble (a locked peg says no the same way)
 
             var held = _held;
             int target = TargetPlace, from = held.Place;
@@ -364,7 +371,7 @@ namespace Piglings.Simulation
             Forget();
         }
 
-        private void Forget() { _pressed = _held = null; _rolling = false; TargetPlace = -1; }
+        private void Forget() { _pressed = _held = _clicked = null; _rolling = false; TargetPlace = -1; }
 
         private void Fly(DrumPeg peg, Vector2 from, float seconds)
         {
