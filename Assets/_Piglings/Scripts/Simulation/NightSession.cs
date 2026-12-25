@@ -165,6 +165,10 @@ namespace Piglings.Simulation
         public int HourGap(int hour) => _referee.Goal.HourGap(hour);
         /// <summary>How good a throw was: points ÷ the gap of the hour it was thrown in (1 = a whole hour's worth).</summary>
         public float ThrowQuality(int points, int hour) => _referee.Goal.ThrowQuality(points, hour);
+        /// <summary>A stone or Splitter piece started flying (its chain is set). For views that follow it, like RobotSpawner.Spawned.</summary>
+        public event System.Action<Throwable> StoneLaunched;
+        internal void AnnounceStone(Throwable stone) => StoneLaunched?.Invoke(stone);
+
         /// <summary>How many robots an open chain has knocked loose so far (0 if closed): the combo flash's count. Reads only.</summary>
         public int ChainDropped(ChainId chain) => _chains != null ? _chains.DroppedIn(chain) : 0;
         /// <summary>A robot's multiplier at this depth (×1, ×1.5, ×2…): the tutorial card shows the real numbers.</summary>

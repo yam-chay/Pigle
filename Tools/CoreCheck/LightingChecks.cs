@@ -140,19 +140,62 @@ static void FountainChecks(){
  bool Near(float a,float b)=>Math.Abs(a-b)<1e-3f;
  var ids=new IdAllocator(); var c=new ChainId(ids.Next()); var other=new ChainId(ids.Next()); const float bottom=2.5f;
  ChainBodyLeft Left(ChainId ch,bool landed,float x,float y,float vx=0f,float vy=-8f)=>new ChainBodyLeft(ids.Next(),ch,landed,x,y,vx,vy);
- var ex=new ChainExits();
+ var ex=new ChainExits(); bool Take(ChainExits from,ChainId ch,out float at){ bool gone=from.Gone(ch,out at); from.Forget(ch); return gone; }
  ex.Note(Left(c,true,-1f,0f),bottom); ex.Note(Left(c,true,1.5f,0f),bottom); ex.Note(Left(other,true,3f,0f),bottom);
- Check(ex.Take(c,out float x1) && Near(x1,1.5f),"chain exit: the LAST body to fall out gives the x, whatever it was; other chains don't mix in");
- Check(!ex.Take(c,out _) && ex.Take(other,out float xo) && Near(xo,3f),"chain exit: taken once, then forgotten");
+ Check(Take(ex,c,out float x1) && Near(x1,1.5f),"chain exit: the LAST body to fall out gives the x, whatever it was; other chains don't mix in");
+ Check(!Take(ex,c,out _) && Take(ex,other,out float xo) && Near(xo,3f),"chain exit: taken once, then forgotten");
  ex.Note(Left(c,true,-1f,0f),bottom); ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom);
- Check(ex.Take(c,out float x2) && Near(x2,-1f),"chain exit: a ball stuck on a hold at the end doesn't replace the last one that really fell out");
- ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom); Check(ex.Take(c,out float x3) && Near(x3,0.7f),"chain exit: nothing fell out = straight below where the last body ended");
- ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom); ex.Note(Left(c,false,2f,1f),bottom); Check(ex.Take(c,out float x4) && Near(x4,2f),"chain exit: a stone whose time ran out below the screen had already left it");
+ Check(Take(ex,c,out float x2) && Near(x2,-1f),"chain exit: a ball stuck on a hold at the end doesn't replace the last one that really fell out");
+ ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom); Check(Take(ex,c,out float x3) && Near(x3,0.7f),"chain exit: nothing fell out = straight below where the last body ended");
+ ex.Note(Left(c,false,0.7f,5f,0f,0f),bottom); ex.Note(Left(c,false,2f,1f),bottom); Check(Take(ex,c,out float x4) && Near(x4,2f),"chain exit: a stone whose time ran out below the screen had already left it");
  Check(Near(ChainExits.EdgeX(Left(c,true,1f,0.5f,2f,-8f),bottom),0.5f),"chain exit: goes back along the fall to where it crossed the edge");
  Check(ChainExits.EdgeX(Left(c,true,1f,-1000f,0f,-1f),bottom)==1f && Math.Abs(ChainExits.EdgeX(Left(c,true,1f,0f,2f,-0.02f),bottom)-1f)<=1.001f,"chain exit: F2's pretend body exits exactly at its x; a slow body is never sent far off");
+ { // Yam, 2026-12-25: exactly when the last link leaves the screen, not when it lands. Edge 2.5, radius 0.25: out below 2.25.
+  var w=new ChainExits(); GameId stone=ids.Next(), a=ids.Next(), b=ids.Next(); w.Join(c,stone,0.25f); w.Join(c,a,0.25f); w.Join(c,b,0.25f);
+  Check(!w.Gone(c,out _),"chain watch: a chain that has just started is not gone");
+  w.See(c,stone,0f,5f,bottom); w.See(c,a,1f,3f,bottom); w.See(c,b,-1f,6f,bottom);
+  w.See(c,stone,0f,2f,bottom); w.See(c,a,1f,2.3f,bottom); Check(!w.Gone(c,out _),"chain watch: a ball whose top still shows is on screen; the chain waits for it");
+  w.See(c,a,2f,2.2f,bottom); w.See(c,b,-1f,2.5f,bottom); Check(!w.Gone(c,out _),"chain watch: one ball left on screen = not yet");
+  w.See(c,b,-2f,2f,bottom); Check(w.Gone(c,out float gx) && Near(gx,-1.5f),"chain watch: gone on the very frame the last one is under the edge, at the x where it crossed (between the two frames), with nothing landed yet");
+  w.Note(new ChainBodyLeft(b,c,true,-3f,0f,0f,-8f),bottom); w.Note(new ChainBodyLeft(a,c,true,4f,0f,0f,-8f),bottom);
+  Check(w.Gone(c,out float gx2) && Near(gx2,-1.5f),"chain watch: landing later, in another order, doesn't move the exit");
+  w.Forget(c); Check(!w.Gone(c,out _),"chain watch: forgotten at the close");
+ }
+ { // The last link never leaves: stuck on a hold, or its time runs out on screen.
+  var w=new ChainExits(); GameId stone=ids.Next(), a=ids.Next(); w.Join(c,stone,0.1f); w.Join(c,a,0.2f);
+  w.See(c,stone,1f,3f,bottom); w.See(c,a,-1f,5f,bottom); w.See(c,stone,1f,2f,bottom); w.See(c,a,-1f,5f,bottom);
+  Check(!w.Gone(c,out _),"chain watch: a ball stuck on a hold keeps the chain open");
+  w.Note(new ChainBodyLeft(a,c,false,-1f,5f,0f,0f),bottom); Check(w.Gone(c,out float sx2) && Near(sx2,1f),"chain watch: when the stuck ball is removed the chain is gone at once, at the last real exit, though the stone hasn't landed");
+  var lone=new ChainExits(); lone.Join(c,a,0.2f); lone.See(c,a,-1f,5f,bottom); lone.Note(new ChainBodyLeft(a,c,false,-1f,5f,0f,0f),bottom);
+  Check(lone.Gone(c,out float lx) && Near(lx,-1f),"chain watch: nothing ever left = the bottom edge, straight below it");
+ }
+ { // Bouncing back, a climber hit below the edge, two chains at once, one frame from screen to ground.
+  var w=new ChainExits(); GameId a=ids.Next(), b=ids.Next(), o=ids.Next(), low=ids.Next(); w.Join(c,a,0.2f); w.Join(other,o,0.2f);
+  w.See(c,a,0f,3f,bottom); w.See(other,o,2f,3f,bottom); w.See(c,a,0f,2f,bottom); w.See(other,o,2f,2f,bottom);
+  Check(w.Gone(c,out float t1) && w.Gone(other,out float t2) && Near(t1,0f) && Near(t2,2f),"chain watch: two chains leaving on the same frame each keep their own place");
+  w.Join(c,low,0.2f); w.See(c,low,3f,1.5f,bottom); Check(w.Gone(c,out float t3) && Near(t3,0f),"chain watch: a climber hit below the edge was never on screen, so it doesn't move the exit");
+  w.See(c,a,0.5f,2.6f,bottom); Check(!w.Gone(c,out _),"chain watch: a ball that bounces back into view is on screen again");
+  var fast=new ChainExits(); fast.Join(c,b,0.2f); fast.See(c,b,1f,4f,bottom); fast.Note(new ChainBodyLeft(b,c,true,1.5f,0f,2f,-10f),bottom);
+  Check(fast.Gone(c,out float fx) && Near(fx,1f),"chain watch: from the screen to the ground within one frame still gives where it crossed");
+ }
+ { // The density follows the combo (Yam, 2026-12-25). The asset's defaults: 3 and 5 pieces a robot, 100 at most.
+  var ms=new[]{6,10}; int N(int robots)=>FountainMath.Count(robots,ms,3f,5f,100);
+  Check(N(5)==0 && N(6)==18 && N(10)==50 && N(15)==75 && N(20)==100 && N(60)==100,"fountain count: 18 / 50 / 75 / 100 for 6 / 10 / 15 / 20 robots, then the budget holds");
+  bool more=true, denser=true; float before=0f;
+  for(int robots=6;robots<=20;robots++){
+   if(robots>6 && N(robots)<=N(robots-1)) more=false;
+   float ramp=NightLightBlend.ComboCloseRamp(robots,ms,2f), growth=NightLightBlend.ComboCloseGrowth(robots,ms,1.3f,10f);
+   float density=N(robots)/(NightLightBlend.Sized(0.34f,0.52f,ramp,growth)*NightLightBlend.Sized(0.2f,0.25f,ramp,growth));
+   if(density<before*0.95f) denser=false; before=Math.Max(before,density);
+  }
+  Check(more,"fountain count: every extra robot adds pieces, up to the budget"); Check(denser,"fountain density: pieces per area of the spray never thin out as the chain grows (it widens too)");
+  Check(FountainMath.Share(50,100)==50 && FountainMath.Share(50,30)==30 && FountainMath.Share(50,0)==17 && FountainMath.Share(1,0)==1,"fountain budget: two chains ending together share it; the second always gets at least a third of its own");
+  Check(FountainMath.Count(8,new[]{6},3f,5f,100)==40 && FountainMath.Count(8,null,3f,5f,100)==0,"fountain count: one milestone = the top value from it on; none = no fountain");
+  FountainMath.Swallow(0f,0f,0.35f,out _,out float at0); FountainMath.Swallow(0.4f,0f,0.35f,out _,out float at1); Check(at0==1f && at1==0f,"fountain: with no delay the glow is there on the same frame as the burst, then fades");
+ }
  { // The real order on the bus: the body's ChainBodyLeft, its removal, ChainClosed inside it.
   var bus=new EventBus(); var tr=new ChainTracker(bus,new NightState()); var exits=new ChainExits(); float got=float.NaN; int closes=0;
-  bus.Subscribe<ChainBodyLeft>(e=>exits.Note(e,bottom)); bus.Subscribe<ChainClosed>(e=>{ closes++; if(exits.Take(e.Chain,out float gx)) got=gx; });
+  bus.Subscribe<ChainBodyLeft>(e=>exits.Note(e,bottom)); bus.Subscribe<ChainClosed>(e=>{ closes++; if(Take(exits,e.Chain,out float gx)) got=gx; });
   var ch=new ChainId(ids.Next()); var stone=ids.Next(); var bot=ids.Next();
   bus.Publish(new ThrowReleased(ch,stone,"stone")); bus.Publish(new RobotLostGrip(bot,ch,Attribution.FromThrowable(stone)));
   bus.Publish(new ChainBodyLeft(bot,ch,true,-2f,0f,0f,-8f)); bus.Publish(new RobotRemoved(bot,ch,RemovalReason.HitGround));
