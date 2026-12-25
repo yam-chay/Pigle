@@ -32,6 +32,9 @@
     <!-- And the post-run's hour dots: one per hour + dawn (M10.E fix). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/HourDots.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/BalanceCsv.cs" />
+    <!-- And the landing line (#144) and how close to the roof a wolfbot is (#143). -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/LandingLine.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/LineRisk.cs" />
     <!-- And one engine-free file from Definitions: where an hour falls in the night's palette (M10.E). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/PaletteSampling.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/UiWording.cs" /><!-- one rule for capitals -->

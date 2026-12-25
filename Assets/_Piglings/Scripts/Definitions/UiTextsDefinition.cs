@@ -48,6 +48,8 @@ namespace Piglings.Definitions
         [Header("Score popups (on the board)")]
         [Tooltip("At a robot knocked loose — the chain so far: {score} {mult}")]
         public string popupRobot = "{score} ×{mult}";
+        [Tooltip("Over a robot knocked off past the warning line: {score} (the bonus it added)")]
+        public string popupLineBonus = "+{score} line";
         [Tooltip("At a special peg: {mult} (its bonus)")]
         public string popupPegMult = "+{mult} mult";
         [Tooltip("At a special peg that triggers: {score} (its Score Value at its level)")]

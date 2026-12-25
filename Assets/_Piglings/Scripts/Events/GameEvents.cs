@@ -26,6 +26,31 @@ namespace Piglings.Events
         public RobotLostGrip(GameId robot, ChainId chain, Attribution cause) { Robot = robot; Chain = chain; Cause = cause; }
     }
 
+    /// <summary>
+    /// A robot that had touched the warning line was knocked off before it breached (#143): the physics fact, published right
+    /// after its RobotLostGrip, whatever hit it. Share: how close it was to the roof (0 at the line, 1 at the roof). X / Y: the
+    /// robot's centre. The Rules decide what it pays (LineBonusPaid): with the bonus switched off, nothing.
+    /// </summary>
+    public readonly struct RobotHitPastLine
+    {
+        public readonly GameId Robot; public readonly ChainId Chain; public readonly float Share; public readonly float X; public readonly float Y;
+        public RobotHitPastLine(GameId robot, ChainId chain, float share, float x, float y) { Robot = robot; Chain = chain; Share = share; X = x; Y = y; }
+    }
+
+    /// <summary>
+    /// The bonus for that robot was paid into its chain's SCORE (#143). Hook the effect and the sound here. Score: what was added,
+    /// before the chain's mult and hour. Share: 0 at the line, 1 at the roof ("how close it was"). X / Y: where the robot was.
+    /// </summary>
+    public readonly struct LineBonusPaid
+    {
+        public readonly ChainId Chain; public readonly GameId Robot; public readonly int Score; public readonly float Share;
+        public readonly float X; public readonly float Y;
+        public LineBonusPaid(ChainId chain, GameId robot, int score, float share, float x, float y)
+        {
+            Chain = chain; Robot = robot; Score = score; Share = share; X = x; Y = y;
+        }
+    }
+
     /// <summary>What a flying stone or a falling ball touched (BodyImpact). Robot = a robot that isn't falling (climbing,
     /// or just knocked loose); Ball = a falling robot ball.</summary>
     public enum ImpactSurface { Other, Robot, Ball, Stone, Hold, Wall, Ground }
@@ -137,8 +162,9 @@ namespace Piglings.Events
         public ChainClosed(ChainId chain, int robotsDropped, int maxDepth) { Chain = chain; RobotsDropped = robotsDropped; MaxDepth = maxDepth; }
     }
 
-    /// <summary>What added to a chain (M10.S): the thrown stone's base, a wolf knocked loose, a plain hold touched, a special peg.</summary>
-    public enum ChainGainCause { Stone, Wolf, PlainPeg, Peg }
+    /// <summary>What added to a chain (M10.S): the thrown stone's base, a wolf knocked loose, a plain hold touched, a special peg,
+    /// the bonus for a wolf that was past the warning line (#143).</summary>
+    public enum ChainGainCause { Stone, Wolf, PlainPeg, Peg, Line }
 
     /// <summary>
     /// A chain grew (M10.S, Score × Mult): published by ChainTracker after it has added ScoreAdded to the night's score
@@ -147,6 +173,7 @@ namespace Piglings.Events
     /// - Stone: the throw's base (Source = the stone). - Wolf: a robot knocked loose (Source = the robot); MultAdded > 0
     ///   when it took the chain to a new depth. - PlainPeg: a plain hold touched (Socket; Source = the stone / ball).
     /// - Peg: a special peg's mult bonus (Socket; Source = the stone / ball).
+    /// - Line: the bonus of a wolf hit past the warning line (Source = the robot), right after its Wolf gain.
     /// Views: the board's live row ticks, popups show it. Socket is -1 when no hold is involved.
     /// Depth: how deep the source is — a wolf's own depth; for a hold / peg, its hitter's (a stone 0, a ball its depth) —
     /// so views can colour by depth.

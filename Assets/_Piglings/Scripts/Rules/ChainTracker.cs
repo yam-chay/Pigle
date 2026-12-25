@@ -30,6 +30,9 @@ namespace Piglings.Rules
             // How deep each robot of this chain is (a Bomb set off by its ball knocks robots one deeper).
             public readonly Dictionary<GameId, int> Depths = new Dictionary<GameId, int>();
 
+            // The robots whose warning line bonus is already in: once each.
+            public readonly HashSet<GameId> LinePaid = new HashSet<GameId>();
+
             // When each stone / ball last scored on each plain hold (the caller's clock): the cooldown between contacts.
             public readonly Dictionary<(int socket, GameId hitter), float> Touched = new Dictionary<(int, GameId), float>();
         }
@@ -49,6 +52,7 @@ namespace Piglings.Rules
             _bus = bus; _state = state; _curve = curve ?? new ScoreCurve();
             _bus.Subscribe<ThrowReleased>(OnThrow);
             _bus.Subscribe<RobotLostGrip>(OnLostGrip);
+            _bus.Subscribe<RobotHitPastLine>(OnHitPastLine);
             _bus.Subscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Subscribe<ThrowableRemoved>(OnThrowableRemoved);
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
@@ -58,6 +62,7 @@ namespace Piglings.Rules
         {
             _bus.Unsubscribe<ThrowReleased>(OnThrow);
             _bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
+            _bus.Unsubscribe<RobotHitPastLine>(OnHitPastLine);
             _bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
@@ -158,6 +163,18 @@ namespace Piglings.Rules
                 c.MaxDepth = depth;
             }
             Gain(e.Chain, c, ChainGainCause.Wolf, e.Robot, -1, _curve.RobotValue(), mult, depth);
+        }
+
+        // The bonus goes into SCORE, not MULT: mult belongs to depth. So it is worth most as the top of a long fall, which is
+        // what the player let the wolfbot climb for.
+        private void OnHitPastLine(RobotHitPastLine e)
+        {
+            // Only a robot this chain knocked loose, and only once.
+            if (!_open.TryGetValue(e.Chain.Id, out var c) || !c.Depths.TryGetValue(e.Robot, out int depth) || !c.LinePaid.Add(e.Robot)) return;
+            int bonus = _curve.LineBonus(e.Share);
+            if (bonus <= 0) return;
+            Gain(e.Chain, c, ChainGainCause.Line, e.Robot, -1, bonus, 0f, depth);
+            _bus.Publish(new LineBonusPaid(e.Chain, e.Robot, bonus, e.Share, e.X, e.Y));
         }
 
         // The one place a chain grows: the raw score goes into the night's score now; the mult waits for the close.

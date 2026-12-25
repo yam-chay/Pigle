@@ -1,6 +1,7 @@
 using System.Linq;
 using Piglings.Definitions;
 using Piglings.Events;
+using Piglings.Simulation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -39,12 +40,29 @@ namespace Piglings.EditorTools
             AudioTools.CreateAsset();    // Reset Tuning needs the asset; one that's already there stays
             AudioTools.ResetTuning();
             AudioTools.BuildScene();
+            problems += Lines();
             UiWordingTool.Apply();       // before the font: the words decide which letters it needs
             // Last: it dresses every text there is by now, the ones the tools above made too.
             if (!GameFontTool.SetEverywhere()) problems++;
             AssetDatabase.SaveAssets();
             if (problems == 0) Debug.Log($"test build: {EditorSceneManager.GetActiveScene().name} is set up. Read any warnings above, then save the scene and Play.");
             else Debug.LogError($"test build: {problems} thing(s) missing, see the errors above. Copy the files in and run this again.");
+        }
+
+        // The landing line follows the camera's night frame (#144), and the warning line knows the roof its bonus grows toward (#143).
+        private static int Lines()
+        {
+            int problems = 0;
+            var ground = Object.FindAnyObjectByType<GroundZone>();
+            var director = Object.FindAnyObjectByType<CameraDirector>();
+            if (ground == null || director == null) problems += Missing("the scene's GroundZone or CameraDirector");
+            else SetRef(ground, "director", director);
+            var line = Object.FindAnyObjectByType<DangerZone>();
+            var roof = Object.FindAnyObjectByType<BarnTopZone>();
+            if (line == null || roof == null) problems += Missing("the scene's DangerZone or BarnTopZone");
+            else SetRef(line, "roof", roof);
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            return problems;
         }
 
         private static int Missing(string what) { Debug.LogError("test build: missing " + what); return 1; }
