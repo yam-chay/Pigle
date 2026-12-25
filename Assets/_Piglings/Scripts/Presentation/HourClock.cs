@@ -7,11 +7,14 @@ namespace Piglings.Presentation
     ///  - Fill glides to the score's place in the hour;
     ///  - a crossed target fills the hour up first and waits there, until the night itself turns the hour (its round starts);
     ///  - then the turn plays (Turn 0..1) and the next hour starts from empty. Several hours at once go one after the other;
-    ///  - the last hour, full, is dawn.
+    ///  - the last hour, full, is dawn. A chain that brought dawn from hours away runs through them quickly: the sunrise must not be late.
     /// It never runs backwards. Engine-free, for CoreCheck.
     /// </summary>
     public sealed class HourClock
     {
+        // A leftover hour on the way to dawn: about a quarter of a second, so even seven of them are short.
+        private const float RushGlide = 0.08f, RushTurn = 0.13f;
+
         /// <summary>The hour shown (1-based).</summary>
         public int Hour { get; private set; } = 1;
         /// <summary>0..1 through it.</summary>
@@ -34,6 +37,7 @@ namespace Piglings.Presentation
             if (Dawn) { DawnSeconds += dt; return; }
             if (dt <= 0f || hours < 1) return;
             bool moveOn = Math.Min(nightHour, hours) > Hour || (dawn && Hour < hours);
+            if (dawn && Hour < hours) { glideSeconds = Math.Min(glideSeconds, RushGlide); turnSeconds = Math.Min(turnSeconds, RushTurn); }
             if (Turning)
             {
                 Turn += dt / Math.Max(0.01f, turnSeconds);

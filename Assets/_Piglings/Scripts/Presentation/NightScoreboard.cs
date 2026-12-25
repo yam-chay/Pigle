@@ -19,6 +19,8 @@ namespace Piglings.Presentation
     public sealed class NightScoreboard : MonoBehaviour
     {
         [SerializeField] private NightSession session;
+        [Tooltip("The post-run waits for this board's sunrise.")]
+        [SerializeField] private NightFlow flow;
 
         [Header("The ladder")]
         [Tooltip("One rung, laid out once; cloned per hour and placed by code (its parent must NOT have a Layout Group).")]
@@ -47,6 +49,9 @@ namespace Piglings.Presentation
         [SerializeField] private LadderSun sun;
         [Tooltip("The word next to the waiting sun; it goes when the sun rises.")]
         [SerializeField] private TMP_Text topText;
+
+        [Tooltip("The sunrise has this long before the post-run may come (seconds).")]
+        [SerializeField, Min(0f)] private float dawnHoldSeconds = 2.4f;
 
         [Header("Best tonight")]
         [SerializeField] private TMP_Text bestLabel;
@@ -90,12 +95,17 @@ namespace Piglings.Presentation
             session.Bus.Subscribe<ChainScored>(OnChainScored);
             session.Bus.Subscribe<NightEnded>(OnNightEnded);
             session.NightChanged += Build;
+            if (flow != null) flow.DawnPlaying = DawnPlaying;
             Build();
             ShowBest();
         }
 
+        // Until the sun has had its time (the bars before it included).
+        private bool DawnPlaying() => session.ThresholdCount > 0 && !(_clock.Dawn && _clock.DawnSeconds >= dawnHoldSeconds);
+
         private void OnDestroy()
         {
+            if (flow != null && flow.DawnPlaying == DawnPlaying) flow.DawnPlaying = null;
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<ChainScored>(OnChainScored);
             session.Bus.Unsubscribe<NightEnded>(OnNightEnded);

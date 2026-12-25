@@ -108,6 +108,15 @@ namespace Piglings.Simulation
                  "(#123). Longer than the audio asset's Music Leave Seconds.")]
         [SerializeField, Min(0f)] private float retrySeconds = 0.15f;
 
+        [Tooltip("After a dawn the post-run waits for the sunrise on the board to play out, but never longer than this (seconds, #139).")]
+        [SerializeField, Min(0f)] private float maxDawnSeconds = 8f;
+
+        /// <summary>
+        /// Set by the view that shows the dawn (the board, #139): true while the sunrise still has to play. The post-run of a won night waits
+        /// for it. Simulation can't read Presentation, so the view answers. Nobody set it = no wait.
+        /// </summary>
+        public System.Func<bool> DawnPlaying { get; set; }
+
         private float _settlingSince;
         private float _settledSince = -1f;   // Time.time the wall was first seen settled; -1 = not yet
         private float _letGoAt;              // seconds into Settling: the robots let go (0 at dawn: they already fell)
@@ -554,6 +563,8 @@ namespace Piglings.Simulation
                 _letGo = true;
                 if (spawner != null) spawner.LetGoSwept();
             }
+            // A dawn is the night's prize: it is seen to its end, however fast the wall settles.
+            if (session.State.Result == NightResult.Won && since < maxDawnSeconds && DawnPlaying != null && DawnPlaying()) return;
             if (session.WallSettled)
             {
                 if (_settledSince < 0f) _settledSince = Time.time;

@@ -57,7 +57,9 @@ namespace Piglings.Presentation
         [SerializeField] private Camera cam;
         [Tooltip("Where the result ends its drift, as a share of the picture from its top: under the stars and the moon on them.")]
         [SerializeField, Range(0f, 1f)] private float chainUnderStars = 0.234f;
-        [Tooltip("How far right it may go, as a share of the picture: the setting moon passes right of it.")]
+        [Tooltip("How far right it may go, as a share of the picture, while the moon is still up on the stars.")]
+        [SerializeField, Range(0f, 1f)] private float chainRightOpen = 0.96f;
+        [Tooltip("The same in the last hour: the setting moon passes right of it.")]
         [SerializeField, Range(0f, 1f)] private float chainRight = 0.885f;
         [Tooltip("Space kept from the roof's edge (world units).")]
         [SerializeField, Min(0f)] private float chainFromRoof = 0.2f;
@@ -155,8 +157,9 @@ namespace Piglings.Presentation
             if (cam == null || session.Tower == null) return at;
             float size = cam.orthographicSize, halfWidth = size * cam.aspect;
             Vector2 middle = cam.transform.position;
+            float share = session.State.Hour < session.ThresholdCount ? chainRightOpen : chainRight;
             float endY = middle.y + size - chainUnderStars * 2f * size;
-            float right = middle.x - halfWidth + chainRight * 2f * halfWidth;
+            float right = middle.x - halfWidth + share * 2f * halfWidth;
             // One line of text is about as tall as its font size / 10 (world-space TextMeshPro), and smaller when it shrinks.
             float halfText = 0.15f * chainScale;
             var (left, width, y) = NightSkyLayout.Result(session.Tower.CentreX, session.Tower.TopY, session.Tower.Width.Grow, endY,

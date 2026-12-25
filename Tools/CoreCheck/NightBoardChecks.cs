@@ -25,7 +25,9 @@ static void NightBoardChecks(){
    Check(joined,"stars: 3 to 7 hours, a star each; every hour ends where the next begins, the last one where the moon sets"); }
 
  // Everything apart, on every barn. In picture points (1920x1080): the roof's outline, the board, the chain's result, against the moon's whole way.
- float roofGap=1e9f,boardGap=1e9f,resultGap=1e9f,narrowest=1e9f,used=1e9f; string worst="";
+ float roofGap=1e9f,boardGap=1e9f,resultGap=1e9f,narrowest=1e9f,used=1e9f,letters=1e9f,roofBoard=1e9f; string worst="";
+ // The font's widest digit is 0.64 of its size, its comma 0.31, × 0.61, H 0.65, = 0.58, a space 0.19, a point 0.23 (read from Lilita One).
+ float Wide(string t){ float w=0f; foreach(char ch in t) w+=ch==','?0.31f:ch=='.'?0.23f:ch==' '?0.19f:ch=='×'?0.61f:ch=='='?0.58f:0.65f; return w; }
  for(int floors=2;floors<=5;floors++) for(int extra=0;extra<=2;extra++){
   var f=Frame(floors); float grow=new BarnWidth(extra,1.1f).Grow, topY=3f+1.6f*floors, ppu=1080f/(2f*f.Size), aspect=16f/9f;
   (float x,float y) Pic(float x,float y)=>(960f+x*ppu,(f.Y+f.Size-y)*ppu);
@@ -34,22 +36,27 @@ static void NightBoardChecks(){
   var shR=Pic(NightSkyLayout.ShoulderX+grow,topY+NightSkyLayout.ShoulderY); var eaveR=Pic(NightSkyLayout.EaveX+grow,topY+NightSkyLayout.EaveY);
   var roof=new[]{eaveL,shL,ridge,shR,eaveR};
   // The result as ScorePopupSpawner places it (chainScale 1.7, rise 0.5, 3 pt = 0.3 units tall).
-  float half=0.15f*1.7f, endY=f.Y+f.Size-0.234f*2f*f.Size, right=-f.Size*aspect+0.885f*2f*f.Size*aspect;
+  float half=0.15f*1.7f, endY=f.Y+f.Size-0.234f*2f*f.Size, right=-f.Size*aspect+0.885f*2f*f.Size*aspect, open=-f.Size*aspect+0.96f*2f*f.Size*aspect;
   var (left,width,y0)=NightSkyLayout.Result(0f,topY,grow,endY,0.5f,half,0.2f,right);
   var a0=Pic(left,endY+half); var a1=Pic(left+width,y0-half);
-  narrowest=MathF.Min(narrowest,width*ppu); if(!(floors==2&&extra>0)&&!(floors==3&&extra>1)) used=MathF.Min(used,width*ppu);
+  var b1=Pic(open,y0-half);   // before the last hour it may go further right: the moon is still up on the stars
+  narrowest=MathF.Min(narrowest,width*ppu);
+  if(!(floors==2&&extra>0)&&!(floors==3&&extra>1)){ used=MathF.Min(used,width*ppu); letters=MathF.Min(letters,width/(Wide("88,888 ×88.5 ×H5 = 888,888")*0.1f*1.7f)); roofBoard=MathF.Min(roofBoard,eaveL.x-436f); }
   for(int hours=3;hours<=7;hours++){ var s=StarPlaces.For(hours);
    for(int hour=1;hour<=hours;hour++) for(int k=0;k<=40;k++){
     var m=NightSkyLayout.Way(s,hour,k/40f,bendX,bendY,setX,setY);
     float r=1e9f; for(int i=1;i<roof.Length;i++) r=MathF.Min(r,ToLine(m,roof[i-1],roof[i]));
     if(r-moon<roofGap){ roofGap=r-moon; worst=$"{floors} floors, {extra} wider, {hours} hours, hour {hour}"; }
     boardGap=MathF.Min(boardGap,m.x-moon-436f);
-    if(width>0f){ float dx=MathF.Max(0f,MathF.Max(a0.x-m.x,m.x-a1.x)), dy=MathF.Max(0f,MathF.Max(a0.y-m.y,m.y-a1.y)); resultGap=MathF.Min(resultGap,MathF.Sqrt(dx*dx+dy*dy)-moon); }
+    if(width>0f){ float dx=MathF.Max(0f,MathF.Max(a0.x-m.x,m.x-(hour<hours?b1.x:a1.x))), dy=MathF.Max(0f,MathF.Max(a0.y-m.y,m.y-a1.y)); resultGap=MathF.Min(resultGap,MathF.Sqrt(dx*dx+dy*dy)-moon); }
    } } }
  Check(roofGap>10f,$"moon: never touches the roof, on 2 to 5 floors, 0 to 2 columns wider, 3 to 7 hours (closest {roofGap:0} of 1080: {worst})");
  Check(boardGap>20f,$"moon: clear of the board ({boardGap:0})");
  Check(resultGap>8f,$"a chain's result: clear of the moon and the stars on every barn, all the way up its drift ({resultGap:0})");
  Check(used>240f&&narrowest>100f,$"a chain's result: room for it right of the roof ({used:0} of 1920 on the campaign's barns, {narrowest:0} at worst)");
+
+ Check(letters>0.8f,$"a chain's result: a long one, 88,888 ×88.5 ×H5 = 888,888, still fits at its smallest letters on every campaign barn (0.8 allowed, it needs {letters:0.00})");
+ Check(roofBoard>10f,$"board: clear of the roof on every barn of the campaign ({roofBoard:0})");
 
  // --- The ladder ---
  for(int n=1;n<=7;n++){ bool good=true; float last=0f;
@@ -70,6 +77,8 @@ static void NightBoardChecks(){
   float was=c.Fill; Run(1f,2,0f); Check(c.Fill>=was,"hour clock: it never runs backwards");
   float before=0f; bool forward=true; var d=new HourClock(); for(int i=0;i<900;i++){ d.Step(dt,3,3,0f,true,0.35f,1f); float at=d.Hour-1+d.Fill; forward&=at>=before-1e-4f; before=at; }
   Check(forward&&d.Dawn&&d.Hour==3&&d.DawnSeconds>1f,"hour clock: a throw that crosses everything plays each hour in order, then dawn");
+  var e=new HourClock(); float dawnAt=0f; while(!e.Dawn&&dawnAt<20f){ e.Step(dt,1,7,0f,true,0.35f,1.1f); dawnAt+=dt; }
+  Check(e.Dawn&&dawnAt+2.4f<6f,$"hour clock: even dawn from the first of 7 hours is quick ({dawnAt:0.0} s), so the sunrise ends well before the post-run stops waiting (8 s)");
   d.Reset(); Check(!d.Dawn&&d.Hour==1&&d.Fill==0f,"hour clock: another night starts from the first hour"); }
 }
 static float ToLine((float x,float y) p,(float x,float y) a,(float x,float y) b){

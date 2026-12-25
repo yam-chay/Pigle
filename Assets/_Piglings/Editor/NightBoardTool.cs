@@ -17,8 +17,8 @@ namespace Piglings.EditorTools
     ///  - builds the hour ladder on the old scoreboard's canvas, wires NightScoreboard to it, and switches the old board off (not deleted);
     ///  - adds the stars and the moon over the barn, with their asset (Definitions/NightStars);
     ///  - moves the night camera's bottom from 2.5 to the first floor's foot, 3.0. A value set by hand stays.
-    /// Safe to run again: a ladder that is already there is left as it is, tuning and all, and only the wiring is checked. To build it afresh,
-    /// delete "Hour ladder" and run this. One Undo step. It doesn't save the scene. Test build ▸ Set up open scene runs it too.
+    /// Safe to run again: a ladder that is already there keeps its layout and tuning, and only what is empty (a picture that was missing, a lost
+    /// reference) is filled. To build it afresh, delete "Hour ladder" and run this. One Undo step. It doesn't save the scene. Test build ▸ Set up open scene runs it too.
     /// </summary>
     internal static class NightBoardTool
     {
@@ -59,13 +59,16 @@ namespace Piglings.EditorTools
             int group = Undo.GetCurrentGroup();
 
             bool art = true;
-            if (ladder == null) ladder = Ladder(oldBoard, board, cam, ref art);
+            if (ladder == null) ladder = Ladder(oldBoard, cam);
+            // Every run, on a new ladder and on an old one: the pictures and the references that are still empty.
+            Dress(ladder.transform, ref art);
+            Wire(ladder.transform, board, session, flow, cam, One<StonePile>(), One<PegShelf>(), ref art);
+            UiWordingTool.HourTitle();
             if (oldBoard != null && oldBoard.gameObject.activeSelf)
             {
                 Undo.RecordObject(oldBoard.gameObject, Step);
                 oldBoard.gameObject.SetActive(false);
             }
-            Set(board, ("session", session));
 
             // ---------- the sky ----------
             var stars = One<HourStarsView>();
@@ -77,7 +80,7 @@ namespace Piglings.EditorTools
             }
             Set(stars, ("session", session), ("flow", flow), ("director", director), ("cam", cam), ("board", board), ("boardFade", ladder.GetComponent<CanvasGroup>()));
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
-            if (unlit == null) Debug.LogWarning($"night board: no {UnlitMaterial}: the night's lights will dim the moon. Set HourStarsView ▸ Material to Sprite-Unlit-Default.");
+            if (unlit == null) { art = false; Debug.LogError($"night board: no {UnlitMaterial}: the night's lights will dim the moon. Set HourStarsView ▸ Material to Sprite-Unlit-Default."); }
             Fill(stars, ("places", Places()), ("moonSprite", Picture("UI/sky_moon", ref art)), ("haloSprite", Picture("UI/sky_moon_glow", ref art)), ("material", unlit));
 
             // ---------- the camera ----------
@@ -86,16 +89,26 @@ namespace Piglings.EditorTools
             if (Mathf.Abs(bottom.floatValue - 2.5f) < 0.001f) { bottom.floatValue = 3f; camera.ApplyModifiedProperties(); }
             else if (Mathf.Abs(bottom.floatValue - 3f) > 0.001f) Debug.LogWarning($"night board: CameraDirector ▸ Night Bottom Y is {bottom.floatValue}, set by hand. Left as it is (the sketch: 3).", director);
 
+            // A long result on a 2-floor night needs smaller letters than 1.2 allowed. Another value was set by hand.
+            var popups = One<ScorePopupSpawner>();
+            if (popups != null)
+            {
+                var so = new SerializedObject(popups);
+                var smallest = so.FindProperty("chainMinFontSize");
+                if (Mathf.Abs(smallest.floatValue - 1.2f) < 0.001f) { smallest.floatValue = 0.8f; so.ApplyModifiedProperties(); }
+            }
+
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log("night board: the hour ladder, the stars and the night's camera are set. Look, then save the scene.");
+            if (art) Debug.Log("night board: the hour ladder, the stars and the night's camera are set. Look, then save the scene.");
+            else Debug.LogError("night board: not finished, see the errors above. Put them right and run this again: it fills what is missing.");
             return art;
         }
 
         // ---------- the ladder ----------
 
         // Laid out on 1920×1080, like the approved sketch, inside the 16:9 picture (GameFrameRect), so it keeps its place next to the barn.
-        private static NightHudFade Ladder(NightHudFade oldBoard, NightScoreboard board, Camera cam, ref bool art)
+        private static NightHudFade Ladder(NightHudFade oldBoard, Camera cam)
         {
             var frame = New(oldBoard.transform.parent, LadderName, typeof(CanvasGroup), typeof(NightHudFade), typeof(GameFrameRect));
             frame.sizeDelta = new Vector2(1920f, 1080f);
@@ -106,10 +119,9 @@ namespace Piglings.EditorTools
 
             var wood = New(frame, "Board");
             Place(wood, 44f, 74f, 392f, 940f);
-            Place(Paint(wood, "Post", Picture("UI/board_post", ref art), Color.white).rectTransform, 168f, 920f, 56f, 120f);
-            var back = Paint(wood, "Frame", Picture("UI/board_frame", ref art), Color.white);
+            Place(Paint(wood, "Post", null, Color.white).rectTransform, 168f, 920f, 56f, 120f);
+            var back = Paint(wood, "Frame", null, Color.white);
             Stretch(back.rectTransform, 0f, 0f, 0f, 0f);
-            if (back.sprite != null && back.sprite.border != Vector4.zero) back.type = Image.Type.Sliced;
 
             // One hour. The code sets its place and height, and clones it.
             var round = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
@@ -132,19 +144,16 @@ namespace Piglings.EditorTools
             Stretch(label.rectTransform, 46f, 0f, 74f, 0f);
             var mult = Text(rungRect, "Mult", "×2", 30f, TextAlignmentOptions.MidlineRight, Cream);
             Stretch(mult.rectTransform, 216f, 0f, 0f, 0f);
-            Set(rungRect.GetComponent<HourRung>(), ("fill", fill), ("line", line), ("label", label), ("mult", mult));
 
             // The sun. Its parts are drawn in this order: the light behind it, then the sun.
             var sunRect = New(wood, "Sun", typeof(LadderSun));
             Place(sunRect, 30f, 38f, 72f, 72f);
             Middle(sunRect);
-            var halo = Centred(sunRect, "Halo", Picture("UI/sky_moon_glow", ref art), new Color(1f, 0.86f, 0.5f), 200f);
-            var rays = Centred(sunRect, "Rays", null, new Color(1f, 0.85f, 0.42f, 0f), 190f);
-            var ring = Centred(sunRect, "Ring", Picture("FX/fx_burst_ring", ref art), new Color(1f, 0.85f, 0.42f, 0f), 60f);
-            var sparkle = Centred(sunRect, "Sparkle", Picture("FX/fx_sparkle", ref art), Gold, 38f);
-            var disc = Centred(sunRect, "Disc", Picture("UI/icon_sun", ref art), Color.white, 72f);
-            var sun = sunRect.GetComponent<LadderSun>();
-            Set(sun, ("sun", disc), ("halo", halo), ("rays", rays), ("ring", ring), ("sparkle", sparkle));
+            Centred(sunRect, "Halo", null, new Color(1f, 0.86f, 0.5f), 200f);
+            Centred(sunRect, "Rays", null, new Color(1f, 0.85f, 0.42f, 0f), 190f);
+            Centred(sunRect, "Ring", null, new Color(1f, 0.85f, 0.42f, 0f), 60f);
+            Centred(sunRect, "Sparkle", null, Gold, 38f);
+            Centred(sunRect, "Disc", null, Color.white, 72f);
             var top = Text(wood, "Dawn", "DAWN", 40f, TextAlignmentOptions.MidlineLeft, new Color(0.79f, 0.71f, 0.47f));
             Place(top.rectTransform, 114f, 50f, 226f, 50f);
 
@@ -155,10 +164,10 @@ namespace Piglings.EditorTools
             Place(gifts, 46f, 10f, 242f, 52f);
             var giftMult = Text(gifts, "Mult", "×1.5", 36f, TextAlignmentOptions.MidlineLeft, Cream);
             Place(giftMult.rectTransform, 0f, 0f, 88f, 52f);
-            var stone = Paint(gifts, "Stones", Picture("Props/Weapons/Stone/stone_lv1", ref art), Color.white);
+            var stone = Paint(gifts, "Stones", null, Color.white);
             Place(stone.rectTransform, 94f, 7f, 38f, 38f);
             stone.preserveAspect = true;
-            var peg = Paint(gifts, "Peg", Picture("Pegs/peg_bouncy", ref art), Color.white);
+            var peg = Paint(gifts, "Peg", null, Color.white);
             Place(peg.rectTransform, 142f, 0f, 52f, 52f);
             peg.preserveAspect = true;
             var left = Text(now, "Left", "500", 72f, TextAlignmentOptions.TopLeft, Cream);
@@ -171,10 +180,66 @@ namespace Piglings.EditorTools
             var best = Text(wood, "Best", "—", 32f, TextAlignmentOptions.MidlineRight, Cream);
             Place(best.rectTransform, 214f, 846f, 126f, 40f);
 
-            Set(board, ("rung", rungRect.GetComponent<HourRung>()), ("now", now.GetComponent<CanvasGroup>()), ("hourText", hour), ("leftText", left),
-                ("gifts", gifts.gameObject), ("giftMult", giftMult), ("giftStone", stone), ("giftPeg", peg.gameObject),
-                ("sun", sun), ("topText", top), ("bestLabel", bestLabel), ("bestText", best));
             return fade;
+        }
+
+        // Its pictures, by place. Only where there is none yet.
+        private static readonly (string place, string picture)[] Pictures =
+        {
+            ("Board/Post", "UI/board_post"), ("Board/Frame", "UI/board_frame"),
+            ("Board/Sun/Halo", "UI/sky_moon_glow"), ("Board/Sun/Ring", "FX/fx_burst_ring"), ("Board/Sun/Sparkle", "FX/fx_sparkle"), ("Board/Sun/Disc", "UI/icon_sun"),
+            ("Board/Now/Next hour gives/Stones", "Props/Weapons/Stone/stone_lv1"), ("Board/Now/Next hour gives/Peg", "Pegs/peg_bouncy"),
+        };
+
+        private static void Dress(Transform ladder, ref bool art)
+        {
+            foreach (var (place, picture) in Pictures)
+            {
+                var image = Part<Image>(ladder, place, ref art);
+                if (image == null || image.sprite != null) continue;
+                var sprite = Picture(picture, ref art);
+                if (sprite == null) continue;
+                Undo.RecordObject(image, Step);
+                image.sprite = sprite;
+                if (place == "Board/Frame" && sprite.border != Vector4.zero) image.type = Image.Type.Sliced;
+                EditorUtility.SetDirty(image);
+            }
+        }
+
+        private static void Wire(Transform ladder, NightScoreboard board, NightSession session, NightFlow flow, Camera cam, StonePile pile, PegShelf shelf, ref bool art)
+        {
+            var rung = Part<HourRung>(ladder, "Board/Rung", ref art);
+            var sun = Part<LadderSun>(ladder, "Board/Sun", ref art);
+            var stone = Part<Image>(ladder, "Board/Now/Next hour gives/Stones", ref art);
+            var peg = Part<Image>(ladder, "Board/Now/Next hour gives/Peg", ref art);
+            var gifts = Part<RectTransform>(ladder, "Board/Now/Next hour gives", ref art);
+            if (rung != null)
+                Fill(rung, ("fill", Part<Image>(ladder, "Board/Rung/Track/Fill", ref art)), ("line", Part<Image>(ladder, "Board/Rung/Line", ref art)),
+                     ("label", Part<TMP_Text>(ladder, "Board/Rung/Label", ref art)), ("mult", Part<TMP_Text>(ladder, "Board/Rung/Mult", ref art)));
+            if (sun != null)
+                Fill(sun, ("sun", Part<Image>(ladder, "Board/Sun/Disc", ref art)), ("halo", Part<Image>(ladder, "Board/Sun/Halo", ref art)),
+                     ("rays", Part<Image>(ladder, "Board/Sun/Rays", ref art)), ("ring", Part<Image>(ladder, "Board/Sun/Ring", ref art)),
+                     ("sparkle", Part<Image>(ladder, "Board/Sun/Sparkle", ref art)));
+            // The old board's texts have the same field name (hourText): on the first run it points at them, so it is set, not filled.
+            Set(board, ("session", session), ("flow", flow), ("hourText", Part<TMP_Text>(ladder, "Board/Now/Hour", ref art)));
+            Fill(board, ("rung", rung), ("now", Part<CanvasGroup>(ladder, "Board/Now", ref art)), ("leftText", Part<TMP_Text>(ladder, "Board/Now/Left", ref art)),
+                 ("gifts", gifts != null ? gifts.gameObject : null), ("giftMult", Part<TMP_Text>(ladder, "Board/Now/Next hour gives/Mult", ref art)),
+                 ("giftStone", stone), ("giftPeg", peg != null ? peg.gameObject : null), ("sun", sun), ("topText", Part<TMP_Text>(ladder, "Board/Dawn", ref art)),
+                 ("bestLabel", Part<TMP_Text>(ladder, "Board/Best label", ref art)), ("bestText", Part<TMP_Text>(ladder, "Board/Best", ref art)));
+
+            // The next hour's gifts fly from the board to the pile and the shelf.
+            if (pile == null || shelf == null) { art = false; Debug.LogError("night board: no StonePile or PegShelf in the scene, so the hour's gifts have nowhere to fly."); }
+            if (!ladder.TryGetComponent(out HourGifts flight)) flight = Undo.AddComponent<HourGifts>(ladder.gameObject);
+            Fill(flight, ("session", session), ("cam", cam), ("pile", pile), ("shelf", shelf), ("stone", stone), ("peg", peg), ("sparkle", Picture("FX/fx_sparkle", ref art)));
+        }
+
+        private static T Part<T>(Transform ladder, string place, ref bool art) where T : Component
+        {
+            var at = ladder.Find(place);
+            if (at != null && at.TryGetComponent(out T part)) return part;
+            Debug.LogError($"night board: \"{LadderName}/{place}\" is gone or changed ({typeof(T).Name}). Delete \"{LadderName}\" and run this again to build it afresh.", ladder);
+            art = false;
+            return null;
         }
 
         // ---------- pieces ----------
