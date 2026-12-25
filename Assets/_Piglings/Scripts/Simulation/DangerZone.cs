@@ -22,6 +22,17 @@ namespace Piglings.Simulation
         // robot that ever reaches the line — a few dozen a night at most.
         private readonly HashSet<GameId> _announced = new HashSet<GameId>();
 
+        /// <summary>
+        /// The line's height, where its picture is drawn. It is also the golden line of the gravity peg (#120): falling stones
+        /// and balls never touch this trigger (the Zones layer only meets climbers), so they compare their height to it.
+        /// </summary>
+        public float LineY => transform.position.y;
+
+        private void Awake()
+        {
+            if (session != null) session.SetGoldenLine(this);
+        }
+
         private void OnTriggerEnter2D(Collider2D other)
         {
             // Only a climbing robot is "about to breach". A robot already breaking has lost its grip.

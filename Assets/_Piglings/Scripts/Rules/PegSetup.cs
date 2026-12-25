@@ -27,8 +27,10 @@ namespace Piglings.Rules
         public PegType(string id, int maxLevel = 3, bool mergeable = true, PegEffect effect = PegEffect.Plain,
                        IReadOnlyList<float> multBonuses = null, IReadOnlyList<int> pieces = null,
                        int maxStonesPerThrow = 4, bool splitHitsCountForMastery = true,
-                       IReadOnlyList<float> cooldowns = null, int followUps = 0, IReadOnlyList<int> scoreValues = null)
+                       IReadOnlyList<float> cooldowns = null, int followUps = 0, IReadOnlyList<int> scoreValues = null,
+                       int maxLiftsPerChain = 0)
         {
+            MaxLiftsPerChain = maxLiftsPerChain < 0 ? 0 : maxLiftsPerChain;
             _scoreValues = Copy(scoreValues);
             FollowUps = followUps < 0 ? 0 : followUps;
             Id = id;
@@ -41,6 +43,9 @@ namespace Piglings.Rules
             MaxStonesPerThrow = maxStonesPerThrow < 1 ? 1 : maxStonesPerThrow;
             SplitHitsCountForMastery = splitHitsCountForMastery;
         }
+
+        /// <summary>Gravity: bodies one peg lifts in one chain; after that it's a plain hold for that chain. 0 = no limit.</summary>
+        public int MaxLiftsPerChain { get; }
 
         /// <summary>What it adds to its chain's mult when it triggers at this level (Bouncy +1 / +2…; M10.S). Never negative; none = 0.</summary>
         public float MultBonusAt(int level) => System.Math.Max(0f, At(_multBonuses, level, 0f));

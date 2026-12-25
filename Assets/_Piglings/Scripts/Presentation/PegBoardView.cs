@@ -14,6 +14,7 @@ namespace Piglings.Presentation
     ///  - Splitter: when it splits a stone, the needle flashes and sparkles burst out of it;
     ///  - Bomb: going off = the impact frame (BlastFlash: the wall dark, a burst of light), a star and an orange ring as wide as its radius; then the spent sprite until it recharges,
     ///    when a few sparkles fizz on the fuse and the sprite swaps back;
+    ///  - Gravity: when it flips something, the peg jumps up, the way the body goes;
     ///  - during a placement round, the sockets the held peg can go into (empty, or a same-type peg it can merge with)
     ///    get the highlight overlay, pulsing; placed pegs it can't go on fade out — the throw ignores them.
     /// Reads the board from NightState and redraws on PegPlaced / PegMerged. Never writes state.
@@ -53,6 +54,8 @@ namespace Piglings.Presentation
             public BouncyEffect Popping;    // whose pop it is (its seconds and amount)
             public float FlashAge = -1f;    // seconds since the last split; < 0 = not flashing
             public SplitterEffect Flashing; // whose flash it is (its colour and seconds)
+            public float HopAge = -1f;      // seconds since the last gravity flip; < 0 = not jumping
+            public GravityEffect Hopping;   // whose jump it is (its distance and seconds)
         }
 
         private Socket[] _sockets = new Socket[0];
@@ -87,6 +90,7 @@ namespace Piglings.Presentation
             session.Bus.Subscribe<PegSocketSet>(OnPegSocketSet);
             session.Bus.Subscribe<PegHit>(OnPegHit);
             session.Bus.Subscribe<PegBounced>(OnPegBounced);
+            session.Bus.Subscribe<PegGravityFlipped>(OnPegGravityFlipped);
             session.Bus.Subscribe<StoneSplit>(OnStoneSplit);
             session.Bus.Subscribe<BombExploded>(OnBombExploded);
             session.Bus.Subscribe<PegRecharged>(OnPegRecharged);
@@ -128,6 +132,7 @@ namespace Piglings.Presentation
             session.Bus.Unsubscribe<PegSocketSet>(OnPegSocketSet);
             session.Bus.Unsubscribe<PegHit>(OnPegHit);
             session.Bus.Unsubscribe<PegBounced>(OnPegBounced);
+            session.Bus.Unsubscribe<PegGravityFlipped>(OnPegGravityFlipped);
             session.Bus.Unsubscribe<StoneSplit>(OnStoneSplit);
             session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
             session.Bus.Unsubscribe<PegRecharged>(OnPegRecharged);
@@ -154,6 +159,15 @@ namespace Piglings.Presentation
             var bouncy = EffectAt<BouncyEffect>(e.Socket);
             if (bouncy == null) return;
             _fx.Spawn(bouncy.bonusRing, peg.transform.position, session.Visuals.Gold, bouncy.bonusRingMotion, peg.sortingLayerID, peg.sortingOrder + 3);
+        }
+
+        private void OnPegGravityFlipped(PegGravityFlipped e)
+        {
+            if (e.Socket >= _sockets.Length || _sockets[e.Socket].Peg == null) return;
+            var gravity = EffectAt<GravityEffect>(e.Socket);
+            if (gravity == null) return;
+            _sockets[e.Socket].Hopping = gravity;
+            _sockets[e.Socket].HopAge = 0f;
         }
 
         private void OnBombExploded(BombExploded e)
@@ -269,6 +283,7 @@ namespace Piglings.Presentation
                 s.Level.color = new Color(1f, 1f, 1f, alpha);
 
                 Pop(s);
+                Hop(s);
             }
             _fx.Update(Time.deltaTime);
             _flash.Update(Time.deltaTime);
@@ -293,6 +308,15 @@ namespace Piglings.Presentation
             float wobble = Mathf.Sin(t * 2f * Mathf.PI) * (1f - t) * s.Popping.popAmount;
             s.Peg.transform.localScale = new Vector3(1f + wobble, 1f - wobble, 1f);
             if (t >= 1f) { s.PopAge = -1f; s.Peg.transform.localScale = Vector3.one; }
+        }
+
+        private void Hop(Socket s)
+        {
+            if (s.HopAge < 0f || s.Hopping == null) return;
+            s.HopAge += Time.deltaTime;
+            float t = Mathf.Clamp01(s.HopAge / s.Hopping.hopSeconds);
+            s.Peg.transform.localPosition = Vector3.up * (Mathf.Sin(t * Mathf.PI) * (1f - t) * s.Hopping.hopDistance);
+            if (t >= 1f) { s.HopAge = -1f; s.Peg.transform.localPosition = Vector3.zero; }
         }
 
         private static SpriteRenderer CreateOverlay(Transform parent, SpriteRenderer body, int orderAbove, string name)

@@ -29,6 +29,7 @@ namespace Piglings.Definitions
                 case PegEffect.Bouncy: return new BouncyEffect();
                 case PegEffect.Splitter: return new SplitterEffect();
                 case PegEffect.Bomb: return new BombEffect();
+                case PegEffect.Gravity: return new GravityEffect();
                 default: return new PlainEffect();
             }
         }
@@ -41,7 +42,7 @@ namespace Piglings.Definitions
     [System.Serializable]
     public class PegEffectLevel
     {
-        [Tooltip("Peg mastery per trigger at this level (a Bouncy bonus granted, a split, an explosion). 0 = the level itself " +
+        [Tooltip("Peg mastery per trigger at this level (a Bouncy bonus granted, a split, an explosion, a gravity flip). 0 = the level itself " +
                  "(level 2 counts double).")]
         [Min(0f)] public float masteryWeight = 0f;
         [Tooltip("This peg's SCORE value at this level — a Plain peg adds it on every contact (its Contact Cooldown applies), a " +
@@ -55,7 +56,7 @@ namespace Piglings.Definitions
     public class SpecialPegLevel : PegEffectLevel
     {
         [Tooltip("What this peg adds to its chain's MULT when it triggers at this level (Bouncy: a stone or ball bouncing off " +
-                 "it, once per peg per stone / ball; Splitter: a split; Bomb: an explosion). 0 = none.")]
+                 "it, once per peg per stone / ball; Splitter: a split; Bomb: an explosion; Gravity: a flip). 0 = none.")]
         [Min(0f)] public float multBonus = 0f;
     }
 
@@ -235,5 +236,47 @@ namespace Piglings.Definitions
         public override int LevelCount => levels.Count;
         public override PegEffectLevel LevelAt(int level) => At(levels, level);
         public BombLevel Level(int level) => At(levels, level);
+    }
+
+    // ---------- Gravity ----------
+
+    [System.Serializable]
+    public sealed class GravityLevel : SpecialPegLevel
+    {
+        [Tooltip("How strong the flipped gravity is, × the body's normal one: 1 = it falls up exactly as fast as it falls down. " +
+                 "Higher = it gets to the line sooner and hits harder on the way. 0 counts as 1.")]
+        [Min(0f)] public float strength = 1f;
+    }
+
+    /// <summary>
+    /// Gravity: a stone or falling ball that hits it falls up until the golden line (the danger line under the roof), then
+    /// down again. Once per peg per stone / ball. The limits below are for a body that never gets to the line.
+    /// </summary>
+    [System.Serializable]
+    public sealed class GravityEffect : PegEffectSettings
+    {
+        [Tooltip("How many bodies one peg lifts in one chain. After that it's a plain hold for that chain; the next chain " +
+                 "starts fresh. Without a limit a chain feeds itself: every lifted wolfbot knocks down more of them, and each " +
+                 "one is lifted again. 0 = no limit.")]
+        [Min(0)] public int maxLiftsPerChain = 2;
+        [Tooltip("Game seconds a body can go up before its gravity is normal again, line or no line. Bumping into " +
+                 "holds, the full height of a 4-floor tower can take over 3. A stone's own Lifetime and a wolfbot's Max Fall Seconds keep counting meanwhile.")]
+        [Min(0.1f)] public float maxSeconds = 5f;
+        [Tooltip("A body held up against a hold falls down again after this many seconds without moving. Keep it below the " +
+                 "wolfbot's Stuck Seconds. 0 = only the limit above.")]
+        [Min(0f)] public float stuckSeconds = 0.4f;
+        [Tooltip("Slower than this (world units a second) counts as not moving.")]
+        [Min(0f)] public float stuckSpeed = 0.1f;
+        public List<GravityLevel> levels = new List<GravityLevel> { new GravityLevel() };
+
+        [Header("Look")]
+        [Tooltip("When it flips something, the peg jumps up this far (world units) and settles back.")]
+        [Min(0f)] public float hopDistance = 0.12f;
+        [Min(0.01f)] public float hopSeconds = 0.25f;
+
+        public override PegEffect Kind => PegEffect.Gravity;
+        public override int LevelCount => levels.Count;
+        public override PegEffectLevel LevelAt(int level) => At(levels, level);
+        public float StrengthAt(int level) => At(levels, level)?.strength ?? 1f;
     }
 }

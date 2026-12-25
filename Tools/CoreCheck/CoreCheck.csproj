@@ -55,6 +55,9 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/SlowReturn.cs" />
     <!-- And what happens when they overlap (a bomb that also reaches a combo milestone). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/TimeBeats.cs" />
+    <!-- And the gravity peg (#120): when a lifted body falls again; and the peg families' search. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/GravityLift.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Definitions/PegFamily.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Meta reads the save with Newtonsoft; Unity's com.unity.nuget.newtonsoft-json 3.2 ships Newtonsoft.Json 13.0.2. -->

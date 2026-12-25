@@ -27,6 +27,7 @@ static void Main(){
  MasteryChecks();
  SaveChecks();
  PegEffectChecks();
+ GravityPegChecks();
  SplitterChecks();
  BombChecks();
  CampaignChecks();

@@ -65,6 +65,15 @@ namespace Piglings.Definitions
             foreach (var n in nights) if (n != null && n.unlocksOnDawn != null && n.unlocksOnDawn.Id == id) return n.unlocksOnDawn;
             return null;
         }
+
+        /// <summary>Every peg type of the campaign that is in all the wanted families, starting ones first. None = all of them.</summary>
+        public List<PegDefinition> PegsIn(PegFamily wanted)
+        {
+            var all = new List<PegDefinition>(startingPegs);
+            foreach (var n in nights) if (n != null) all.Add(n.unlocksOnDawn);
+            all.RemoveAll(p => p == null);   // Unity's own null: an emptied slot
+            return PegFamilies.Search(all, p => p.Families, wanted);
+        }
     }
 
     /// <summary>One night of the campaign, and what a dawn on it unlocks.</summary>
