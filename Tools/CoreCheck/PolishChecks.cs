@@ -11,7 +11,7 @@ static void PolishChecks(){
  Check(PolishShapes.Anger(7f,6.5f,0.4f,0.4f)==0f && PolishShapes.Anger(7f,6.7f,0.4f,0.4f)==1f && PolishShapes.Anger(7f,2f,0f,1f)==0f,"robot mood: Start at or under Full = a plain switch, never a bad number");
  bool In(PolishShape s,float x,float y){ PolishShapes.Paint(s,x/PolishShapes.Reach,y/PolishShapes.Reach,0.02f,out float al,out _); return al>0.5f; }
  Check(In(PolishShape.BallShadow,0f,0f) && In(PolishShape.BallShadow,0.97f,0f) && !In(PolishShape.BallShadow,1.03f,0f),"wall shadow: the ball's is exactly the ball (radius 1)");
- Check(In(PolishShape.RobotShadow,0f,-0.9f) && In(PolishShape.RobotShadow,0.55f,1.4f) && In(PolishShape.RobotShadow,-0.55f,1.4f) && In(PolishShape.RobotShadow,1.2f,0.9f) && In(PolishShape.RobotShadow,-0.55f,-1.4f) && !In(PolishShape.RobotShadow,0f,1.4f),"wall shadow: the robot's has its ears, raised arms and legs, with the gap between the ears");
+ Check(In(PolishShape.RobotShadow,0f,-0.9f) && In(PolishShape.RobotShadow,0.55f,1.4f) && In(PolishShape.RobotShadow,-0.55f,1.4f) && In(PolishShape.RobotShadow,1.2f,0.9f) && !In(PolishShape.RobotShadow,-0.55f,-1.4f) && !In(PolishShape.RobotShadow,0f,1.4f),"wall shadow: the robot's has its ears and raised arms, the gap between the ears, and nothing dangling under it");
  Check(In(PolishShape.Brows,0.2f,0.6f) && In(PolishShape.Brows,-0.6f,0.85f) && !In(PolishShape.Brows,0f,0.6f) && !In(PolishShape.Brows,0.6f,0.5f),"angry brows: low by the nose, high outside, two separate ones");
  bool clean=true; int light=0, dark=0;
  foreach(PolishShape s in Enum.GetValues(typeof(PolishShape))) for(int i=0;i<=64;i++) for(int j=0;j<=64;j++){ float u=i/32f-1f, v=j/32f-1f; PolishShapes.Paint(s,u,v,0.03f,out float al,out float tone);

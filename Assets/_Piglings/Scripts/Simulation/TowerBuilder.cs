@@ -95,6 +95,7 @@ namespace Piglings.Simulation
             }
 
             int expectedHolds = -1;
+            bool otherSide = false;   // the same wall stacked: its repair changes sides on every other floor (#128)
             for (int i = 0; i < slices.Count; i++)
             {
                 var slice = slices[i];
@@ -103,7 +104,9 @@ namespace Piglings.Simulation
                 _looks.Add(look);
                 look.name = $"Slice_{i + 1:00} ({slice.Id})";
                 look.transform.position = new Vector3(container.position.x, firstSliceY + i * sliceHeight, container.position.z);
-                if (slice.Sprite != null) look.sprite = slice.Sprite;
+                otherSide = i > 0 && slices[i - 1] == slice && !otherSide;
+                // A second sprite, not flipX: the 2D lights' normal maps don't turn with a flipped sprite.
+                if (slice.Sprite != null) look.sprite = otherSide ? slice.OtherSideSprite : slice.Sprite;
                 Track(look.gameObject, preview);
 
                 foreach (var point in slice.Holds)

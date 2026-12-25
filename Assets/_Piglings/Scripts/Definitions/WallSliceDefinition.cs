@@ -17,6 +17,9 @@ namespace Piglings.Definitions
         [SerializeField] private string id = "barn";
         [Tooltip("The slice's art (same size and pivot as barn_slice.png).")]
         [SerializeField] private Sprite sprite;
+        [Tooltip("The same wall with its repair on the other side (#128): shown when the floor below is this wall too, so a repair " +
+                 "never repeats right above itself. Empty = the same art on every floor.")]
+        [SerializeField] private Sprite otherSideSprite;
         [Tooltip("Hold positions inside the slice (local units from its pivot). Every slice needs the same count (7): a night's " +
                  "socket count is slices × holds, fixed before it starts.")]
         [SerializeField] private Vector2[] holds =
@@ -31,6 +34,7 @@ namespace Piglings.Definitions
 
         public string Id => id;
         public Sprite Sprite => sprite;
+        public Sprite OtherSideSprite => otherSideSprite != null ? otherSideSprite : sprite;
         public Vector2[] Holds => holds;
         public PhysicsMaterial2D HoldMaterial => holdMaterial;
         public SliceEffect Effect => effect;

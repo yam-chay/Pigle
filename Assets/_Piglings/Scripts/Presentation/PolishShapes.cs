@@ -43,13 +43,12 @@ namespace Piglings.Presentation
                     break;
                 case PolishShape.RobotShadow:
                 {
-                    // From wolfbot_parts.json at rest: the ball, two ears, two raised arms, two legs and the tail.
+                    // From wolfbot_parts.json at rest: the ball, two ears and two raised arms. No legs or tail: under the
+                    // robot their shadows read as extra legs.
                     float ax = Math.Abs(x);
                     d = Length(x, y) - 1f;
                     d = Math.Min(d, Triangle(ax, y, 0.18f, 0.9f, 0.82f, 0.55f, 0.58f, 1.68f));
                     d = Math.Min(d, Math.Min(Limb(ax, y, 0.85f, 0.45f, 1.08f, 0.54f, 0.2f), Limb(ax, y, 1.08f, 0.54f, 1.26f, 1.02f, 0.15f)));
-                    d = Math.Min(d, Limb(ax, y, 0.5f, -0.8f, 0.55f, -1.5f, 0.17f));
-                    d = Math.Min(d, Limb(x, y, 0f, -0.9f, 0f, -1.58f, 0.13f));
                     break;
                 }
                 case PolishShape.Brows:
