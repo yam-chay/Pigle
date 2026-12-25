@@ -20,7 +20,7 @@ namespace Piglings.Presentation
 
         [Header("Worth a bonus: past the warning line (#143)")]
         [Tooltip("A gold disc behind the ball, so a rim of it shows: its size as it touches the line and just before the roof, × the ball.")]
-        [SerializeField, Min(1f)] private float lineMarkFrom = 1.12f;
+        [SerializeField, Min(1f)] private float lineMarkFrom = 1.2f;
         [SerializeField, Min(1f)] private float lineMarkTo = 1.4f;
         [SerializeField, Range(0f, 1f)] private float lineMarkOpacity = 0.9f;
 
@@ -38,6 +38,7 @@ namespace Piglings.Presentation
         // The angry face (#128). The art's face is the cute one; close to the danger line two brows come down over the eyes,
         // the eyes go from blue to red and the smile becomes a snarl. NightLighting hands over the sprites and the line.
         private PolishArt _faceArt;
+        private Material _unlit;       // for the line mark: the red danger light must not turn its gold red
         private Transform _dangerLine;
         private SpriteRenderer _clipRed, _clipX;          // the art's own eyes, switched on and off by the clips
         private SpriteRenderer _redEyes, _brows, _snarl;   // ours, on top
@@ -59,9 +60,10 @@ namespace Piglings.Presentation
         }
 
         /// <summary>From the night's start: the face's sprites and the line that makes it angry. Without it, the clips' own eyes show.</summary>
-        public void WearAngryFace(PolishArt art, Transform dangerLine)
+        public void WearAngryFace(PolishArt art, Transform dangerLine, Material unlit)
         {
             _faceArt = art;
+            _unlit = unlit;
             _dangerLine = dangerLine;
         }
 
@@ -180,7 +182,8 @@ namespace Piglings.Presentation
                 if (!TryGetComponent(out CircleCollider2D ball) || _renderers.Length == 0) return;
                 var go = new GameObject("Line bonus mark");
                 go.transform.SetParent(transform, false);
-                _lineMark = go.AddComponent<SpriteRenderer>();   // its default material is unlit: the mark reads in the dark too
+                _lineMark = go.AddComponent<SpriteRenderer>();
+                if (_unlit != null) _lineMark.sharedMaterial = _unlit;   // the default one is lit in URP 2D
                 _lineMark.sprite = _faceArt[PolishShape.BallShadow];
                 SpriteRenderer back = null;
                 foreach (var r in _renderers) if (r && (back == null || r.sortingOrder < back.sortingOrder)) back = r;

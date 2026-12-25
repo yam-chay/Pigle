@@ -765,7 +765,7 @@ namespace Piglings.Presentation
 
         private void GiveFace(RobotController robot)
         {
-            if (robot.TryGetComponent(out RobotView view)) view.WearAngryFace(_polish, dangerLineTarget);
+            if (robot.TryGetComponent(out RobotView view)) view.WearAngryFace(_polish, dangerLineTarget, screenFlashMaterial);
         }
 
         private static Color Mix(NightLightBlend.Weights w, Color night, Color dawn) =>
