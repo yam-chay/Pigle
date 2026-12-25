@@ -42,7 +42,7 @@ namespace Piglings.Simulation
             if (t <= SwapAt) return _oldTop + _lift;
             if (t < LandStarts) return _oldTop + (_newTop - _oldTop) * Smooth((t - SwapAt) / (LandStarts - SwapAt)) + _lift;
             float fall = Clamp01((t - LandStarts) / (Duration - LandStarts));
-            return _newTop + _lift * (1f - fall * fall);   // speeds up like a fall: it lands, it doesn't settle
+            return _newTop + _lift * LiftLeft(fall);
         }
 
         /// <summary>A leaving floor's way out, 0 (in its place) → 1 (gone). The top floor is k = 0 and goes first.</summary>
@@ -58,6 +58,21 @@ namespace Piglings.Simulation
             float left = 1f - Clamp01((t - SwapAt - k * _stagger) / _floorSeconds);
             return left * left;
         }
+
+        // ---------- by hand (#125): the same curves, driven by a height instead of the time ----------
+
+        /// <summary>
+        /// A floor's distance from its place, 0 (in) to 1 (outside), when the tower is <paramref name="floors"/> high: 2.5 = the third floor
+        /// is halfway in. The same curve as InAt / OutAt, so a floor under the hand moves like one that moves by itself.
+        /// </summary>
+        public static float AwayAt(float floors, int floor)
+        {
+            float left = 1f - Clamp01(floors - floor);
+            return left * left;
+        }
+
+        /// <summary>How much of the roof's lift is left, <paramref name="fall"/> (0..1) into its drop: it speeds up like a fall, it doesn't settle.</summary>
+        public static float LiftLeft(float fall) { fall = Clamp01(fall); return 1f - fall * fall; }
 
         private static float Smooth(float t) { t = Clamp01(t); return t * t * (3f - 2f * t); }
         private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;

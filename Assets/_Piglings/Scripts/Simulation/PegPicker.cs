@@ -21,7 +21,7 @@ namespace Piglings.Simulation
     }
 
     /// <summary>
-    /// The peg picker (#107), opened by clicking the pegboard in the barn room: every peg type of the campaign in the order
+    /// The peg picker (#107; since #125 the player's hand on it is the drum, PegDrum), opened by clicking the drum in the barn room: every peg type of the campaign in the order
     /// the player meets them (NightSession.CampaignPegTypes — the pegboard's own order), owned ones with their copies, the
     /// rest under a lock with the night that unlocks them. It picks which types go on the shelf for the coming night
     /// (Campaign ▸ Peg Types On Shelf). Each type is a switch: a click takes it off or puts it in; with no room, nothing changes and
@@ -49,15 +49,38 @@ namespace Piglings.Simulation
         protected override void Refresh()
         {
             _entries.Clear();
-            if (session == null || session.Plan == null) return;
+            _entries.AddRange(EntriesOf(session));
+        }
+
+        /// <summary>Every peg type of the campaign, as it is now. The drum hangs them in the barn room before the picker is ever opened.</summary>
+        public static List<PegPickerEntry> EntriesOf(NightSession session)
+        {
+            var entries = new List<PegPickerEntry>();
+            if (session == null || session.Plan == null) return entries;
             var shelf = new List<string>(session.ShelfTypes);
             var fresh = session.Plan.NewPegs(session.Profile);
             foreach (var peg in session.CampaignPegTypes())
             {
                 bool has = session.IsPegUnlocked(peg);
-                _entries.Add(new PegPickerEntry(peg, has, has ? session.CopiesOwned(peg) : 0, session.Plan.UnlockNightOf(peg.Id), shelf.Contains(peg.Id),
-                                                fresh.Contains(peg.Id)));
+                entries.Add(new PegPickerEntry(peg, has, has ? session.CopiesOwned(peg) : 0, session.Plan.UnlockNightOf(peg.Id), shelf.Contains(peg.Id),
+                                               fresh.Contains(peg.Id)));
             }
+            return entries;
+        }
+
+        /// <summary>
+        /// The drum (#125): an entry put on a place of the shelf by hand, instead of the type standing there (null = an empty place). In one move, so
+        /// the shelf is never short of a peg. False = nothing changed.
+        /// </summary>
+        public bool Put(int index, string instead)
+        {
+            if (!IsOpen || session == null || session.GameplayInputBlocked || !CanChoose(index)) return false;
+            Selected = index;
+            var result = session.PutPeg(_entries[index].Peg, instead);
+            RefusedEntry = -1;
+            Refresh();
+            Answer(index, result.Changed ? PickAnswer.Picked : PickAnswer.Rejected);
+            return result.Changed;
         }
 
         protected override PickAnswer Chosen(int index)

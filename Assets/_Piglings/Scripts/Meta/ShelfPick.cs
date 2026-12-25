@@ -75,6 +75,22 @@ namespace Piglings.Meta
             return new ShelfPickResult(ShelfPickKind.PutIn, For(owned, now, capacity), id);
         }
 
+        /// <summary>
+        /// A type put on a place of the shelf by hand (#125): what stood there (<paramref name="instead"/>, null = the place was empty) goes
+        /// off in the same move, so the shelf is as full as before. Refused if it isn't owned, or is on the shelf already; Full if the
+        /// place was empty but nothing more fits.
+        /// </summary>
+        public static ShelfPickResult Put(IReadOnlyList<string> shelf, IReadOnlyList<string> owned, string id, string instead, int capacity)
+        {
+            var now = shelf != null ? new List<string>(shelf) : new List<string>();
+            if (owned == null || !Contains(owned, id) || now.Contains(id)) return new ShelfPickResult(ShelfPickKind.Refused, now, id);
+            var next = new List<string>(now);
+            if (instead != null) next.Remove(instead);
+            if (next.Count >= capacity) return new ShelfPickResult(ShelfPickKind.Full, now, id);
+            next.Add(id);
+            return new ShelfPickResult(ShelfPickKind.PutIn, For(owned, next, capacity), id);
+        }
+
         private static bool Contains(IReadOnlyList<string> list, string id)
         {
             for (int i = 0; i < list.Count; i++) if (list[i] == id) return true;

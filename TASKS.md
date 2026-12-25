@@ -205,6 +205,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #112 / #113 Run the menu item in TestNight, tune the spots and panels, commit scene + `.meta`, capture (barn → each picker → back; pig → night map → pick a night → its day phase).
 - [x] ☁ #120 A fourth peg and peg families, cloud half (Yam, 2026-12-24; replaces the Kicker): the **gravity peg** (`PegEffect.Gravity`, `GravityEffect`, `PegGravityFlipped` / `GravityRestored`, `BodyLift` + `GravityLift`, CoreCheck): a stone or falling ball falls up until the golden line (the danger line). `PegDefinition.families` (`PegFamily` flags: Score / Manipulation / Environmental) + `CampaignDefinition.PegsIn`.
   - [ ] 🖥 #120 local half: `Peg_Gravity` asset + placeholder sprite, families on the four existing pegs, Campaign ▸ night 3 unlocks it on dawn, Peg Types On Shelf = 3, room for a fourth type on the barn pegboard; play-check and capture. Steps in the PR.
+- [x] ☁ #125 Pegs and nights with no panel, cloud half (Yam's picks, 2026-12-25): the peg drum (`PegDrum`, `DrumLayout`, `DrumRoll`, `ShelfPick.Put`) and the night moon (`NightMoon`, `MoonPath`, `TowerChange` by hand). CoreCheck. Yam's optional idea, not built: pull the roof too, with a click to choose between nights of the same height.
+  - [ ] 🖥 #125 Run the barn hub menu item again in TestNight, play the drum and the moon (mouse and touch), tune, commit scene, assets and `.meta`, capture.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

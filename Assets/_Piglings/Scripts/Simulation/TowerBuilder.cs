@@ -59,7 +59,7 @@ namespace Piglings.Simulation
         public int SliceCount { get; private set; }
 
         /// <summary>Where the top would be with this many slices (the night map's change, before it's built).</summary>
-        public float TopFor(int slices) => firstSliceY + slices * sliceHeight + topOffset;
+        public float TopFor(float slices) => firstSliceY + slices * sliceHeight + topOffset;
 
         /// <summary>
         /// Day phase only: draws the roof (Tower Top and everything on it) at another height while the tower changes. TopY, the
@@ -68,6 +68,60 @@ namespace Piglings.Simulation
         public void PoseRoof(float y)
         {
             if (towerTop != null) towerTop.position = new Vector3(towerTop.position.x, y, towerTop.position.z);
+        }
+
+        /// <summary>Where the roof is drawn right now (it's off TopY only while the tower changes): the night's sign hangs from it.</summary>
+        public float RoofY => towerTop != null ? towerTop.position.y : TopY;
+
+        private readonly List<GameObject> _spare = new List<GameObject>();
+
+        /// <summary>
+        /// Day phase only (#125): floors above the built ones, as pictures: a slice's look and its holds' sprites, no Hold and no collider,
+        /// so the board, the Rules and the physics never see them. The hand can then pull the tower taller than it is; the real
+        /// floors replace them on the next Build. <paramref name="slices"/> is the whole tower, bottom first; what's built already is skipped.
+        /// </summary>
+        public void ShowSpare(IReadOnlyList<WallSliceDefinition> slices)
+        {
+            ClearSpare();
+            if (container == null || slicePrefab == null || holdPrefab == null) return;
+            var holdLook = holdPrefab.GetComponentInChildren<SpriteRenderer>(true);
+            for (int i = SliceCount; i < slices.Count; i++)
+            {
+                var look = Instantiate(slicePrefab, container);
+                look.name = $"Spare floor {i + 1}";
+                look.transform.position = SliceHome(i);
+                if (slices[i] != null && slices[i].Sprite != null) look.sprite = slices[i].Sprite;
+                _spare.Add(look.gameObject);
+                if (slices[i] == null || holdLook == null) continue;
+                foreach (var point in slices[i].Holds)
+                {
+                    var hold = new GameObject("Hold (picture)").AddComponent<SpriteRenderer>();
+                    hold.transform.SetParent(look.transform, worldPositionStays: false);
+                    hold.transform.localPosition = point;
+                    hold.transform.localScale = holdPrefab.transform.localScale;
+                    hold.sprite = holdLook.sprite;
+                    hold.color = holdLook.color;
+                    hold.sharedMaterial = holdLook.sharedMaterial;
+                    hold.sortingLayerID = holdLook.sortingLayerID;
+                    hold.sortingOrder = holdLook.sortingOrder;
+                }
+            }
+        }
+
+        public void ClearSpare()
+        {
+            foreach (var go in _spare) if (go != null) Destroy(go);
+            _spare.Clear();
+        }
+
+        /// <summary>Floors that can be drawn: the built ones and the spare ones above them.</summary>
+        public int FloorsDrawn => SliceCount + _spare.Count;
+        /// <summary>Floor i's transform, built or spare. Null if there's none.</summary>
+        public Transform FloorLook(int index)
+        {
+            if (index < SliceCount) { var look = SliceLook(index); return look != null ? look.transform : null; }
+            int k = index - SliceCount;
+            return k < _spare.Count && _spare[k] != null ? _spare[k].transform : null;
         }
 
         /// <summary>Slice i's look (its holds are children). Null if out of range. The day phase jiggles and drags it.</summary>

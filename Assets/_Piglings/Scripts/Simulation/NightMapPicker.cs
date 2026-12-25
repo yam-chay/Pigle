@@ -57,6 +57,24 @@ namespace Piglings.Simulation
             Selected = session.NightIndex >= 0 && session.NightIndex < _entries.Count ? session.NightIndex : -1;
         }
 
+        /// <summary>
+        /// The moon came down on a night (#125): it's the night now, right here, with the tower rebuilt to it; the map stays open. Tonight again
+        /// counts as a choice too. False = refused, nothing changed. (Choose is the other way in: it leaves the map, and the tower
+        /// changes by itself.)
+        /// </summary>
+        public bool Take(int index)
+        {
+            if (!IsOpen || session == null || _going >= 0 || index < 0 || index >= _entries.Count || _entries[index].Status == NightStatus.Locked) return false;
+            if (index != session.NightIndex && !session.ChangeNight(index))
+            {
+                Debug.LogError($"NightMapPicker: couldn't change to night {index + 1} — still night {session.NightIndex + 1}.", this);
+                return false;
+            }
+            Refresh();
+            Answer(index, PickAnswer.Picked);
+            return true;
+        }
+
         protected override PickAnswer Chosen(int index)
         {
             Selected = index;

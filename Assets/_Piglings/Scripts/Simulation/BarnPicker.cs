@@ -55,6 +55,9 @@ namespace Piglings.Simulation
             Changed?.Invoke();
         }
 
+        /// <summary>Read the entries now, before it opens: what's drawn in the world is already in the picture while the camera comes.</summary>
+        public void Peek() { if (!IsOpen) Refresh(); }
+
         /// <summary>A row was clicked. Refused (and logged) when closed, while the debug panel is up, or for a locked entry.</summary>
         public void Choose(int index)
         {
@@ -64,7 +67,12 @@ namespace Piglings.Simulation
                           $"{(index >= 0 && index < Count && CanChoose(index))}).", this);
                 return;
             }
-            var answer = Chosen(index);
+            Answer(index, Chosen(index));
+        }
+
+        /// <summary>Something happened to an entry: the views redraw, then the answer that belongs to it.</summary>
+        protected void Answer(int index, PickAnswer answer)
+        {
             Changed?.Invoke();
             switch (answer)
             {
