@@ -40,7 +40,8 @@ namespace Piglings.Presentation
         private void LateUpdate()
         {
             if (flow == null) return;
-            bool day = flow.InDayPhase;   // the barn room, the Tower and the barn pickers (#107)
+            // The barn room, the Tower and the barn pickers (#107). On the night map the sign on the tower itself says it (#125).
+            bool day = flow.InDayPhase && !flow.UnderNightSky;
             if (panel != null) { if (panel.activeSelf != day) panel.SetActive(day); }
             else if (label != null) label.enabled = day;
         }

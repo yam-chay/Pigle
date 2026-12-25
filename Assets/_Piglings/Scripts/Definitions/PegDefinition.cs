@@ -21,6 +21,9 @@ namespace Piglings.Definitions
         [SerializeField] private string id = "peg_plain";
         [Tooltip("The name players read (post-run, tips). Empty = made from the id (peg_bouncy → Bouncy).")]
         [SerializeField] private string displayName = "";
+        [Tooltip("What it does, for finding pegs of a kind (tick more than one if it fits; the rules never read it). Score = changes " +
+                 "the score; Manipulation = changes what hits it; Environmental = only changes what is around it.")]
+        [SerializeField] private PegFamily families = PegFamily.None;
         [Tooltip("Throwing a peg onto a placed peg of the same type levels it up, up to this level.")]
         [SerializeField, Min(1)] private int maxLevel = 3;
         [Tooltip("Off: a placed peg of this type can't be levelled up — same-type pegs need their own sockets.")]
@@ -62,6 +65,7 @@ namespace Piglings.Definitions
             }
         }
 
+        public PegFamily Families => families;
         public int MaxLevel => maxLevel;
         public bool Mergeable => mergeable;
         public Sprite Sprite => sprite;

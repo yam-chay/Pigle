@@ -372,7 +372,22 @@ namespace Piglings.Simulation
         {
             var shelf = ShelfTypes;
             if (peg == null || Plan == null || State.Phase != NightPhase.Dusk) return new ShelfPickResult(ShelfPickKind.Refused, shelf);
-            var result = ShelfPick.Pick(shelf, Plan.UnlockedPegs(Profile), peg.Id, campaign.PegTypesOnShelf);
+            return ApplyShelf(ShelfPick.Pick(shelf, Plan.UnlockedPegs(Profile), peg.Id, campaign.PegTypesOnShelf));
+        }
+
+        /// <summary>
+        /// The drum (#125): a type put on a place of the shelf, <paramref name="instead"/> of the one that stood there (null = the place was
+        /// empty), in one move (ShelfPick.Put). Only in Dusk.
+        /// </summary>
+        public ShelfPickResult PutPeg(PegDefinition peg, string instead)
+        {
+            var shelf = ShelfTypes;
+            if (peg == null || Plan == null || State.Phase != NightPhase.Dusk) return new ShelfPickResult(ShelfPickKind.Refused, shelf);
+            return ApplyShelf(ShelfPick.Put(shelf, Plan.UnlockedPegs(Profile), peg.Id, instead, campaign.PegTypesOnShelf));
+        }
+
+        private ShelfPickResult ApplyShelf(ShelfPickResult result)
+        {
             if (!result.Changed) return result;
             _progression.SetShelf(result.Shelf);
             PrepareRules();
@@ -586,10 +601,13 @@ namespace Piglings.Simulation
         /// campaign, carried over between nights. A slot above what was built, or a slice not owned (any more), gets the
         /// first owned slice (CampaignPlan.TowerFor). The player re-picks freely in the day phase before every night.
         /// </summary>
-        public List<WallSliceDefinition> SlicesForTonight()
+        public List<WallSliceDefinition> SlicesForTonight() => SlicesFor(_night.TowerHeight);
+
+        /// <summary>The player's tower at another height, bottom → top: what a night with that many floors would build.</summary>
+        public List<WallSliceDefinition> SlicesFor(int height)
         {
             var result = new List<WallSliceDefinition>();
-            foreach (var id in Plan.TowerFor(_progression.Profile, _night.TowerHeight))
+            foreach (var id in Plan.TowerFor(_progression.Profile, height))
             {
                 var slice = campaign.FindSlice(id);
                 if (slice != null) result.Add(slice);

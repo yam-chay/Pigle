@@ -18,7 +18,7 @@ namespace Piglings.Simulation
         // #107 / #108: the barn's other pickers, opened from the barn room like the Tower (append only).
         PegPicker,    // the camera on the pegboard: the peg picker
         WeaponPicker, // the camera on the stone pile: the main-weapon picker
-        NightMap,     // the camera on the pig: the night map — pick which night to play
+        NightMap,     // the whole tower under a night sky: drag the moon to the night to play (#125)
         ChangingNight,// another night was picked: the tower changes to that night's floors in view, then its barn room
     }
 
@@ -29,8 +29,9 @@ namespace Piglings.Simulation
     ///   → To the barn / Next night: Descending (→ Doors, they open) → Leaving (save + reload)
     ///   → Retry: Leaving at once (save + reload straight into the night — boot at the Night frame, no barn room)
     ///
-    /// The night map (#108): another night → ChangingNight (the camera pulls back, the tower changes) → BarnRoom. No reload:
-    /// the night hasn't begun, so NightSession can be another night in place, and the camera makes one move.
+    /// The night map (#108, #125): the camera pulls out under a night sky; the hand moves the moon (NightMoon) and the tower with it,
+    /// and the night changes in place as the roof lands. No reload: the night hasn't begun. The open doors (or Back) lead into its
+    /// barn room. PlayNight is the way in without a hand: ChangingNight, the tower changes by itself, then BarnRoom.
     ///
     /// After a night, restart = reload: every post-run button saves where the player goes (NightSession.GoToNight / RetryNight) and reloads the
     /// scene, so every night starts clean. A reload that boots in the barn starts at the Doors — where To the barn / Next
@@ -137,9 +138,12 @@ namespace Piglings.Simulation
                 float moved = director != null ? director.Progress : 1f;
                 switch (State)
                 {
-                    case FlowState.Boot: case FlowState.BarnRoom: case FlowState.Tower:
-                    case FlowState.PegPicker: case FlowState.WeaponPicker: case FlowState.NightMap:
-                    case FlowState.ChangingNight: return 1f;
+                    // The night map is under a night sky (#125): it gets dark as the camera pulls out, and light on the way back in.
+                    case FlowState.NightMap: return 1f - moved;
+                    case FlowState.ChangingNight: return 0f;
+                    case FlowState.BarnRoom: return _fromSky ? moved : 1f;
+                    case FlowState.Boot: case FlowState.Tower:
+                    case FlowState.PegPicker: case FlowState.WeaponPicker: return 1f;
                     case FlowState.Rising: return _riseStarted ? 1f - moved : 1f;
                     case FlowState.Descending: return moved;
                     case FlowState.Leaving: return _leavingToDay ? 1f : 0f;
@@ -148,7 +152,9 @@ namespace Piglings.Simulation
             }
         }
 
+        private bool _fromSky;         // BarnRoom: entered from under the night map's sky (its Daylight eases in with the camera)
         private bool _riseStarted;     // Rising: the doors' beat is over, the camera is moving
+        private bool _underSky;        // the state just left was under the night map's sky
         private float _risingSince;
         private bool _leavingToDay;    // Leaving after the descent (the barn) vs a fast Retry (still night)
 
@@ -160,7 +166,12 @@ namespace Piglings.Simulation
 
         public bool CameraMoving => director != null && director.IsMoving;
 
-        public bool CanStartNight => !CameraMoving && (State == FlowState.BarnRoom || State == FlowState.Tower);
+        /// <summary>The night map's sky is in the picture, or fading out of it (the moon and what hangs with it show).</summary>
+        public bool UnderNightSky => State == FlowState.NightMap || State == FlowState.ChangingNight || (State == FlowState.BarnRoom && _fromSky && CameraMoving);
+        /// <summary>The tower isn't standing (held under the moon, or its roof still falling): nothing leaves until it does.</summary>
+        public bool TowerChanging => towerChange != null && towerChange.IsBusy;
+
+        public bool CanStartNight => !CameraMoving && !TowerChanging && (State == FlowState.BarnRoom || State == FlowState.Tower);
         public bool CanOpenTower => !CameraMoving && State == FlowState.BarnRoom;
         public bool CanLeaveTower => !CameraMoving && State == FlowState.Tower;
 
@@ -174,7 +185,7 @@ namespace Piglings.Simulation
         /// <summary>A barn room spot can be opened: in the barn room, camera still.</summary>
         public bool CanOpenSpot => !CameraMoving && State == FlowState.BarnRoom;
         /// <summary>Back to the barn room from the Tower or any picker (the same Back button for all of them).</summary>
-        public bool CanBackToBarn => !CameraMoving && (State == FlowState.Tower || InPicker);
+        public bool CanBackToBarn => !CameraMoving && !TowerChanging && (State == FlowState.Tower || InPicker);
         /// <summary>The night map can send the player to a night: it's open and the camera is still.</summary>
         public bool CanPlayNight => !CameraMoving && State == FlowState.NightMap;
         /// <summary>The post-run's buttons can be pressed: it's showing, and the camera is still.</summary>
@@ -322,6 +333,7 @@ namespace Piglings.Simulation
         private void SetState(FlowState next)
         {
             if (State == next) return;
+            _underSky = State == FlowState.NightMap || State == FlowState.ChangingNight;
             State = next;
             EnterState(next);
         }
@@ -342,6 +354,7 @@ namespace Piglings.Simulation
                     }
                     break;
                 case FlowState.BarnRoom:
+                    _fromSky = _underSky;
                     // From Boot the camera is already there; from the Tower or a picker it comes back (at that one's speed).
                     if (director != null && director.Target != CameraFrame.BarnRoom)
                         director.MoveTo(CameraFrame.BarnRoom, director.Target == CameraFrame.Tower ? towerSeconds : pickerSeconds);
@@ -356,7 +369,9 @@ namespace Piglings.Simulation
                     if (director != null) director.MoveTo(CameraFrame.Stones, pickerSeconds);
                     break;
                 case FlowState.NightMap:
-                    if (director != null) director.MoveTo(CameraFrame.Pig, pickerSeconds);
+                    // Out of the barn, back to the whole tower with sky over it, fitted to the tallest tower the moon can reach.
+                    if (director != null)
+                        director.MoveToSky(session.Tower != null ? session.Tower.TopFor(TallestOpenTower()) : 0f, towerSeconds);
                     break;
                 case FlowState.Rising:
                     // The doors close as the camera leaves the barn room; after their beat, the rise (Update).
@@ -439,6 +454,10 @@ namespace Piglings.Simulation
                 case FlowState.ChangingNight:
                     UpdateChangingNight();
                     break;
+                case FlowState.NightMap:
+                    // Shut while the tower is in the hand, open on the night it stands for: the way in.
+                    DoorsOpen = !TowerChanging;
+                    break;
                 case FlowState.Descending:
                     if (CameraMoving) break;
                     // At the doors: they open, and the reloaded scene boots here (Doors → barn room).
@@ -464,6 +483,19 @@ namespace Piglings.Simulation
             if (CameraMoving || (towerChange != null && towerChange.IsPlaying)) return;
             if (_changedAt < 0f) _changedAt = Time.time;
             if (Time.time - _changedAt >= newTowerSeconds) SetState(FlowState.BarnRoom);
+        }
+
+        // The night map's frame: the tallest tower among the nights up to the last open one (the moon passes over the locked ones between).
+        private int TallestOpenTower()
+        {
+            int most = session.Tower != null ? session.Tower.SliceCount : 1, tallest = most;
+            var plan = session.Plan;
+            for (int i = 0; plan != null && i < plan.NightCount; i++)
+            {
+                most = Mathf.Max(most, session.FloorsOn(i));
+                if (plan.CanPlay(session.Profile, i)) tallest = most;
+            }
+            return tallest;
         }
 
         private void ChangeNight()

@@ -36,6 +36,7 @@ static void Main(){
  BalanceChecks();
  LightingChecks();
  BarnHubChecks();
+ DrumAndMoonChecks();
  AudioChecks();
 }
 // Scoring (M10.S): each chain keeps SCORE (stone base + wolves + plain holds) and MULT (1 + one per new depth + special

@@ -15,17 +15,20 @@ namespace Piglings.EditorTools
     /// The barn hub's editor half (#107 / #108): one menu item wires the open scene (TestNight) so the peg shelf, the stone
     /// pile and the pig open their pickers, the same way the materials pile opens the Tower.
     ///   Piglings ▸ Barn ▸ Add barn hub pickers to open scene
-    /// It builds one root, "BarnHub": the three pickers (Simulation), a screen-space canvas with three placeholder panels
-    /// (title + a row template: icon, name, detail, note, tag — each panel's view fills it from the Campaign), a hover
-    /// look per spot (the materials pile's colours and sparkles, with a glow each spot makes from its own outline at play), the
-    /// tower's change for the night map, and wires NightFlow, BarnInteraction and the CameraDirector's picker spots. Safe to run again: the old root is removed first, every change is one Undo step.
-    /// Placeholder look until the art direction (#106). Tune the spots on CameraDirector ▸ Picker spots, the panels by hand.
+    /// It builds one root, "BarnHub": the three pickers (Simulation); the peg drum in the pegboard's place (which it switches off) with
+    /// tonight's shelf under it, and the moon for the night map (#125: no panels, the things themselves); a screen-space panel for the weapon
+    /// picker (title + a row template, filled from the Campaign); a hover look per spot (the materials pile's colours and sparkles, with
+    /// a glow each spot makes from its own outline at play); the tower's change; and wires NightFlow, BarnInteraction and the
+    /// CameraDirector's picker spots. It also runs "Set peg families". Safe to run again: the old root is removed first, every scene
+    /// change is one Undo step. Placeholder look until the art direction (#106). Tune the drum on PegDrum, the moon on NightMoon.
     /// </summary>
     internal static class BarnHubTools
     {
         private const string RootName = "BarnHub";
         private const float PanelLeft = 0.56f;      // where the panels begin, as a share of the 16:9 frame
-        private const float PegShelfPop = 0.015f;   // seed only: the pegboard look's Pop, tune it on the look afterwards
+        private const float PegShelfPop = 0.015f;   // seed only: the drum look's Pop, tune it on the look afterwards
+        private const string ArtFolder = "Assets/_Piglings/Art/";
+        private const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         private const string LockSprite = "Assets/_Piglings/Art/Barn/barn_open_doors/icon_lock.png";
 
         [MenuItem("Piglings/Barn/Add barn hub pickers to open scene")]
@@ -53,17 +56,17 @@ namespace Piglings.EditorTools
             if (One<UnityEngine.EventSystems.EventSystem>() == null)
                 Debug.LogWarning("barn hub: no EventSystem in the scene — the picker rows can't be clicked. Add one (GameObject ▸ UI ▸ Event System).");
 
-            // The three things in the room. The pegboard's sprite is the BarnPegboardView's; the stones are the rug's view.
+            // The three things in the room. The drum takes the pegboard's place; the stones are the rug's view.
             var pegboardView = One<BarnPegboardView>();
-            Transform pegShelf = pegboardView != null
+            Transform oldBoard = pegboardView != null
                 ? (new SerializedObject(pegboardView).FindProperty("pegboard").objectReferenceValue as SpriteRenderer)?.transform ?? pegboardView.transform
                 : Named("room_pegboard");
             var rug = One<RugStonesView>();
             Transform stones = rug != null ? rug.transform : Named("RugAnchor");
             Transform pig = Named("RoomPig");
-            if (pegShelf == null || stones == null || pig == null)
-                Debug.LogWarning($"barn hub: not found — peg shelf {(pegShelf != null)}, stones {(stones != null)}, pig (RoomPig) {(pig != null)}. " +
-                                 "Set BarnInteraction ▸ Peg Shelf / Stones / Pig and CameraDirector ▸ Picker spots by hand.");
+            if (oldBoard == null || stones == null || pig == null)
+                Debug.LogWarning($"barn hub: not found — pegboard {(oldBoard != null)}, stones {(stones != null)}, pig (RoomPig) {(pig != null)}. " +
+                                 "Set BarnInteraction ▸ Stones / Pig and CameraDirector ▸ Picker spots by hand; without the pegboard the drum hangs at its usual place.");
 
             var root = new GameObject(RootName);
             Undo.RegisterCreatedObjectUndo(root, "Barn hub pickers");
@@ -76,19 +79,25 @@ namespace Piglings.EditorTools
             foreach (var p in new BarnPicker[] { nightMap, pegPicker, weaponPicker })
                 Set(p, ("session", session), ("flow", flow));
 
-            // ---------- the panels (Presentation) ----------
+            // ---------- the peg drum (#125): in the pegboard's place, with the shelf for the night under it ----------
             var gameCam = director.GetComponent<Camera>();
-            var canvas = Canvas(root.transform, gameCam);
             var lockSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LockSprite);
+            var boardLook = oldBoard != null ? oldBoard.GetComponent<SpriteRenderer>() : null;
+            var drumGo = Child(root.transform, "Peg drum");
+            drumGo.transform.position = oldBoard != null ? new Vector3(oldBoard.position.x, oldBoard.position.y, oldBoard.position.z) : new Vector3(0f, 1.793f, 0f);
+            var drum = drumGo.AddComponent<PegDrum>();
+            Set(drum, ("session", session), ("picker", pegPicker), ("cam", gameCam));
+            var drumView = drumGo.AddComponent<PegDrumView>();
+            Set(drumView, ("drum", drum), ("flow", flow), ("shelfSprite", Art("Pegs/peg_shelf")), ("lockSprite", lockSprite), ("plainPeg", Art("Pegs/peg_plain")),
+                ("material", boardLook != null ? boardLook.sharedMaterial : null));
+            Transform pegShelf = drumGo.transform;
+            // Off, not deleted: turn room_pegboard back on to see the old board.
+            if (oldBoard != null) { Undo.RecordObject(oldBoard.gameObject, "Barn hub pickers"); oldBoard.gameObject.SetActive(false); }
+            if (pegboardView != null && pegboardView.gameObject.activeInHierarchy) { Undo.RecordObject(pegboardView, "Barn hub pickers"); pegboardView.enabled = false; }
+
+            // ---------- the panel (Presentation): only the weapon picker still has one ----------
+            var canvas = Canvas(root.transform, gameCam);
             var texts = new SerializedObject(session).FindProperty("uiTexts").objectReferenceValue as UiTextsDefinition;
-
-            var nightPanel = Panel(canvas, "Night map", nightMap, texts, UiLabel.Tonight, out var nightGroup, out var nightTitle, out var nightRow);
-            var nightView = nightPanel.AddComponent<NightMapView>();
-            Set(nightView, ("session", session), ("group", nightGroup), ("title", nightTitle), ("row", nightRow), ("picker", nightMap), ("lockSprite", lockSprite));
-
-            var pegPanel = Panel(canvas, "Peg picker", pegPicker, texts, UiLabel.PegIn, out var pegGroup, out var pegTitle, out var pegRow);
-            var pegView = pegPanel.AddComponent<PegPickerView>();
-            Set(pegView, ("session", session), ("group", pegGroup), ("title", pegTitle), ("row", pegRow), ("picker", pegPicker), ("place", Places(pegPanel.transform)));
 
             var weaponPanel = Panel(canvas, "Weapon picker", weaponPicker, texts, UiLabel.Equipped, out var weaponGroup, out var weaponTitle, out var weaponRow);
             var weaponView = weaponPanel.AddComponent<WeaponPickerView>();
@@ -98,11 +107,21 @@ namespace Piglings.EditorTools
             var towerChange = Child(root.transform, "Tower change").AddComponent<TowerChange>();
             Set(towerChange, ("tower", One<TowerBuilder>()));
             Set(flow, ("pegPicker", pegPicker), ("weaponPicker", weaponPicker), ("nightMap", nightMap), ("towerChange", towerChange));
+
+            // The night map (#125): the moon over the barn, driving the same tower change by hand.
+            var moonGo = Child(root.transform, "Night moon");
+            var moon = moonGo.AddComponent<NightMoon>();
+            Set(moon, ("session", session), ("flow", flow), ("picker", nightMap), ("towerChange", towerChange), ("director", director), ("cam", gameCam));
+            var moonView = moonGo.AddComponent<NightMoonView>();
+            var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
+            if (unlit == null) Debug.LogWarning($"barn hub: no {UnlitMaterial} — the night's lights will dim the moon. Set NightMoonView ▸ Material to Sprite-Unlit-Default.");
+            Set(moonView, ("session", session), ("moon", moon), ("moonSprite", Art("UI/sky_moon")), ("glowSprite", Art("UI/sky_moon_glow")),
+                ("lockSprite", lockSprite), ("wolfSprite", Art("UI/icon_wolf")), ("material", unlit));
+
             Set(interaction, ("pegShelf", pegShelf), ("stones", stones), ("pig", pig));
             // The frames themselves are worked out at play, from the thing's size and the window (CameraFraming.SpotBeside).
-            Spot(director, "pegShelfSpot", pegShelf);
-            Spot(director, "stonesSpot", stones);
-            Spot(director, "pigSpot", pig);
+            Spot(director, "pegShelfSpot", pegShelf, 0.02f, 0.98f, 0.12f);   // no panel beside it: the drum has the whole picture
+            Spot(director, "stonesSpot", stones, 0.03f, PanelLeft - 0.03f);
             if (gameCam == null || gameCam.GetComponent<FixedAspect>() == null)
                 Debug.LogWarning("barn hub: the main camera has no FixedAspect, so a window that isn't 16:9 shows the barn cropped or past its " +
                                  "sides, with the panel over it. Add FixedAspect to the camera (M11.T8-b).");
@@ -113,18 +132,69 @@ namespace Piglings.EditorTools
             if (materialsLook != null)
             {
                 var looksRoot = Child(root.transform, "Hover looks");
-                // The pegboard is big: the materials pile's 4% pop reads heavy on it (review of #118) — a smaller one, in its look.
-                looks += HoverLook(looksRoot.transform, materialsLook, interaction, session, BarnSpot.PegShelf, pegShelf, pegPicker, PegShelfPop) ? 1 : 0;
+                // The drum is big: the materials pile's 4% pop reads heavy on it (review of #118) — a smaller one, in its look.
+                looks += HoverLook(looksRoot.transform, materialsLook, interaction, session, BarnSpot.PegShelf, pegShelf, pegPicker, PegShelfPop, boardLook) ? 1 : 0;
                 looks += HoverLook(looksRoot.transform, materialsLook, interaction, session, BarnSpot.Stones, stones, weaponPicker) ? 1 : 0;
                 looks += HoverLook(looksRoot.transform, materialsLook, interaction, session, BarnSpot.Pig, pig, nightMap) ? 1 : 0;
             }
             else Debug.LogWarning("barn hub: no MaterialsPileView to copy the hover look from — the spots work, without a glow.");
 
+            SetPegFamilies();   // the drum hangs pegs by family
+
             Undo.CollapseUndoOperations(undoGroup);
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeObject = root;
-            Debug.Log($"barn hub: pickers wired in {scene.name} (night map, pegs, weapons), {looks} hover looks. Save the scene (Ctrl+S), " +
-                      "then Play: click the pegboard, the stones, the pig; Back or Esc returns.");
+            Debug.Log($"barn hub: the peg drum, the night moon and the weapon picker are in {scene.name}, {looks} hover looks. Save the scene (Ctrl+S), " +
+                      "then Play: click the drum, the stones, the pig; Back or Esc returns.");
+        }
+
+        /// <summary>
+        /// What each peg does, on the assets (#120, Yam's families): only where nothing is ticked yet, so a hand-set family stays. And three
+        /// peg types a night (Yam, 2026-12-24) if the campaign still has the old two.
+        /// </summary>
+        [MenuItem("Piglings/Barn/Set peg families")]
+        public static void SetPegFamilies()
+        {
+            int set = 0;
+            foreach (var path in AssetDatabase.FindAssets("t:PegDefinition").Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var peg = AssetDatabase.LoadAssetAtPath<PegDefinition>(path);
+                if (peg == null || peg.Families != PegFamily.None) continue;
+                PegFamily families;
+                switch (peg.Id)
+                {
+                    case "peg_plain": families = PegFamily.Score; break;
+                    case "peg_bouncy": families = PegFamily.Score | PegFamily.Manipulation; break;
+                    case "peg_splitter": families = PegFamily.Manipulation; break;
+                    case "peg_bomb": families = PegFamily.Environmental; break;
+                    case "peg_gravity": families = PegFamily.Manipulation; break;   // #120
+                    default: Debug.LogWarning($"peg families: {peg.name} isn't in the list — tick its Families by hand.", peg); continue;
+                }
+                var so = new SerializedObject(peg);
+                so.FindProperty("families").intValue = (int)families;
+                so.ApplyModifiedProperties();
+                Debug.Log($"peg families: {peg.name} = {families}", peg);
+                set++;
+            }
+            foreach (var path in AssetDatabase.FindAssets("t:CampaignDefinition").Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var so = new SerializedObject(AssetDatabase.LoadAssetAtPath<CampaignDefinition>(path));
+                var places = so.FindProperty("pegTypesOnShelf");
+                if (places.intValue != 2) continue;
+                places.intValue = 3;
+                so.ApplyModifiedProperties();
+                Debug.Log($"peg families: {path} — 3 peg types a night (was 2).");
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"peg families: {set} set.");
+        }
+
+        private static Sprite Art(string name)
+        {
+            string path = $"{ArtFolder}{name}.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) Debug.LogWarning($"barn hub: no sprite at {path}.");
+            return sprite;
         }
 
         // ---------- pieces ----------
@@ -254,48 +324,21 @@ namespace Piglings.EditorTools
         }
 
         // The thing, and the part of the picture the panel leaves for it (a small gap before the panel).
-        private static void Spot(CameraDirector director, string field, Transform target)
+        private static void Spot(CameraDirector director, string field, Transform target, float from, float to, float padding = -1f)
         {
             var so = new SerializedObject(director);
             var spot = so.FindProperty(field);
             spot.FindPropertyRelative("target").objectReferenceValue = target;
-            spot.FindPropertyRelative("freeTo").floatValue = PanelLeft - 0.03f;
+            spot.FindPropertyRelative("freeFrom").floatValue = from;
+            spot.FindPropertyRelative("freeTo").floatValue = to;
+            if (padding >= 0f) spot.FindPropertyRelative("padding").floatValue = padding;
             so.ApplyModifiedProperties();
-        }
-
-        // The peg panel's shelf, under its title: a row with one place laid out (icon + name), cloned by PegPickerView.
-        private static TemplateSlot Places(Transform panel)
-        {
-            var shelf = Child(panel, "Shelf places", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-            shelf.transform.SetSiblingIndex(1);
-            shelf.GetComponent<LayoutElement>().preferredHeight = 84f;
-            shelf.GetComponent<LayoutElement>().minHeight = 84f;
-            var line = shelf.GetComponent<HorizontalLayoutGroup>();
-            line.spacing = 12f;
-            line.childControlWidth = true; line.childControlHeight = true; line.childForceExpandWidth = true; line.childForceExpandHeight = true;
-
-            var place = Child(shelf.transform, "Place (template)", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(TemplateSlot));
-            place.GetComponent<Image>().raycastTarget = false;
-            var h = place.GetComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(12, 12, 6, 6); h.spacing = 9f;
-            h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
-            h.childAlignment = TextAnchor.MiddleLeft;
-            var icon = Child(place.transform, "Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-            var size = icon.GetComponent<LayoutElement>();
-            size.preferredWidth = size.minWidth = 63f; size.preferredHeight = 63f;
-            icon.GetComponent<Image>().preserveAspect = true;
-            icon.GetComponent<Image>().raycastTarget = false;
-            var name = Text(place.transform, "Name", 27f, FontStyles.Bold, TextAlignmentOptions.Left, wrap: false);
-            name.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            var slot = place.GetComponent<TemplateSlot>();
-            Set(slot, ("label", name), ("marker", icon.GetComponent<Image>()));
-            return slot;
         }
 
         // The materials pile's "click me" look on another spot: the same colours and sparkles, and a glow the view makes at play
         // from the spot's own outline (MaterialsPileView ▸ Own Outline). Here it only gets its renderer: right behind the thing.
         private static bool HoverLook(Transform parent, MaterialsPileView materials, BarnInteraction interaction, NightSession session, BarnSpot spot,
-                                      Transform target, BarnPicker picker, float pop = -1f)
+                                      Transform target, BarnPicker picker, float pop = -1f, SpriteRenderer likeThis = null)
         {
             if (target == null) return false;
             var src = new SerializedObject(materials);
@@ -304,7 +347,9 @@ namespace Piglings.EditorTools
             var look = Child(parent, $"Hover look ({spot})");
             var glow = Child(look.transform, "Glow", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
             if (srcGlow != null) glow.sharedMaterial = srcGlow.sharedMaterial;
-            Behind(glow, target);
+            // The drum is drawn at play, so there's nothing on it to sort by yet: behind where the board was.
+            if (likeThis != null) { glow.sortingLayerID = likeThis.sortingLayerID; glow.sortingOrder = likeThis.sortingOrder; }
+            else Behind(glow, target);
 
             var view = look.AddComponent<MaterialsPileView>();
             Set(view, ("interaction", interaction), ("session", session), ("pile", target), ("glow", glow), ("picker", picker),
@@ -317,7 +362,7 @@ namespace Piglings.EditorTools
             foreach (var same in new[] { "idleGlow", "hoverGlow" }) so.FindProperty(same).floatValue = src.FindProperty(same).floatValue;
             so.FindProperty("glowColour").colorValue = src.FindProperty("glowColour").colorValue;
             if (pop >= 0f) so.FindProperty("pop").floatValue = pop;   // else the code default (the materials pile's 4%)
-            if (spot == BarnSpot.PegShelf) so.FindProperty("hop").floatValue = 0f;   // the pegs on it hop, not the board
+            if (spot == BarnSpot.PegShelf) so.FindProperty("hop").floatValue = 0f;   // the pegs on it move, not the drum
             so.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }

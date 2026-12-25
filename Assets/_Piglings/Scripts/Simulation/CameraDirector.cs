@@ -75,6 +75,9 @@ namespace Piglings.Simulation
         [Tooltip("Space kept around the tower on every side.")]
         [SerializeField, Min(0f)] private float towerMargin = 0.3f;
 
+        [Tooltip("The night map (#125): sky kept free over the roof, for the moon (world units).")]
+        [SerializeField, Min(0f)] private float skyAboveRoof = 2.8f;
+
         [Header("Picker spots in the barn (#107)")]
         [SerializeField] private SpotFrame pegShelfSpot = new SpotFrame();
         [SerializeField] private SpotFrame stonesSpot = new SpotFrame();
@@ -183,6 +186,18 @@ namespace Piglings.Simulation
         /// </summary>
         public void MoveToTower(float topY, float seconds) =>
             MoveTo(CameraFrame.Tower, tower != null && tower.SliceCount > 0 ? TowerPoseAt(topY) : PoseOf(CameraFrame.Tower), seconds, CameraEase.InOut);
+
+        /// <summary>
+        /// The night map (#125): the Tower frame with room over the roof for the moon, fitted to a tower with its top at <paramref name="topY"/>
+        /// (the tallest one the moon can reach, so the picture stands still while the tower changes).
+        /// </summary>
+        public void MoveToSky(float topY, float seconds) =>
+            MoveTo(CameraFrame.Tower, tower != null && tower.SliceCount > 0 ? TowerPoseAt(topY + skyAboveRoof) : PoseOf(CameraFrame.Tower), seconds, CameraEase.InOut);
+
+        /// <summary>The frame's own pose: where the camera rests, or is going to (no nudge).</summary>
+        public CameraPose Goal => IsMoving ? _to : _rest;
+        /// <summary>The x every whole-barn frame is centred on.</summary>
+        public float HomeX => _x;
 
         private void MoveTo(CameraFrame frame, CameraPose pose, float seconds, CameraEase ease)
         {

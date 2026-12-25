@@ -45,6 +45,13 @@
     <!-- And the barn hub (#107 / #108): the tower turning into another night's, and the even glow round any outline. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/TowerChangeTimeline.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/RimGlowShape.cs" />
+    <!-- And the peg families (#120's file, shared with #125). -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Definitions/PegFamily.cs" />
+    <!-- And the peg drum and the moon (#125): who hangs where, the roll, the shelf's places, the moon's way. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumLayout.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumRoll.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ShelfPlaces.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/MoonPath.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Meta reads the save with Newtonsoft; Unity's com.unity.nuget.newtonsoft-json 3.2 ships Newtonsoft.Json 13.0.2. -->
