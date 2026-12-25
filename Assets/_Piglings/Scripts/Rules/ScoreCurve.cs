@@ -32,9 +32,19 @@ namespace Piglings.Rules
         /// seconds — so a ball rattling or resting on a hold can't farm it (MaxFallSeconds still ends a stuck ball).</summary>
         public float PlainHoldCooldown { get; }
 
+        /// <summary>What a wolf hit past the warning line adds to SCORE (#143): this much at the line…</summary>
+        public int LineBonusAtLine { get; }
+        /// <summary>…rising evenly to this much just before it breaches. Never below the first.</summary>
+        public int LineBonusAtRoof { get; }
+        /// <summary>Both at 0 = the bonus is switched off.</summary>
+        public bool PaysLineBonus => LineBonusAtRoof > 0;
+
         public ScoreCurve(int stoneBase = 10, int wolfValue = 10, int plainPegScore = 1, float multPerNewDepth = 1f,
-                          float hourMultiplierStep = 0.5f, float plainHoldCooldown = 0.2f, float firstHourMultiplier = 1f)
+                          float hourMultiplierStep = 0.5f, float plainHoldCooldown = 0.2f, float firstHourMultiplier = 1f,
+                          int lineBonusAtLine = 0, int lineBonusAtRoof = 0)
         {
+            LineBonusAtLine = Math.Max(0, lineBonusAtLine);
+            LineBonusAtRoof = Math.Max(LineBonusAtLine, lineBonusAtRoof);
             FirstHourMultiplier = Math.Max(1f, firstHourMultiplier);
             PlainHoldCooldown = Math.Max(0f, plainHoldCooldown);
             StoneBase = Math.Max(0, stoneBase);
@@ -46,6 +56,13 @@ namespace Piglings.Rules
 
         /// <summary>A robot's own worth: what a chain adds when one is knocked loose, and what the dawn sweep scores each, flat.</summary>
         public int RobotValue() => WolfValue;
+
+        /// <summary>The bonus for a wolf <paramref name="share"/> of the way from the warning line (0) to the roof (1).</summary>
+        public int LineBonus(float share)
+        {
+            float s = share > 0f ? Math.Min(1f, share) : 0f;   // NaN counts as 0 too
+            return (int)Math.Round(LineBonusAtLine + (LineBonusAtRoof - LineBonusAtLine) * (double)s, MidpointRounding.AwayFromZero);
+        }
 
         /// <summary>A chain's mult at this depth with no pegs: 1 + MultPerNewDepth × depth (the DEPTH card shows it).</summary>
         public float Multiplier(int depth) => 1f + MultPerNewDepth * Math.Max(0, depth);

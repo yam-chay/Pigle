@@ -174,8 +174,9 @@ namespace Piglings.Simulation
 
         private void OnCollisionEnter2D(Collision2D c)
         {
+            if (!InFlight) return;   // landed in this same physics step: out of play
             // The sound of the hit (#109) is reported first, so it's on the bus before any knock it causes.
-            if (InFlight) ImpactReport.Publish(_session, c, Id, Chain, ImpactBody.Stone, body.mass);
+            ImpactReport.Publish(_session, c, Id, Chain, ImpactBody.Stone, body.mass);
             // The impact is physics only (#83): where and how hard this hit decides the robot's push, spin and hit-stop.
             if (c.collider.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
                 robot.LoseGrip(Chain, Attribution.FromThrowable(Id), RobotImpact.FromCollision(c, body.position, body.mass));
@@ -183,17 +184,19 @@ namespace Piglings.Simulation
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (other.TryGetComponent(out GroundZone _)) Remove(landed: true);
+            if (other.TryGetComponent(out GroundZone ground)) Remove(landed: true, ground.FallOutSeconds);
         }
 
-        private void Remove(bool landed)
+        // fallOut: landed inside the picture (#144), it falls on out of it, out of play, before it's destroyed.
+        private void Remove(bool landed, float fallOut = 0f)
         {
             if (_removed) return;
             _removed = true;
             Vector2 at = body.position, velocity = body.linearVelocity;
             _session.Bus.Publish(new ChainBodyLeft(Id, Chain, landed, at.x, at.y, velocity.x, velocity.y));
+            circle.enabled = false;
             _session.Bus.Publish(new ThrowableRemoved(Id, Chain));
-            Destroy(gameObject);
+            Destroy(gameObject, fallOut);
         }
     }
 }

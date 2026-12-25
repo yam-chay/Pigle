@@ -39,6 +39,11 @@ namespace Piglings.Presentation
         [Tooltip("A special peg's \"+N mult\" sits this far above its \"+score\" when it adds both.")]
         [SerializeField] private Vector3 pegMultOffset = new Vector3(0f, 0.3f, 0f);
 
+        [Header("Past the warning line \"+30 line\" (#143)")]
+        [Tooltip("From the robot. Over its own \"789 ×5\", in the dawn's gold like the mark it had.")]
+        [SerializeField] private Vector3 lineBonusOffset = new Vector3(0f, 0.6f, 0f);
+        [SerializeField, Min(0.01f)] private float lineBonusScale = 0.8f;
+
         [Header("Plain hold \"+1\" (always shown)")]
         [Tooltip("The hold's \"+1\": small (they come in showers).")]
         [SerializeField, Min(0.01f)] private float plainHoldScale = 0.5f;
@@ -64,6 +69,7 @@ namespace Piglings.Presentation
 
         private readonly Dictionary<GameId, Transform> _robots = new Dictionary<GameId, Transform>();
         private ScoreStyles _styles;
+        private PopupColor _lineStyle;
 
         private void OnEnable() => spawner.Spawned += OnSpawned;
         private void OnDisable() => spawner.Spawned -= OnSpawned;
@@ -72,7 +78,9 @@ namespace Piglings.Presentation
         private void Start()
         {
             _styles = new ScoreStyles(session.Visuals);
+            _lineStyle = new PopupColor { gradient = PopupColor.Flat(session.DawnColour) };
             session.Bus.Subscribe<ChainGained>(OnGained);
+            session.Bus.Subscribe<LineBonusPaid>(OnLineBonus);
             session.Bus.Subscribe<ChainScored>(OnChainScored);
             session.Bus.Subscribe<RobotRemoved>(OnRobotRemoved);
         }
@@ -81,6 +89,7 @@ namespace Piglings.Presentation
         {
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<ChainGained>(OnGained);
+            session.Bus.Unsubscribe<LineBonusPaid>(OnLineBonus);
             session.Bus.Unsubscribe<ChainScored>(OnChainScored);
             session.Bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
         }
@@ -131,6 +140,11 @@ namespace Piglings.Presentation
             }
             // The stone's base: no popup (the board's live row shows it).
         }
+
+        // Its own number, so the player reads why this one paid more. The chain's next popups and its result already hold it.
+        private void OnLineBonus(LineBonusPaid e) =>
+            Spawn(new Vector3(e.X, e.Y, 0f) + lineBonusOffset, UiText.Fill(session.Texts.popupLineBonus, ("score", Numbers.Thousands(e.Score))),
+                  _lineStyle, lineBonusScale, 0f);
 
         private void OnChainScored(ChainScored e)
         {

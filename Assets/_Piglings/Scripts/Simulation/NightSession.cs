@@ -184,6 +184,8 @@ namespace Piglings.Simulation
         public int ChainDropped(ChainId chain) => _chains != null ? _chains.DroppedIn(chain) : 0;
         /// <summary>A robot's multiplier at this depth (×1, ×1.5, ×2…): the tutorial card shows the real numbers.</summary>
         public float DepthMultiplier(int depth) => _chains.Curve.Multiplier(depth);
+        /// <summary>A wolfbot past the warning line is worth a bonus tonight (#143): views mark it only then.</summary>
+        public bool PaysLineBonus => _chains.Curve.PaysLineBonus;
         /// <summary>What chains thrown in hour n are multiplied by (×1, ×1.5…).</summary>
         public float HourMultiplierAt(int hour) => _chains.Curve.HourMultiplier(hour - 1);
 
@@ -943,7 +945,8 @@ namespace Piglings.Simulation
             }
 
             return new ScoreCurve(stoneBase, wolfValue, plainScore, multPerNewDepth, _night.HourMultiplierStep, plainCooldown,
-                                  _night.FirstHourMultiplier);
+                                  _night.FirstHourMultiplier,
+                                  scoring != null ? scoring.LineBonusAtLine : 0, scoring != null ? scoring.LineBonusAtRoof : 0);
         }
 
         private void OnDestroy()
