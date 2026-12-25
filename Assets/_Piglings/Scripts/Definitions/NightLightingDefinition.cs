@@ -90,20 +90,45 @@ namespace Piglings.Definitions
         [SerializeField] private Vector2 dangerLineSize = new Vector2(4.6f, 0.16f);
         [SerializeField, Min(0f)] private float dangerLineFalloff = 0.8f;
 
-        [Header("Danger line warning (Yam's director, 2026-12-22: the lines look alike, so the danger line warns)")]
-        [Tooltip("The danger line's light (only it) brightens, pulses and turns redder as the highest climbing robot nears " +
-                 "it. With no robot near it looks exactly like the floor lines.")]
+        [Header("Danger line warning: off, and lit while a wolfbot touches it or is past it (Yam, 2026-12-25, #143)")]
+        [Tooltip("The danger line is dark until a climbing wolfbot touches it; then its light comes on, redder and pulsing, " +
+                 "until none is past it. Off here = no warning: it always glows like the floor lines.")]
         [SerializeField] private bool dangerWarningOn = true;
-        [Tooltip("How far below the danger line (world units) the warning starts; full at the line. 1.6 = one slice.")]
+        [Tooltip("How far below the danger line (world units) a wolfbot starts to quiet the combo flash and the chain's end " +
+                 "(Chain End Danger Dimming); full at the line. The line itself only lights at a touch. 1.6 = one slice.")]
         [SerializeField, Min(0.01f)] private float dangerWarningStartDistance = 2.4f;
-        [Tooltip("The colour at full warning (blended from the danger line's own colour).")]
+        [Tooltip("The light's colour when the line is lit.")]
         [SerializeField] private Color dangerWarningColour = new Color(1f, 0.16f, 0.1f);
-        [Tooltip("Extra intensity at full warning, on top of the danger line's: 1.2 = up to 2.2×.")]
+        [Tooltip("Extra intensity when lit, on top of the danger line's: 1.2 = up to 2.2×.")]
         [SerializeField, Min(0f)] private float dangerWarningMaxBoost = 1.2f;
         [Tooltip("Pulses per second.")]
         [SerializeField, Min(0f)] private float dangerWarningPulseSpeed = 2.5f;
         [Tooltip("How far the pulse dips (0 = a steady glow, 1 = down to the resting light).")]
         [SerializeField, Range(0f, 1f)] private float dangerWarningPulseDepth = 0.5f;
+        [Tooltip("The light left when the line is off, as a share of the danger line's own: 0 = no light, 1 = like a floor line.")]
+        [SerializeField, Range(0f, 1f)] private float lineOffShare = 0f;
+        [Tooltip("Seconds to come on at the first touch.")]
+        [SerializeField, Min(0f)] private float lineOnSeconds = 0.08f;
+        [Tooltip("Seconds to go out once no wolfbot is past the line.")]
+        [SerializeField, Min(0f)] private float lineOffSeconds = 0.35f;
+        [Tooltip("The line's own picture when it's off: a dull strip, still there so the player knows where the line is.")]
+        [SerializeField] private Color lineOffColour = new Color(0.50f, 0.36f, 0.20f, 0.55f);
+        [Tooltip("The line's own picture when it's lit.")]
+        [SerializeField] private Color lineLitColour = new Color(1f, 0.30f, 0.12f, 0.95f);
+        [Tooltip("The bright core inside the lit line, like a tube of light. Not dimmed by the night. Alpha 0 = no core.")]
+        [SerializeField] private Color lineCoreColour = new Color(1f, 0.86f, 0.62f, 1f);
+        [Tooltip("The core's height, as a share of the line's.")]
+        [SerializeField, Range(0.1f, 1f)] private float lineCoreHeight = 0.4f;
+
+        [Header("Danger line flare: a wolfbot knocked off past the line paid its bonus (#143)")]
+        [Tooltip("The flare runs out along the line from above or below the hit. The colour is dawn's gold, as the bonus popup.")]
+        [SerializeField, Min(0f)] private float lineFlareSeconds = 0.45f;
+        [Tooltip("Extra light at the flare's peak, × the danger line's own intensity.")]
+        [SerializeField, Min(0f)] private float lineFlareBoost = 2.2f;
+        [Tooltip("The flare's strength for a wolfbot hit right at the line; it grows to 1 at the roof, like the bonus.")]
+        [SerializeField, Range(0f, 1f)] private float lineFlareAtLine = 0.5f;
+        [Tooltip("Shortest time between two flares, seconds (photosensitivity: at most 3 a second). A bonus inside it joins the flare already burning.")]
+        [SerializeField, Min(0.34f)] private float lineFlareMinGap = 0.4f;
 
         [Header("Combo flash (Yam's director, 2026-12-22: a flash of light at 5 and 10 wolves in a row)")]
         [Tooltip("A quick warm flash of the world light when one chain reaches a milestone count of knocked-loose wolfbots. Night only.")]
@@ -474,6 +499,17 @@ namespace Piglings.Definitions
         public float DangerWarningMaxBoost => dangerWarningMaxBoost;
         public float DangerWarningPulseSpeed => dangerWarningPulseSpeed;
         public float DangerWarningPulseDepth => dangerWarningPulseDepth;
+        public float LineOffShare => lineOffShare;
+        public float LineOnSeconds => lineOnSeconds;
+        public float LineOffSeconds => lineOffSeconds;
+        public Color LineOffColour => lineOffColour;
+        public Color LineLitColour => lineLitColour;
+        public Color LineCoreColour => lineCoreColour;
+        public float LineCoreHeight => lineCoreHeight;
+        public float LineFlareSeconds => lineFlareSeconds;
+        public float LineFlareBoost => lineFlareBoost;
+        public float LineFlareAtLine => lineFlareAtLine;
+        public float LineFlareMinGap => lineFlareMinGap;
         public bool FloorLinesOn => floorLinesOn;
         public bool FloorLinesMatchDangerLine => floorLinesMatchDangerLine;
         public Color FloorLineColour => floorLineColour;

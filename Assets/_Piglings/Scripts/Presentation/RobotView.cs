@@ -18,14 +18,6 @@ namespace Piglings.Presentation
         [Tooltip("During a placement round every robot fades to this (× its breach opacity if breaching), so the pegs read first.")]
         [SerializeField, Range(0f, 1f)] private float placementOpacity = 0.4f;
 
-        [Header("Worth a bonus: past the warning line (#143)")]
-        [Tooltip("A gold disc behind the ball, so a rim of it shows: its size as it touches the line and just before the roof, × the ball.")]
-        [SerializeField, Min(1f)] private float lineMarkFrom = 1.2f;
-        [SerializeField, Min(1f)] private float lineMarkTo = 1.4f;
-        [SerializeField, Range(0f, 1f)] private float lineMarkOpacity = 0.9f;
-
-        private SpriteRenderer _lineMark;   // made when the robot first touches the line: most never do
-
         private static readonly int BreakTrigger = Animator.StringToHash("Break");
         private static readonly int InDangerBool = Animator.StringToHash("InDanger");
 
@@ -38,7 +30,6 @@ namespace Piglings.Presentation
         // The angry face (#128). The art's face is the cute one; close to the danger line two brows come down over the eyes,
         // the eyes go from blue to red and the smile becomes a snarl. NightLighting hands over the sprites and the line.
         private PolishArt _faceArt;
-        private Material _unlit;       // for the line mark: the red danger light must not turn its gold red
         private Transform _dangerLine;
         private SpriteRenderer _clipRed, _clipX;          // the art's own eyes, switched on and off by the clips
         private SpriteRenderer _redEyes, _brows, _snarl;   // ours, on top
@@ -46,7 +37,6 @@ namespace Piglings.Presentation
         private float _faceTurn;    // from the bone's axes to the robot's upright, degrees
         private float _faceUnit;    // the ball's radius in the rig's own units
         private float _anger;       // 0 = cute, 1 = angry
-        private float _markUnit;    // the line mark's scale at the ball's own size
 
         // Cached before anything is parented to the robot, so a stolen stone riding on it is never faded.
         private void Awake()
@@ -60,10 +50,9 @@ namespace Piglings.Presentation
         }
 
         /// <summary>From the night's start: the face's sprites and the line that makes it angry. Without it, the clips' own eyes show.</summary>
-        public void WearAngryFace(PolishArt art, Transform dangerLine, Material unlit)
+        public void WearAngryFace(PolishArt art, Transform dangerLine)
         {
             _faceArt = art;
-            _unlit = unlit;
             _dangerLine = dangerLine;
         }
 
@@ -103,7 +92,6 @@ namespace Piglings.Presentation
         {
             bool placing = robot.Session != null && robot.Session.State.Phase == NightPhase.PegPlacement;
             ApplyAnger(placing);
-            ApplyLineMark(placing);
             if (placing && _placementColors == null)
             {
                 _placementColors = new Color[_renderers.Length];
@@ -165,36 +153,6 @@ namespace Piglings.Presentation
             _redEyes.enabled = true;
             Place(_brows, 0.2f * (1f - _anger), 1f, Mathf.Clamp01(_anger / 0.05f) * fade);
             Place(_snarl, mouth * (1f - open), open, teeth * fade);
-        }
-
-        // The rim widens with the climb exactly as the bonus grows, so the widest one is the one to take. Gone the moment the
-        // robot is knocked off or breaches. Its own sprite is the polish art's plain disc, in the dawn's gold.
-        private void ApplyLineMark(bool placing)
-        {
-            bool on = _faceArt != null && robot.Session != null && robot.CanLoseGrip && robot.PastLine && robot.Session.PaysLineBonus;
-            if (!on)
-            {
-                if (_lineMark != null) _lineMark.enabled = false;
-                return;
-            }
-            if (_lineMark == null)
-            {
-                if (!TryGetComponent(out CircleCollider2D ball) || _renderers.Length == 0) return;
-                var go = new GameObject("Line bonus mark");
-                go.transform.SetParent(transform, false);
-                _lineMark = go.AddComponent<SpriteRenderer>();
-                if (_unlit != null) _lineMark.sharedMaterial = _unlit;   // the default one is lit in URP 2D
-                _lineMark.sprite = _faceArt[PolishShape.BallShadow];
-                SpriteRenderer back = null;
-                foreach (var r in _renderers) if (r && (back == null || r.sortingOrder < back.sortingOrder)) back = r;
-                if (back != null) { _lineMark.sortingLayerID = back.sortingLayerID; _lineMark.sortingOrder = back.sortingOrder - 1; }
-                _markUnit = 2f * PolishShapes.Reach * ball.radius;
-            }
-            _lineMark.enabled = true;
-            _lineMark.transform.localScale = Vector3.one * (_markUnit * Mathf.Lerp(lineMarkFrom, lineMarkTo, robot.LineShare));
-            var gold = robot.Session.DawnColour;
-            gold.a = lineMarkOpacity * (placing ? placementOpacity : 1f);
-            _lineMark.color = gold;
         }
 
         // Children of the body's bone, so they tilt and squash with it. Made the first time a robot gets angry: most never do.
