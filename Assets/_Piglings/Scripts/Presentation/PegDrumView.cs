@@ -318,8 +318,9 @@ namespace Piglings.Presentation
 
             // A new type glows until the player has been here.
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 0.8f * 2f * Mathf.PI);
-            piece.Glow.enabled = peg.Entry.New && onDrum && inFront;
-            if (piece.Glow.enabled) At(piece.Glow, at, size * Mathf.Lerp(1.15f, 1.4f, pulse), size * Mathf.Lerp(1.15f, 1.4f, pulse) * flat, 0f, With(gold, Mathf.Lerp(0.35f, 0.8f, pulse) * fade));
+            piece.Glow.enabled = peg.Entry.New && drawn && !loose;     // on the shelf too: that's where a dawn's peg goes while there's room
+            if (piece.Glow.enabled) Layer(piece.Glow, onShelf ? 10 : 2, false);
+            if (piece.Glow.enabled) At(piece.Glow, at, size * Mathf.Lerp(1.15f, 1.4f, pulse), size * Mathf.Lerp(1.15f, 1.4f, pulse) * flat, 0f, With(gold, Mathf.Lerp(0.35f, 0.8f, pulse) * (onDrum ? fade : 1f)));
 
             // Copies: a dot each, along its lower edge.
             for (int i = 0; i < piece.Dots.Length; i++)

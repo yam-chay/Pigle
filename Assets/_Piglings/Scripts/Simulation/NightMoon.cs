@@ -14,8 +14,8 @@ namespace Piglings.Simulation
     ///    the barn's doors open. A click on another night's star sends the moon there;
     ///  - past the last open night it only gives a little, and that night's lock shakes;
     ///  - a click on the open doors goes in (so does Back). One move of the camera, nothing loads.
-    /// A click on the moon itself only wobbles it, like a slice. Until the first touch it rattles by itself every few seconds.
-    /// The rules are MoonPath's; NightMoonView draws it. A roof that can be pulled (Yam: maybe later) would drive the same TowerChange.
+    /// A click on the moon itself only wobbles it, like a slice. Until the player has moved it, it rattles by itself every few seconds.
+    /// The rules are MoonPath's and MoonRide's; NightMoonView draws it. A roof that can be pulled (Yam: maybe later) would drive the same TowerChange.
     /// </summary>
     public sealed class NightMoon : MonoBehaviour
     {
@@ -49,30 +49,28 @@ namespace Piglings.Simulation
         [SerializeField, Min(0f)] private float landDegrees = 6f;
         [SerializeField, Min(0.01f)] private float landSeconds = 0.4f;
         [SerializeField, Min(0f)] private float dragThreshold = 0.1f;
-        [Tooltip("Until the first touch it rattles by itself this often (seconds; 0 = never).")]
+        [Tooltip("Until the player has moved it, it rattles by itself this often (seconds; 0 = never).")]
         [SerializeField, Min(0f)] private float hintSeconds = 4f;
 
         private MoonPath _path;
         private CameraPose _frame;                  // the night map's picture: the sky stays where it is while the camera leaves
-        private bool _pressed, _held, _touched, _door;
+        private MoonRide _ride;
+        private readonly HintClock _hint = new HintClock();
+        private bool _door;
         private int _star = -1;                     // a night's star was pressed
         private Vector2 _pressPoint;
-        private float _grabOffset;
-        private bool _going;                        // settling on _to by itself
-        private float _from, _goSince, _goSeconds;
-        private int _to;
-        private float _rattle, _wobbledAt = float.NegativeInfinity, _lockedAt = float.NegativeInfinity, _hintAt;
+        private float _rattle, _wobbledAt = float.NegativeInfinity, _lockedAt = float.NegativeInfinity;
 
         // ---------- what the view reads ----------
 
         /// <summary>Null while there's no night map to show.</summary>
         public MoonPath Path => _path;
         /// <summary>Where the moon is along its way (0 = night 1).</summary>
-        public float Position { get; private set; }
+        public float Position => _ride != null ? _ride.Position : 0f;
         /// <summary>The night it stands for right now (it changes on the way), 0-based.</summary>
         public int Night { get; private set; }
         /// <summary>The moon is moving, by hand or by itself: the choice isn't made yet.</summary>
-        public bool Moving => _held || _going;
+        public bool Moving => _ride != null && _ride.Moving;
         /// <summary>The rattle and the landing wobble (degrees).</summary>
         public float Swing { get; private set; }
         /// <summary>0..1: hovered or held.</summary>
@@ -112,7 +110,8 @@ namespace Piglings.Simulation
             _path = new MoonPath(floors, open);
             if (Moving) return;
             Night = Mathf.Max(0, session.NightIndex);
-            Position = Night;
+            if (_ride == null) _ride = new MoonRide(towerChange != null ? towerChange.FloorSeconds : 0.4f);
+            _ride.Set(Night);
         }
 
         // ---------- every frame ----------
@@ -135,13 +134,13 @@ namespace Piglings.Simulation
                 bool down = pointer.press.isPressed;
                 if (pointer.press.wasPressedThisFrame && !overUi) Press(point);
                 else if (down) Drag(point);
-                else if (_pressed || _star >= 0 || _door) Release(point);
+                else if (_ride.Pressed || _star >= 0 || _door) Release(point);
                 hovered = !down && !overUi && !(pointer is Touchscreen) && OnMoon(point);
-                Hint();
+                if (!down && !Moving && _hint.Due(Time.time, hintSeconds)) _wobbledAt = Time.time;
             }
-            else if (_pressed) LetGo();
+            else if (_ride.Pressed) LetGo();
 
-            if (_going) Go();
+            if (_ride.Going) Go();
             _rattle = Mathf.Lerp(_rattle, hovered && !Moving ? 1f : 0f, 1f - Mathf.Exp(-Time.deltaTime / rattleEase));
             float landed = Landed(_wobbledAt);
             Swing = SliceDrag.Jiggle(Time.time, rattleDegrees, rattleHz) * _rattle + SliceDrag.Jiggle(Time.time, landDegrees, rattleHz * 1.5f) * landed * landed;
@@ -151,30 +150,23 @@ namespace Piglings.Simulation
 
         private void Press(Vector2 point)
         {
-            _touched = true;
             _pressPoint = point;
-            if (OnMoon(point))
-            {
-                _pressed = true;
-                _grabOffset = PointAt(Position).x - point.x;
-                return;
-            }
+            if (OnMoon(point)) { _ride.Press(PositionUnder(point)); return; }   // on its way: it stops in the hand
             _star = StarAt(point);
             _door = _star < 0 && !Moving && OnDoors(point);
         }
 
         private void Drag(Vector2 point)
         {
-            if (!_pressed) return;
-            if (!_held)
+            if (!_ride.Pressed) return;
+            if (!_ride.Held)
             {
                 if (!SliceDrag.IsDrag(point.x - _pressPoint.x, point.y - _pressPoint.y, dragThreshold)) return;
                 if (!TakeTower()) return;   // the roof is just landing: the hand waits for it
-                _held = true;
-                _going = false;
+                _hint.Finish();
             }
-            float across = (point.x + _grabOffset - PointAt((_path.Count - 1) / 2f).x) / HalfWidth;
-            Place(_path.Hold(_path.PositionAt(across), out float strain));
+            _ride.DragTo(PositionUnder(point), _path, out float strain);
+            Carry(_ride.Position);
             if (strain > 0.12f && Time.time - _lockedAt > landSeconds) _lockedAt = Time.time;
         }
 
@@ -184,52 +176,36 @@ namespace Piglings.Simulation
             bool door = _door;
             _star = -1;
             _door = false;
-            if (_pressed) { LetGo(); return; }
+            if (_ride.Pressed) { LetGo(); return; }
             if (star >= 0 && StarAt(point) == star)
             {
-                if (_path.IsOpen(star)) GoTo(star);
+                if (_path.IsOpen(star)) { if (TakeTower()) { _hint.Finish(); _ride.GoTo(star); } }
                 else _lockedAt = Time.time;
             }
             else if (door && OnDoors(point)) flow.BackToBarn();
         }
 
-        private void LetGo()
-        {
-            _pressed = false;
-            if (!_held) { _wobbledAt = Time.time; return; }   // a click: a wobble, nothing moves
-            _held = false;
-            GoTo(_path.Nearest(Position));
-        }
+        // A click on a still moon: a wobble, nothing moves.
+        private void LetGo() { if (!_ride.Release(_path)) _wobbledAt = Time.time; }
 
         // ---------- moving by itself ----------
 
-        private void GoTo(int night)
-        {
-            if (night < 0 || !TakeTower()) return;
-            _to = night;
-            _from = Position;
-            _goSince = Time.time;
-            _goSeconds = towerChange.FloorSeconds * Mathf.Clamp(Mathf.Abs(night - Position), 0.45f, 3f);
-            _going = true;
-        }
-
         private void Go()
         {
-            float t = (Time.time - _goSince) / _goSeconds;
-            Place(Mathf.Lerp(_from, _to, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t))));
-            if (t < 1f) return;
-            _going = false;
+            bool there = _ride.Step(Time.deltaTime);
+            Carry(_ride.Position);
+            if (!there) return;
             _wobbledAt = Time.time;
-            int night = _to;
+            int night = _ride.To;
             // The roof is still up: the night changes under it, then it lands.
             towerChange.Drop(() => picker.Take(night));
             Night = session.NightIndex;   // what the session says, if it refused
-            Position = Night;
+            _ride.Set(Night);
         }
 
-        private void Place(float position)
+        // The night it stands for, and the tower, go with the moon.
+        private void Carry(float position)
         {
-            Position = position;
             Night = Mathf.Clamp(Mathf.RoundToInt(position), 0, _path.Count - 1);
             if (!_path.IsOpen(Night)) Night = _path.Nearest(position);
             towerChange.Hold(_path.FloorsAt(position));
@@ -237,18 +213,11 @@ namespace Piglings.Simulation
 
         private bool TakeTower() => towerChange.Take(session.SlicesFor(_path.MostFloors()));
 
-        private void Hint()
-        {
-            if (_touched || hintSeconds <= 0f) return;
-            if (_hintAt <= 0f) { _hintAt = Time.time + 1.2f; return; }
-            if (Time.time < _hintAt) return;
-            _hintAt = Time.time + hintSeconds;
-            _wobbledAt = Time.time;
-        }
-
         private float Landed(float at) => Mathf.Clamp01(1f - (Time.time - at) / landSeconds);
 
         // ---------- what's where ----------
+
+        private float PositionUnder(Vector2 point) => _path.PositionAt((point.x - director.HomeX - _frame.X) / HalfWidth);
 
         private bool OnMoon(Vector2 point) => (PointAt(Position) - point).magnitude < moonRadius * 1.3f;
 
