@@ -1,0 +1,162 @@
+using System.Linq;
+using Piglings.Definitions;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Piglings.EditorTools
+{
+    /// <summary>
+    /// Everything the second test build needs in the editor, in one click, so nothing is set by hand:
+    ///   Piglings ▸ Test build ▸ Set up open scene
+    /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
+    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), and
+    /// runs the lighting, barn and audio scene tools. Values already right are left alone; safe to run again.
+    /// It does not save the scene: look first, then Ctrl+S.
+    /// </summary>
+    internal static class TestBuildTool
+    {
+        private const string Defs = "Assets/_Piglings/Definitions/";
+        private const string Art = "Assets/_Piglings/Art/";
+        private const string Sound = "Assets/_Piglings/Audio";
+
+        [MenuItem("Piglings/Test build/Set up open scene")]
+        public static void SetUp()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("test build: leave Play mode first."); return; }
+            int problems = 0;
+            problems += Sounds();
+            problems += GravityPeg();
+            problems += OtherSides();
+            problems += Trails();
+            AssetDatabase.SaveAssets();
+
+            // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.
+            NightLightingTools.BuildScene();
+            BarnHubTools.BuildScene();
+            AudioTools.ResetTuning();
+            AudioTools.BuildScene();
+            AssetDatabase.SaveAssets();
+            if (problems == 0) Debug.Log($"test build: {EditorSceneManager.GetActiveScene().name} is set up. Read any warnings above, then save the scene and Play.");
+            else Debug.LogError($"test build: {problems} thing(s) missing, see the errors above. Copy the files in and run this again.");
+        }
+
+        private static int Missing(string what) { Debug.LogError("test build: missing " + what); return 1; }
+
+        // Short sounds: mono, decompressed. Music: stereo, compressed in memory (the browser's budget, Docs/Audio).
+        private static int Sounds()
+        {
+            if (!AssetDatabase.IsValidFolder(Sound)) return Missing(Sound);
+            var names = AssetDatabase.FindAssets("t:AudioClip", new[] { Sound }).Select(AssetDatabase.GUIDToAssetPath).ToList();
+            int problems = 0;
+            foreach (var needed in new[] { "nightMusic_01", "nightMusic_02", "dayMusic_01", "pegBonus_01", "pegGravity_01", "uiOpen_01", "uiBack_01" })
+                if (!names.Any(p => System.IO.Path.GetFileNameWithoutExtension(p) == needed)) problems += Missing($"the sound {needed} in {Sound}");
+            foreach (var path in names)
+            {
+                bool music = path.Contains("/Music/");
+                if (!(AssetImporter.GetAtPath(path) is AudioImporter importer)) continue;
+                var s = importer.defaultSampleSettings;
+                var load = music ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                float quality = music ? 0.4f : 0.5f;
+                bool keepRate = music || System.IO.Path.GetFileName(path).StartsWith("pegBonus_");   // coins need their highs
+                var rate = keepRate ? AudioSampleRateSetting.PreserveSampleRate : AudioSampleRateSetting.OverrideSampleRate;
+                bool right = importer.forceToMono == !music && s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis
+                             && Mathf.Approximately(s.quality, quality) && s.sampleRateSetting == rate && (keepRate || s.sampleRateOverride == 22050) && s.preloadAudioData;
+                if (right) continue;
+                importer.forceToMono = !music;
+                s.loadType = load; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = quality;
+                s.sampleRateSetting = rate; s.sampleRateOverride = 22050; s.preloadAudioData = true;
+                importer.defaultSampleSettings = s;
+                importer.SaveAndReimport();
+            }
+            return problems;
+        }
+
+        // The numbers are PR #122's starting guesses. An asset that is already there keeps its own.
+        private static int GravityPeg()
+        {
+            const string path = Defs + "Peg_Gravity.asset";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "Pegs/peg_gravity.png");
+            var peg = AssetDatabase.LoadAssetAtPath<PegDefinition>(path);
+            if (peg == null)
+            {
+                peg = ScriptableObject.CreateInstance<PegDefinition>();
+                var so = new SerializedObject(peg);
+                so.FindProperty("id").stringValue = "peg_gravity";
+                so.FindProperty("displayName").stringValue = "Gravity";
+                so.FindProperty("families").intValue = (int)PegFamily.Manipulation;
+                so.FindProperty("effect").intValue = (int)PegEffect.Gravity;
+                so.FindProperty("settings").managedReferenceValue = new GravityEffect
+                {
+                    levels = new System.Collections.Generic.List<GravityLevel>
+                    {
+                        new GravityLevel { strength = 1f, scoreValue = 1 },
+                        new GravityLevel { strength = 1.25f, scoreValue = 3 },
+                        new GravityLevel { strength = 1.5f, scoreValue = 9 },
+                    }
+                };
+                Ints(so.FindProperty("copyThresholds"), 10, 30, 50, 100, 150, 200, 300, 400);
+                so.FindProperty("maxCopies").intValue = 9;
+                so.FindProperty("followUpEveryCopies").intValue = 3;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.CreateAsset(peg, path);
+                Debug.Log("test build: made " + path);
+            }
+            if (sprite != null && peg.Sprite == null) SetRef(peg, "sprite", sprite);
+
+            // Won on the last night's dawn, and three types a night (Yam, 2026-12-24).
+            var campaign = AssetDatabase.LoadAssetAtPath<CampaignDefinition>(Defs + "Campaign.asset");
+            if (campaign == null) return Missing("Campaign.asset");
+            var c = new SerializedObject(campaign);
+            var nights = c.FindProperty("nights");
+            if (nights.arraySize > 0)
+            {
+                var gift = nights.GetArrayElementAtIndex(nights.arraySize - 1).FindPropertyRelative("unlocksOnDawn");
+                if (gift.objectReferenceValue == null) gift.objectReferenceValue = peg;
+            }
+            c.FindProperty("pegTypesOnShelf").intValue = 3;
+            c.ApplyModifiedPropertiesWithoutUndo();
+            return sprite != null ? 0 : Missing(Art + "Pegs/peg_gravity.png");
+        }
+
+        private static int OtherSides()
+        {
+            int problems = 0;
+            foreach (var kind in new[] { "", "_wood", "_brick", "_straw" })
+            {
+                var slice = AssetDatabase.LoadAssetAtPath<WallSliceDefinition>($"{Defs}Slice_barn{kind}.asset");
+                var side = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}Barn/Slices/barn_slice{kind}_b.png");
+                if (slice == null || side == null) problems += Missing($"Slice_barn{kind}.asset or barn_slice{kind}_b.png");
+                else SetRef(slice, "otherSideSprite", side);
+            }
+            return problems;
+        }
+
+        // The second and third stones are no longer in the wolf's colours, so their trails aren't either.
+        private static int Trails()
+        {
+            var stone = AssetDatabase.LoadAssetAtPath<ThrowableDefinition>(Defs + "Throwable_Stone.asset");
+            if (stone == null) return Missing("Throwable_Stone.asset");
+            var so = new SerializedObject(stone);
+            var steps = so.FindProperty("evolutions");
+            if (steps.arraySize < 3) return Missing("the stone's second and third evolutions");
+            steps.GetArrayElementAtIndex(1).FindPropertyRelative("trailColour").colorValue = new Color32(0x8F, 0xB8, 0x6B, 0xFF);
+            steps.GetArrayElementAtIndex(2).FindPropertyRelative("trailColour").colorValue = new Color32(0xCC, 0x5C, 0x94, 0xFF);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return 0;
+        }
+
+        private static void SetRef(Object asset, string field, Object value)
+        {
+            var so = new SerializedObject(asset);
+            so.FindProperty(field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Ints(SerializedProperty list, params int[] values)
+        {
+            list.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) list.GetArrayElementAtIndex(i).intValue = values[i];
+        }
+    }
+}
