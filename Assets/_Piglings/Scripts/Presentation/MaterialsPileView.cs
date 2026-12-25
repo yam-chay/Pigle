@@ -14,7 +14,9 @@ namespace Piglings.Presentation
     /// RimGlow) with the same rim, measured on the pile's. A thing that moves on its own (the pig breathes) gets one glow per
     /// step of its loop, made as each step first comes round, so the rim stays even through the whole breath.
     /// When its picker's choice is made, the thing answers: a hop and a burst of sparkles (Visuals ▸ Picking).
+    /// Runs after the other views: the peg drum is only drawn in its first LateUpdate, and its glow is made from what's drawn.
     /// </summary>
+    [DefaultExecutionOrder(100)]
     public sealed class MaterialsPileView : MonoBehaviour
     {
         [SerializeField] private BarnInteraction interaction;
@@ -136,7 +138,7 @@ namespace Piglings.Presentation
         }
 
         // The glow for this step of the loop, made the first time the step comes round (LateUpdate: the Animator has posed the
-        // thing, and what other views build at Start — the rug's stones, the pegs — is there).
+        // thing, and what other views build at Start or in their own first LateUpdate — the rug's stones, the peg drum — is there).
         private void FollowOutline(float size)
         {
             int step = Step();
