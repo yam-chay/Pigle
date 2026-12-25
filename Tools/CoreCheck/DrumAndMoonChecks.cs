@@ -7,42 +7,40 @@ using Piglings.Definitions; using Piglings.Meta; using Piglings.Simulation;
 partial class P{
 static void DrumAndMoonChecks(){
  const PegFamily S=PegFamily.Score, M=PegFamily.Manipulation, E=PegFamily.Environmental;
- const float W=1.04f, R=0.31f, Max=0.24f;   // PegDrum's defaults
+ const float W=0.97f, R=0.323f, Max=0.118f; const int H=6;   // PegDrumDefinition's defaults
  float Turn(float a){ a=DrumLayout.Wrap(a); return a>180f?a-360f:a; }
 
  // --- The layout ---
- { var real=DrumLayout.For(new[]{S|M,E,M,M},W,R,Max);   // Bouncy, Bomb, Splitter, Gravity
-   Check(real.Groups.SequenceEqual(new[]{S|M,M,E}) && real.Sector==120f,"drum, the four real pegs: three sides, and none of them bare (Score alone has no peg, so it gets no side)");
-   Check(real.PegSize>0.2f && real.Spots[1].X==0f && real.Spots[0].Angle==0f && Near(real.Spots[2].Angle,120f) && Near(real.Spots[3].Angle,120f) && real.Spots[2].X<real.Spots[3].X,
-         "few pegs hang big and in the middle of their side");
-   var one=DrumLayout.For(new[]{S|M},W,R,Max);
-   Check(one.Groups.Count==1 && one.Sector==120f && one.GroupAt(0f)==0 && one.GroupAt(120f)==-1,"one peg: one side, the rest is wood");
-   Check(DrumLayout.For(new PegFamily[0],W,R,Max).Groups.Count==0,"no pegs: no sides, no crash");
-   Check(DrumLayout.For(new[]{S,PegFamily.None,S|M|E},W,R,Max).Groups.Count==3,"a peg without a family, and one with all three, still get a side"); }
- { var all=new[]{S,S|M,M,M|E,E,E|S}; bool order=true, once=true, apart=true, inside=true, head=true, wedge=true; float small=1f;
+ { var real=DrumLayout.For(new[]{S|M,E,M,M},W,R,Max,H);   // Bouncy, Bomb, Splitter, Gravity
+   Check(real.Groups.SequenceEqual(new[]{S,M,E}) && real.Sector==120f && Enumerable.Range(0,3).All(real.HasPegs),"drum, the four real pegs: a side per family, and none of them bare (the gold peg is the Score side)");
+   Check(real.PegSize==Max && real.Spots[0].Group==0 && real.Spots[0].X==0f && real.Spots[1].Group==2 && real.Spots[2].Group==1 && real.Spots[2].X<real.Spots[3].X && Near(real.Spots[2].X,-real.Spots[3].X),
+         "few pegs hang in the middle of their side");
+   var one=DrumLayout.For(new[]{S|M},W,R,Max,H);
+   Check(one.HasPegs(0) && !one.HasPegs(1) && !one.HasPegs(2) && one.GroupAt(0f)==0 && one.GroupAt(-61f)==2 && one.GroupAt(61f)==1,"one peg: one side has it, the other two are only wood");
+   Check(!Enumerable.Range(0,3).Any(DrumLayout.For(new PegFamily[0],W,R,Max,H).HasPegs),"no pegs: bare wood, no crash");
+   var odd=DrumLayout.For(new[]{S,PegFamily.None,S|M|E},W,R,Max,H);
+   Check(odd.Spots.Select(x=>x.Group).Distinct().Count()==3,"a peg without a family, and one with all three, hang where there's room"); }
+ { var all=new[]{S,S|M,M,M|E,E,E|S,PegFamily.None}; bool own=true, apart=true, inside=true, holes=true; float small=1f;
    var rnd=new Random(125);
    for(int n=1;n<=24;n++) for(int go=0;go<40;go++){
-     var f=Enumerable.Range(0,n).Select(_=>all[rnd.Next(go<10?3:6)]).ToArray(); var l=DrumLayout.For(f,W,R,Max);
-     if(l.Groups.Count!=f.Distinct().Count()) once=false;
-     for(int g=1;g<l.Groups.Count;g++) if(Array.IndexOf(all,l.Groups[g])<Array.IndexOf(all,l.Groups[g-1])) order=false;
+     var f=Enumerable.Range(0,n).Select(_=>all[go<5?0:rnd.Next(all.Length)]).ToArray(); var l=DrumLayout.For(f,W,R,Max,H);
      small=Math.Min(small,l.PegSize);
      for(int i=0;i<n;i++){ var a=l.Spots[i];
-       if(l.Groups[a.Group]!=f[i]||l.GroupAt(a.Angle)!=a.Group||l.GroupAt(a.HeadAngle)!=a.Group) wedge=false;
+       if((f[i]!=PegFamily.None&&(l.Groups[a.Group]&f[i])==0)||l.GroupAt(a.Angle)!=a.Group||!l.HasPegs(a.Group)) own=false;
        if(Math.Abs(a.X)+l.PegSize/2f>W/2f+1e-4f) inside=false;
-       if(Math.Abs(Turn(a.HeadAngle-l.AngleOf(a.Group)))>l.Sector/2f || a.HeadRadius+l.HeadSize/2f>1f) head=false;
+       int row=(int)Math.Round(DrumLayout.Wrap(a.Angle)/DrumLayout.RowStep)%DrumLayout.Rows, inRow=l.HolesIn(row);
+       if(!Enumerable.Range(0,inRow).Any(k=>Math.Abs((k-(inRow-1)/2f)*l.Step-a.X)<1e-4f)) holes=false;
        for(int j=0;j<i;j++){ var b=l.Spots[j]; if(a.Group!=b.Group) continue;
          // On one side, seen from the front: two pegs never touch.
          double ya=R*Math.Sin((a.Angle-l.AngleOf(a.Group))*Math.PI/180), yb=R*Math.Sin((b.Angle-l.AngleOf(a.Group))*Math.PI/180);
-         if(Math.Sqrt((a.X-b.X)*(a.X-b.X)+(ya-yb)*(ya-yb))<l.PegSize*0.99) apart=false;
-         double hx=a.HeadRadius*Math.Cos(a.HeadAngle*Math.PI/180)-b.HeadRadius*Math.Cos(b.HeadAngle*Math.PI/180), hy=a.HeadRadius*Math.Sin(a.HeadAngle*Math.PI/180)-b.HeadRadius*Math.Sin(b.HeadAngle*Math.PI/180);
-         if(n<=20 && Math.Sqrt(hx*hx+hy*hy)<l.HeadSize*0.9) head=false; } } }
-   Check(once && order && wedge,"1 to 24 pegs, any families: each family and each pair in use is one side, always in the same order round the drum, and every peg hangs on its own side");
+         if(Math.Sqrt((a.X-b.X)*(a.X-b.X)+(ya-yb)*(ya-yb))<l.PegSize*0.99) apart=false; } } }
+   Check(own,"1 to 24 pegs, any families: every peg hangs on the side of a family it has");
    Check(inside && apart,"…no two pegs of a side touch, and none hangs off the drum's end");
-   Check(head,"…and the head shows every peg inside its own wedge, apart from the others");
+   Check(holes,"…and each hangs in a hole, never between two");
    Check(small>=0.07f,$"…the smallest a peg ever gets is {small:0.###} of a unit"); }
 
  // --- The roll ---
- { var l=DrumLayout.For(new[]{S|M,E,M,M},W,R,Max); var r=new DrumRoll(); r.Set(l,0.4f); r.Show(0);
+ { var l=DrumLayout.For(new[]{S|M,E,M,M},W,R,Max,H); var r=new DrumRoll(); r.Set(l,0.4f); r.Show(0);
    int Settle(){ int lands=0; for(int i=0;i<60;i++) if(r.Step(1f/60f)) lands++; return lands; }
    Check(r.Front==0 && r.Angle==0f && Settle()==0,"drum: shown on a side, it stays there");
    r.Grab(); r.DragTo(37f); r.Step(1f/60f);
@@ -55,9 +53,9 @@ static void DrumAndMoonChecks(){
    r.RollTo(0); Settle(); r.RollBy(-1); Settle(); Check(r.Front==2 && Near(r.Angle,120f),"drum: the side before the first is the last, the short way round");
    bool smooth=true; r.RollTo(1); float last=r.Angle; for(int i=0;i<60;i++){ r.Step(1f/60f); if(Math.Abs(r.Angle-last)>9f) smooth=false; last=r.Angle; }
    Check(smooth && r.Front==1 && Math.Abs(r.Speed)<0.5f,"drum: no jump on the way, and it ends still");
-   var two=new DrumRoll(); two.Set(DrumLayout.For(new[]{S,M},W,R,Max),0.4f); two.Show(0); two.Grab(); two.DragTo(130f); for(int i=0;i<30;i++) two.Step(1f/60f); two.LetGo(); for(int i=0;i<60;i++) two.Step(1f/60f);
-   Check(two.Front>=0 && (Near(Turn(two.Angle),0f)||Near(Turn(two.Angle),-120f)),"drum with two sides: it never stops on the bare third");
-   var none=new DrumRoll(); none.Set(DrumLayout.For(new PegFamily[0],W,R,Max),0.4f); none.Grab(); none.DragTo(50f); none.LetGo(); none.RollBy(1); none.Step(0.1f); Check(none.Front==-1,"drum without pegs: rolls, never crashes"); }
+   var two=new DrumRoll(); two.Set(DrumLayout.For(new[]{S,M},W,R,Max,H),0.4f); two.Show(0); two.Grab(); two.DragTo(130f); for(int i=0;i<30;i++) two.Step(1f/60f); two.LetGo(); for(int i=0;i<60;i++) two.Step(1f/60f);
+   Check(two.Front>=0 && (Near(Turn(two.Angle),0f)||Near(Turn(two.Angle),-120f)),"drum with two sides in use: it never stops on the bare third");
+   var none=new DrumRoll(); none.Set(DrumLayout.For(new PegFamily[0],W,R,Max,H),0.4f); none.Grab(); none.DragTo(50f); none.LetGo(); none.RollBy(1); none.Step(0.1f); Check(none.Front==-1,"drum without pegs: rolls, never crashes"); }
 
  // --- The shelf by hand (ShelfPick.Put) ---
  { string T(IReadOnlyList<string> x)=>string.Join(",",x); var own=new[]{"bouncy","bomb","splitter","gravity"}; var shelf=new[]{"bouncy","bomb","splitter"};
@@ -69,6 +67,7 @@ static void DrumAndMoonChecks(){
    var p=new ShelfPlaces(); p.Follow(shelf,3); Check(p.At(0)=="bouncy" && p.At(2)=="splitter" && p.PlaceOf("gravity")==-1,"places: the saved shelf, in its order");
    p.Put("gravity",1); p.Follow(put.Shelf,3); Check(p.At(1)=="gravity" && p.At(0)=="bouncy" && p.At(2)=="splitter","places: a peg stays where the hand put it, and the save agrees");
    p.Swap(0,2); p.Follow(put.Shelf,3); Check(p.At(0)=="splitter" && p.At(2)=="bouncy","places: two that traded stay traded");
+   Check(p.FirstEmpty==-1,"places: a full shelf has no empty place"); p.Follow(new[]{"splitter","bouncy"},3); Check(p.At(1)==null && p.FirstEmpty==1 && p.At(0)=="splitter" && p.At(2)=="bouncy","places: a peg taken off leaves its place empty, the others stay where they are"); p.Follow(put.Shelf,3);
    p.Follow(new[]{"bouncy","bomb"},3); Check(p.At(2)=="bouncy" && p.At(0)=="bomb" && p.At(1)==null,"places: a type that left leaves its place, a new one takes the first empty one"); }
 
  { string T(IReadOnlyList<string> x)=>string.Join(",",x); var own=new[]{"bouncy","bomb","splitter"}; var shelf=new[]{"bouncy","bomb","splitter"};

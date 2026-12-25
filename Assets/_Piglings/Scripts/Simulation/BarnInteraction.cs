@@ -44,6 +44,8 @@ namespace Piglings.Simulation
         private bool _hasPegShelf, _hasStones, _hasPig, _measured;
 
         public BarnSpot Hovered { get; private set; }
+        /// <summary>The player is in the barn room, so its things can be pointed at (their idle glow means "click me").</summary>
+        public bool InRoom => flow == null || flow.State == FlowState.BarnRoom;
 
         /// <summary>The pointer started hovering a spot (the material sound plays here, later).</summary>
         public event System.Action<BarnSpot> HoverStarted;

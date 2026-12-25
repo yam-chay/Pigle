@@ -77,6 +77,8 @@ namespace Piglings.Simulation
 
         [Tooltip("The night map (#125): sky kept free over the roof, for the moon (world units).")]
         [SerializeField, Min(0f)] private float skyAboveRoof = 2.8f;
+        [Tooltip("The night map: ground kept free under the barn (world units).")]
+        [SerializeField, Min(0f)] private float groundUnderSky = 0.45f;
 
         [Header("Picker spots in the barn (#107)")]
         [SerializeField] private SpotFrame pegShelfSpot = new SpotFrame();
@@ -192,7 +194,7 @@ namespace Piglings.Simulation
         /// (the tallest one the moon can reach, so the picture stands still while the tower changes).
         /// </summary>
         public void MoveToSky(float topY, float seconds) =>
-            MoveTo(CameraFrame.Tower, tower != null && tower.SliceCount > 0 ? TowerPoseAt(topY + skyAboveRoof) : PoseOf(CameraFrame.Tower), seconds, CameraEase.InOut);
+            MoveTo(CameraFrame.Tower, tower != null && tower.SliceCount > 0 ? TowerPoseAt(topY + skyAboveRoof, groundUnderSky) : PoseOf(CameraFrame.Tower), seconds, CameraEase.InOut);
 
         /// <summary>The frame's own pose: where the camera rests, or is going to (no nudge).</summary>
         public CameraPose Goal => IsMoving ? _to : _rest;
@@ -263,8 +265,8 @@ namespace Piglings.Simulation
             return PoseOf(CameraFrame.Night);
         }
 
-        private CameraPose TowerPoseAt(float topY) =>
-            CameraFraming.Tower(towerBottomY, topY + towerAboveTop, towerHalfWidth + tower.WidthFor(tower.FloorsAt(topY)).Grow, towerMargin, cam != null ? cam.aspect : 16f / 9f);
+        private CameraPose TowerPoseAt(float topY, float below = 0f) =>
+            CameraFraming.Tower(towerBottomY - below, topY + towerAboveTop, towerHalfWidth + tower.WidthFor(tower.FloorsAt(topY)).Grow, towerMargin, cam != null ? cam.aspect : 16f / 9f);
 
         // The pose without the nudge (what a move starts from).
         private CameraPose Current() => new CameraPose(transform.position.y - _nudge.y, cam.orthographicSize / Mathf.Max(0.01f, 1f - _zoom),

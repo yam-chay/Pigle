@@ -31,7 +31,7 @@ namespace Piglings.Definitions
         public string hourTitle = "HOUR {hour} · ×{mult}";
         public string dawnTitle = "DAWN";
         [Tooltip("{hour} {from} {to} (the hour's gap, in score)")]
-        public string hourGap = "hour {hour} gap: {from} to {to}";
+        public string hourGap = "Hour {hour} gap: {from} to {to}";
         [Tooltip("{score} {target} (the next threshold)")]
         public string scoreLine = "{score} / {target}";
         [Tooltip("{score} — at dawn there's no next threshold.")]
@@ -71,7 +71,7 @@ namespace Piglings.Definitions
         [Tooltip("{reached} {hours}")]
         public string hoursReached = "{reached} / {hours}";
         [Tooltip("{score} (the night's real total, a loss included) {banked} (what the bank keeps: on a loss, the last threshold reached)")]
-        public string totalScore = "Total Score: {score}";
+        public string totalScore = "Total score: {score}";
         [Tooltip("BEST THROW EACH HOUR's row label: {hour}")]
         public string hourRow = "H{hour}";
         [Tooltip("The biggest chain with depth: {wolves} (\"3 wolves\", from the wolf texts above) {depth}")]
@@ -81,7 +81,7 @@ namespace Piglings.Definitions
 
         [Header("Post-run ▸ records")]
         [Tooltip("The deepest chain: {depth}")]
-        public string recordDepth = "depth {depth}";
+        public string recordDepth = "Depth {depth}";
 
         [Header("Post-run ▸ progress")]
         [Tooltip("{count}")]
@@ -94,9 +94,9 @@ namespace Piglings.Definitions
         public string stonesGrew = "{before} › {after} stones";
         [Tooltip("{count}")]
         public string stoneCount = "{count} stones";
-        public string fullyEvolved = "fully evolved";
+        public string fullyEvolved = "Fully evolved";
         [Tooltip("{stones} (the stone count of the next evolution)")]
-        public string nextEvolution = "next: {stones} · evolve";
+        public string nextEvolution = "Next: {stones} · evolve";
         [Tooltip("Each evolution point's label on the track: {stones}")]
         public string evolutionPoint = "{stones}";
         [Tooltip("A peg's copies grew tonight: {before} {after}")]
@@ -104,10 +104,10 @@ namespace Piglings.Definitions
         [Tooltip("{count}")]
         public string copies = "{count}";
         [Tooltip("{night}")]
-        public string pegUnlocked = "unlocked by dawn on night {night}";
+        public string pegUnlocked = "Unlocked by dawn on night {night}";
         [Tooltip("{copies} (the next step) {count} (follow-ups in a row there)")]
         public string pegNextFollowUp = "{copies} = {count} in a row";
-        public string pegAtMax = "max";
+        public string pegAtMax = "Max";
 
         // Text pass 01 (#85): the words that lived elsewhere — in a view's Inspector, in code, or typed straight into a
         // scene label — moved here so every word the player reads has one home (and one place to translate). Each default
@@ -125,9 +125,9 @@ namespace Piglings.Definitions
         [Tooltip("A depth row's multiplier: {mult}")]
         public string depthCardMult = "×{mult}";
         [Tooltip("A depth row's name: {depth}")]
-        public string depthCardDepth = "depth {depth}";
+        public string depthCardDepth = "Depth {depth}";
         [Tooltip("The last depth row — that deep or deeper: {depth}")]
-        public string depthCardDeepest = "depth {depth}+";
+        public string depthCardDeepest = "Depth {depth}+";
         [Tooltip("An hour dot's multiplier: {mult}")]
         public string hoursCardMult = "×{mult}";
         [Tooltip("An hour dot's number: {hour}")]
@@ -135,25 +135,25 @@ namespace Piglings.Definitions
 
         [Header("Fixed labels (a UiTextLabel on the text picks one)")]
         public string labelStartNight = "Start night";
-        public string labelBackToBarn = "Back to Barn";
+        public string labelBackToBarn = "Back to the barn";
         public string labelLastThrows = "LAST THROWS";
         public string labelBestTonight = "BEST TONIGHT";
         public string labelRecordsTitle = "ALL-TIME RECORDS";
-        public string labelBestThrow = "best throw";
-        public string labelLongestChain = "longest chain";
-        public string labelDeepestChain = "deepest chain";
-        public string labelBestNight = "Best Night";
+        public string labelBestThrow = "Best throw";
+        public string labelLongestChain = "Longest chain";
+        public string labelDeepestChain = "Deepest chain";
+        public string labelBestNight = "Best night";
         public string labelNewRecord = "NEW RECORD";
         public string labelProgressTitle = "PROGRESS";
         public string labelStones = "Stones";
         public string labelBarnFooter = "Upgrades are waiting in the barn";
-        public string labelBestPerHour = "Best Score Per Hour";
-        public string labelHoursReached = "Hours Reached";
+        public string labelBestPerHour = "Best score per hour";
+        public string labelHoursReached = "Hours reached";
         public string labelReady = "Ready";
-        public string labelLevelUp = "Level Up";
+        public string labelLevelUp = "Level up";
         public string labelEvolved = "Evolved";
-        [Tooltip("The stone hits bar's tag when it fills. A full bar gives +1 stone (stones evolve, they never level), so it has its own key; the default is today's \"Level Up\" so nothing changes until the asset does.")]
-        public string labelStoneGained = "Level Up";
+        [Tooltip("The stone hits bar's tag when it fills. A full bar gives +1 stone (stones evolve, they never level), so it has its own key; the default is today's \"Level up\" so nothing changes until the asset does.")]
+        public string labelStoneGained = "Level up";
         [Tooltip("The night map's title (#108).")]
         public string labelNightMapTitle = "THE NIGHTS";
         [Tooltip("The peg picker's title (#107).")]

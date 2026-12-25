@@ -20,7 +20,8 @@ namespace Piglings.EditorTools
     /// picker (title + a row template, filled from the Campaign); a hover look per spot (the materials pile's colours and sparkles, with
     /// a glow each spot makes from its own outline at play); the tower's change; and wires NightFlow, BarnInteraction and the
     /// CameraDirector's picker spots. It also runs "Set peg families". Safe to run again: the old root is removed first, every scene
-    /// change is one Undo step. Placeholder look until the art direction (#106). Tune the drum on PegDrum, the moon on NightMoon.
+    /// change is one Undo step. Placeholder look until the art direction (#106). Tune the
+    /// drum in Definitions/PegDrum.asset and the night map's sky in Definitions/NightSky.asset: made here once, never written over.
     /// </summary>
     internal static class BarnHubTools
     {
@@ -29,6 +30,7 @@ namespace Piglings.EditorTools
         private const float PegShelfPop = 0.015f;   // seed only: the drum look's Pop, tune it on the look afterwards
         private const string ArtFolder = "Assets/_Piglings/Art/";
         private const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+        private const string Defs = "Assets/_Piglings/Definitions/";
         private const string LockSprite = "Assets/_Piglings/Art/Barn/barn_open_doors/icon_lock.png";
 
         [MenuItem("Piglings/Barn/Add barn hub pickers to open scene")]
@@ -85,8 +87,9 @@ namespace Piglings.EditorTools
             var boardLook = oldBoard != null ? oldBoard.GetComponent<SpriteRenderer>() : null;
             var drumGo = Child(root.transform, "Peg drum");
             drumGo.transform.position = oldBoard != null ? new Vector3(oldBoard.position.x, oldBoard.position.y, oldBoard.position.z) : new Vector3(0f, 1.793f, 0f);
+            var sizes = Asset<PegDrumDefinition>("PegDrum");
             var drum = drumGo.AddComponent<PegDrum>();
-            Set(drum, ("session", session), ("picker", pegPicker), ("cam", gameCam));
+            Set(drum, ("definition", sizes), ("session", session), ("picker", pegPicker), ("cam", gameCam));
             var drumView = drumGo.AddComponent<PegDrumView>();
             Set(drumView, ("drum", drum), ("flow", flow), ("shelfSprite", Art("Pegs/peg_shelf")), ("lockSprite", lockSprite), ("plainPeg", Art("Pegs/peg_plain")),
                 ("material", boardLook != null ? boardLook.sharedMaterial : null));
@@ -108,6 +111,22 @@ namespace Piglings.EditorTools
             Set(towerChange, ("tower", One<TowerBuilder>()));
             Set(flow, ("pegPicker", pegPicker), ("weaponPicker", weaponPicker), ("nightMap", nightMap), ("towerChange", towerChange));
 
+            // Nothing of the fight under the moon: the danger line and the sign that explains it.
+            var sky = Asset<NightSkyDefinition>("NightSky");
+            var lighting = One<NightLighting>();
+            if (lighting != null) Set(lighting, ("sky", sky));
+            var popups = One<ScorePopupSpawner>();
+            if (popups != null)
+            {
+                Set(popups, ("cam", gameCam));
+                var so = new SerializedObject(popups);
+                // 18 was a screen font's size: more than the popup's own 3, so a long result never shrank.
+                var smallest = so.FindProperty("chainMinFontSize");
+                if (smallest.floatValue > 3f) smallest.floatValue = 1.2f;
+                so.ApplyModifiedProperties();
+            }
+            BackButton(Named("BackButton"));
+
             // The night map (#125): the moon over the barn, driving the same tower change by hand.
             var moonGo = Child(root.transform, "Night moon");
             var moon = moonGo.AddComponent<NightMoon>();
@@ -115,12 +134,19 @@ namespace Piglings.EditorTools
             var moonView = moonGo.AddComponent<NightMoonView>();
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
             if (unlit == null) Debug.LogWarning($"barn hub: no {UnlitMaterial} — the night's lights will dim the moon. Set NightMoonView ▸ Material to Sprite-Unlit-Default.");
-            Set(moonView, ("session", session), ("moon", moon), ("moonSprite", Art("UI/sky_moon")), ("glowSprite", Art("UI/sky_moon_glow")),
+            Set(moonView, ("session", session), ("moon", moon), ("moonSprite", Art("UI/sky_moon")), ("sky", sky),
                 ("lockSprite", lockSprite), ("wolfSprite", Art("UI/icon_wolf")), ("material", unlit));
+            var moonSo = new SerializedObject(moonView);
+            var fight = new[] { Named("DangerLine"), Named("barn_perch_sign_0") }.Select(t => t != null ? t.GetComponent<Renderer>() : null).Where(r => r != null).ToArray();
+            var hidden = moonSo.FindProperty("hidden");
+            hidden.arraySize = fight.Length;
+            for (int i = 0; i < fight.Length; i++) hidden.GetArrayElementAtIndex(i).objectReferenceValue = fight[i];
+            moonSo.ApplyModifiedPropertiesWithoutUndo();
+            if (fight.Length < 2) Debug.LogWarning("barn hub: DangerLine or barn_perch_sign_0 not found, so it still shows under the moon. Set NightMoonView ▸ Hidden by hand.");
 
             Set(interaction, ("pegShelf", pegShelf), ("stones", stones), ("pig", pig));
             // The frames themselves are worked out at play, from the thing's size and the window (CameraFraming.SpotBeside).
-            Spot(director, "pegShelfSpot", pegShelf, 0.02f, 0.98f, 0.12f);   // no panel beside it: the drum has the whole picture
+            Spot(director, "pegShelfSpot", pegShelf, 0.02f, 0.98f, sizes.CloseUpAir);   // no panel beside it: the drum has the whole picture
             Spot(director, "stonesSpot", stones, 0.03f, PanelLeft - 0.03f);
             if (gameCam == null || gameCam.GetComponent<FixedAspect>() == null)
                 Debug.LogWarning("barn hub: the main camera has no FixedAspect, so a window that isn't 16:9 shows the barn cropped or past its " +
@@ -195,6 +221,27 @@ namespace Piglings.EditorTools
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             if (sprite == null) Debug.LogWarning($"barn hub: no sprite at {path}.");
             return sprite;
+        }
+
+        // A tuning asset: made with the code's defaults the first time, then left alone.
+        private static T Asset<T>(string name) where T : ScriptableObject
+        {
+            string path = $"{Defs}{name}.asset";
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        // Where it stood it covered the drum's shelf and the wolfbots by the barn. To the corner, under the night's sign; only if nobody moved it.
+        private static void BackButton(Transform button)
+        {
+            if (!(button is RectTransform rect) || Mathf.Abs(rect.anchoredPosition.x + 400f) > 1f || rect.anchorMin.x != 0.5f) return;
+            Undo.RecordObject(rect, "Barn hub pickers");
+            rect.anchorMin = new Vector2(0f, rect.anchorMin.y);
+            rect.anchorMax = new Vector2(0f, rect.anchorMax.y);
+            rect.anchoredPosition = new Vector2(20f + rect.pivot.x * rect.sizeDelta.x, 20f);
         }
 
         // ---------- pieces ----------

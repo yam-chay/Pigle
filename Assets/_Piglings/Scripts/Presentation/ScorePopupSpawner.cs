@@ -12,7 +12,7 @@ namespace Piglings.Presentation
     ///  - A special peg triggering: a small "+1 mult" at the peg. A plain hold: a small "+1" at the hold, coloured by its
     ///    hitter's depth with the quality bands' looks (ScoreStyles.ForDepthBand).
     ///  - The result fits the Chain Area box (the font shrinks; ScorePopup.FitInto).
-    ///  - The chain's close: above the pig (Chain Anchor = ChainPopupAnchor), "120 ×3 ×H1 = 360" — the only place the result
+    ///  - The chain's close: in the clear sky right of the roof, at Chain Anchor's height, "120 ×3 ×H1 = 360" — the only place the result
     ///    shows on the board (with the camera shake / big-hit juice).
     /// Colours: the Visuals asset's quality bands (cream → amber → orange → red → magenta pulse → rainbow) by quality —
     /// the chain's worth so far (or its result) ÷ its hour's gap; so a chain's popups warm up as it grows.
@@ -43,9 +43,9 @@ namespace Piglings.Presentation
         [Tooltip("The hold's \"+1\": small (they come in showers).")]
         [SerializeField, Min(0.01f)] private float plainHoldScale = 0.5f;
 
-        [Header("Chain close (above the pig)")]
+        [Header("Chain close (beside the roof)")]
         [SerializeField] private bool showChainResult = true;
-        [Tooltip("ChainPopupAnchor, above the pig: where the result appears, always in the same place.")]
+        [Tooltip("ChainPopupAnchor on the roof: how high the result appears.")]
         [SerializeField] private Transform chainAnchor;
         [SerializeField, Min(0.01f)] private float chainScale = 1.2f;
         [Tooltip("The space the result may take (world units, before Chain Scale): the font shrinks to fit it, so long results " +
@@ -53,6 +53,12 @@ namespace Piglings.Presentation
         [SerializeField] private Vector2 chainArea = new Vector2(3f, 0.6f);
         [Tooltip("The smallest font the result may shrink to.")]
         [SerializeField, Min(0.1f)] private float chainMinFontSize = 2f;
+        [Tooltip("The game's camera: the result goes right of the roof and stays inside the picture (over the roof it covered the peg shelf). " +
+                 "Empty = at the anchor itself.")]
+        [SerializeField] private Camera cam;
+        [Tooltip("Where that space starts, from the barn's middle (the narrow barn; a wider one adds its own), and what stays free at the picture's edge.")]
+        [SerializeField, Min(0f)] private float chainBeside = 2.2f;
+        [SerializeField, Min(0f)] private float chainFromEdge = 0.25f;
         [Tooltip("Smallest chain that gets the result popup (robots dropped); 0 = misses too.")]
         [SerializeField, Min(0)] private int minRobotsForChainPopup = 1;
 
@@ -133,8 +139,23 @@ namespace Piglings.Presentation
                                      ("hour", e.Hour.ToString()), ("hourMult", Numbers.Mult(e.HourMultiplier)), ("total", Numbers.Thousands(e.Total)));
             // Its effect follows its colour: the quality band's rank (points ÷ its hour's gap), like every other popup.
             float intensity = _styles.QualityIntensity(session.ThrowQuality(e.Total, e.Hour));
-            var popup = Spawn(chainAnchor.position, sum, StyleFor(e.Total, e.Hour), chainScale, intensity);
-            popup.FitInto(chainArea, chainMinFontSize);
+            var at = ChainPlace(out var area);
+            var popup = Spawn(at, sum, StyleFor(e.Total, e.Hour), chainScale, intensity);
+            popup.FitInto(area, chainMinFontSize);
+        }
+
+        // The sky between the roof and the picture's right edge: nothing of the game is there, on any width of barn. A long result shrinks into it.
+        private Vector3 ChainPlace(out Vector2 area)
+        {
+            area = chainArea;
+            var at = chainAnchor.position;
+            if (cam == null || session.Tower == null) return at;
+            float left = session.Tower.CentreX + chainBeside + session.Tower.Width.Grow;
+            float right = cam.transform.position.x + cam.orthographicSize * cam.aspect - chainFromEdge;
+            float width = Mathf.Min(chainArea.x * chainScale, right - left);
+            if (width <= 0f) return at;
+            area.x = width / chainScale;
+            return new Vector3(left + width / 2f, at.y, at.z);
         }
 
         // Inspector: ⋮ (or right-click the component header) → "Preview popups", in Play mode: a robot popup and a chain result

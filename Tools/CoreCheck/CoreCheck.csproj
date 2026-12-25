@@ -34,6 +34,7 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/BalanceCsv.cs" />
     <!-- And one engine-free file from Definitions: where an hour falls in the night's palette (M10.E). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/PaletteSampling.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Definitions/UiWording.cs" /><!-- one rule for capitals -->
     <!-- And the drag-and-drop rules + the hover jiggle (M10.F). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/SliceDrag.cs" />
     <!-- And one engine-free file from Presentation: the night lighting's night / dawn / day blend (#92). -->

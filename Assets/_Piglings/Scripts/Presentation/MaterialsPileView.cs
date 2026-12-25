@@ -64,7 +64,7 @@ namespace Piglings.Presentation
         [SerializeField] private FxMotion sparkleMotion = new FxMotion { seconds = 0.6f, startScale = 0.25f, endScale = 0.1f, rise = 0.25f, spin = 90f };
 
         private Vector3 _restPosition, _restScale;
-        private float _hover, _hoverVelocity, _sparkleDue;
+        private float _hover, _hoverVelocity, _sparkleDue, _calling = 1f;
         private float _pickedAt = float.NegativeInfinity;   // unscaled time of the last choice
 
         [Tooltip("The effects' material: Sprite-Unlit-Default, so the night lighting (#92) never dims them. Empty = the default (lit).")]
@@ -125,7 +125,9 @@ namespace Piglings.Presentation
             if (glow != null)
             {
                 var c = glowColour;
-                c.a *= Mathf.Lerp(idleGlow, hoverGlow, _hover);
+                // Nothing else can be clicked from a close-up or the night map, so nothing glows there.
+                _calling = Mathf.MoveTowards(_calling, interaction == null || interaction.InRoom ? 1f : 0f, Time.deltaTime / 0.3f);
+                c.a *= Mathf.Lerp(idleGlow, hoverGlow, _hover) * _calling;
                 glow.color = c;
             }
 

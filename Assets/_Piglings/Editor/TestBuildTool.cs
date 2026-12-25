@@ -38,6 +38,7 @@ namespace Piglings.EditorTools
             AudioTools.CreateAsset();    // Reset Tuning needs the asset; one that's already there stays
             AudioTools.ResetTuning();
             AudioTools.BuildScene();
+            UiWordingTool.Apply();       // before the font: the words decide which letters it needs
             // Last: it dresses every text there is by now, the ones the tools above made too.
             if (!GameFontTool.SetEverywhere()) problems++;
             AssetDatabase.SaveAssets();

@@ -90,6 +90,16 @@ namespace Piglings.Simulation
             return new Vector2(director.HomeX + frame.X + across * HalfWidth, frame.Y + frame.Size - fromTop - below * drop);
         }
 
+        /// <summary>The night map's picture (world units): the sky is painted to fit it, and stays put while the camera leaves.</summary>
+        public Rect Picture
+        {
+            get
+            {
+                float half = _frame.Size * cam.aspect;
+                return new Rect(director.HomeX + _frame.X - half, _frame.Y - _frame.Size, half * 2f, _frame.Size * 2f);
+            }
+        }
+
         private float HalfWidth => Mathf.Max(0.5f, Mathf.Min(halfWidth, _frame.Size * cam.aspect - fromSides));
 
         // ---------- set-up ----------

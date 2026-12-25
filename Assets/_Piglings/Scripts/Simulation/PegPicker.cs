@@ -69,8 +69,8 @@ namespace Piglings.Simulation
         }
 
         /// <summary>
-        /// The drum (#125): an entry put on a place of the shelf by hand, instead of the type standing there (null = an empty place). In one move, so
-        /// the shelf is never short of a peg. False = nothing changed.
+        /// The drum (#125): an entry put on a place of the shelf by hand, instead of the type standing there (null = an empty place), in one move.
+        /// False = nothing changed.
         /// </summary>
         public bool Put(int index, string instead)
         {
@@ -81,6 +81,14 @@ namespace Piglings.Simulation
             Refresh();
             Answer(index, result.Changed ? PickAnswer.Picked : PickAnswer.Rejected);
             return result.Changed;
+        }
+
+        /// <summary>A peg off the shelf, by hand (#125): its place stays empty. False = nothing changed (the last one stays, the night needs one).</summary>
+        public bool TakeOff(int index)
+        {
+            if (!IsOpen || session == null || session.GameplayInputBlocked || !CanChoose(index) || !_entries[index].OnShelf) return false;
+            Choose(index);
+            return !_entries[index].OnShelf;
         }
 
         /// <summary>The shelf's pegs in another order, by hand (#125). Nothing is chosen, so no answer; it's saved, and the shelf over the pig stands the same way.</summary>

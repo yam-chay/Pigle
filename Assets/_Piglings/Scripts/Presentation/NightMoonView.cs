@@ -2,14 +2,17 @@ using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Meta;
 using Piglings.Simulation;
+using TMPro;
 using UnityEngine;
 
 namespace Piglings.Presentation
 {
     /// <summary>
     /// Draws the night map (#125, NightMoon): the moon on its way over the barn, a star per night (gold = won, pale = open, a lock =
-    /// locked), and the wooden sign that hangs from the roof and swings with it. The sign says which night, without a font: a notch
-    /// per night (in fives), a dot per hour (gold once won), and what its dawn gives hanging under it (faint once it's the player's).
+    /// locked), and the wooden sign that hangs from the roof and swings with it. The sign says which night (a number), a dot per hour (gold
+    /// once won), and what its dawn gives hanging under it (faint once it's the player's).
+    /// Behind the barn it paints the night a plain sky of its own colours, small stars, hills and ground, over the game's patterned
+    /// background, as in the approved sketch; and what only matters in the fight (the danger line and its sign) is out of the picture.
     /// Wolfbots wait at the barn's foot, more of them on a night that sends them faster. It all comes and goes with the night sky.
     /// Every number is the night's own (NightDefinition, the Campaign, the save). Reads only.
     /// </summary>
@@ -20,11 +23,15 @@ namespace Piglings.Presentation
 
         [Header("Art")]
         [SerializeField] private Sprite moonSprite;     // sky_moon
-        [SerializeField] private Sprite glowSprite;     // sky_moon_glow
         [SerializeField] private Sprite lockSprite;     // icon_lock
         [SerializeField] private Sprite wolfSprite;     // icon_wolf
         [Tooltip("The sprites' material: Sprite-Unlit-Default, so the night's lights never dim the moon or the sign. Empty = the default.")]
         [SerializeField] private Material material;
+
+        [Tooltip("The sky's colours, the hills, the halo. Empty = the code's own defaults.")]
+        [SerializeField] private NightSkyDefinition sky;
+        [Tooltip("Not drawn on the night map: the danger line and its sign.")]
+        [SerializeField] private Renderer[] hidden = new Renderer[0];
 
         [Header("Sizes (world units)")]
         [SerializeField, Min(0.05f)] private float starSize = 0.55f;
@@ -36,7 +43,7 @@ namespace Piglings.Presentation
         [Tooltip("Where the first wolfbot stands, from the barn's middle; the next ones further out.")]
         [SerializeField, Min(0f)] private float wolfFrom = 3.7f;
         [Tooltip("The ground they stand on (world y).")]
-        [SerializeField] private float groundY = 0.05f;
+        [SerializeField] private float groundY = -0.12f;
         [Tooltip("Wolfbots shown = this × how many the night sends a second.")]
         [SerializeField, Min(0f)] private float wolvesPerRate = 2f;
 
@@ -62,11 +69,13 @@ namespace Piglings.Presentation
         private const int Mosts = 4;     // wolfbots a side
 
         private ShapeArt _art;
-        private Transform _sky, _sign, _under, _ground;
+        private Transform _sky, _sign, _under, _ground, _land;
+        private SpriteRenderer _top, _low, _far, _near, _soil;
+        private readonly List<(SpriteRenderer sr, Vector2 at, float bright)> _dust = new List<(SpriteRenderer, Vector2, float)>();
+        private TextMeshPro _number;
         private SpriteRenderer _moon, _glow;
         private readonly List<SpriteRenderer> _stars = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _way = new List<SpriteRenderer>();
-        private readonly List<SpriteRenderer> _notches = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _hours = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _rewards = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _wolves = new List<SpriteRenderer>();
@@ -77,7 +86,12 @@ namespace Piglings.Presentation
         private float _swing, _speed, _roofWas, _flip = 1f, _up;
         private bool _wasMoving, _shown;
 
-        private void Awake() => _art = new ShapeArt();
+        private void Awake()
+        {
+            _art = new ShapeArt();
+            if (sky == null) sky = ScriptableObject.CreateInstance<NightSkyDefinition>();
+        }
+
         private void OnDestroy() => _art?.Dispose();
 
         private void LateUpdate()
@@ -85,19 +99,27 @@ namespace Piglings.Presentation
             float shown = moon != null && moon.Path != null && session != null && session.Tower != null ? moon.Shown : 0f;
             if (shown <= 0.001f)
             {
-                if (_shown) { _sky.gameObject.SetActive(false); _sign.gameObject.SetActive(false); _ground.gameObject.SetActive(false); _shown = false; }
+                if (_shown) { Show(false); _shown = false; }
                 return;
             }
             if (_sky == null) Make();
-            if (!_shown) { _sky.gameObject.SetActive(true); _sign.gameObject.SetActive(true); _ground.gameObject.SetActive(true); _shown = true; _roofWas = session.Tower.RoofY; }
+            if (!_shown) { Show(true); _shown = true; _roofWas = session.Tower.RoofY; }
             if (_built != moon.Path) { _built = moon.Path; BuildNights(); _written = -1; }
             if (moon.Nights.Count == 0) return;
 
+            DrawLand();
             DrawSky();
             DrawSign();
             DrawWolves();
             // One fade for all of it: with the sky.
             foreach (var (sr, colour) in _all) if (sr != null) sr.color = new Color(colour.r, colour.g, colour.b, colour.a * shown);
+            _number.color = new Color(ink.r, ink.g, ink.b, shown);
+        }
+
+        private void Show(bool on)
+        {
+            foreach (var root in new[] { _sky, _sign, _ground, _land }) root.gameObject.SetActive(on);
+            foreach (var r in hidden) if (r != null) r.forceRenderingOff = on;      // not enabled: their own scripts use that
         }
 
         // ---------- building ----------
@@ -105,7 +127,8 @@ namespace Piglings.Presentation
         private void Make()
         {
             _sky = Root("Sky"); _sign = Root("Sign"); _ground = Root("Wolfbots");
-            _glow = Put(_sky, "Glow", glowSprite, new Color(1f, 1f, 1f, 0.6f), 1);
+            MakeLand();
+            _glow = Put(_sky, "Halo", _art.Make(256, HaloAt), new Color(1f, 0.94f, 0.78f, sky.Halo), 1);
             _moon = Put(_sky, "Moon", moonSprite, Color.white, 4);
             float w = signSize.x, h = signSize.y;
             foreach (float side in new[] { -1f, 1f })
@@ -121,7 +144,39 @@ namespace Piglings.Presentation
             _under = new GameObject("Under").transform;
             _under.SetParent(_sign, worldPositionStays: false);
             _under.localPosition = new Vector3(0f, -signHangs - h, 0f);
-            for (int i = 0; i < Mosts * 2; i++) _wolves.Add(Put(_ground, "Wolfbot", wolfSprite, Color.white, 3));
+            for (int i = 0; i < Mosts * 2; i++) _wolves.Add(Put(_ground, "Wolfbot", wolfSprite, new Color(0.72f, 0.7f, 0.8f), 3));
+        }
+
+        // Behind the barn and everything in it, in front of the game's own background (the default layer, -100 and -99).
+        private void MakeLand()
+        {
+            _land = Root("Land");
+            _top = Behind("Sky", _art.Square, Color.black, -98);
+            _low = Behind("Horizon", _art.Make(128, (x, y) => (1f - y) / 2f), Color.black, -97);
+            var random = new System.Random(125);
+            for (int i = 0; i < sky.SmallStars; i++)
+            {
+                float bright = 0.5f + (float)random.NextDouble() * 0.9f;
+                _dust.Add((Behind("Star", _art.Disc, Color.clear, -96), new Vector2((float)random.NextDouble(), (float)random.NextDouble()), bright));
+            }
+            _far = Behind("Far hills", _art.Make(256, (x, y) => ShapeArt.Edge(Mathf.Sin((x + 1f) * 2.25f + 2.7f) * 0.45f - y, 128f)), sky.FarHills, -95);
+            _near = Behind("Near hills", _art.Make(256, (x, y) => ShapeArt.Edge(Mathf.Sin((x + 1f) * 4f + 4.8f) * 0.45f - y, 128f)), sky.NearHills, -94);
+            _soil = Behind("Ground", _art.Square, sky.Ground, -93);
+        }
+
+        private SpriteRenderer Behind(string name, Sprite sprite, Color colour, int order)
+        {
+            var sr = Put(_land, name, sprite, colour, 0);
+            sr.sortingLayerID = 0;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        // Strongest at the moon's edge, gone at its reach.
+        private float HaloAt(float x, float y)
+        {
+            float moonEdge = 0.6f / sky.HaloReach;
+            return Mathf.Clamp01(1f - (Mathf.Sqrt(x * x + y * y) - moonEdge) / (1f - moonEdge));
         }
 
         private void BuildNights()
@@ -138,26 +193,27 @@ namespace Piglings.Presentation
             for (int i = 0; i <= dots && dots > 0; i++) _way.Add(Put(_sky, "Way", _art.Disc, new Color(pale.r, pale.g, pale.b, 0.25f), 0));
         }
 
-        // The sign's words, in notches: written again when the moon passes to another night.
+        // The sign: written again when the moon passes to another night.
         private void Write(NightMapEntry night)
         {
             _written = night.Index;
             _writtenWon = night.Status == NightStatus.Won;
-            Clear(_notches); Clear(_hours); Clear(_rewards);
+            Clear(_hours); Clear(_rewards);
             for (int i = _under.childCount - 1; i >= 0; i--) { Forget(_under.GetChild(i).GetComponent<SpriteRenderer>()); Destroy(_under.GetChild(i).gameObject); }
-            float h = signSize.y, middle = -signHangs - h * 0.42f;
-
-            // Night: notches in fives, the fifth across the four.
-            int count = night.Index + 1, fives = count / 5, rest = count % 5;
-            const float gap = 0.17f, groupGap = 0.24f;
-            float wide = fives * (3f * gap) + (rest > 0 ? (rest - 1) * gap : 0f) + (fives + (rest > 0 ? 1 : 0) - 1) * groupGap;
-            float fit = Mathf.Min(1f, signSize.x * 0.78f / Mathf.Max(0.01f, wide)), x = -wide / 2f;
-            for (int g = 0; g <= fives; g++)
+            float h = signSize.y;
+            if (_number == null)
             {
-                int here = g < fives ? 4 : rest;
-                for (int i = 0; i < here; i++) Notch((x + i * gap) * fit, middle, h * 0.42f, 0f);
-                if (g < fives) { Notch((x + 1.5f * gap) * fit, middle, 0.68f * fit, 62f); x += 3f * gap + groupGap; }
+                // The game's font (TMP Settings, #127).
+                _number = new GameObject("Number").AddComponent<TextMeshPro>();
+                _number.transform.SetParent(_sign, worldPositionStays: false);
+                _number.transform.localPosition = new Vector3(0f, -signHangs - h * 0.44f, 0f);
+                _number.rectTransform.sizeDelta = new Vector2(signSize.x * 0.7f, h * 0.8f);
+                _number.enableAutoSizing = true; _number.fontSizeMin = 1f; _number.fontSizeMax = h * 7.5f;
+                _number.alignment = TextAlignmentOptions.Center;
+                _number.sortingLayerID = SortingLayer.NameToID(sortingLayer);
+                _number.sortingOrder = sortingOrder + 8;
             }
+            _number.text = (night.Index + 1).ToString();
 
             // Hours: a dot each.
             int hours = night.Night != null ? session.Campaign.ThresholdsOf(night.Night).Count : 0;
@@ -190,14 +246,36 @@ namespace Piglings.Presentation
             }
         }
 
-        private void Notch(float x, float y, float length, float turn)
+        // ---------- drawing ----------
+
+        // Painted to the night map's picture, and far past it on every side: the camera comes and goes over it.
+        private void DrawLand()
         {
-            var notch = Put(_sign, "Notch", _art.Plate, ink, 8);
-            Shape(notch, new Vector2(x, y), new Vector2(0.09f, length), turn);
-            _notches.Add(notch);
+            var p = moon.Picture;
+            float far = p.width * 3f;
+            var now = sky.At(moon.Position);
+            Recolour(_top, now.top);
+            Recolour(_low, now.bottom);
+            Shape(_top, p.center, new Vector2(far, far));
+            // The sky's lower colour is full at the ground, and stays so below it.
+            Shape(_low, new Vector2(p.center.x, (groundY + p.yMax) / 2f), new Vector2(far, p.yMax - groundY));
+            float hill = p.height * 0.13f;
+            Shape(_far, new Vector2(p.center.x, groundY + hill * 0.75f), new Vector2(p.width * 1.6f, hill * 1.5f));
+            Shape(_near, new Vector2(p.center.x, groundY + hill * 0.35f), new Vector2(p.width * 1.6f, hill * 1.1f));
+            Shape(_soil, new Vector2(p.center.x, groundY - far / 2f), new Vector2(far, far));
+            for (int i = 0; i < _dust.Count; i++)
+            {
+                var (sr, at, bright) = _dust[i];
+                Shape(sr, new Vector2(p.xMin + at.x * p.width, Mathf.Lerp(groundY, p.yMax, 0.2f + 0.8f * at.y)), Vector2.one * (p.height * 0.0036f * bright));
+                float twinkle = 0.25f + 0.35f * Mathf.Abs(Mathf.Sin(Time.time * 0.7f * bright + at.x * 20f));
+                Recolour(sr, new Color(1f, 0.95f, 0.84f, twinkle * (0.3f + 0.7f * at.y)));
+            }
         }
 
-        // ---------- drawing ----------
+        private void Recolour(SpriteRenderer sr, Color colour)
+        {
+            for (int i = 0; i < _all.Count; i++) if (_all[i].sr == sr) { _all[i] = (sr, colour); return; }
+        }
 
         private void DrawSky()
         {
@@ -218,7 +296,7 @@ namespace Piglings.Presentation
             float r = moon.MoonRadius * (1f + 0.08f * moon.Lit);
             at.x += Mathf.Sin(moon.Swing * Mathf.Deg2Rad) * moon.MoonRadius * 1.6f;
             if (moonSprite != null) Shape(_moon, at, Vector2.one * (r * 2f / moonSprite.bounds.size.x), moon.Swing * 2f - moon.Position * 60f);   // it rolls along
-            if (glowSprite != null) Shape(_glow, at, Vector2.one * (r * 6f / glowSprite.bounds.size.x));
+            Shape(_glow, at, Vector2.one * (r * 2f * sky.HaloReach));
         }
 
         private int NextLocked()
@@ -252,7 +330,7 @@ namespace Piglings.Presentation
             _sign.position = new Vector3(session.Tower.CentreX, roof + 0.05f, 0f);
             _sign.localRotation = Quaternion.Euler(0f, 0f, _swing);
             _under.localRotation = Quaternion.Euler(0f, 0f, _swing * 0.8f);
-            foreach (var notch in _notches) { var s = notch.transform.localScale; notch.transform.localScale = new Vector3(0.09f * Mathf.Lerp(0.2f, 1f, _flip), s.y, 1f); }
+            _number.transform.localScale = new Vector3(1f, Mathf.Lerp(0.2f, 1f, _flip), 1f);
         }
 
         private void DrawWolves()

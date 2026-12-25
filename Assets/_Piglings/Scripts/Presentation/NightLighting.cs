@@ -64,6 +64,9 @@ namespace Piglings.Presentation
         [Tooltip("The robot spawner: its highest climbing robot drives the danger line's warning. Empty = no warning.")]
         [SerializeField] private RobotSpawner spawner;
 
+        [Tooltip("The night map's picture (#125): how quiet the barn's own lights get under the moon. Empty = as in the night.")]
+        [SerializeField] private NightSkyDefinition sky;
+
         [Header("Floor lines (one per built slice)")]
         [Tooltip("The night's tower: says how many slices there are and where their bottom edges sit.")]
         [SerializeField] private TowerBuilder tower;
@@ -598,6 +601,10 @@ namespace Piglings.Presentation
             Apply(yardFire, definition.YardFire, w, cameraTransform, true);
             Apply(dangerLine, definition.DangerLine, w, dangerLineTarget, false);
             if (dangerLine != null) { dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff; FitDangerLine(); }
+            // Under the moon of the night map the barn stands quietly: no fight, so none of its lines glow.
+            float barnLights = sky != null && flow != null && flow.UnderNightSky ? sky.BarnLights : 1f;
+            if (yardFire != null) yardFire.intensity *= barnLights;
+            if (dangerLine != null) dangerLine.intensity *= barnLights;
             ApplyDangerWarning();
 
             // Combo flash (at a chain's close, sized by the chain): night only (× the night weight), on the world light only
@@ -649,7 +656,7 @@ namespace Piglings.Presentation
             WatchExits();
             _fountain?.Update(Time.unscaledTime, chainEnd);
 
-            ApplyFloorLines(w, floorFlare);
+            ApplyFloorLines(w, floorFlare * barnLights);
         }
 
         // On top of Apply: as the highest climbing robot nears the line, only the danger line's light brightens, pulses and

@@ -30,11 +30,12 @@ namespace Piglings.Simulation
     /// <summary>
     /// The peg drum (#125; Yam picked it from the sketches): the barn's pegs hang on a wooden drum, a side per family, over a small
     /// shelf with tonight's pegs. The player's hand on the PegPicker, by the slice picker's own rules and numbers (SlicePicker, SliceDrag):
-    ///  - what rattles can be held; a click moves nothing, it only wobbles;
-    ///  - drag a peg onto the shelf: it takes that place and the one that stood there flies home, so the shelf is never short of one;
-    ///  - drop it anywhere else: it flies back. Two pegs of the shelf trade places;
-    ///  - drag the wood (or the drum's head): the drum rolls with the hand and settles by itself on a side that has pegs. A click on a
-    ///    wedge of the head rolls to it, and every peg of its families rattles, wherever it hangs.
+    ///  - what rattles can be held;
+    ///  - drag a peg onto the shelf: it takes that place, and one that stood there flies home. Two pegs of the shelf trade places;
+    ///  - drag a peg off the shelf, or just click it: it goes back to the drum and its place stays empty (Yam, after test build 2). A click on a
+    ///    peg of the drum puts it on the first empty place; with none empty, the shelf rattles. The last peg stays: a night needs one;
+    ///  - a peg of the drum dropped anywhere else flies back;
+    ///  - drag the wood: the drum rolls with the hand and settles by itself on a side that has pegs.
     /// New, because a finger has no hover: until the player has moved something, something rattles by itself every few seconds.
     ///
     /// Everything is in this object's own units (its Transform places and scales the whole thing); no colliders, like the rest of the barn
@@ -46,23 +47,8 @@ namespace Piglings.Simulation
         [SerializeField] private PegPicker picker;
         [SerializeField] private Camera cam;
 
-        [Header("The drum (world units at scale 1, from this object)")]
-        [SerializeField] private Vector2 drumCentre = new Vector2(0.33f, 0f);
-        [SerializeField, Min(0.05f)] private float drumWidth = 1.04f;
-        [SerializeField, Min(0.05f)] private float drumRadius = 0.31f;
-        [Tooltip("The biggest a peg hangs (its diameter): few pegs hang big, many hang smaller (DrumLayout).")]
-        [SerializeField, Min(0.02f)] private float maxPegSize = 0.24f;
-        [Tooltip("The drum's round end, turned to the player: every side at a glance. Its right edge is what faces the player on the drum.")]
-        [SerializeField] private Vector2 headCentre = new Vector2(-0.6f, 0f);
-        [SerializeField, Min(0.05f)] private float headRadius = 0.31f;
-
-        [Header("The shelf (tonight's pegs)")]
-        [Tooltip("The middle place, where a peg stands.")]
-        [SerializeField] private Vector2 shelfCentre = new Vector2(0f, -0.49f);
-        [SerializeField, Min(0.05f)] private float shelfGap = 0.27f;
-        [SerializeField, Min(0.02f)] private float shelfPegSize = 0.17f;
-        [Tooltip("How near a place a peg must be dropped.")]
-        [SerializeField, Min(0.02f)] private float dropReach = 0.2f;
+        [Tooltip("Sizes, places, the close-up. Empty = the code's own defaults.")]
+        [SerializeField] private PegDrumDefinition definition;
 
         [Header("Feel (the slice picker's numbers)")]
         [SerializeField, Min(0f)] private float rattleDegrees = 2.5f;
@@ -94,12 +80,11 @@ namespace Piglings.Simulation
 
         private DrumPeg _clicked;
         private DrumPeg _pressed, _held;             // under the pointer since the press; being dragged
-        private bool _rolling, _rolled, _onHead;     // the press is on the wood; it has moved; it's on the head
+        private bool _rolling, _rolled;              // the press is on the wood; it has moved
         private Vector2 _pressPoint, _grabOffset;
-        private float _rollFrom, _headTurn, _headLast, _lastX, _lean;
+        private float _lastX, _lean;
         private float _rolledLandedAt = float.NegativeInfinity;
-        private PegFamily _calling;                  // the families rattling after a click on the head
-        private float _callingUntil;
+        private float _fullUntil;                    // the shelf rattles: no empty place
         private readonly HintClock _hint = new HintClock();
         private bool _shown;
 
@@ -121,34 +106,39 @@ namespace Piglings.Simulation
         /// <summary>The place the held peg would land on; -1 = none.</summary>
         public int TargetPlace { get; private set; } = -1;
 
-        public Vector2 DrumCentre => drumCentre;
-        public float DrumWidth => drumWidth;
-        public float DrumRadius => drumRadius;
-        public Vector2 HeadCentre => headCentre;
-        public float HeadRadius => headRadius;
-        public float ShelfPegSize => shelfPegSize;
-        public float ShelfGap => shelfGap;
-        public Vector2 PlaceAt(int place) => shelfCentre + new Vector2((place - (_places.Count - 1) / 2f) * shelfGap, 0f);
+        /// <summary>The held peg would come off the shelf if it were let go now.</summary>
+        public bool Leaving => _held != null && _held.Place >= 0 && TargetPlace < 0 && CanLeave;
+        /// <summary>The player is at the drum (the picker is open).</summary>
+        public bool Open => picker != null && picker.IsOpen;
+
+        public PegDrumDefinition Sizes => definition;
+        public Vector2 PlaceAt(int place) => definition.ShelfCentre + new Vector2((place - (_places.Count - 1) / 2f) * definition.ShelfGap, 0f);
+        private bool CanLeave => _places.InOrder().Count > 1;
 
         /// <summary>Where a peg hangs on the drum right now, and how much it faces the player (1 = straight on, 0 = edge on, below = behind).</summary>
         public Vector2 HomeOf(DrumPeg peg, out float facing)
         {
             float a = (peg.Spot.Angle + Roll) * Mathf.Deg2Rad;
             facing = Mathf.Cos(a);
-            return drumCentre + new Vector2(peg.Spot.X, HeightOnDrum(a, _layout.PegSize));
+            return definition.DrumCentre + new Vector2(peg.Spot.X, HeightOnDrum(a, _layout.PegSize));
         }
 
         /// <summary>How high something of a size lies on the drum's curve at an angle (radians), from the drum's middle: bent with the wood, so it never sticks out over the edge.</summary>
         public float HeightOnDrum(float angle, float size)
         {
-            float half = Mathf.Clamp01(size / 2f / drumRadius);
-            return drumRadius * Mathf.Sin(angle) * Mathf.Sqrt(1f - half * half);
+            float half = Mathf.Clamp01(size / 2f / definition.DrumRadius);
+            return definition.DrumRadius * Mathf.Sin(angle) * Mathf.Sqrt(1f - half * half);
         }
 
         /// <summary>The drum has settled on a side after a roll: the sound hook.</summary>
         public event System.Action Settled;
 
         // ---------- set-up ----------
+
+        private void Awake()
+        {
+            if (definition == null) definition = ScriptableObject.CreateInstance<PegDrumDefinition>();
+        }
 
         private void Start()
         {
@@ -182,10 +172,10 @@ namespace Piglings.Simulation
                 {
                     families.Add(e.Peg.Families);
                     if (e.Peg.Families == PegFamily.None)
-                        Debug.LogWarning($"PegDrum: {e.Peg.name} has no family — it gets a bare side of its own. Tick Families on the asset " +
+                        Debug.LogWarning($"PegDrum: {e.Peg.name} has no family — it hangs on whichever side is emptiest. Tick Families on the asset " +
                                          "(or run Piglings ▸ Barn ▸ Set peg families).", e.Peg);
                 }
-                _layout = DrumLayout.For(families, drumWidth, drumRadius, maxPegSize);
+                _layout = DrumLayout.For(families, definition.DrumWidth, definition.DrumRadius, definition.PegSize, definition.HolesInRow);
                 for (int i = 0; i < entries.Count; i++) _pegs.Add(new DrumPeg { Index = i, Spot = _layout.Spots[i] });
                 _roll.Set(_layout, rollSeconds);
                 Forget();
@@ -249,12 +239,9 @@ namespace Piglings.Simulation
             _pressPoint = point;
             _pressed = PegAt(point);
             if (_pressed != null) { _grabOffset = PositionOf(_pressed) - point; return; }
-            _onHead = OnHead(point);
-            if (!_onHead && !OnDrum(point)) return;
+            if (!OnDrum(point)) return;
             _rolling = true;
             _rolled = false;
-            _headTurn = 0f;
-            _headLast = AngleOnHead(point);
             _roll.Grab();
         }
 
@@ -264,15 +251,7 @@ namespace Piglings.Simulation
             if (_rolling)
             {
                 if (!_rolled) { if (!SliceDrag.IsDrag(moved.x, moved.y, dragThreshold)) return; _rolled = true; _hint.Finish(); }
-                // On the drum the wood under the hand moves with it; on the head it's a wheel.
-                if (_onHead)
-                {
-                    float a = AngleOnHead(point);
-                    _headTurn += Mathf.DeltaAngle(_headLast, a);
-                    _headLast = a;
-                    _roll.DragTo(_headTurn);
-                }
-                else _roll.DragTo(moved.y / drumRadius * Mathf.Rad2Deg);
+                _roll.DragTo(moved.y / definition.DrumRadius * Mathf.Rad2Deg);      // the wood under the hand moves with it
                 return;
             }
             if (_pressed != null && _held == null)
@@ -283,6 +262,7 @@ namespace Piglings.Simulation
                 _held.State = DrumPegState.Held;
                 _lastX = point.x;
                 _lean = 0f;
+                if (_held.Place >= 0) ShowHome(_held);      // where it would go back to
             }
             if (_held == null) return;
             _held.At = point + _grabOffset;
@@ -303,12 +283,13 @@ namespace Piglings.Simulation
             }
             var peg = _pressed;
             _pressed = null;
-            if (_held == null) { if (peg != null) { peg.LandedAt = Time.time; _clicked = peg; } return; }   // a click: a wobble (a locked peg says no the same way)
+            if (_held == null) { if (peg != null) Click(peg); return; }
 
             var held = _held;
             int target = TargetPlace, from = held.Place;
             _held = null;
             TargetPlace = -1;
+            if (from >= 0 && target < 0 && TakeOff(held, held.At)) return;
             switch (SliceDrag.Resolve(from < 0, from, target))
             {
                 case SliceDropKind.Swap:
@@ -337,27 +318,47 @@ namespace Piglings.Simulation
                 return;
             }
             peg.Place = place;
-            if (out_ == null) return;
+            if (out_ == null) { picker.Arrange(_places.InOrder()); return; }      // into an empty place: the save keeps the order it stands in
             out_.Place = -1;
             Fly(out_, PlaceAt(place), rollSeconds);
-            // Show where it went, if it hangs out of sight.
-            if (Mathf.Cos((out_.Spot.Angle + _roll.Angle) * Mathf.Deg2Rad) < SeenEnough) _roll.RollTo(out_.Spot.Group);
+            ShowHome(out_);
         }
 
-        // A click on the head: that side comes round and its families call out. On the drum: the side above or below comes round.
+        // A click: the peg changes sides, shelf to drum or drum to shelf. What can't move wobbles in its place (a locked peg, the last one).
+        private void Click(DrumPeg peg)
+        {
+            _clicked = peg;
+            peg.LandedAt = Time.time;
+            if (!peg.Entry.Owned) return;
+            if (peg.State == DrumPegState.OnShelf) { TakeOff(peg, PlaceAt(peg.Place)); return; }
+            var from = HomeOf(peg, out _);
+            int empty = _places.FirstEmpty;
+            if (empty < 0) { _fullUntil = Time.time + 0.7f; return; }
+            PutOn(peg, empty);
+            if (peg.Place == empty) Fly(peg, from, rollSeconds);
+        }
+
+        // Off the shelf, home to the drum; its place stays empty. False = it stays (the night needs one peg).
+        private bool TakeOff(DrumPeg peg, Vector2 from)
+        {
+            if (!CanLeave || !picker.TakeOff(peg.Index)) return false;
+            _hint.Finish();
+            peg.Place = -1;
+            Fly(peg, from, rollSeconds);
+            ShowHome(peg);
+            return true;
+        }
+
+        // The side a peg hangs on comes round, if it's out of sight.
+        private void ShowHome(DrumPeg peg)
+        {
+            if (Mathf.Cos((peg.Spot.Angle + _roll.Angle) * Mathf.Deg2Rad) < SeenEnough) _roll.RollTo(peg.Spot.Group);
+        }
+
+        // A click on the wood: the side above or below comes round.
         private void ClickWood(Vector2 point)
         {
-            if (_onHead)
-            {
-                int side = _layout.GroupAt(AngleOnHead(point) - _roll.Angle);
-                if (side < 0) return;
-                _hint.Finish();
-                _roll.RollTo(side);
-                _calling = _layout.Groups[side];
-                _callingUntil = Time.time + rollSeconds + 0.9f;
-                return;
-            }
-            float up = (point.y - drumCentre.y) / drumRadius;
+            float up = (point.y - definition.DrumCentre.y) / definition.DrumRadius;
             if (up > 0.42f) _roll.RollBy(1);
             else if (up < -0.42f) _roll.RollBy(-1);
             else _rolledLandedAt = Time.time;
@@ -385,9 +386,9 @@ namespace Piglings.Simulation
 
         private void Hint()
         {
-            var can = _pegs.FindAll(p => p.Entry.Owned && p.State == DrumPegState.OnDrum && FacingOf(p) > 0.7f);
+            var can = _pegs.FindAll(p => p.Entry.Owned && (p.State == DrumPegState.OnShelf || (p.State == DrumPegState.OnDrum && FacingOf(p) > 0.7f)));
             if (can.Count > 0) can[Random.Range(0, can.Count)].LandedAt = Time.time;
-            else _rolledLandedAt = Time.time;   // nothing to take on this side: the drum itself
+            else _rolledLandedAt = Time.time;   // nothing to take: the drum itself
         }
 
         private void Animate(DrumPeg hovered)
@@ -402,12 +403,12 @@ namespace Piglings.Simulation
                     float t = (Time.time - p.FlySince) / p.FlySeconds;
                     var to = p.Place >= 0 ? PlaceAt(p.Place) : HomeOf(p, out _);
                     float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-                    float arc = p.FlySeconds > homeSeconds ? Mathf.Sin(k * Mathf.PI) * maxPegSize * 0.5f : 0f;
+                    float arc = p.FlySeconds > homeSeconds ? Mathf.Sin(k * Mathf.PI) * definition.PegSize : 0f;
                     p.At = Vector2.Lerp(p.FlyFrom, to, k) + new Vector2(0f, arc);
                     if (t >= 1f) { p.State = p.Place >= 0 ? DrumPegState.OnShelf : DrumPegState.OnDrum; p.LandedAt = Time.time; }
                 }
                 bool wanted = _held != null ? p.State == DrumPegState.OnShelf && p.Place == TargetPlace
-                    : (p == hovered && p.Entry.Owned) || (Time.time < _callingUntil && (p.Entry.Peg.Families & _calling) != 0);
+                    : (p == hovered && p.Entry.Owned) || (Time.time < _fullUntil && p.State == DrumPegState.OnShelf);
                 p.Rattle = Mathf.Lerp(p.Rattle, wanted ? 1f : 0f, ease);
                 float landed = Landed(p.LandedAt);
                 p.Swing = SliceDrag.Jiggle(Time.time + i * 0.37f, rattleDegrees, rattleHz) * p.Rattle
@@ -440,7 +441,7 @@ namespace Piglings.Simulation
             {
                 if (p.State != DrumPegState.OnShelf && p.State != DrumPegState.OnDrum) continue;
                 if (p.State == DrumPegState.OnDrum && FacingOf(p) < SeenEnough) continue;
-                float reach = (p.State == DrumPegState.OnShelf ? shelfPegSize : _layout.PegSize) * 0.65f;
+                float reach = (p.State == DrumPegState.OnShelf ? definition.ShelfPegSize : _layout.PegSize) * 0.65f;
                 float d = (PositionOf(p) - point).magnitude;
                 if (d > reach || d >= nearest) continue;
                 best = p;
@@ -452,7 +453,7 @@ namespace Piglings.Simulation
         private int NearestPlace(Vector2 point)
         {
             int best = -1;
-            float nearest = dropReach;
+            float nearest = definition.DropReach;
             for (int i = 0; i < _places.Count; i++)
             {
                 float d = (PlaceAt(i) - point).magnitude;
@@ -461,8 +462,7 @@ namespace Piglings.Simulation
             return best;
         }
 
-        private bool OnDrum(Vector2 p) => Mathf.Abs(p.x - drumCentre.x) < drumWidth / 2f + 0.1f && Mathf.Abs(p.y - drumCentre.y) < drumRadius;
-        private bool OnHead(Vector2 p) => (p - headCentre).magnitude < headRadius * 1.05f;
-        private float AngleOnHead(Vector2 p) => Mathf.Atan2(p.y - headCentre.y, p.x - headCentre.x) * Mathf.Rad2Deg;
+        private bool OnDrum(Vector2 p) =>
+            Mathf.Abs(p.x - definition.DrumCentre.x) < definition.DrumWidth / 2f + definition.CapWidth && Mathf.Abs(p.y - definition.DrumCentre.y) < definition.DrumRadius;
     }
 }

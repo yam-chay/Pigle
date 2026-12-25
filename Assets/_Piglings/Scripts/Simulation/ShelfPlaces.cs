@@ -15,6 +15,9 @@ namespace Piglings.Simulation
         public string At(int place) => place >= 0 && place < _ids.Length ? _ids[place] : null;
         public int PlaceOf(string id) => id == null ? -1 : System.Array.IndexOf(_ids, id);
 
+        /// <summary>-1 = every place is taken.</summary>
+        public int FirstEmpty => System.Array.IndexOf(_ids, null);
+
         /// <summary>The shelf as saved: what's still on it keeps its place, what's new takes the first empty ones.</summary>
         public void Follow(IReadOnlyList<string> shelf, int places)
         {

@@ -23,7 +23,7 @@ namespace Piglings.Simulation
         public bool Held { get; private set; }
         public bool Settling => _t < 1f;
         /// <summary>The side facing the player (the nearest one while it rolls); -1 = no pegs.</summary>
-        public int Front => _layout == null || _layout.Groups.Count == 0 ? -1 : Nearest(Angle, out _);
+        public int Front => Nearest(Angle, out _);
 
         /// <param name="seconds">How long it takes to settle on a side.</param>
         public void Set(DrumLayout layout, float seconds)
@@ -53,7 +53,7 @@ namespace Piglings.Simulation
         /// <summary>Rolls to a side, the short way round.</summary>
         public void RollTo(int group)
         {
-            if (_layout == null || group < 0 || group >= _layout.Groups.Count) return;
+            if (_layout == null || !_layout.HasPegs(group)) return;
             Held = false;
             Settle(TurnTo(group, Angle));
         }
@@ -61,8 +61,11 @@ namespace Piglings.Simulation
         /// <summary>The next side above (+1) or below (-1) the front one.</summary>
         public void RollBy(int step)
         {
-            int n = _layout != null ? _layout.Groups.Count : 0;
-            if (n > 0) RollTo(((Front + step) % n + n) % n);
+            int front = Front;
+            if (front < 0) return;
+            int n = _layout.Groups.Count, to = front;
+            do to = ((to + step) % n + n) % n; while (to != front && !_layout.HasPegs(to));      // past a side of bare wood
+            RollTo(to);
         }
 
         /// <summary>One frame. True when it has just settled (the landing wobble, the sound).</summary>
@@ -94,6 +97,7 @@ namespace Piglings.Simulation
             int best = -1; to = angle;
             for (int g = 0; _layout != null && g < _layout.Groups.Count; g++)
             {
+                if (!_layout.HasPegs(g)) continue;
                 float t = TurnTo(g, angle);
                 if (best < 0 || Math.Abs(t - angle) < Math.Abs(to - angle)) { best = g; to = t; }
             }
