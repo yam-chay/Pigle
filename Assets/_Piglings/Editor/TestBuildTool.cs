@@ -11,8 +11,8 @@ namespace Piglings.EditorTools
     /// Everything the second test build needs in the editor, in one click, so nothing is set by hand:
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
-    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), and
-    /// runs the lighting, barn and audio scene tools. Values already right are left alone; safe to run again.
+    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), runs the
+    /// lighting, barn and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
     internal static class TestBuildTool
@@ -38,6 +38,8 @@ namespace Piglings.EditorTools
             AudioTools.CreateAsset();    // Reset Tuning needs the asset; one that's already there stays
             AudioTools.ResetTuning();
             AudioTools.BuildScene();
+            // Last: it dresses every text there is by now, the ones the tools above made too.
+            if (!GameFontTool.SetEverywhere()) problems++;
             AssetDatabase.SaveAssets();
             if (problems == 0) Debug.Log($"test build: {EditorSceneManager.GetActiveScene().name} is set up. Read any warnings above, then save the scene and Play.");
             else Debug.LogError($"test build: {problems} thing(s) missing, see the errors above. Copy the files in and run this again.");

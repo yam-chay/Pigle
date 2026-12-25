@@ -10,6 +10,8 @@ namespace Piglings.Definitions
     /// Each field's tooltip lists the {names} it gets.
     /// TextMeshPro rich text works inside them: &lt;b&gt;, &lt;size=80%&gt;, &lt;color=#ffcc00&gt;… (on texts painted by
     /// quality — scoreboard rows, popups — the quality colour paints over &lt;color&gt;).
+    /// The game's font (#127) has the Latin letters, digits and × · — › but no arrows: a grown number is "3 › 4". CoreCheck guards the defaults;
+    /// Piglings ▸ UI ▸ Set the game's font everywhere reports a missing character in the asset.
     /// Numbers arrive already formatted (thousands separators, mults like 2.5). One asset on NightSession ▸ Ui Texts, read
     /// by every view; unassigned = these defaults (the texts as they were).
     /// </summary>
@@ -29,7 +31,7 @@ namespace Piglings.Definitions
         public string hourTitle = "HOUR {hour} · ×{mult}";
         public string dawnTitle = "DAWN";
         [Tooltip("{hour} {from} {to} (the hour's gap, in score)")]
-        public string hourGap = "hour {hour} gap: {from} -> {to}";
+        public string hourGap = "hour {hour} gap: {from} to {to}";
         [Tooltip("{score} {target} (the next threshold)")]
         public string scoreLine = "{score} / {target}";
         [Tooltip("{score} — at dawn there's no next threshold.")]
@@ -89,7 +91,7 @@ namespace Piglings.Definitions
         [Tooltip("{hits}")]
         public string stoneHits = "+{hits} hits";
         [Tooltip("The pile grew tonight: {before} {after}")]
-        public string stonesGrew = "{before} → {after} stones";
+        public string stonesGrew = "{before} › {after} stones";
         [Tooltip("{count}")]
         public string stoneCount = "{count} stones";
         public string fullyEvolved = "fully evolved";
@@ -98,7 +100,7 @@ namespace Piglings.Definitions
         [Tooltip("Each evolution point's label on the track: {stones}")]
         public string evolutionPoint = "{stones}";
         [Tooltip("A peg's copies grew tonight: {before} {after}")]
-        public string copiesGrew = "{before} → {after}";
+        public string copiesGrew = "{before} › {after}";
         [Tooltip("{count}")]
         public string copies = "{count}";
         [Tooltip("{night}")]

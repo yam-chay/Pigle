@@ -8,7 +8,7 @@ namespace Piglings.Presentation
 {
     /// <summary>
     /// Draws the peg drum (#125, PegDrum): the wooden drum in its families' colours, the pegs on it, its round end with every side at a
-    /// glance, and the shelf under it with tonight's pegs. No words: a family is a colour and a mark, copies are gold dots, a locked type is a
+    /// glance, and the shelf under it with tonight's pegs. The only words are a peg's name, on a little tag while it's in the hand or just clicked (#127): the post-run and the dawn call it by that name. A family is a colour and a mark, copies are gold dots, a locked type is a
     /// dark shape under a lock, a new one glows. Reads only.
     /// The wood is made in code (ShapeArt) until there's art (#106). Everything is built under this object, in the drum's own units.
     /// </summary>
@@ -27,8 +27,6 @@ namespace Piglings.Presentation
         [SerializeField] private Sprite plainPeg;
         [Tooltip("The sprites' material: the pegboard's, so the barn's light falls on it. Empty = the default.")]
         [SerializeField] private Material material;
-        [Tooltip("The name on the held peg's tag, once there's a font for it (#127). Empty = the tag shows its families' marks only.")]
-        [SerializeField] private TMP_FontAsset nameFont;
 
         [Header("Colours")]
         [SerializeField] private Color score = new Color(0.90f, 0.65f, 0.18f);
@@ -76,7 +74,6 @@ namespace Piglings.Presentation
         private Transform _tag;
         private SpriteRenderer _tagPlate;
         private readonly List<SpriteRenderer> _tagMarks = new List<SpriteRenderer>();
-        private TextMeshPro _tagName;
         private DrumPeg _tagged;
 
         private void Awake() => _art = new ShapeArt();
@@ -365,16 +362,16 @@ namespace Piglings.Presentation
             }
         }
 
-        // A little plate hanging from the peg in the hand: its families, and its name once there's a font.
+        // A little plate hanging from the peg in the hand, or the one just clicked: its families and its name.
         private void DrawTag()
         {
-            var held = drum.Held;
-            _tag.gameObject.SetActive(held != null);
-            if (held == null) return;
-            float size = drum.ShelfPegSize * Bigger;
-            if (_tagged != held) BuildTag(held, size);
-            _tag.localPosition = held.At;
-            _tag.localRotation = Quaternion.Euler(0f, 0f, drum.Lean * 1.6f);
+            var peg = drum.Named;
+            _tag.gameObject.SetActive(peg != null);
+            if (peg == null) return;
+            if (_tagged != peg) BuildTag(peg, drum.ShelfPegSize * Bigger);
+            bool held = peg == drum.Held;
+            _tag.localPosition = held ? peg.At : peg.State == DrumPegState.OnShelf ? drum.PlaceAt(peg.Place) : drum.HomeOf(peg, out _);
+            _tag.localRotation = Quaternion.Euler(0f, 0f, held ? drum.Lean * 1.6f : peg.Swing);
         }
 
         private void BuildTag(DrumPeg held, float size)
@@ -382,17 +379,16 @@ namespace Piglings.Presentation
             _tagged = held;
             for (int i = _tag.childCount - 1; i >= 0; i--) { var old = _tag.GetChild(i).gameObject; _made.Remove(old); Destroy(old); }
             var families = Each(held.Entry.Peg.Families);
-            float mark = size * 0.42f, name = nameFont != null ? size * 2.2f : 0f, width = families.Count * mark * 1.15f + name + mark * 0.5f, y = -size * 1.05f;
+            float mark = size * 0.42f, name = size * 2.2f, width = families.Count * mark * 1.15f + name + mark * 0.5f, y = -size * 1.05f;
             Hang("String", _art.Square, new Vector2(0f, -size * 0.65f), new Vector2(size * 0.05f, size * 0.5f), frame, 99);
             Hang("Plate", _art.Plate, new Vector2(0f, y), new Vector2(width, mark * 1.5f), frame, 103);
             for (int i = 0; i < families.Count; i++)
                 Hang("Mark", _art.MarkOf(families[i]), new Vector2(-width / 2f + mark * (0.85f + i * 1.15f), y), Vector2.one * mark, Opaque(Color.Lerp(Of(families[i]), dark, 0.35f)), 104);
-            if (nameFont == null) return;
+            // No font set here: a text made in code gets the game's (TMP Settings ▸ Default Font Asset, #127).
             var text = new GameObject("Name").AddComponent<TextMeshPro>();
             text.transform.SetParent(_tag, worldPositionStays: false);
             text.transform.localPosition = new Vector3(width / 2f - name / 2f - mark * 0.2f, y, 0f);
             text.rectTransform.sizeDelta = new Vector2(name, mark * 1.3f);
-            text.font = nameFont;
             text.text = held.Entry.Peg.DisplayName;
             text.enableAutoSizing = true; text.fontSizeMin = 0.1f; text.fontSizeMax = mark * 9f;
             text.alignment = TextAlignmentOptions.Center;

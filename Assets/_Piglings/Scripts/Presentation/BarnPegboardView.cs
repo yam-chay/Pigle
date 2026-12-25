@@ -235,7 +235,8 @@ namespace Piglings.Presentation
 
         private void CheckCopies()
         {
-            if (session == null) return;
+            // Unity validates switched-off objects too, on every play: a board nobody sees (the peg drum took its place, #125) has nothing to warn about.
+            if (session == null || !enabled || !gameObject.activeInHierarchy || pegboard == null || !pegboard.gameObject.activeInHierarchy) return;
             foreach (var peg in session.CampaignPegTypes())
                 if (peg.MaxCopies > slotsPerType)
                     Debug.LogWarning($"BarnPegboardView: {peg.name} ▸ Max Copies is {peg.MaxCopies} but the pegboard has {slotsPerType} " +
