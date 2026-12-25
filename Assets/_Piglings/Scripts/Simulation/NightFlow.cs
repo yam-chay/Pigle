@@ -103,12 +103,16 @@ namespace Piglings.Simulation
         [Tooltip("Safety: show the post-run after this long (after the robots let go) even if something still hasn't landed " +
                  "(logged). Balls time out on their own, so this should never be needed.")]
         [SerializeField, Min(1f)] private float maxSettleSeconds = 10f;
+        [Tooltip("Retry: the scene reloads this long after the press (real seconds), so the music can fade out instead of being cut " +
+                 "(#123). Longer than the audio asset's Music Leave Seconds.")]
+        [SerializeField, Min(0f)] private float retrySeconds = 0.15f;
 
         private float _settlingSince;
         private float _settledSince = -1f;   // Time.time the wall was first seen settled; -1 = not yet
         private float _letGoAt;              // seconds into Settling: the robots let go (0 at dawn: they already fell)
         private bool _wolfStarted;           // Settling: WolfClimbStarts has fired (or there's no wolf: a dawn)
         private bool _letGo;                 // Settling: the swept robots have let go
+        private float _retryAt = -1f;        // Leaving by Retry: when it reloads (Time.unscaledTime); -1 = not a Retry
         private int _leaveTo;                // Descending: the night index the reload goes to
         private string _leaveWhy;
         private int _changeTo;               // ChangingNight: the night picked
@@ -260,8 +264,8 @@ namespace Piglings.Simulation
                 case PostRunAction.Retry:
                     // Fast: straight back into the night. The reload boots at the Night frame — the view the post-run is on.
                     Debug.Log($"NightFlow: Retry pressed — night {session.NightIndex + 1} again, straight into the night.", this);
+                    _retryAt = Time.unscaledTime + retrySeconds;
                     SetState(FlowState.Leaving);
-                    session.RetryNight("Retry");
                     break;
                 case PostRunAction.ToBarn:
                     Leave(session.NightIndex, "To the barn");
@@ -429,6 +433,12 @@ namespace Piglings.Simulation
                         break;
                     }
                     if (!CameraMoving) SetState(FlowState.Night);
+                    break;
+                case FlowState.Leaving:
+                    // Retry's reload, after its short beat (To the barn reloads as it enters this state).
+                    if (_retryAt < 0f || Time.unscaledTime < _retryAt) break;
+                    _retryAt = -1f;
+                    session.RetryNight("Retry");
                     break;
                 case FlowState.Night:
                     if (session.State.Ended) SetState(FlowState.Settling);

@@ -346,9 +346,10 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
 ## Audio (#109, audio foundation 01)
 - **`AudioDirector` (Presentation)** is the game's one sound player: it listens to the night's events and plays the cues of one
   **`AudioDefinition`** asset (`Piglings ▸ Audio`) on a pool of AudioSources it makes once in Awake (`Max Voices`, 24 by
-  default, + one music source), routed to the mixer's **Music / SFX / UI** groups. Reads only, like every view. Wired by
+  default, + three music sources), routed to the mixer's **Music / SFX / UI** groups. Reads only, like every view. Wired by
   `Piglings ▸ Audio ▸ 2` (session, flow, the night lighting asset for the combo milestones, the camera for the pan, and the
-  barn / peg thrower / slice picker hooks); UI buttons call `PlayUiClick` / `PlayUiHover` from their UnityEvents.
+  barn / peg thrower / slice picker hooks), which also puts a **`ButtonSound`** on every UI button (hover, and the press rather than the
+  click: Retry reloads the scene on the click). A component on the button, so a picker's cloned rows bring it along.
 - **Sound follows the physics.** A flying stone and a falling ball report every contact as **`BodyImpact`** (Events; published
   by the moving body through `Simulation/ImpactReport`, before any knock it causes; one report per contact pair): what it hit
   and how hard (closing speed along the normal × the body's mass). A fact for views only — the Rules never read it. Sounds are
@@ -363,11 +364,15 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   `Chain Start Degrees`), kept until `ChainClosed`. The robot's place in the chain (`Chain Pitch By`: running count by default)
   picks the note on the `Chain Scale` (pentatonic by default): the contour repeats from a higher rung each time, reaching
   `Chain Top Degree` at `Chain End Cap Robots`, capped (`AudioMath.ChainRung`). One knock per frame: the furthest along the chain.
-- **Nothing repeats close together** (P-audio-006): clips, contours, start notes and music phrases each come from a **`ShuffleBag`**
+- **Nothing repeats close together** (P-audio-006): clips, contours and start notes each come from a **`ShuffleBag`**
   (engine-free, CoreCheck): each once, in random order, and at least half the others between two plays of the same one. A cue may
   have a **second layer** (`detailClips`, files `<cue>Detail_NN`) with its own bag, voices and loose pitch, 4 priority steps lower.
-- **Music is phrases, not a loop:** `Night Loop Phrases` (seconds of the one clip, cut on bar lines) and any extra tracks, with a
-  breath between them that shrinks by the hour, never the same tune twice in a row (`PhraseOrder`). No seamless joins on purpose: a compressed clip starts late on the Web.
+- **The music never stops while the scene lives** (#123): the barn's (`Day Music`) from load, the night's from Start night (`FlowState` → day / night /
+  silence before a reload). **`MusicDecks`** (engine-free, CoreCheck) crossfades between three sources: the next pass starts when the clip reaches
+  its tail, the last `Music Tail Seconds`, which repeat its opening (`Tools/Audio/build_music.py`), so a compressed clip that starts late on the Web
+  leaves no hole. Each night opens with its own tune (`NightIndex`), and after `Passes Per Tune` the next takes over. Hard hits (cues with `Ducks
+  Music`) make it dip, by their strength. A reload never cuts it: it fades with the camera on the way to the doors (`DescentShare`), and Retry waits
+  `NightFlow ▸ Retry Seconds` for the fade.
   `nightAmbience` plays one distant sound now and then while the night runs.
 - **Voice limiting** (`AudioVoiceLimiter`, engine-free, CoreCheck): per cue a cooldown and a most-at-once; in total `Max
   Voices`; when all are busy a more important cue (priority 0..10) takes the oldest least important voice, else it is dropped.
@@ -377,13 +382,13 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   (Yam, 2026-12-24): at `ChainClosed`, by `RobotsDropped` against the night lighting asset's combo milestones (`AudioMath.
   ChainEndTier`; no lighting asset = the audio asset's `Fallback Milestones`): below the first nothing, from the first the
   sting, from the top the **big combo boom**, which grows with the chain up to `Chain End Cap Robots` (`ChainEndIntensity`:
-  louder, the sting layered under it, a deeper duck) — like the chain-close camera shake. Mid-chain only the knocks' ladder. The music fades in on the first throw (the
-  browser's first click until the title scene exists; `Music Starts On First Throw`).
+  louder, the sting layered under it, a deeper duck) — like the chain-close camera shake. Mid-chain only the knocks' ladder.
 - **Volumes** live on the asset (0..1 per bus, set on the mixer's exposed `MusicVolume` / `SfxVolume` / `UiVolume` in dB; no
   mixer = they multiply each sound). They are defaults: the settings menu (#111) keeps the player's volumes in the profile,
   applies them at load (`SetVolume` + `ApplyVolumes`) — in editor Play mode, writing the asset would persist. On the Web the mixer
   does group volume only — no effects or snapshots — so any ducking or filtering is done in code.
-- Clips: `Assets/_Piglings/Audio/SFX/<cue>_NN`, music `Music/nightLoop`; `Piglings ▸ Audio ▸ 3` assigns them by name. Free /
+- An `Audio.asset` keeps the numbers it was made with: after the seeds in `AudioDefinition.cs` change, `Piglings ▸ Audio ▸ 4` puts them in it.
+- Clips: `Assets/_Piglings/Audio/SFX/<cue>_NN`, music `Music/nightMusic_NN` and `Music/dayMusic_NN`; `Piglings ▸ Audio ▸ 3` assigns them by name. Free /
   CC0 only, each with a row in `Docs/Audio/licence-log.md`. The full event → sound list and the WebGL budget: `Docs/Audio/sound-list.md`.
 
 ## Scale convention

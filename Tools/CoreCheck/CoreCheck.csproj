@@ -41,6 +41,7 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ComboFreeze.cs" />
     <!-- And the audio's numbers (#109): strength → volume / pitch, the capped chain rise, variations, the voice limiter. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/AudioMath.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/MusicDecks.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/AudioVoiceLimiter.cs" />
     <!-- And the barn hub (#107 / #108): the tower turning into another night's, and the even glow round any outline. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/TowerChangeTimeline.cs" />
