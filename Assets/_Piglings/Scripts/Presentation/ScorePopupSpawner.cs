@@ -12,7 +12,7 @@ namespace Piglings.Presentation
     ///  - A special peg triggering: a small "+1 mult" at the peg. A plain hold: a small "+1" at the hold, coloured by its
     ///    hitter's depth with the quality bands' looks (ScoreStyles.ForDepthBand).
     ///  - The result fits the Chain Area box (the font shrinks; ScorePopup.FitInto).
-    ///  - The chain's close: in the clear sky right of the roof, at Chain Anchor's height, "120 ×3 ×H1 = 360" — the only place the result
+    ///  - The chain's close: in the clear sky right of the roof, under the stars, "120 ×3 ×H1 = 360" — the only place the result
     ///    shows on the board (with the camera shake / big-hit juice).
     /// Colours: the Visuals asset's quality bands (cream → amber → orange → red → magenta pulse → rainbow) by quality —
     /// the chain's worth so far (or its result) ÷ its hour's gap; so a chain's popups warm up as it grows.
@@ -45,7 +45,7 @@ namespace Piglings.Presentation
 
         [Header("Chain close (beside the roof)")]
         [SerializeField] private bool showChainResult = true;
-        [Tooltip("ChainPopupAnchor on the roof: how high the result appears.")]
+        [Tooltip("ChainPopupAnchor on the roof: where the result appears without a camera, and its depth.")]
         [SerializeField] private Transform chainAnchor;
         [SerializeField, Min(0.01f)] private float chainScale = 1.2f;
         [Tooltip("The space the result may take (world units, before Chain Scale): the font shrinks to fit it, so long results " +
@@ -53,12 +53,14 @@ namespace Piglings.Presentation
         [SerializeField] private Vector2 chainArea = new Vector2(3f, 0.6f);
         [Tooltip("The smallest font the result may shrink to.")]
         [SerializeField, Min(0.1f)] private float chainMinFontSize = 2f;
-        [Tooltip("The game's camera: the result goes right of the roof and stays inside the picture (over the roof it covered the peg shelf). " +
-                 "Empty = at the anchor itself.")]
+        [Tooltip("The game's camera: the result goes right of the roof, under the stars (#139). Empty = at the anchor itself.")]
         [SerializeField] private Camera cam;
-        [Tooltip("Where that space starts, from the barn's middle (the narrow barn; a wider one adds its own), and what stays free at the picture's edge.")]
-        [SerializeField, Min(0f)] private float chainBeside = 2.2f;
-        [SerializeField, Min(0f)] private float chainFromEdge = 0.25f;
+        [Tooltip("Where the result ends its drift, as a share of the picture from its top: under the stars and the moon on them.")]
+        [SerializeField, Range(0f, 1f)] private float chainUnderStars = 0.234f;
+        [Tooltip("How far right it may go, as a share of the picture: the setting moon passes right of it.")]
+        [SerializeField, Range(0f, 1f)] private float chainRight = 0.885f;
+        [Tooltip("Space kept from the roof's edge (world units).")]
+        [SerializeField, Min(0f)] private float chainFromRoof = 0.2f;
         [Tooltip("Smallest chain that gets the result popup (robots dropped); 0 = misses too.")]
         [SerializeField, Min(0)] private int minRobotsForChainPopup = 1;
 
@@ -144,18 +146,25 @@ namespace Piglings.Presentation
             popup.FitInto(area, chainMinFontSize);
         }
 
-        // The sky between the roof and the picture's right edge: nothing of the game is there, on any width of barn. A long result shrinks into it.
+        // The sky right of the roof, under the stars and left of the setting moon (NightSkyLayout, which CoreCheck holds clear of them on
+        // every barn). A long result shrinks into it.
         private Vector3 ChainPlace(out Vector2 area)
         {
             area = chainArea;
             var at = chainAnchor.position;
             if (cam == null || session.Tower == null) return at;
-            float left = session.Tower.CentreX + chainBeside + session.Tower.Width.Grow;
-            float right = cam.transform.position.x + cam.orthographicSize * cam.aspect - chainFromEdge;
-            float width = Mathf.Min(chainArea.x * chainScale, right - left);
+            float size = cam.orthographicSize, halfWidth = size * cam.aspect;
+            Vector2 middle = cam.transform.position;
+            float endY = middle.y + size - chainUnderStars * 2f * size;
+            float right = middle.x - halfWidth + chainRight * 2f * halfWidth;
+            // One line of text is about as tall as its font size / 10 (world-space TextMeshPro), and smaller when it shrinks.
+            float halfText = 0.15f * chainScale;
+            var (left, width, y) = NightSkyLayout.Result(session.Tower.CentreX, session.Tower.TopY, session.Tower.Width.Grow, endY,
+                                                         popupPrefab.Rise, halfText, chainFromRoof, right);
+            width = Mathf.Min(chainArea.x * chainScale, width);
             if (width <= 0f) return at;
             area.x = width / chainScale;
-            return new Vector3(left + width / 2f, at.y, at.z);
+            return new Vector3(left + width / 2f, y, at.z);
         }
 
         // Inspector: ⋮ (or right-click the component header) → "Preview popups", in Play mode: a robot popup and a chain result

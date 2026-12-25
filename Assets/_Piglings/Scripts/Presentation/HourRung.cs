@@ -1,0 +1,43 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Piglings.Presentation
+{
+    /// <summary>
+    /// One hour on the ladder (#139): a bar that fills upward, a line at its top, its name (or target) and its multiplier. NightScoreboard
+    /// clones one per hour, places it and fills it. It only holds the parts.
+    /// </summary>
+    public sealed class HourRung : MonoBehaviour
+    {
+        [Tooltip("Stretched inside the bar's track from its foot: the code sets its top (anchor Max Y).")]
+        [SerializeField] private Graphic fill;
+        [SerializeField] private Graphic line;
+        [Tooltip("\"Hour 1\" once passed, the target while ahead.")]
+        [SerializeField] private TMP_Text label;
+        [SerializeField] private TMP_Text mult;
+
+        public RectTransform Rect => (RectTransform)transform;
+
+        public void SetTexts(string left, string right)
+        {
+            if (label != null) label.text = left;
+            if (mult != null) mult.text = right;
+        }
+
+        public void Paint(float filled, Color bar, Color text, Color multColour, Color rule)
+        {
+            if (fill != null)
+            {
+                var max = fill.rectTransform.anchorMax;
+                max.y = Mathf.Clamp01(filled);
+                fill.rectTransform.anchorMax = max;
+                fill.enabled = filled > 0.001f;
+                fill.color = bar;
+            }
+            if (label != null) label.color = text;
+            if (mult != null) mult.color = multColour;
+            if (line != null) line.color = rule;
+        }
+    }
+}

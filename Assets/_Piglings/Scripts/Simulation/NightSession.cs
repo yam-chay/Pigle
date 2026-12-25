@@ -186,6 +186,9 @@ namespace Piglings.Simulation
         public float DepthMultiplier(int depth) => _chains.Curve.Multiplier(depth);
         /// <summary>What chains thrown in hour n are multiplied by (×1, ×1.5…).</summary>
         public float HourMultiplierAt(int hour) => _chains.Curve.HourMultiplier(hour - 1);
+        /// <summary>What each new hour gives (the hour ladder, #139): stones on the pile, pegs to place.</summary>
+        public int StonesPerHour => _referee.Goal.StonesPerThreshold;
+        public int PegsPerHour => _referee.Pegs.ThrowsPerThreshold;
 
         /// <summary>
         /// Where the stone stood when the night started (StoneProgression from the saved hits): its stones, level and refill.

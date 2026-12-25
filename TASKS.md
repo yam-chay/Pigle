@@ -218,6 +218,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #125 Second pass: run Piglings ▸ Test build ▸ Set up open scene (or Barn ▸ Add barn hub pickers, then UI ▸ 4), play the drum, the shelf, the moon and a chain on nights 1 and 3, commit scene, the new assets and `.meta`.
 - [x] ☁ #127 The game's font, cloud half (Lilita One, Yam's pick, 2026-12-25): `GameFontTool`, sizes for the texts that got too wide, `›` instead of the arrow, peg names on the drum's tag. CoreCheck.
   - [ ] 🖥 #127 Copy `LilitaOne-Regular.ttf` and `OFL.txt` to `Assets/_Piglings/Art/Fonts/`, open TestNight, run Piglings ▸ UI ▸ 3, read its report, look at the boards and popups, commit font assets, scene, prefabs, TMP Settings and `.meta`.
+- [x] ☁ #139 The hour ladder, the stars over the barn, dawn from the ladder's sun, the camera a bit back, cloud half (Yam, 2026-12-25): `NightScoreboard`, `HourClock`, `HourStarsView`, `NightStarsDefinition`, `LadderSun`, `NightBoardTool`. CoreCheck.
+  - [ ] 🖥 #139 Run Piglings ▸ Test build ▸ Set up open scene in TestNight, play a 3-hour and a 7-hour night to dawn, tune, commit scene, `NightStars.asset` and `.meta`, capture.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

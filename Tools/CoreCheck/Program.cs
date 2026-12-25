@@ -33,6 +33,7 @@ static void Main(){
  BombChecks();
  CampaignChecks();
  LinearNightsChecks();
+ NightBoardChecks();
  FlowChecks();
  BarnChecks();
  PostRunChecks();

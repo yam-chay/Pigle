@@ -1,0 +1,49 @@
+using System;
+using Piglings.Simulation;
+
+namespace Piglings.Presentation
+{
+    /// <summary>
+    /// Who gets which part of the sky over the barn (#139): the moon's way along the stars, and the place of a chain's result, right of the
+    /// roof, under the stars and left of the setting moon. Picture points are on 1920×1080 from the top left (StarPlaces); world points are
+    /// the night frame's. Engine-free, so CoreCheck can hold them apart on every barn.
+    /// </summary>
+    public static class NightSkyLayout
+    {
+        // Barn_Top's outline on the narrow barn, from the middle and from the tower's top (world units). Measured from the art; a wider roof
+        // moves both points out by its Grow (Tools/Art/wide_barn.py).
+        public const float ShoulderX = 2.45f, ShoulderY = 2.36f, EaveX = 3.61f, EaveY = 1.09f;
+
+        /// <summary>
+        /// The moon's place, <paramref name="along"/> (0..1) hour <paramref name="hour"/>: straight to the next star; in the last hour
+        /// down to where it sets, bent toward a point. <paramref name="stars"/> = x, y pairs.
+        /// </summary>
+        public static (float x, float y) Way(float[] stars, int hour, float along, float bendX, float bendY, float setX, float setY)
+        {
+            int count = stars.Length / 2;
+            int i = Math.Max(0, Math.Min(hour - 1, count - 1));
+            float u = along < 0f ? 0f : along > 1f ? 1f : along, x = stars[i * 2], y = stars[i * 2 + 1];
+            if (i < count - 1) return (x + (stars[i * 2 + 2] - x) * u, y + (stars[i * 2 + 3] - y) * u);
+            float v = 1f - u;
+            return (v * v * x + 2f * v * u * bendX + u * u * setX, v * v * y + 2f * v * u * bendY + u * u * setY);
+        }
+
+        /// <summary>A picture point in the world, in this frame.</summary>
+        public static (float x, float y) World(float x, float y, CameraPose frame, float homeX, float aspect) =>
+            (homeX + frame.X + (x / 1920f - 0.5f) * 2f * frame.Size * aspect, frame.Y + frame.Size - y / 1080f * 2f * frame.Size);
+
+        /// <summary>
+        /// The chain's result: from the roof's edge to <paramref name="right"/>. It drifts up by <paramref name="rise"/> and ends with its
+        /// middle at <paramref name="endY"/>, so it starts that much lower, where the roof is wider. All in world units.
+        /// </summary>
+        /// <returns>Its left edge, its width (never below 0) and the y it starts at.</returns>
+        public static (float left, float width, float y) Result(float centreX, float topY, float grow, float endY, float rise, float halfHeight, float gap, float right)
+        {
+            float y = endY - Math.Max(0f, rise);
+            float low = y - halfHeight - topY;                                   // the text's foot, from the tower's top
+            float u = Math.Max(0f, Math.Min(1f, (ShoulderY - low) / (ShoulderY - EaveY)));
+            float left = centreX + grow + ShoulderX + (EaveX - ShoulderX) * u + gap;
+            return (left, Math.Max(0f, right - left), y);
+        }
+    }
+}

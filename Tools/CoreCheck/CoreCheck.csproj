@@ -71,6 +71,11 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/MoonPath.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/MoonRide.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/HintClock.cs" />
+    <!-- And the night's board and sky (#139): the hour both show, the ladder's rungs, the stars' places, the result's place. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Definitions/StarPlaces.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/HourClock.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/LadderLayout.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/NightSkyLayout.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Meta reads the save with Newtonsoft; Unity's com.unity.nuget.newtonsoft-json 3.2 ships Newtonsoft.Json 13.0.2. -->

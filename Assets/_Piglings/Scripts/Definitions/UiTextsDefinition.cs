@@ -30,18 +30,18 @@ namespace Piglings.Definitions
         [Tooltip("{hour} {mult} (the hour's multiplier)")]
         public string hourTitle = "HOUR {hour} · ×{mult}";
         public string dawnTitle = "DAWN";
-        [Tooltip("{hour} {from} {to} (the hour's gap, in score)")]
-        public string hourGap = "Hour {hour} gap: {from} to {to}";
-        [Tooltip("{score} {target} (the next threshold)")]
-        public string scoreLine = "{score} / {target}";
-        [Tooltip("{score} — at dawn there's no next threshold.")]
+        [Tooltip("The hour ladder (#139), the word next to the sun at its top, until dawn.")]
+        public string ladderTop = "DAWN";
+        [Tooltip("The hour being played: {left} (what's missing) {hour} (the next one). The number opens the line, so the words after it stay small.")]
+        public string leftToHour = "{left}<br><size=44%><color=#b9c4b8>to hour {hour}</color></size>";
+        [Tooltip("The same in the last hour: {left}")]
+        public string leftToDawn = "{left}<br><size=44%><color=#b9c4b8>to dawn</color></size>";
+        [Tooltip("An hour already passed: {hour}")]
+        public string rungPassed = "Hour {hour}";
+        [Tooltip("An hour's multiplier, ahead of it: {mult}")]
+        public string rungMult = "×{mult}";
+        [Tooltip("{score} — at dawn there's nothing left: the night's score.")]
         public string scoreAtDawn = "{score}";
-        [Tooltip("A LAST THROWS row while its chain is in play, and after: {score} {mult} {hour} {hourMult}")]
-        public string throwRow = "{score} × {mult} × H{hour}";
-        [Tooltip("The row's result when its chain closes: {total}")]
-        public string throwResult = "+{total}";
-        [Tooltip("BEST TONIGHT's breakdown: {score} {mult} {hour} {hourMult}")]
-        public string bestRow = "{score} × {mult} × H{hour} =";
         [Tooltip("BEST TONIGHT's result: {total}")]
         public string bestResult = "+{total}";
 

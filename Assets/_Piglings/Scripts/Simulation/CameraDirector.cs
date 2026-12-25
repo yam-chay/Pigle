@@ -62,8 +62,11 @@ namespace Piglings.Simulation
 
         [Header("Night frame (fitted to the built tower)")]
         [Tooltip("The bottom of the Night frame (world y), the same on every night: a taller tower zooms out upward. " +
-                 "Night 1's tuned frame (y 6, size 3.5) has its bottom at 2.5.")]
-        [SerializeField] private float nightBottomY = 2.5f;
+                 "3 = the first floor's foot (#139).")]
+        [SerializeField] private float nightBottomY = 3f;
+        [Tooltip("The share of the picture kept free over the roof in the Night frame, for the stars and the moon (#139: 0.15). " +
+                 "More = the camera stands further back.")]
+        [SerializeField, Range(0f, 0.5f)] private float nightSkyShare = 0.15f;
 
         [Header("Tower frame (fitted to the built tower)")]
         [Tooltip("The lowest thing to show: the ground under the barn (world y).")]
@@ -106,6 +109,8 @@ namespace Piglings.Simulation
         public bool IsMoving { get; private set; }
         /// <summary>The frame the camera is at, or heading to.</summary>
         public CameraFrame Target { get; private set; }
+        /// <summary>The bottom of the picture during the night (world y), on every night. The one place to read it from.</summary>
+        public float NightBottomY => nightBottomY;
         /// <summary>0..1 through the current move (1 when still), before the ease. For views that follow a move (the moon).</summary>
         public float Progress => IsMoving && _seconds > 0f ? Mathf.Clamp01(_elapsed / _seconds) : 1f;
 
@@ -141,7 +146,7 @@ namespace Piglings.Simulation
         // Without a built tower there's nothing to fit (NightSession already logged why): stay where the camera is.
         private CameraPose NightPose() =>
             tower != null && tower.SliceCount > 0
-                ? CameraFraming.Night(nightBottomY, tower.TopY + towerAboveTop)
+                ? CameraFraming.Night(nightBottomY, tower.TopY + towerAboveTop, nightSkyShare)
                 : cam != null ? Current() : new CameraPose(transform.position.y, 5f);
 
         /// <summary>
