@@ -44,6 +44,8 @@ namespace Piglings.Definitions
         public WideBarnDefinition WideBarn => wideBarn;
         /// <summary>Seconds between a night's wolfbots, for the width its tower has. Ask this, not the night.</summary>
         public float SpawnIntervalOf(NightDefinition night) => wideBarn != null ? wideBarn.SpawnIntervalOf(night) : night.SpawnInterval;
+        /// <summary>× the wolfbots' climb speed on a night, for the width its tower has (1 = as usual).</summary>
+        public float ClimbSpeedOf(NightDefinition night) => wideBarn != null ? wideBarn.ClimbSpeedOf(night) : 1f;
         /// <summary>A night's score targets, for the width its tower has. Ask this, not the night.</summary>
         public IReadOnlyList<int> ThresholdsOf(NightDefinition night) => wideBarn != null ? wideBarn.ThresholdsOf(night) : night.Thresholds;
 

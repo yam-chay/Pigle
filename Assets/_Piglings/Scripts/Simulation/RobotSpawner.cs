@@ -87,7 +87,7 @@ namespace Piglings.Simulation
             float grow = session.Tower != null ? session.Tower.Width.Grow : 0f;
             var pos = new Vector3(Random.Range(minX - grow, maxX + grow), transform.position.y, 0f);
             var robot = Instantiate(robotPrefab, pos, Quaternion.identity, container);
-            float climb = (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f) * session.ClimbSpeedMultiplier;
+            float climb = (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f) * session.ClimbSpeedMultiplier * session.Campaign.ClimbSpeedOf(night);
             robot.Initialize(session, night.Robot, climb);
             _spawned.RemoveAll(r => r == null);   // forget destroyed robots so the list stays small
             _spawned.Add(robot);

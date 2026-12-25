@@ -209,7 +209,16 @@ namespace Piglings.Simulation
         private void Squeeze(float share)
         {
             for (int i = 0; i < FloorsDrawn; i++) Squeeze(FloorLook(i), slicePrefab != null ? slicePrefab.transform.localScale.x : 1f, share);
-            for (int i = 0; i < _narrowLooks.Count; i++) Squeeze(wideLooks[i] != null ? wideLooks[i].transform : null, _narrowLooks[i].scaleX, share);
+            for (int i = 0; i < _narrowLooks.Count; i++)
+                if (wideLooks[i] != null && !MovesWithAnother(wideLooks[i].transform)) Squeeze(wideLooks[i].transform, _narrowLooks[i].scaleX, share);
+        }
+
+        // The doors are children of the door floor, which is squeezed itself: once is enough.
+        private bool MovesWithAnother(Transform look)
+        {
+            foreach (var other in wideLooks)
+                if (other != null && other.transform != look && look.IsChildOf(other.transform)) return true;
+            return false;
         }
 
         private static void Squeeze(Transform look, float own, float share)

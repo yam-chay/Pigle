@@ -160,7 +160,7 @@ namespace Piglings.Presentation
             }
 
             // Hours: a dot each.
-            int hours = night.Night != null ? night.Night.Thresholds.Count : 0;
+            int hours = night.Night != null ? session.Campaign.ThresholdsOf(night.Night).Count : 0;
             float between = Mathf.Min(0.19f, signSize.x * 0.8f / Mathf.Max(1, hours));
             for (int i = 0; i < hours; i++)
             {

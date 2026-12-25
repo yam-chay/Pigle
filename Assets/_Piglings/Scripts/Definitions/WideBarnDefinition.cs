@@ -27,7 +27,7 @@ namespace Piglings.Definitions
         [SerializeField] private WideSprite[] sprites = new WideSprite[0];
 
         [Header("Nights that change when they are wide")]
-        [Tooltip("A wider wall needs more wolfbots, or chains get thinner. A night not listed keeps its own numbers. Not used on a narrow night.")]
+        [Tooltip("One throw covers less of a wider wall, so more wolfbots get through. A slower climb gives that time back. A night not listed keeps its own numbers. Not used on a narrow night.")]
         [SerializeField] private WideNight[] nights = new WideNight[0];
 
         [System.Serializable]
@@ -42,6 +42,8 @@ namespace Piglings.Definitions
         public struct WideNight
         {
             public NightDefinition night;
+            [Tooltip("How fast the wolfbots climb, × their usual speed (0.8 = a fifth slower). 0 = as usual.")]
+            [Min(0f)] public float climbSpeed;
             [Tooltip("Seconds between wolfbots, instead of the night's own. 0 = the night's own.")]
             [Min(0f)] public float spawnInterval;
             [Tooltip("The hours' score targets, instead of the night's own (same number of hours). Empty = the night's own.")]
@@ -65,6 +67,13 @@ namespace Piglings.Definitions
         {
             var w = Find(night);
             return w.HasValue && w.Value.spawnInterval > 0f ? w.Value.spawnInterval : night.SpawnInterval;
+        }
+
+        /// <summary>× the wolfbots' climb speed on this night. 1 on a narrow one, and when the wide barn is off.</summary>
+        public float ClimbSpeedOf(NightDefinition night)
+        {
+            var w = Find(night);
+            return w.HasValue && w.Value.climbSpeed > 0f ? w.Value.climbSpeed : 1f;
         }
 
         public IReadOnlyList<int> ThresholdsOf(NightDefinition night)

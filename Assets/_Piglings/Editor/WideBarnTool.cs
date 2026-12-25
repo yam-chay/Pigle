@@ -30,9 +30,9 @@ namespace Piglings.EditorTools
             "barn_slice_straw", "barn_slice_straw_b", "barn_top", "barn_bottom_open", "barn_bottom_closed",
         };
 
-        // Starting values, simulated (#129), not played: with these a wide night's chains are about a third bigger, and the player
-        // gets about as many hours as on the narrow one with the same score targets. So the targets stay the nights' own.
-        private static readonly (string night, float spawnInterval)[] Nights = { ("Night_02", 0.65f), ("Night_03", 0.45f) };
+        // Starting values, simulated (#129), not played. One throw covers less of a wider wall, so more wolfbots got through; with a
+        // slower climb about as many do as on the narrow barn. The spawns and the score targets stay the nights' own.
+        private static readonly (string night, float climbSpeed)[] Nights = { ("Night_02", 0.8f), ("Night_03", 0.65f) };
 
         [MenuItem("Piglings/Wide barn/Set up open scene")]
         public static void SetUp()
@@ -111,7 +111,8 @@ namespace Piglings.EditorTools
                 if (night == null) problems += Missing($"{Defs}{Nights[i].night}.asset");
                 var entry = list.GetArrayElementAtIndex(i);
                 entry.FindPropertyRelative("night").objectReferenceValue = night;
-                entry.FindPropertyRelative("spawnInterval").floatValue = Nights[i].spawnInterval;
+                entry.FindPropertyRelative("climbSpeed").floatValue = Nights[i].climbSpeed;
+                entry.FindPropertyRelative("spawnInterval").floatValue = 0f;   // the night's own
                 entry.FindPropertyRelative("thresholds").arraySize = 0;   // the night's own
             }
             return problems;
