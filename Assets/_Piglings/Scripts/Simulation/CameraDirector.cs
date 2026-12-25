@@ -70,7 +70,7 @@ namespace Piglings.Simulation
         [SerializeField] private float towerBottomY = 0f;
         [Tooltip("The roof: how far Barn_Top and the pig reach above the tower's top (TowerBuilder.TopY). The Night frame's top too.")]
         [SerializeField] private float towerAboveTop = 1.5f;
-        [Tooltip("Half the barn's width (the barn is 6 units wide): the frame is never narrower than this + the margin.")]
+        [Tooltip("Half the narrow barn's width with its roof (6 units); a wider barn adds its own. The frame is never narrower than this + the margin.")]
         [SerializeField, Min(0f)] private float towerHalfWidth = 3f;
         [Tooltip("Space kept around the tower on every side.")]
         [SerializeField, Min(0f)] private float towerMargin = 0.3f;
@@ -264,7 +264,7 @@ namespace Piglings.Simulation
         }
 
         private CameraPose TowerPoseAt(float topY) =>
-            CameraFraming.Tower(towerBottomY, topY + towerAboveTop, towerHalfWidth, towerMargin, cam != null ? cam.aspect : 16f / 9f);
+            CameraFraming.Tower(towerBottomY, topY + towerAboveTop, towerHalfWidth + tower.WidthFor(tower.FloorsAt(topY)).Grow, towerMargin, cam != null ? cam.aspect : 16f / 9f);
 
         // The pose without the nudge (what a move starts from).
         private CameraPose Current() => new CameraPose(transform.position.y - _nudge.y, cam.orthographicSize / Mathf.Max(0.01f, 1f - _zoom),

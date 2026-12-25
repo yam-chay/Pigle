@@ -36,6 +36,18 @@ namespace Piglings.Definitions
         public Sprite Sprite => sprite;
         public Sprite OtherSideSprite => otherSideSprite != null ? otherSideSprite : sprite;
         public Vector2[] Holds => holds;
+        /// <summary>The holds on a barn this wide (#129). The narrow barn: Holds itself.</summary>
+        public Vector2[] HoldsFor(BarnWidth width)
+        {
+            if (width.Extra == 0) return holds;
+            var xs = new float[holds.Length]; var ys = new float[holds.Length];
+            for (int i = 0; i < holds.Length; i++) { xs[i] = holds[i].x; ys[i] = holds[i].y; }
+            var outX = new System.Collections.Generic.List<float>(); var outY = new System.Collections.Generic.List<float>();
+            width.Holds(xs, ys, outX, outY);
+            var wide = new Vector2[outX.Count];
+            for (int i = 0; i < wide.Length; i++) wide[i] = new Vector2(outX[i], outY[i]);
+            return wide;
+        }
         public PhysicsMaterial2D HoldMaterial => holdMaterial;
         public SliceEffect Effect => effect;
     }

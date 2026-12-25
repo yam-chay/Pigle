@@ -259,8 +259,8 @@ namespace Piglings.Presentation
         {
             _up = Mathf.Lerp(_up, moon.Moving ? 0f : 1f, 1f - Mathf.Exp(-Time.deltaTime / 0.09f));     // they duck while the tower moves
             var night = moon.Nights[Mathf.Clamp(moon.Night, 0, moon.Nights.Count - 1)].Night;
-            int count = night != null && night.SpawnInterval > 0f ? Mathf.Clamp(Mathf.CeilToInt(wolvesPerRate / night.SpawnInterval - 0.01f), 1, _wolves.Count) : 0;
-            float centre = session.Tower.CentreX;
+            int count = night != null && night.SpawnInterval > 0f ? Mathf.Clamp(Mathf.CeilToInt(wolvesPerRate / session.Campaign.SpawnIntervalOf(night) - 0.01f), 1, _wolves.Count) : 0;
+            float centre = session.Tower.CentreX, from = wolfFrom + session.Tower.WidthDrawn.Grow;   // beside the barn, however wide
             for (int i = 0; i < _wolves.Count; i++)
             {
                 _wolves[i].enabled = i < count && wolfSprite != null && _up > 0.02f;
@@ -271,7 +271,7 @@ namespace Piglings.Presentation
                 // They grow up out of the ground (no mask needed): short, then tall.
                 var scale = new Vector2(size, size * _up);
                 var low = wolfSprite.bounds.min.y * scale.y;
-                Shape(_wolves[i], new Vector2(centre + side * (wolfFrom + row * wolfSize * 0.95f), groundY - low), scale, SliceDrag.Jiggle(Time.time + i, 2f, 0.6f));
+                Shape(_wolves[i], new Vector2(centre + side * (from + row * wolfSize * 0.95f), groundY - low), scale, SliceDrag.Jiggle(Time.time + i, 2f, 0.6f));
             }
         }
 

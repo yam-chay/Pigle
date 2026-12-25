@@ -26,7 +26,7 @@ namespace Piglings.Simulation
     {
         [SerializeField] private NightSession session;
         [SerializeField] private Camera cam;
-        [Tooltip("How far from the tower's centre a slice can be grabbed or dropped on (the barn is 6 wide).")]
+        [Tooltip("How far from the tower's centre a slice can be grabbed or dropped on (the narrow barn is 6 wide; a wider one adds its own).")]
         [SerializeField, Min(0.1f)] private float slotHalfWidth = 2.6f;
 
         [Header("Hover jiggle")]
@@ -117,7 +117,7 @@ namespace Piglings.Simulation
             if (pointer == null) return;
             Vector2 world = cam.ScreenToWorldPoint(pointer.position.ReadValue());
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            HoveredSlice = overUi ? -1 : tower.SliceAt(world, slotHalfWidth);
+            HoveredSlice = overUi ? -1 : tower.SliceAt(world, slotHalfWidth + tower.Width.Grow);
             int trayHover = overUi || _dragging ? -1 : TrayAt(world);
 
             // Press: a tray slice starts dragging at once (it's a copy); a tower slice waits for the pointer to move.
@@ -161,7 +161,7 @@ namespace Piglings.Simulation
                 _ghost = new GameObject("Dragged slice").AddComponent<SpriteRenderer>();
                 _ghost.transform.SetParent(transform, worldPositionStays: false);
             }
-            _ghost.sprite = source.sprite;
+            _ghost.sprite = session.Tower.SpriteFor(source.sprite);   // as wide as the slot it is for
             _ghost.sortingLayerID = source.sortingLayerID;
             _ghost.sortingOrder = source.sortingOrder + 100;
             _ghost.transform.localScale = Vector3.one * BaseScale() / Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
@@ -326,7 +326,7 @@ namespace Piglings.Simulation
                 if (first != null) { sr.sortingLayerID = first.sortingLayerID; sr.sortingOrder = first.sortingOrder + 10; }
                 // Centred on the tower's middle, first at the top; a slice's pivot is its bottom edge.
                 float centreY = middle + ((choices.Count - 1) / 2f - k) * step;
-                sr.transform.position = new Vector3(tower.CentreX + trayOffsetX, centreY - itemHeight / 2f, 0f);
+                sr.transform.position = new Vector3(tower.CentreX + trayOffsetX + tower.Width.Grow, centreY - itemHeight / 2f, 0f);
                 sr.transform.localScale = Vector3.one * TrayItemScale();
                 if (locked) Lock(sr, itemHeight);
                 _tray.Add(new TrayItem { Slice = slice, Renderer = sr, Locked = locked });

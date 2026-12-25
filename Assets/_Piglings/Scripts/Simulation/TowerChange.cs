@@ -26,6 +26,8 @@ namespace Piglings.Simulation
         [SerializeField, Min(0f)] private float slideDistance = 15f;
         [Tooltip("The roof dropping back on (seconds).")]
         [SerializeField, Min(0.01f)] private float landSeconds = 0.16f;
+        [Tooltip("A taller tower is also a wider one (#129): how long the barn takes to grow or shrink by one hold column.")]
+        [SerializeField, Min(0.01f)] private float widthSeconds = 0.15f;
 
         [Header("By hand: the landing")]
         [Tooltip("The floors wobble as the roof lands: degrees, and for how long (the slice picker's landing, smaller: it's the whole tower).")]
@@ -97,6 +99,7 @@ namespace Piglings.Simulation
         public void Drop(Action swap)
         {
             if (_hand != Hand.Holding) { swap?.Invoke(); return; }
+            tower.HoldWidth();
             swap?.Invoke();
             tower.ClearSpare();
             _floors = tower.SliceCount;   // the rebuild has the last word: whatever stands now is what the roof lands on
@@ -120,12 +123,14 @@ namespace Piglings.Simulation
                     _swapped = true;
                     var swap = _swap;
                     _swap = null;
+                    tower.HoldWidth();
                     swap?.Invoke();
                 }
             }
             // After the rebuild in the same frame too, so a new floor is never drawn in its place before it slides in.
             if (_swapped)
                 for (int i = _oldFloors; i < tower.SliceCount; i++) Slide(i, _line.InAt(_elapsed, i - _oldFloors));
+            tower.EaseWidth(Time.deltaTime, widthSeconds);
             tower.PoseRoof(_line.RoofY(_elapsed));
 
             if (_elapsed < _line.Duration) return;
@@ -137,6 +142,7 @@ namespace Piglings.Simulation
         private void UpdateHand()
         {
             _elapsed += Time.deltaTime;
+            tower.EaseWidth(Time.deltaTime, widthSeconds);
             switch (_hand)
             {
                 case Hand.Holding:
@@ -162,6 +168,8 @@ namespace Piglings.Simulation
 
         private void Pose()
         {
+            // The width changes when the next floor is halfway in, with the roof up.
+            if (_hand == Hand.Holding) tower.DrawWidthOf(Mathf.Max(1, Mathf.RoundToInt(_floors)));
             for (int i = 0; i < tower.FloorsDrawn; i++) Slide(i, TowerChangeTimeline.AwayAt(_floors, i));
             tower.PoseRoof(tower.TopFor(_floors) + roofLift * Mathf.SmoothStep(0f, 1f, _lift));
         }
@@ -172,6 +180,7 @@ namespace Piglings.Simulation
             _hand = Hand.None;
             for (int i = 0; i < tower.SliceCount; i++) tower.ResetSlice(i);
             tower.PoseRoof(tower.TopY);
+            tower.SettleWidth();
         }
 
         private void Slide(int floor, float away)

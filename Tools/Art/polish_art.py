@@ -275,7 +275,7 @@ def repair_brick(im, box):
 
 def repair_straw(im, box):
     # A rope tied round the post, holding the straw to it: two turns, a knot, two loose ends.
-    post = 2080 - box[2]   # its width in this file (the play area's edge is at 2080)
+    post = 64   # its width (also on the wide barn, wide_barn.py)
     w, h, turn = post + 96, 132, 78   # turn: how far the rope reaches over the straw, to the knot
     rope, dark = (232, 208, 160), (150, 112, 62)
     def paint(d, k):

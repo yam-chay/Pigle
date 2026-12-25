@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Piglings.Definitions
+{
+    /// <summary>
+    /// The wide barn (#129): a taller tower is also a wider one, so it keeps its share of the screen when the camera moves away.
+    /// Everything about it is here, and <b>On</b> is its one switch: off (or no asset on the Campaign) = the narrow barn, with the
+    /// nights' own spawns and scores, exactly as before. Made and filled by Piglings ▸ Wide barn ▸ Set up open scene.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Piglings/Wide Barn Definition", fileName = "WideBarn")]
+    public sealed class WideBarnDefinition : ScriptableObject
+    {
+        [Tooltip("Off = the narrow barn on every night, and nothing below is used.")]
+        [SerializeField] private bool on = true;
+
+        [Header("How wide")]
+        [Tooltip("Up to this many floors the barn is as wide as it always was.")]
+        [SerializeField, Min(1)] private int narrowFloors = 2;
+        [Tooltip("Every floor above that adds one hold column, up to this many (there is art for 3: a 5-floor tower). A taller tower gets no wider.")]
+        [SerializeField, Range(0, 3)] private int mostExtraColumns = 3;
+        [Tooltip("The space between hold columns (world units). It must be the space the slices' holds have (1.1), or balls bounce differently.")]
+        [SerializeField, Min(0.1f)] private float columnWidth = 1.1f;
+
+        [Header("Art")]
+        [Tooltip("For each picture of the narrow barn: the same one, 1, 2 and 3 columns wider. Without one the narrow picture stays.")]
+        [SerializeField] private WideSprite[] sprites = new WideSprite[0];
+
+        [Header("Nights that change when they are wide")]
+        [Tooltip("A wider wall needs more wolfbots, or chains get thinner. A night not listed keeps its own numbers. Not used on a narrow night.")]
+        [SerializeField] private WideNight[] nights = new WideNight[0];
+
+        [System.Serializable]
+        public struct WideSprite
+        {
+            public Sprite narrow;
+            [Tooltip("1, 2 and 3 columns wider, in this order.")]
+            public Sprite[] wider;
+        }
+
+        [System.Serializable]
+        public struct WideNight
+        {
+            public NightDefinition night;
+            [Tooltip("Seconds between wolfbots, instead of the night's own. 0 = the night's own.")]
+            [Min(0f)] public float spawnInterval;
+            [Tooltip("The hours' score targets, instead of the night's own (same number of hours). Empty = the night's own.")]
+            public int[] thresholds;
+        }
+
+        public BarnWidth WidthFor(int floors) =>
+            on ? new BarnWidth(BarnWidth.ExtraFor(floors, narrowFloors, mostExtraColumns), columnWidth) : default;
+
+        /// <summary>The same picture for a wider barn. The narrow one when there is none.</summary>
+        public Sprite SpriteFor(Sprite narrow, BarnWidth width)
+        {
+            if (width.Extra == 0 || narrow == null) return narrow;
+            foreach (var s in sprites)
+                if (s.narrow == narrow)
+                    return s.wider != null && s.wider.Length >= width.Extra && s.wider[width.Extra - 1] != null ? s.wider[width.Extra - 1] : narrow;
+            return narrow;
+        }
+
+        public float SpawnIntervalOf(NightDefinition night)
+        {
+            var w = Find(night);
+            return w.HasValue && w.Value.spawnInterval > 0f ? w.Value.spawnInterval : night.SpawnInterval;
+        }
+
+        public IReadOnlyList<int> ThresholdsOf(NightDefinition night)
+        {
+            var w = Find(night);
+            return w.HasValue && w.Value.thresholds != null && w.Value.thresholds.Length > 0 ? w.Value.thresholds : night.Thresholds;
+        }
+
+        private WideNight? Find(NightDefinition night)
+        {
+            if (night == null || WidthFor(night.TowerHeight).Extra == 0) return null;
+            foreach (var n in nights) if (n.night == night) return n;
+            return null;
+        }
+    }
+}

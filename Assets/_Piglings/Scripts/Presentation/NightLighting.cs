@@ -77,6 +77,8 @@ namespace Piglings.Presentation
         private readonly List<Light2D> _floorLines = new List<Light2D>();
         private int _linesForSlices = -1;   // the tower shape the floor lines were placed for
         private float _linesForTop = float.NaN;
+        private int _linesForWidth = -1;   // hold columns more than the narrow barn (#129)
+        private int _dangerForWidth;       // the danger line's shape was written for this many (0 = the scene's own)
         private Vector2 _linesShape = new Vector2(float.NaN, float.NaN);   // the rectangle the clones were given last
 
         private float _dawnAt = -1f;   // Time.time of DawnReached; -1 = not yet
@@ -595,7 +597,7 @@ namespace Piglings.Presentation
             Apply(pigHole, definition.PigHole, w, pigHoleTarget, true);
             Apply(yardFire, definition.YardFire, w, cameraTransform, true);
             Apply(dangerLine, definition.DangerLine, w, dangerLineTarget, false);
-            if (dangerLine != null) dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff;
+            if (dangerLine != null) { dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff; FitDangerLine(); }
             ApplyDangerWarning();
 
             // Combo flash (at a chain's close, sized by the chain): night only (× the night weight), on the world light only
@@ -671,7 +673,7 @@ namespace Piglings.Presentation
         private void ApplyFloorLines(NightLightBlend.Weights w, float flare)
         {
             if (floorLineTemplate == null || tower == null) return;
-            if (tower.SliceCount != _linesForSlices || tower.TopY != _linesForTop) PlaceFloorLines();
+            if (tower.SliceCount != _linesForSlices || tower.TopY != _linesForTop || tower.Width.Extra != _linesForWidth) PlaceFloorLines();
 
             bool on = definition.FloorLinesOn;
             bool match = definition.FloorLinesMatchDangerLine;
@@ -685,12 +687,12 @@ namespace Piglings.Presentation
             // Size: a rectangle, so the clones' shape is rewritten here (only when it changes) — no need to re-run step 3
             // to switch between matching and not. Normal Map Distance can't be set at runtime (Light2D keeps it private):
             // step 3 writes the floor value, 1, the same as the danger line's.
-            var shape = match ? definition.DangerLineSize : definition.FloorLineSize;
+            // A wider barn's lines are longer.
+            var shape = (match ? definition.DangerLineSize : definition.FloorLineSize) + new Vector2(2f * tower.Width.Grow, 0f);
             if (shape != _linesShape)
             {
                 _linesShape = shape;
-                var h = shape * 0.5f;
-                var path = new[] { new Vector3(-h.x, -h.y), new Vector3(h.x, -h.y), new Vector3(h.x, h.y), new Vector3(-h.x, h.y) };
+                var path = Rectangle(shape);
                 foreach (var line in _floorLines) line.SetShapePath(path);
             }
             for (int i = 0; i < _floorLines.Count; i++)
@@ -705,8 +707,23 @@ namespace Piglings.Presentation
             }
         }
 
+        private static Vector3[] Rectangle(Vector2 size)
+        {
+            var h = size * 0.5f;
+            return new[] { new Vector3(-h.x, -h.y), new Vector3(h.x, -h.y), new Vector3(h.x, h.y), new Vector3(-h.x, h.y) };
+        }
+
+        // The scene holds the narrow barn's shape (step 3 writes it), so it's only written here once the barn is another width.
+        private void FitDangerLine()
+        {
+            if (tower == null || tower.Width.Extra == _dangerForWidth) return;
+            _dangerForWidth = tower.Width.Extra;
+            dangerLine.SetShapePath(Rectangle(definition.DangerLineSize + new Vector2(2f * tower.Width.Grow, 0f)));
+        }
+
         private void PlaceFloorLines()
         {
+            _linesForWidth = tower.Width.Extra;
             _linesForSlices = tower.SliceCount;
             _linesForTop = tower.TopY;
             var parent = floorLineTemplate.transform.parent;

@@ -37,6 +37,16 @@ namespace Piglings.Definitions
                  "(PegSetup.ShelfCapacity).")]
         [SerializeField, Range(2, 5)] private int pegTypesOnShelf = 2;
 
+        [Tooltip("A taller tower is also wider (#129). Its own On switch turns it off. Empty = the narrow barn.")]
+        [SerializeField] private WideBarnDefinition wideBarn;
+
+        /// <summary>The wide barn's data. Null = the narrow barn.</summary>
+        public WideBarnDefinition WideBarn => wideBarn;
+        /// <summary>Seconds between a night's wolfbots, for the width its tower has. Ask this, not the night.</summary>
+        public float SpawnIntervalOf(NightDefinition night) => wideBarn != null ? wideBarn.SpawnIntervalOf(night) : night.SpawnInterval;
+        /// <summary>A night's score targets, for the width its tower has. Ask this, not the night.</summary>
+        public IReadOnlyList<int> ThresholdsOf(NightDefinition night) => wideBarn != null ? wideBarn.ThresholdsOf(night) : night.Thresholds;
+
         public IReadOnlyList<CampaignNight> Nights => nights;
         public string SaveName => saveName;
         public IReadOnlyList<PegDefinition> StartingPegs => startingPegs;

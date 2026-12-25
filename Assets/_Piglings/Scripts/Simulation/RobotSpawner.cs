@@ -81,9 +81,11 @@ namespace Piglings.Simulation
             _timer -= Time.deltaTime;
             if (_timer > 0f) return;
             // The Balance Knobs' spawn rate: 2 = twice as often (half the interval).
-            _timer = night.SpawnInterval / session.SpawnRateMultiplier;
+            _timer = session.Campaign.SpawnIntervalOf(night) / session.SpawnRateMultiplier;
 
-            var pos = new Vector3(Random.Range(minX, maxX), transform.position.y, 0f);
+            // Min X / Max X are the narrow barn's: a wider one moves both out.
+            float grow = session.Tower != null ? session.Tower.Width.Grow : 0f;
+            var pos = new Vector3(Random.Range(minX - grow, maxX + grow), transform.position.y, 0f);
             var robot = Instantiate(robotPrefab, pos, Quaternion.identity, container);
             float climb = (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f) * session.ClimbSpeedMultiplier;
             robot.Initialize(session, night.Robot, climb);

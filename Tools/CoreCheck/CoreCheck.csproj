@@ -59,6 +59,8 @@
     <!-- And the gravity peg (#120): when a lifted body falls again; and the peg families' search. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/GravityLift.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/PegFamily.cs" />
+    <!-- And the wide barn (#129): how wide, and where its holds and roof go. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Definitions/BarnWidth.cs" />
     <!-- And the peg drum and the moon (#125): who hangs where, the roll, the shelf's places, the moon's way. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumLayout.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumRoll.cs" />

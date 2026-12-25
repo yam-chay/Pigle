@@ -450,7 +450,12 @@ namespace Piglings.Simulation
         private void PrepareRules()
         {
             int sockets = 0;
-            if (board != null) foreach (var slice in SlicesForTonight()) sockets += slice.Holds.Length;
+            if (board != null) 
+            {
+                var slices = SlicesForTonight();
+                var width = campaign.WideBarn != null ? campaign.WideBarn.WidthFor(slices.Count) : default;
+                foreach (var slice in slices) sockets += slice.HoldsFor(width).Length;
+            }
             _chains.Prepare(BuildCurve());
             _referee.Prepare(BuildGoal(), BuildPegs(sockets));
             _pegEffects.Prepare(_referee.Pegs);
@@ -531,7 +536,7 @@ namespace Piglings.Simulation
 
         // The hours from the night; the stones and refill from the stone's progression (one owner: the Throwable).
         private NightGoal BuildGoal() =>
-            new NightGoal(ToArray(_night.Thresholds), StoneAtStart.Stones, StoneAtStart.Refill);
+            new NightGoal(ToArray(campaign.ThresholdsOf(_night)), StoneAtStart.Stones, StoneAtStart.Refill);
 
         private void BuildTower()
         {
@@ -542,6 +547,7 @@ namespace Piglings.Simulation
             var slices = SlicesForTonight();
             if (slices.Count == 0) { Debug.LogError($"NightSession: {campaign.name} has no Starting Slices — the night has no tower.", campaign); return; }
             _tower.AddRange(slices);
+            tower.Wide = campaign.WideBarn;   // the tower works out its width from its floors
             tower.Build(_tower);
         }
 
