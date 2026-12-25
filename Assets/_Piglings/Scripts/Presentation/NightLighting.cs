@@ -70,6 +70,10 @@ namespace Piglings.Presentation
         [Tooltip("An inactive Freeform Light2D (shape, layers, normal map set by step 3), cloned once per slice. Empty = no floor lines.")]
         [SerializeField] private Light2D floorLineTemplate;
 
+        // #128: the wall shadows and the robots' angry face. Made here so there is nothing new to wire; no light changes.
+        private PolishArt _polish;
+        private WallShadows _shadows;
+
         private readonly List<Light2D> _floorLines = new List<Light2D>();
         private int _linesForSlices = -1;   // the tower shape the floor lines were placed for
         private float _linesForTop = float.NaN;
@@ -135,6 +139,7 @@ namespace Piglings.Presentation
         // Start, not Awake: NightSession creates the bus in its Awake.
         private void Start()
         {
+            MakePolish();
             MakeScreenFlash();
             MakeComboSprites();
             if (session == null) return;
@@ -157,6 +162,7 @@ namespace Piglings.Presentation
             DestroyRingTextures();
             _fountain?.Dispose();
             if (session != null) session.StoneLaunched -= OnStoneLaunched;
+            DisposePolish();
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
             session.Bus.Unsubscribe<ChainBodyLeft>(OnChainBodyLeft);
@@ -560,6 +566,7 @@ namespace Piglings.Presentation
         private void LateUpdate()
         {
             if (definition == null) return;
+            _shadows?.Update();
 
             if (!lightingOn)
             {
@@ -714,6 +721,27 @@ namespace Piglings.Presentation
             float z = floorLineTemplate.transform.position.z;
             for (int i = 0; i < tower.SliceCount; i++)
                 _floorLines[i].transform.position = new Vector3(tower.CentreX, tower.SliceBottom(i) + definition.FloorLineHeight, z);
+        }
+
+        private void MakePolish()
+        {
+            if (definition == null) return;
+            _polish = new PolishArt(definition.FaceDark, definition.FaceTeeth);
+            if (screenFlashMaterial != null)
+                _shadows = new WallShadows(definition, session, spawner, tower, _polish, screenFlashMaterial, transform);
+            if (spawner != null) spawner.Spawned += GiveFace;
+        }
+
+        private void DisposePolish()
+        {
+            if (spawner != null) spawner.Spawned -= GiveFace;
+            _shadows?.Dispose();
+            _polish?.Dispose();
+        }
+
+        private void GiveFace(RobotController robot)
+        {
+            if (robot.TryGetComponent(out RobotView view)) view.WearAngryFace(_polish, dangerLineTarget);
         }
 
         private static Color Mix(NightLightBlend.Weights w, Color night, Color dawn) =>

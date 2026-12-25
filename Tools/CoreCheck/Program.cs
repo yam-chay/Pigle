@@ -36,6 +36,7 @@ static void Main(){
  PostRunChecks();
  DebugChecks();
  BalanceChecks();
+ PolishChecks();
  LightingChecks();
  BarnHubChecks();
  AudioChecks();

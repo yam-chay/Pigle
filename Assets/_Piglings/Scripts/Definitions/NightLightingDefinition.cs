@@ -321,11 +321,49 @@ namespace Piglings.Definitions
         [Tooltip("Light2D ▸ Normal Map ▸ Distance. Written into the scene by Piglings ▸ Lighting ▸ 3: run it again after a change.")]
         [SerializeField, Min(0.01f)] private float floorLineNormalMapDistance = 1f;
 
+        [Header("Wall shadows (#128, Yam 2026-12-25: everything on the wall stands off it)")]
+        [Tooltip("Off = no shadows from robots, balls, stones and holds. (The roof's and the shelves' are drawn into the art.)")]
+        [SerializeField] private bool wallShadowsOn = true;
+        [Tooltip("Nearly black; the alpha is the strength. The project blends in linear light, so 0.7 looks a bit over 40% darker. " +
+                 "Keep it equal to SHADOW_ALPHA in Tools/Art/polish_art.py, which draws the fixed parts' shadows.")]
+        [SerializeField] private Color wallShadowColour = new Color(0.02f, 0.015f, 0.03f, 0.7f);
+        [Tooltip("Where the shadow falls from something holding the wall (world units): right and down, the moon is upper left.")]
+        [SerializeField] private Vector2 wallShadowOffset = new Vector2(0.045f, -0.075f);
+        [Tooltip("The same for a falling ball or a flying stone: further, because it's off the wall.")]
+        [SerializeField] private Vector2 wallShadowAirOffset = new Vector2(0.065f, -0.11f);
+        [Tooltip("Seconds a robot that lets go takes to move from the first offset to the second.")]
+        [SerializeField, Min(0f)] private float wallShadowLiftSeconds = 0.15f;
+        [Tooltip("A hold's shadow: the radius of its dark ring (world units), and its offset as a share of Wall Shadow Offset.")]
+        [SerializeField, Min(0f)] private float wallShadowPegRadius = 0.113f;
+        [SerializeField, Range(0f, 1f)] private float wallShadowPegShare = 0.6f;
+        [Tooltip("Strength left while a peg is being placed (the robots fade then too).")]
+        [SerializeField, Range(0f, 1f)] private float wallShadowInPlacement = 0.4f;
+        [Tooltip("Over the slices and the barn top (-10), under the perch's sign (-2), the perch (-1) and the holds (0).")]
+        [SerializeField] private string wallShadowLayer = "Default";
+        [SerializeField] private int wallShadowOrder = -9;
+
+        [Header("Robot face (drawn at runtime; when it changes is in the robot's own asset)")]
+        [Tooltip("The brows and the open mouth: the game's outline colour.")]
+        [SerializeField] private Color faceDark = new Color(0.161f, 0.129f, 0.184f);
+        [SerializeField] private Color faceTeeth = new Color(0.941f, 0.910f, 0.863f);
+
         [Header("Normal maps (generated from the sprites' silhouettes; Piglings ▸ Lighting ▸ Generate normal maps)")]
         [Tooltip("Each sprite texture (or .psb) that gets a generated normal map. The art itself is never edited: the map " +
                  "is a new file, attached to the sprite as its _NormalMap secondary texture.")]
         [SerializeField] private NormalMapSource[] normalMaps = Array.Empty<NormalMapSource>();
 
+        public bool WallShadowsOn => wallShadowsOn;
+        public Color WallShadowColour => wallShadowColour;
+        public Vector2 WallShadowOffset => wallShadowOffset;
+        public Vector2 WallShadowAirOffset => wallShadowAirOffset;
+        public float WallShadowLiftSeconds => wallShadowLiftSeconds;
+        public float WallShadowPegRadius => wallShadowPegRadius;
+        public float WallShadowPegShare => wallShadowPegShare;
+        public float WallShadowInPlacement => wallShadowInPlacement;
+        public string WallShadowLayer => wallShadowLayer;
+        public int WallShadowOrder => wallShadowOrder;
+        public Color FaceDark => faceDark;
+        public Color FaceTeeth => faceTeeth;
         public Color WorldNightColour => worldNightColour;
         public float WorldNightIntensity => worldNightIntensity;
         public Color WorldDawnColour => worldDawnColour;
