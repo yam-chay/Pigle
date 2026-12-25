@@ -2,8 +2,8 @@ using System;
 
 namespace Piglings.Presentation
 {
-    /// <summary>The small shapes drawn once at runtime (#128): the wall shadows and the robot's angry face.</summary>
-    public enum PolishShape { BallShadow, RobotShadow, Brows, Snarl }
+    /// <summary>The small shapes drawn once at runtime (#128): the round wall shadow and the robot's angry face.</summary>
+    public enum PolishShape { BallShadow, Brows, Snarl }
 
     /// <summary>
     /// Their maths, engine-free so CoreCheck can test it. A shape lives in a square, u and v in -1..1 (v up). For the
@@ -12,7 +12,7 @@ namespace Piglings.Presentation
     /// </summary>
     public static class PolishShapes
     {
-        /// <summary>Half the square's side, in ball radii: far enough for the ears and the raised paws.</summary>
+        /// <summary>Half the square's side, in ball radii.</summary>
         public const float Reach = 2f;
 
         /// <summary>
@@ -41,16 +41,6 @@ namespace Piglings.Presentation
                 case PolishShape.BallShadow:
                     d = Length(x, y) - 1f;
                     break;
-                case PolishShape.RobotShadow:
-                {
-                    // From wolfbot_parts.json at rest: the ball, two ears and two raised arms. No legs or tail: under the
-                    // robot their shadows read as extra legs.
-                    float ax = Math.Abs(x);
-                    d = Length(x, y) - 1f;
-                    d = Math.Min(d, Triangle(ax, y, 0.18f, 0.9f, 0.82f, 0.55f, 0.58f, 1.68f));
-                    d = Math.Min(d, Math.Min(Limb(ax, y, 0.85f, 0.45f, 1.08f, 0.54f, 0.2f), Limb(ax, y, 1.08f, 0.54f, 1.26f, 1.02f, 0.15f)));
-                    break;
-                }
                 case PolishShape.Brows:
                 {
                     // Two wedges, thick and low by the nose: they cut the top off the round eyes, which is what reads as angry.
@@ -75,21 +65,7 @@ namespace Piglings.Presentation
         private static float Length(float x, float y) => (float)Math.Sqrt(x * x + y * y);
         private static float Frac(float v) => v - (float)Math.Floor(v);
 
-        // Distance to a rounded stick from a to b.
-        private static float Limb(float x, float y, float ax, float ay, float bx, float by, float radius)
-        {
-            float dx = bx - ax, dy = by - ay;
-            float t = Clamp01(((x - ax) * dx + (y - ay) * dy) / Math.Max(1e-6f, dx * dx + dy * dy));
-            return Length(x - ax - dx * t, y - ay - dy * t) - radius;
-        }
-
         // How far outside a convex shape's worst side: enough for a clean edge, whichever way the corners run.
-        private static float Triangle(float x, float y, float ax, float ay, float bx, float by, float cx, float cy)
-        {
-            float turn = Math.Sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
-            return Math.Max(Side(x, y, ax, ay, bx, by, turn), Math.Max(Side(x, y, bx, by, cx, cy, turn), Side(x, y, cx, cy, ax, ay, turn)));
-        }
-
         private static float Quad(float x, float y, float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy)
         {
             float turn = Math.Sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));

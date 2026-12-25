@@ -12,17 +12,18 @@ namespace Piglings.Presentation
     /// parts (the roof's edge, the hole's ring, the shelves) have theirs drawn into the art by Tools/Art/polish_art.py.
     ///
     /// A plain class owned by NightLighting (like the combo's sprites), so there is nothing to wire. Not children of the
-    /// robots: a robot is one SortingGroup drawn over the wall, and a ball spins, but its shadow must do neither. One sprite
-    /// each, one shared texture and material, no lights and no second camera (WebGL). A hold's shadow never moves, so it is
-    /// a child of the hold and costs nothing per frame. The robot's shadow is one simple shape, not its 18 parts.
+    /// robots: a robot is one SortingGroup drawn over the wall, and the offset must not turn with a spinning ball. No lights
+    /// and no second camera (WebGL). A robot's shadow has the robot's pose, whatever it does (#138): RobotShadowMesh draws
+    /// them all at once. A stone has one round sprite. So has a hold, but its shadow never moves, so it is a child of the
+    /// hold and costs nothing per frame.
     /// </summary>
     public sealed class WallShadows
     {
         private sealed class Follower
         {
-            public Transform Target; public RobotController Robot;   // Robot null = a stone
+            public Transform Target; public RobotController Robot; public RobotShadowMesh.Rig Rig;   // both null = a stone
             public float Radius, Off;   // Off: 0 = holding the wall, 1 = in the air (its shadow is further away)
-            public SpriteRenderer Look;
+            public SpriteRenderer Look;   // a stone's; a robot has its Rig
         }
 
         private readonly NightLightingDefinition _definition;
@@ -33,9 +34,10 @@ namespace Piglings.Presentation
         private readonly Material _unlit;
         private readonly Transform _root;
         private readonly List<Follower> _followers = new List<Follower>();
-        private readonly Stack<SpriteRenderer> _spare = new Stack<SpriteRenderer>();   // a landed ball's shadow, for the next robot
+        private readonly Stack<SpriteRenderer> _spare = new Stack<SpriteRenderer>();   // a landed stone's shadow, for the next one
         private readonly List<SpriteRenderer> _holds = new List<SpriteRenderer>();      // the holds' shadows, only to switch them
         private bool _holdsOn = true;
+        private readonly RobotShadowMesh _robots;
         private readonly List<SpriteRenderer> _slices = new List<SpriteRenderer>();     // the slices whose holds have shadows
 
         public WallShadows(NightLightingDefinition definition, NightSession session, RobotSpawner spawner, TowerBuilder tower,
@@ -44,6 +46,7 @@ namespace Piglings.Presentation
             _definition = definition; _session = session; _spawner = spawner; _tower = tower; _art = art; _unlit = unlit;
             _root = new GameObject("Wall shadows").transform;
             _root.SetParent(parent, false);
+            _robots = new RobotShadowMesh(_root, definition.WallShadowLayer, definition.WallShadowOrder);
             if (_spawner != null) _spawner.Spawned += OnRobot;
             if (_session != null) _session.StoneLaunched += OnStone;
         }
@@ -52,20 +55,19 @@ namespace Piglings.Presentation
         {
             if (_spawner != null) _spawner.Spawned -= OnRobot;
             if (_session != null) _session.StoneLaunched -= OnStone;
+            _robots.Dispose();
         }
 
-        private void OnRobot(RobotController robot) => Follow(robot.transform, robot);
-        private void OnStone(Throwable stone) => Follow(stone.transform, null);
+        private void OnRobot(RobotController robot) =>
+            _followers.Add(new Follower { Target = robot.transform, Robot = robot, Rig = _robots.RigOf(robot.gameObject), Off = 0f });
 
-        private void Follow(Transform target, RobotController robot)
+        private void OnStone(Throwable stone)
         {
-            float radius = target.TryGetComponent(out CircleCollider2D circle) ? circle.radius * Mathf.Abs(target.lossyScale.x) : 0f;
+            float radius = stone.TryGetComponent(out CircleCollider2D circle) ? circle.radius * Mathf.Abs(stone.transform.lossyScale.x) : 0f;
             if (radius <= 0f) return;
-            _followers.Add(new Follower
-            {
-                Target = target, Robot = robot, Radius = radius, Off = robot != null ? 0f : 1f,
-                Look = _spare.Count > 0 ? _spare.Pop() : NewShadow(_root, "Shadow"),
-            });
+            var look = _spare.Count > 0 ? _spare.Pop() : NewShadow(_root, "Shadow");
+            look.sprite = _art[PolishShape.BallShadow];
+            _followers.Add(new Follower { Target = stone.transform, Radius = radius, Off = 1f, Look = look });
         }
 
         /// <summary>After everything has moved (LateUpdate).</summary>
@@ -76,13 +78,13 @@ namespace Piglings.Presentation
             // A placement round fades the robots so the pegs read first: their shadows go with them.
             if (_session != null && _session.State.Phase == NightPhase.PegPlacement) colour.a *= _definition.WallShadowInPlacement;
             bool on = _definition.WallShadowsOn;
+            _robots.Begin();
             for (int i = _followers.Count - 1; i >= 0; i--)
             {
                 var f = _followers[i];
                 if (f.Target == null)   // landed, or the breach is over
                 {
-                    f.Look.enabled = false;
-                    _spare.Push(f.Look);
+                    if (f.Look != null) { f.Look.enabled = false; _spare.Push(f.Look); }
                     _followers.RemoveAt(i);
                     continue;
                 }
@@ -90,14 +92,18 @@ namespace Piglings.Presentation
                 // Letting go moves its shadow away from it over a moment: it comes off the wall.
                 f.Off = Mathf.MoveTowards(f.Off, ball ? 1f : 0f, Time.deltaTime / Mathf.Max(0.01f, _definition.WallShadowLiftSeconds));
                 var offset = Vector2.Lerp(_definition.WallShadowOffset, _definition.WallShadowAirOffset, f.Off);
+                if (f.Rig != null)
+                {
+                    if (on) _robots.Draw(f.Rig, offset, colour);
+                    continue;
+                }
                 var at = f.Target.position;
                 f.Look.transform.position = new Vector3(at.x + offset.x, at.y + offset.y, 0f);
                 f.Look.transform.localScale = Vector3.one * (2f * PolishShapes.Reach * f.Radius);
-                var shape = _art[ball ? PolishShape.BallShadow : PolishShape.RobotShadow];
-                if (f.Look.sprite != shape) f.Look.sprite = shape;
                 f.Look.color = colour;
                 if (f.Look.enabled != on) f.Look.enabled = on;
             }
+            _robots.End();
         }
 
         // The holds are built at runtime and rebuilt when a slice changes: a slice seen for the first time gets its shadows

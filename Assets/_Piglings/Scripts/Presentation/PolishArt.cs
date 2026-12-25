@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// The art polish's runtime sprites (#128): PolishShapes drawn once into one small texture, so every shadow in the night
-    /// shares a texture and a material. A sprite is one unit wide and centred on the ball; scale it by
+    /// The art polish's runtime sprites (#128): PolishShapes drawn once into one small texture, so every round shadow in the
+    /// night shares a texture and a material. A sprite is one unit wide and centred on the ball; scale it by
     /// 2 × PolishShapes.Reach × the ball's radius. Owned and freed by NightLighting.
     /// </summary>
     public sealed class PolishArt
@@ -33,8 +33,8 @@ namespace Piglings.Presentation
             {
                 float u = (x + 0.5f) / Cell * 2f - 1f, v = (y + 0.5f) / Cell * 2f - 1f;
                 PolishShapes.Paint(shapes[s], u, v, 3f / Cell, out float alpha, out float tone);
-                // The shadows are white here and take their colour from the renderer; the face carries its own two tones.
-                bool shadow = shapes[s] == PolishShape.BallShadow || shapes[s] == PolishShape.RobotShadow;
+                // The shadow is white here and takes its colour from the renderer; the face carries its own two tones.
+                bool shadow = shapes[s] == PolishShape.BallShadow;
                 var c = shadow ? Color.white : Color.Lerp(dark, light, tone);
                 c.a = alpha;
                 pixels[y * width + s * Cell + x] = c;
