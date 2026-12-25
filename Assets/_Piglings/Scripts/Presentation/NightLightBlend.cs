@@ -83,6 +83,26 @@ namespace Piglings.Presentation
             return 1f + Math.Max(0f, maxBoost) * w * wave;
         }
 
+        /// <summary>The warning line's switch (#143), one step of the frame: 0 = off, 1 = lit. On fast, off slower.</summary>
+        public static float LineLit(float now, bool wolfbotOnLine, float onSeconds, float offSeconds, float deltaSeconds)
+        {
+            float seconds = wolfbotOnLine ? onSeconds : offSeconds;
+            float step = seconds <= 0f ? 1f : Math.Max(0f, deltaSeconds) / seconds;
+            return Clamp01(now + (wolfbotOnLine ? step : -step));
+        }
+
+        /// <summary>
+        /// The bonus flare's strength: jumps to its peak as the bonus pays, then dies away over <paramref name="seconds"/>.
+        /// The peak goes from <paramref name="atLine"/> (knocked off just past the line) to 1 (just before the roof).
+        /// </summary>
+        public static float LineFlare(float since, float seconds, float share, float atLine)
+        {
+            if (since < 0f || seconds <= 0f || since >= seconds) return 0f;
+            float left = 1f - since / seconds;
+            float low = Clamp01(atLine);
+            return left * left * (low + (1f - low) * Clamp01(share));
+        }
+
         /// <summary>
         /// Which combo flash a chain's running robot count earns (Yam's director, 2026-12-22): the index of the milestone it
         /// equals (5 → 0, 10 → 1), or, past the last milestone, the last tier again every <paramref name="repeatEvery"/>

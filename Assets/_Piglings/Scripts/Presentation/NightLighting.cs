@@ -61,7 +61,7 @@ namespace Piglings.Presentation
 
         [Tooltip("An UNLIT sprite material for the big combo's full-screen flash (step 3 sets Sprite-Unlit-Default). Empty = no screen flash.")]
         [SerializeField] private Material screenFlashMaterial;
-        [Tooltip("The robot spawner: its highest climbing robot drives the danger line's warning. Empty = no warning.")]
+        [Tooltip("The robot spawner: a climbing robot past the danger line lights it, and the highest one quiets the combo flash. Empty = no warning.")]
         [SerializeField] private RobotSpawner spawner;
 
         [Tooltip("The night map's picture (#125): how quiet the barn's own lights get under the moon. Empty = as in the night.")]
@@ -89,6 +89,10 @@ namespace Piglings.Presentation
         private SpriteRenderer _screenFlash;   // the big combo's full-screen overlay, made once in Start
         private Camera _camera;
         private float _night = 1f, _day;   // this frame's weights, for the chain-end strength
+        private DangerZoneView _lineView;  // the danger line's own picture, on the object its light follows
+        private float _lineLit;            // the danger line's switch: 0 = off, 1 = lit (#143)
+        private float _flareAt = float.NegativeInfinity;   // unscaled time the last line bonus paid
+        private float _flareShare, _flareX;
         private float _warning;   // the danger warning this frame, 0..1: the danger warning wins over a combo flash
 
         // #110: the combo flash plays once, when a chain closes, if it knocked enough wolfbots loose (Yam, 2026-12-24). The
@@ -147,7 +151,9 @@ namespace Piglings.Presentation
             MakePolish();
             MakeScreenFlash();
             MakeComboSprites();
+            if (dangerLineTarget != null) dangerLineTarget.TryGetComponent(out _lineView);
             if (session == null) return;
+            session.Bus.Subscribe<LineBonusPaid>(OnLineBonus);
             session.StoneLaunched += OnStoneLaunched;
             session.Bus.Subscribe<DawnReached>(OnDawn);
             session.Bus.Subscribe<ChainBodyLeft>(OnChainBodyLeft);
@@ -170,6 +176,7 @@ namespace Piglings.Presentation
             DisposePolish();
             if (session == null || session.Bus == null) return;
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
+            session.Bus.Unsubscribe<LineBonusPaid>(OnLineBonus);
             session.Bus.Unsubscribe<ChainBodyLeft>(OnChainBodyLeft);
             session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
             session.Bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
@@ -177,6 +184,15 @@ namespace Piglings.Presentation
         }
 
         private void OnSpawned(RobotController robot) => _robots[robot.Id] = robot.transform;
+
+        private void OnLineBonus(LineBonusPaid e)
+        {
+            if (definition == null || !NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _flareAt, definition.LineFlareMinGap)) return;
+            _flareAt = Time.unscaledTime;
+            _flareShare = e.Share;
+            _flareX = e.X;
+        }
+
         private void OnRobotRemoved(RobotRemoved e) => _robots.Remove(e.Robot);
 
         // Every knock in a chain overwrites the last: at the close this is the chain's last wolfbot.
@@ -578,6 +594,7 @@ namespace Piglings.Presentation
                 SetGlobal(worldGlobal, Color.white, 1f);
                 SetGlobal(actorsGlobal, Color.white, 1f);
                 SetActive(false);
+                if (_lineView != null) _lineView.Release();
                 ApplyScreenFlash(0f);
                 ApplyEdge(0f, 1f);
                 ApplyWave(0f, 0f, 0f);
@@ -605,7 +622,7 @@ namespace Piglings.Presentation
             float barnLights = sky != null && flow != null && flow.UnderNightSky ? sky.BarnLights : 1f;
             if (yardFire != null) yardFire.intensity *= barnLights;
             if (dangerLine != null) dangerLine.intensity *= barnLights;
-            ApplyDangerWarning();
+            ApplyDangerLine();
 
             // Combo flash (at a chain's close, sized by the chain): night only (× the night weight), on the world light only
             // (the actors keep their contrast, the danger line is never flashed), and the danger warning wins: the closer a
@@ -659,20 +676,36 @@ namespace Piglings.Presentation
             ApplyFloorLines(w, floorFlare * barnLights);
         }
 
-        // On top of Apply: as the highest climbing robot nears the line, only the danger line's light brightens, pulses and
-        // turns redder. The floor lines read the definition, not this light, so they stay at the resting look.
-        private void ApplyDangerWarning()
+        // On top of Apply (#143, Yam 2026-12-25): the line is off, and lit while a climbing robot touches it or is past it. Its
+        // light and its picture share one switch. The floor lines read the definition, not this light, so they never change.
+        // Unscaled time: an impact freeze must not hold the flare back.
+        private void ApplyDangerLine()
         {
             _warning = 0f;
-            if (dangerLine == null || spawner == null || dangerLineTarget == null || !definition.DangerWarningOn) return;
-            float warning = NightLightBlend.DangerWarning(dangerLineTarget.position.y, spawner.HighestClimbingY,
+            if (dangerLine == null || spawner == null || dangerLineTarget == null || !definition.DangerWarningOn)
+            {
+                if (_lineView != null) _lineView.Release();
+                return;
+            }
+            // Only for the combo flash and the chain's end, which still give way as a robot gets near.
+            _warning = NightLightBlend.DangerWarning(dangerLineTarget.position.y, spawner.HighestClimbingY,
                 definition.DangerWarningStartDistance);
-            _warning = warning;
-            if (warning <= 0f) return;
+
+            _lineLit = NightLightBlend.LineLit(_lineLit, spawner.AnyPastLine, definition.LineOnSeconds, definition.LineOffSeconds,
+                Time.unscaledDeltaTime);
+            float since = Time.unscaledTime - _flareAt;
+            float flare = NightLightBlend.LineFlare(since, definition.LineFlareSeconds, _flareShare, definition.LineFlareAtLine);
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * definition.DangerWarningPulseSpeed * 2f * Mathf.PI);
-            dangerLine.intensity *= NightLightBlend.DangerBoost(warning, definition.DangerWarningMaxBoost, pulse,
-                definition.DangerWarningPulseDepth);
-            dangerLine.color = Color.Lerp(dangerLine.color, definition.DangerWarningColour, warning);
+            float own = dangerLine.intensity;
+            float lit = Mathf.Lerp(definition.LineOffShare, NightLightBlend.DangerBoost(1f, definition.DangerWarningMaxBoost, pulse,
+                definition.DangerWarningPulseDepth), _lineLit);
+            dangerLine.intensity = own * (lit + definition.LineFlareBoost * flare);
+            var gold = session != null ? session.DawnColour : definition.LineCoreColour;
+            dangerLine.color = Color.Lerp(Color.Lerp(dangerLine.color, definition.DangerWarningColour, _lineLit), gold, flare);
+
+            if (_lineView != null)
+                _lineView.Show(definition, screenFlashMaterial, _lineLit, flare, _flareX,
+                               Mathf.Clamp01(since / Mathf.Max(0.01f, definition.LineFlareSeconds)), gold);
         }
 
         // One light per slice, re-placed only when the tower changes shape (the day phase can rebuild it); the per-frame
@@ -765,7 +798,7 @@ namespace Piglings.Presentation
 
         private void GiveFace(RobotController robot)
         {
-            if (robot.TryGetComponent(out RobotView view)) view.WearAngryFace(_polish, dangerLineTarget, screenFlashMaterial);
+            if (robot.TryGetComponent(out RobotView view)) view.WearAngryFace(_polish, dangerLineTarget);
         }
 
         private static Color Mix(NightLightBlend.Weights w, Color night, Color dawn) =>

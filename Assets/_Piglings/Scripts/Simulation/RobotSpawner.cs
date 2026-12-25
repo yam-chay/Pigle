@@ -46,6 +46,19 @@ namespace Piglings.Simulation
         }
 
         /// <summary>
+        /// True while a climbing robot touches the warning line or is past it (#143): the line is lit. Knocked off, swept or
+        /// already breaching = no longer.
+        /// </summary>
+        public bool AnyPastLine
+        {
+            get
+            {
+                foreach (var robot in _spawned) if (robot != null && robot.CanLoseGrip && robot.PastLine) return true;
+                return false;
+            }
+        }
+
+        /// <summary>
         /// The heights of the robots still climbing, into the caller's list (cleared first). Read by the sound: how many are up
         /// near the line. Same robots as HighestClimbingY.
         /// </summary>
