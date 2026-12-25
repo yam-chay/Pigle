@@ -98,6 +98,7 @@ namespace Piglings.EditorTools
             foreach (var robot in Assets<RobotDefinition>()) Add(all, robot.DisplayName);
             foreach (var weapon in Assets<ThrowableDefinition>()) Add(all, weapon.DisplayName);
             foreach (var text in SceneTexts()) Add(all, text.text);
+            all.Remove('→');   // Dress changes it to › in the scene and prefab texts, after this
             return new string(all.Where(c => !char.IsControl(c)).OrderBy(c => c).ToArray());
         }
 
