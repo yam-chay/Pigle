@@ -417,7 +417,8 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   sound hits, the tiers after its own step back (`Tier Steps`), equals never lower each other — in code, because the Web mixer can't duck.
 - **The warning line is a mood, not an alarm** (Yam, 2026-12-25; `LineTension`, engine-free, CoreCheck): `RobotSpawner.ClimbingHeights` against
   `NightSession.GoldenLineY` swells `nightTension`, a low layer that runs with the night's tune. One warning when a climber is within `Urgent Below
-  Roof` of `BarnTopZone`, not again until `Urgent Quiet Seconds` pass without one. A knock above the line adds `highDrop`.
+  Roof` of `BarnTopZone`, at most once in `Urgent Gap Seconds`, counted from the last warning. The layer is put back
+  in step with the tune if the browser lets them drift. A knock above the line adds `highDrop`.
 - Real time throughout: the big combo's freeze stops the game, not the sound. **The chain's big moment is once, at its end**
   (Yam, 2026-12-24): at `ChainClosed`, by `RobotsDropped` against the night lighting asset's combo milestones (`AudioMath.
   ChainEndTier`; no lighting asset = the audio asset's `Fallback Milestones`): below the first nothing, from the first the

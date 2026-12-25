@@ -8,7 +8,7 @@ that is how a before and an after are compared). For every sound that plays, in 
   over music  its level minus the music's at that moment (dB, ear-weighted, without lows: what a laptop speaker plays)
   in the mix  its level minus everything else that is playing (dB, the same way): below about -6 it is mostly covered
   stands out  share of plays louder than everything else in 4 or more of 24 frequency bands
-The quiet stretch is 30 s in which the player lets wolfbots climb: one reaches the line about every 1.6 s, a throw every 3 s.
+The peak is the louder ear in stereo, taking Unity's pan as equal power (it does not say). The quiet stretch is 30 s in which the player lets wolfbots climb: one reaches the line about every 1.6 s, a throw every 3 s.
 
 Both scenes are INVENTED (contacts every 0.12 to 0.30 s per falling ball, a 1 kg ball at 1.5 to 4.5 units/s, walls hit sideways and more softly).
 Use them to compare two mixes, not as a recording of the game. Needs ffmpeg and numpy.
@@ -88,6 +88,8 @@ def chain_scene(rng, robots=25):
     # what else a full wall throws in: a bomb, a bouncy peg, a split, a breach
     for t, cue in ((.9, "bombExploded"), (1.2, "pegBouncy"), (1.2, "pegBonus"), (1.5, "pegSplitter"), (1.5, "stoneSplit"), (1.9, "breach")): out.append((t + rng.uniform(0, .3), cue, 3, 0, rng.uniform(-.8, .8)))
     out.append((max(e[0] for e in out) + .05, "bigComboBoom", 0, robots, 0))
+    # one knock in five is up above the line: its prize sound
+    out += [(t + .09, "highDrop", 0, n, rng.uniform(-.8, .8)) for n, t in enumerate(starts) if rng.random() < .2]
     return out, [(t0, t0 + 1.4) for t0 in rng.uniform(-1, 2, 3)]   # who is above the line, from when to when
 
 
@@ -135,8 +137,8 @@ def play(mix, clips, scene, rng, seconds, music=None, tension=None, start=0):
         due = []
         while k < len(events) and events[k][0] <= now: due.append(events[k]); k += 1
         if near:
-            if now - near_at >= num("urgentQuietSeconds", 6): due.append((now, "dangerWarning", 0, 0, 0))
-            near_at = now
+            if now - near_at >= num("urgentGapSeconds", 15):
+                due.append((now, "dangerWarning", 0, 0, 0)); near_at = now
         for t, name, strength, n, x in due:
             c = mix.cue(name)
             if c is None: continue   # an older mix may not have this cue
@@ -214,7 +216,7 @@ def measure(mix, voices, bed, rows):
         rest = whole[at:at + WIN].copy(); rest[:len(x[:WIN])] -= x[:WIN]
         others, covered = bands(rest)
         rows[name].append((level - bands(bed[at:at + WIN])[1], level - covered, (hit > others).sum() >= 4))
-    return np.abs(whole).max()
+    return np.abs(mixdown(mix, voices, bed, stereo=True)).max()
 
 
 def table(rows, per=1):
@@ -222,6 +224,13 @@ def table(rows, per=1):
     for name, r in sorted(rows.items(), key=lambda kv: -np.median([x[0] for x in kv[1]])):
         r = np.array(r, float)
         print(f"{name:16}{len(r) / per:7.1f}{np.median(r[:, 0]):12.1f}{np.median(r[:, 1]):12.1f}{r[:, 2].mean():12.0%}")
+
+
+def climbers(rng, low, high, seconds=60):
+    """Nobody is knocked off: one reaches the line every low to high seconds and breaches."""
+    up, t = [], 2.
+    while t < seconds: up.append([t, t + LINE_TO_BREACH / CLIMB]); t += rng.uniform(low, high)
+    return [], up
 
 
 def main(cs, folder, song, layer="-", chains=100):
@@ -244,6 +253,13 @@ def main(cs, folder, song, layer="-", chains=100):
         peaks.append(sum(v[1] == "dangerWarning" for v in voices)); loud.append(warn)
     print(f"A QUIET STRETCH: 30 s of letting them climb, {many} times"); table(rows, many)
     print(f"warnings in 30 s: {np.mean(peaks):.1f}, sounding {np.mean(loud) / 30:.0%} of the time; the music sits at {np.mean(dips):.0%}; the line's layer averages {np.mean(layers):.0%}")
+
+    for low, high in ((1.1, 2.1), (4, 6), (7, 9)):
+        found = [sum(v[1] == "dangerWarning" for v in play(mix, clips, climbers(np.random.default_rng(k), low, high), np.random.default_rng(k), 60)[0]) for k in range(10)]
+        print(f"a breach every {low} to {high} s for a minute: {np.mean(found):.1f} warnings")
+    if tension is not None:
+        loud = lambda x: np.mean([10 ** (bands(x[i:i + WIN])[1] / 10) for i in range(0, 60 * SR, SR // 2)])
+        print(f"the line's layer when full: {10 * np.log10(loud(tension) / loud(music)) + 20 * np.log10(mix.number('tensionVolume', 0)):.1f} dB against the tune, ear-weighted")
 
 
 if __name__ == "__main__":

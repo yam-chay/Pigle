@@ -28,7 +28,7 @@ namespace Piglings.Presentation
     /// step back (MixTiers, Docs/Audio/mix.md; in code, because the Web mixer can't duck). Hits sit left or right by where in the
     /// barn they happen; the big moments stay in the middle.
     /// The warning line is a mood, not an alarm (Yam, 2026-12-25, LineTension): the more wolfbots near it, the fuller a low layer
-    /// under the night's tune. One warning when a breach is really near; a prize sound when one is knocked off from up there.
+    /// under the night's tune. A rare warning when a breach is really near; a prize sound when one is knocked off from up there.
     /// The chain's big moment happens once, when it ends (Yam, 2026-12-24): at ChainClosed, by the robots it dropped, against
     /// the lighting's combo milestones — below the first nothing, from the first the sting, from the top the big boom, which
     /// grows (volume, a sting layered under it, a deeper duck) with the chain's size up to a cap. Nothing plays mid-chain
@@ -90,6 +90,7 @@ namespace Piglings.Presentation
         private int[] _tier;           // each voice's tier; -1 = UI, never stepped back
         private readonly MixTiers _tiers = new MixTiers();
         private AudioSource[] _tension;        // one per deck, playing along with its tune
+        private float _nextAlignAt;
         private readonly LineTension _line = new LineTension();
         private readonly List<float> _heights = new List<float>();
         private float _musicLevel = 1f;        // quieter once the night has ended
@@ -285,7 +286,7 @@ namespace Piglings.Presentation
                 }
             }
             _line.Step(crowd, definition.TensionFullAt, definition.TensionRiseSeconds, definition.TensionFallSeconds, dt);
-            if (_line.Warn(near, now, definition.UrgentQuietSeconds)) Queue(SoundId.DangerWarning);
+            if (_line.Warn(near, now, definition.UrgentGapSeconds)) Queue(SoundId.DangerWarning);
         }
 
         // The chain's one big moment, at its end (Yam, 2026-12-24). The milestones are the night lighting asset's (the
@@ -406,6 +407,8 @@ namespace Piglings.Presentation
             if (flow != null && flow.State == FlowState.Descending) _descent = MusicDecks.DescentShare(flow.Daylight, definition.MusicDescentFadeFrom);
             float dip = now < _musicDuckUntil ? _musicDuckTo : 1f;
             _musicDuck = AudioMath.Approach(_musicDuck, dip, dip < _musicDuck ? definition.MusicDuckAttackSeconds : definition.MusicDuckReleaseSeconds, dt);
+            bool align = now >= _nextAlignAt;
+            if (align) _nextAlignAt = now + 1f;
             for (int i = 0; i < _music.Length; i++)
             {
                 if (_decks.Silent(i))
@@ -417,8 +420,20 @@ namespace Piglings.Presentation
                 float volume = _decks.Gain(i) * _musicLevel * _descent * _musicDuck * BusShare(AudioBus.Music);
                 _music[i].volume = volume;
                 _tension[i].volume = volume * _line.Level * definition.TensionVolume;
+                if (align) Align(_tension[i], _music[i]);
             }
         }
+
+        // The browser may start two compressed clips at different moments, or stop one. Once a second is enough, and it can't
+        // stutter if the browser reports its times roughly.
+        private static void Align(AudioSource layer, AudioSource tune)
+        {
+            if (layer.clip == null || !tune.isPlaying || tune.time >= layer.clip.length - MostApart) return;
+            if (!layer.isPlaying) layer.Play();
+            if (Mathf.Abs(layer.time - tune.time) > MostApart) layer.time = tune.time;
+        }
+
+        private const float MostApart = 0.1f;
 
         // One time through a tune, on the next deck. No clips for this mood = the music fades out.
         private void PlayPass(float fadeIn, float fadeOut)

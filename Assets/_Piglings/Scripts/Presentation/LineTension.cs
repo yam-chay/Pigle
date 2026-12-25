@@ -3,12 +3,12 @@ namespace Piglings.Presentation
     /// <summary>
     /// What the warning line sounds like (#123). Yam wants wolfbots high: a high one is a bigger drop. So the line is a prize as
     /// much as a threat, and it must not nag. How many are up there sets a calm layer under the music (Level), slowly;
-    /// the warning itself comes once, when a breach is really near, and not again until the roof has been quiet for a while.
+    /// the warning itself comes only when a breach is really near, and at most once in Gap seconds.
     /// Engine-free, checked by CoreCheck.
     /// </summary>
     public sealed class LineTension
     {
-        private float _lastNear = float.NegativeInfinity;
+        private float _lastWarned = float.NegativeInfinity;
 
         /// <summary>0 = nobody up there, 1 = Full At or more. The layer's volume.</summary>
         public float Level { get; private set; }
@@ -21,15 +21,15 @@ namespace Piglings.Presentation
         }
 
         /// <summary>
-        /// Near = a climber is about to breach. True only on the first one after Quiet seconds without any: when they come in a
-        /// row, the breaches speak for themselves. Call it every frame.
+        /// Near = a climber is about to breach. True when the last warning is at least Gap seconds old. Counted from the warning,
+        /// not from the last climber: a steady stream would otherwise never warn again, and a slow one would warn for each.
+        /// So no breach comes without a warning in the Gap seconds before it. Call it every frame.
         /// </summary>
-        public bool Warn(bool near, float now, float quiet)
+        public bool Warn(bool near, float now, float gap)
         {
-            if (!near) return false;
-            bool first = now - _lastNear >= quiet;
-            _lastNear = now;
-            return first;
+            if (!near || now - _lastWarned < gap) return false;
+            _lastWarned = now;
+            return true;
         }
 
         /// <summary>

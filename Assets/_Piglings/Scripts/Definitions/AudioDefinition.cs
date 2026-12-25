@@ -109,9 +109,9 @@ namespace Piglings.Definitions
         [SerializeField] private string sfxVolumeParameter = "SfxVolume";
         [SerializeField] private string uiVolumeParameter = "UiVolume";
         [Tooltip("0..1, set on the mixer as decibels. Without a mixer they multiply each sound directly.")]
-        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
-        [Tooltip("The headroom of the whole mix: the Web has no limiter, so above about 0.55 a big chain can clip (Tools/Audio/measure_mix.py).")]
-        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.54f;
+        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.27f;
+        [Tooltip("The headroom of the whole mix: the Web has no limiter, so above about 0.46 a big chain can clip in stereo (Tools/Audio/measure_mix.py). Change Music Volume by the same share, or the balance moves.")]
+        [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.46f;
         [SerializeField, Range(0f, 1f)] private float uiVolume = 0.8f;
 
         [Header("Budget (WebGL first)")]
@@ -191,8 +191,8 @@ namespace Piglings.Definitions
         [Header("The line (calm tension; Yam, 2026-12-25: high wolfbots are a prize too)")]
         [Tooltip("One low layer per night tune, in the same order (files nightTension_01…): it plays along with the tune and swells with how many wolfbots are up near the line.")]
         [SerializeField] private AudioClip[] nightTension;
-        [Tooltip("The layer's volume when it is full, next to the music's own.")]
-        [SerializeField, Range(0f, 1f)] private float tensionVolume = 0.9f;
+        [Tooltip("The layer's volume when it is full, next to the music's own. The file is as loud as the tune, so at 1 it is a second tune; it belongs clearly under it.")]
+        [SerializeField, Range(0f, 1f)] private float tensionVolume = 0.4f;
         [Tooltip("This many wolfbots above the line = full. Those just below it count in part.")]
         [SerializeField, Min(0.5f)] private float tensionFullAt = 4f;
         [Tooltip("How far below the line a wolfbot starts to count (world units).")]
@@ -202,8 +202,8 @@ namespace Piglings.Definitions
         [SerializeField, Min(0f)] private float tensionFallSeconds = 4f;
         [Tooltip("The one real warning: a wolfbot is this close below the roof line (world units). They climb about half a unit a second and take the roof about a quarter of a unit below it.")]
         [SerializeField, Min(0f)] private float urgentBelowRoof = 0.7f;
-        [Tooltip("The warning comes again only after this long with nobody that close: when they come in a row, the breaches speak for themselves.")]
-        [SerializeField, Min(0f)] private float urgentQuietSeconds = 6f;
+        [Tooltip("At least this long from one warning to the next, however many come. Every breach has had a warning within this time.")]
+        [SerializeField, Min(0f)] private float urgentGapSeconds = 15f;
 
         [Header("Music (never silent while a scene plays: #123)")]
         [Tooltip("Night tunes, files nightMusic_01, _02… Each night opens with its own: night 1 the first, night 2 the second… round again.")]
@@ -275,9 +275,9 @@ namespace Piglings.Definitions
         [SerializeField] private AudioCue stoneStolen = new AudioCue { tier = MixTier.Key, maxVoices = 2, priority = 7, volume = 0.45f };
         [SerializeField] private AudioCue stoneAdded = new AudioCue { tier = MixTier.Small, levelSemitones = 1f, levelOnScale = true, maxVoices = 4, cooldown = 0f, priority = 5, pitchJitterSemitones = 0f };
         [SerializeField] private AudioCue dangerWarning = new AudioCue { tier = MixTier.Key, maxVoices = 1, cooldown = 1.2f, priority = 10, pitchJitterSemitones = 0f, volume = 0.9f };
-        [Tooltip("A wolfbot knocked off from above the line: the prize for letting it climb. It answers the knock this much later, so the two aren't one blur.")]
+        [Tooltip("A wolfbot knocked off from above the line: the prize for letting it climb. A Hit, not a Key: it must not push the chain's melody down. It answers the knock this much later, so the two aren't one blur.")]
         [SerializeField, Range(0f, 0.5f)] private float highDropDelaySeconds = 0.09f;
-        [SerializeField] private AudioCue highDrop = new AudioCue { tier = MixTier.Key, maxVoices = 2, cooldown = 0.25f, priority = 8, pitchJitterSemitones = 1f, volume = 0.7f };
+        [SerializeField] private AudioCue highDrop = new AudioCue { tier = MixTier.Hit, maxVoices = 2, cooldown = 0.25f, priority = 8, pitchJitterSemitones = 1f, volume = 0.7f };
         [SerializeField] private AudioCue comboMilestone = new AudioCue { tier = MixTier.Moment, levelSemitones = 4f, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f, volume = 0.6f };
         [SerializeField] private AudioCue bigComboBoom = new AudioCue { tier = MixTier.Moment, maxVoices = 1, cooldown = 0.5f, priority = 10, pitchJitterSemitones = 0.3f, volume = 1f };
         [SerializeField] private AudioCue hourReached = new AudioCue { tier = MixTier.Moment, levelSemitones = 2f, levelOnScale = true, maxVoices = 1, priority = 9, pitchJitterSemitones = 0f, volume = 0.85f };
@@ -321,7 +321,7 @@ namespace Piglings.Definitions
         public float TensionFallSeconds => tensionFallSeconds;
         public float UrgentBelowRoof => urgentBelowRoof;
         public float HighDropDelaySeconds => highDropDelaySeconds;
-        public float UrgentQuietSeconds => urgentQuietSeconds;
+        public float UrgentGapSeconds => urgentGapSeconds;
         public float ChainPitchCapSemitones => chainPitchCapSemitones;
         public float LevelPitchCapSemitones => levelPitchCapSemitones;
         public int[] FallbackMilestones => fallbackMilestones;

@@ -72,9 +72,14 @@ static void AudioChecks(){
    var l=new LineTension(); for(int i=0;i<60;i++) l.Step(4f,4f,3f,4f,1f/60f); float one=l.Level; for(int i=0;i<600;i++) l.Step(9f,4f,3f,4f,1f/60f);
    Check(one>0.3f && one<0.35f && l.Level==1f,"line: the layer swells slowly (a third after 1 s of 3) and never past full");
    for(int i=0;i<600;i++) l.Step(2f,4f,3f,4f,1f/60f); Check(Near(l.Level,0.5f,1e-3f),"line: half the wolfbots, half the layer");
-   int warned=0; l=new LineTension(); for(float t=0f;t<60f;t+=0.1f) if(l.Warn(t%2f<1f,t,6f)) warned++;
-   Check(warned==1,"line: wolfbots about to breach every 2 s for a minute = one warning, not thirty");
-   Check(!l.Warn(false,70f,6f) && l.Warn(true,71f,6f) && !l.Warn(true,71.1f,6f),"line: after a quiet spell the next one warns again, once"); }
+   // Nobody knocked off: each climber is near for its last 1.1 s, then breaches. Late = a breach with no warning in the 15 s before it.
+   (int warned,int late) Spawn(float every){ var w=new LineTension(); int n=0,miss=0; float last=-99f; for(int f=0;f<3600;f++){ float t=f/60f; float since=(t%every)-(every-1.1f);
+       bool near=every<=1.1f || since>=0f; if(w.Warn(near,t,15f)){ n++; last=t; } if(f%(int)(every*60)==(int)(every*60)-1 && t-last>15f) miss++; } return (n,miss); }
+   var slow=Spawn(8f); var mid=Spawn(5f); var steady=Spawn(1.6f); var crowd=Spawn(1f);
+   Check(slow.warned>=3 && slow.warned<=4 && mid.warned>=3 && mid.warned<=4,"line: slow nights (a breach every 5 or 8 s) = 3 or 4 warnings a minute, not one for each");
+   Check(steady.warned==4 && crowd.warned==4,"line: steady nights (a breach every 1.6 s, or somebody always near) = still 4 a minute, it never falls silent");
+   Check(slow.late==0 && mid.late==0 && steady.late==0 && crowd.late==0,"line: no breach comes without a warning in the 15 s before it, slow or steady");
+   l=new LineTension(); Check(!l.Warn(false,70f,15f) && l.Warn(true,71f,15f) && !l.Warn(true,71.1f,15f) && !l.Warn(true,85.9f,15f) && l.Warn(true,86f,15f),"line: a lone climber after a quiet spell warns at once; the next no sooner than the gap"); }
  Check(Near(AudioMath.Ratio(12f),2f) && Near(AudioMath.Ratio(-12f),0.5f) && Near(AudioMath.Ratio(0f),1f),"audio: +12 semitones = an octave up (×2)");
  Check(AudioMath.Pitch(40f,0.5f,1.9f)==1.9f && AudioMath.Pitch(-40f,0.5f,1.9f)==0.5f,"audio: the final pitch is clamped to Min / Max Pitch");
  Check(AudioMath.Pitch(-40f,-1f,1.9f)>0f && AudioMath.Pitch(0f,2f,1f)==2f,"audio: the pitch is always positive (the Web plays no negative pitch), and a max below min can't invert it");

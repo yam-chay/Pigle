@@ -47,22 +47,27 @@ namespace Piglings.EditorTools
 
         private static int Missing(string what) { Debug.LogError("test build: missing " + what); return 1; }
 
-        // Short sounds: mono, decompressed. Music: stereo, compressed in memory (the browser's budget, Docs/Audio).
+        // Long, and a few hundredths of a second late is fine: compressed in memory, or they would take a third of the sound's budget.
+        private static readonly string[] LongCues = { "nightAmbience", "nightWon", "nightLost", "dawnReached", "postRunAppear", "bigComboBoom", "hourReached", "breach", "comboMilestone" };
+
+        // Short sounds: mono, decompressed (the Long Cues stay compressed). Music: stereo, compressed in memory (the browser's budget, Docs/Audio).
         private static int Sounds()
         {
             if (!AssetDatabase.IsValidFolder(Sound)) return Missing(Sound);
             var names = AssetDatabase.FindAssets("t:AudioClip", new[] { Sound }).Select(AssetDatabase.GUIDToAssetPath).ToList();
             int problems = 0;
-            foreach (var needed in new[] { "nightMusic_01", "nightMusic_02", "dayMusic_01", "pegBonus_01", "pegGravity_01", "uiOpen_01", "uiBack_01" })
+            foreach (var needed in new[] { "nightMusic_01", "nightMusic_02", "dayMusic_01", "pegBonus_01", "pegGravity_01", "uiOpen_01", "uiBack_01", "nightTension_01", "nightTension_02", "highDrop_01" })
                 if (!names.Any(p => System.IO.Path.GetFileNameWithoutExtension(p) == needed)) problems += Missing($"the sound {needed} in {Sound}");
             foreach (var path in names)
             {
                 bool music = path.Contains("/Music/");
                 if (!(AssetImporter.GetAtPath(path) is AudioImporter importer)) continue;
                 var s = importer.defaultSampleSettings;
-                var load = music ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                bool stays = music || LongCues.Any(c => System.IO.Path.GetFileName(path).StartsWith(c + "_"));
+                var load = stays ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
                 float quality = music ? 0.4f : 0.5f;
-                bool keepRate = music || System.IO.Path.GetFileName(path).StartsWith("pegBonus_");   // coins need their highs
+                string file = System.IO.Path.GetFileName(path);
+                bool keepRate = music || file.StartsWith("pegBonus_") || file.StartsWith("pegRecharged_");   // coins and the hiss need their highs
                 var rate = keepRate ? AudioSampleRateSetting.PreserveSampleRate : AudioSampleRateSetting.OverrideSampleRate;
                 bool right = importer.forceToMono == !music && s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis
                              && Mathf.Approximately(s.quality, quality) && s.sampleRateSetting == rate && (keepRate || s.sampleRateOverride == 22050) && s.preloadAudioData;

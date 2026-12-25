@@ -43,7 +43,7 @@ toy-like, never harsh. Hits are short and dry; the big moments (boom, dawn) are 
   -10 → +11, ball on wall -11 → +7 (before: 40 chains). Four things did it: the clips (walls crack and clank, not thud; hits pressed fuller),
   the music (0.4 → 0.32, and less of it around 2 kHz), a dip of the music under hard hits (`Ducks Music`, to 60 %, back over
   1.2 s), and ordinary hits playing louder (`Strength Full At` 6 → 5, `Quietest Hit` 0.25 → 0.35).
-- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.45 then, 0.54 now). In the same 200 chains, each with a bomb, special pegs, the
+- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.45 then, 0.46 now). In the same 200 chains, each with a bomb, special pegs, the
   danger warning and the boom, the median peak is 0.70 of full scale; 1 chain in 200 passes it, by 1 to 5 %.
 - **Hour chime and refilled stones** climb the same scale.
 - **The music never stops** (Yam, 2026-12-24, #123: it stopped for some seconds and came back; it did not play before the first throw or in
@@ -90,7 +90,7 @@ Every number above is on the `AudioDefinition` asset. A simulated 7-minute night
 
 | Event | What the player hears | Cue | Driven by | Var. | Pri. | Limit | P |
 |---|---|---|---|---|---|---|---|
-| a climber within `Urgent Below Roof` (0.7) of the roof, after 6 s with nobody there | **a breach is near**: two round, low wooden notes, used by nothing else. Not per wolfbot at the line (Yam, 2026-12-25; `mix.md`) | `dangerWarning` | — | 1 | 10 | 1 / 1.2 | 1 |
+| a climber within `Urgent Below Roof` (0.7) of the roof, at most once in 15 s | **a breach is near**: two round, low wooden notes, used by nothing else. Not per wolfbot at the line (Yam, 2026-12-25; `mix.md`) | `dangerWarning` | — | 1 | 10 | 1 / 1.2 | 1 |
 | `RobotKnocked` above the golden line | the prize for letting it climb: a small bell sliding down, 0.09 s after the knock | `highDrop` | — | 4 | 8 | 2 / 0.25 | 2 |
 | wolfbots near or above the line, all the time | the tune's low layer swells with how many | `nightTension` (one per night tune) | how many | 1 per tune | — | — | 2 |
 | `RobotBreached` | a robot clambering onto the perch, clank + grumble | `breach` | — | 4 | 8 | 2 / 0.2 | 2 |
@@ -147,14 +147,14 @@ All three are arrangements of one CC0 track (`Tools/Audio/build_music.py`), so t
   desktop; Web uses AAC whatever is set. Preload Audio Data on.
 - **Import settings (music):** stereo, Load Type **Compressed In Memory** (Unity's advice for Web music), quality 0.4, keep the
   source a WAV for clean loop points.
-- **Import settings (exceptions):** `pegRecharged` and `pegBonus` keep **44 100 Hz** (hiss and coins live above 8 kHz). `nightAmbience`, `nightWon`, `nightLost`, `dawnReached`, `postRunAppear` → **Compressed In Memory**:
+- **Import settings (exceptions):** `pegRecharged` and `pegBonus` keep **44 100 Hz** (hiss and coins live above 8 kHz). `nightAmbience`, `nightWon`, `nightLost`, `dawnReached`, `postRunAppear`, `bigComboBoom`, `hourReached`, `breach`, `comboMilestone` → **Compressed In Memory**
+  (`Piglings ▸ Test build ▸ Set up open scene` sets all of this):
   they are long and a few hundredths of a second late is fine.
 - **Provenance data:** the WAVs handed over carry about 6 KB of C2PA metadata each (added by the outputs folder, not by the script). Leave it.
-- **Memory estimate (212 clips, 2026-12-25):** on the Web, Decompress On Load clips are decoded to **32-bit float at the
-  AudioContext's rate (usually 48 kHz)**: 50 s of clips ≈ **9.6 MB**. The five cues above stay compressed (≈ 0.3 MB). The three music files
-  **must stay Compressed In Memory** (≈ 4.1 MB). **Total ≈ 14 MB in memory. Budget: 15 MB** (was 11). The 11 was our own estimate for one tune, not a browser limit; Yam asked for a morning and
-  more night tunes, which add about 2.5 MB. ≈ 5 MB download. If it must shrink: `hourReached`, `breach` and `comboMilestone` to Compressed In Memory (about
-  -1.2 MB), then a lower music quality. With the mix pass: 216 clips (+0.2 MB) and the two `nightTension` files (+0.5 MB, also Compressed In Memory): **≈ 14.7 MB, close to the budget**. #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
+- **Memory estimate (216 clips, 2026-12-25):** on the Web, Decompress On Load clips are decoded to **32-bit float at the AudioContext's rate (usually
+  48 kHz)**: 40 s of clips ≈ **7.7 MB**. The nine long cues stay compressed (≈ 0.4 MB), and so must the five music files (≈ 4.5 MB). **Total ≈ 12.6 MB of the
+  15 MB budget**, our own estimate and not a browser limit. New long clips (pig voices, #124) go on the same list, `TestBuildTool.LongCues`. If it must shrink
+  further: a lower music quality. #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
 - **iOS Silent Mode:** Unity's Web page notes that Decompress On Load clips may be inaudible on iOS in Silent Mode
   (Compressed In Memory ones play). Matters only if the itch build is played on iPhones; then the fix is a setting per clip.
 - **Browser unlock:** browsers hold back all sound until the first click / key. The music is already running then, so it comes in with
