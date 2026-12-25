@@ -17,7 +17,7 @@ MonoBehaviour:
   manyWolves: '{count} wolfbots'
   hourTitle: "HOUR {hour} STRIKES \xB7 \xD7{mult}"
   dawnTitle: I SEE DAWN!
-  hourGap: 'hour {hour}: {from} to {to}'
+  hourGap: 'Hour {hour}: {from} to {to}'
   scoreLine: '{score} / {target}'
   scoreAtDawn: '{score}'
   throwRow: "{score} \xD7 {mult} \xD7 H{hour}"
@@ -39,26 +39,26 @@ MonoBehaviour:
   hourRow: Hour {hour}
   biggestChain: "{wolves} \xB7 depth {depth}"
   stones: "{thrown} thrown \xB7 {stolen} stolen"
-  recordDepth: depth {depth}
+  recordDepth: Depth {depth}
   wolvesTonight: +{count}
   wolvesTotal: '{count} in all'
   stoneHits: +{hits} hits
-  stonesGrew: "{before} \u2192 {after} stones"
+  stonesGrew: "{before} \u203A {after} stones"
   stoneCount: '{count} stones'
-  fullyEvolved: as good as stones get
-  nextEvolution: evolves at {stones}
+  fullyEvolved: As good as stones get
+  nextEvolution: Evolves at {stones}
   evolutionPoint: '{stones}'
-  copiesGrew: "{before} \u2192 {after}"
+  copiesGrew: "{before} \u203A {after}"
   copies: '{count}'
-  pegUnlocked: earned at dawn, night {night}
+  pegUnlocked: Earned at dawn, night {night}
   pegNextFollowUp: '{copies} copies: {count} pegs in a row'
-  pegAtMax: full
+  pegAtMax: Full
   buttonRetry: Try the night again
   buttonToBarn: To the barn
   buttonNextNight: Next night
   depthCardMult: "\xD7{mult}"
-  depthCardDepth: depth {depth}
-  depthCardDeepest: depth {depth}+
+  depthCardDepth: Depth {depth}
+  depthCardDeepest: Depth {depth}+
   hoursCardMult: "\xD7{mult}"
   hoursCardHour: '{hour}'
   labelStartNight: Let night fall
@@ -80,6 +80,32 @@ MonoBehaviour:
   labelLevelUp: Level up
   labelEvolved: It evolved
   labelStoneGained: +1 stone
+  labelNightMapTitle: THE NIGHTS
+  labelPegPickerTitle: PEGS
+  labelWeaponPickerTitle: WEAPONS
+  labelTonight: Tonight
+  labelEquipped: Equipped
+  labelPegIn: In
+  nightMapName: Night {night}
+  nightMapContents: "{hours} hours \xB7 {slices} slices \xB7 {wolfbots}"
+  nightMapRewardOpen: Dawn unlocks {rewards}
+  nightMapNothingNew: Dawn unlocks nothing new
+  nightMapRewardWon: "Dawn reached \xB7 unlocked {rewards}"
+  nightMapWon: Dawn reached
+  nightMapLocked: "Locked \xB7 dawn on night {night} opens it"
+  rewardJoin: ' + '
+  rewardPeg: '{peg}'
+  rewardOneSlice: 1 slice
+  rewardSlices: '{count} slices'
+  pickerOneCopy: 1 copy
+  pickerCopies: '{count} copies'
+  pickerLocked: Locked
+  pickerUnlockOn: Unlocks at dawn, night {night}
+  pegPickerPick: "{title} \xB7 pick {count} for the night"
+  pegPlaceEmpty: Empty
+  pegShelfFull: Take one off first
+  pegLastOne: At least one goes in
+  pegNew: New
   titlePlay: Play
   titleContinue: Continue
   titleResetSave: Reset save

@@ -1,0 +1,165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb3c12cb4f0f094497858c6a5a1a36c, type: 3}
+  m_Name: WideBarn
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.WideBarnDefinition
+  on: 1
+  narrowFloors: 2
+  mostExtraColumns: 3
+  columnWidth: 1.1
+  sprites:
+  - narrow: {fileID: 21300000, guid: 4589435be9789ca43a736cfdd88f4db5, type: 3}
+    wider:
+    - {fileID: 21300000, guid: 8450acd39fae572da94fc02802348b6d, type: 3}
+    - {fileID: 21300000, guid: d7ae68d2ab5c5cfca4b1e63dda0dbdf1, type: 3}
+    - {fileID: 21300000, guid: a967d31b6a02520eb5505d66d781ffad, type: 3}
+  - narrow: {fileID: 21300000, guid: e68f2254081e5339a066bcd5d911cc59, type: 3}
+    wider:
+    - {fileID: 21300000, guid: 89e26bbf1f88540283164f05b4f22b1a, type: 3}
+    - {fileID: 21300000, guid: 67480d8d83f45981b255bf3020917fb0, type: 3}
+    - {fileID: 21300000, guid: 946a05d1fd9e517ebd53540da87c7b49, type: 3}
+  - narrow: {fileID: 21300000, guid: e9d684860622e634ab29a8eeecdccf3d, type: 3}
+    wider:
+    - {fileID: 21300000, guid: f234ea2bac405e65aacfbd8114b9153a, type: 3}
+    - {fileID: 21300000, guid: 14fb49d040fd50baae37a13b5a4795d5, type: 3}
+    - {fileID: 21300000, guid: 41cddde6bc165f5b954b2beb21ec6451, type: 3}
+  - narrow: {fileID: 21300000, guid: 04806ff432315defbda251eceb046e6c, type: 3}
+    wider:
+    - {fileID: 21300000, guid: fc6f17ec6b87565cb4788c8d8c2dfbae, type: 3}
+    - {fileID: 21300000, guid: 99db546f2db053a081d587b23f6959d8, type: 3}
+    - {fileID: 21300000, guid: a54637b44bb35a8baf28620c33e2ba71, type: 3}
+  - narrow: {fileID: 21300000, guid: 03ad35d3b3dd79c4a814c549266f78d3, type: 3}
+    wider:
+    - {fileID: 21300000, guid: 0f6c58a531855adf9cfd1d1132665333, type: 3}
+    - {fileID: 21300000, guid: ab5be1a291ea5c5ab4f4b12d0f05e634, type: 3}
+    - {fileID: 21300000, guid: 73c46925bcf0591f9b87e3c76d4522c2, type: 3}
+  - narrow: {fileID: 21300000, guid: 8e3f5dad55655bc6a6f5adbd49cbb123, type: 3}
+    wider:
+    - {fileID: 21300000, guid: 0c282ab9fd825529a0d80a2f6d3561fd, type: 3}
+    - {fileID: 21300000, guid: 8e8409f93e6f5fcc93ea0da732c0cf5e, type: 3}
+    - {fileID: 21300000, guid: 58bcbb76681851a19cceda38fc976df0, type: 3}
+  - narrow: {fileID: 21300000, guid: 3621e2efc9a14c2459a255e12627781e, type: 3}
+    wider:
+    - {fileID: 21300000, guid: efb4e674ea5e53ca86506fa938187ede, type: 3}
+    - {fileID: 21300000, guid: 71c6cf9a8e1057db82f9acd31a50fa0a, type: 3}
+    - {fileID: 21300000, guid: 9028def2d8ed5f368575e2657d08b204, type: 3}
+  - narrow: {fileID: 21300000, guid: 38af214eacb05015933a4da7a4f46c1d, type: 3}
+    wider:
+    - {fileID: 21300000, guid: cc78b24d62795a13aae5ee60b17c5755, type: 3}
+    - {fileID: 21300000, guid: 6e38583214a25443a9f9183c8c3a3e88, type: 3}
+    - {fileID: 21300000, guid: 1bd9c81b773e5dd189274e4a8a6cfa71, type: 3}
+  - narrow: {fileID: 21300000, guid: ac16598972da9db46bcfefdf156328db, type: 3}
+    wider:
+    - {fileID: 21300000, guid: 0e356a636e975361af193d41831b83d8, type: 3}
+    - {fileID: 21300000, guid: 7a0b8cb0eae858f9bdfa667a6eeaa6ca, type: 3}
+    - {fileID: 21300000, guid: b52d9ea1969b5966a81a5ddcf945dea1, type: 3}
+  - narrow: {fileID: 21300000, guid: 7569ca70d5669cf41940c9bf05e1ca26, type: 3}
+    wider:
+    - {fileID: 21300000, guid: cd1fd49f95bc5589adcb3257112fcb00, type: 3}
+    - {fileID: 21300000, guid: 5ff98e5c1bc355b5b300e4bc689f98c3, type: 3}
+    - {fileID: 21300000, guid: 182632eb653958129a9db82db17adcd3, type: 3}
+  - narrow: {fileID: 21300000, guid: 7164a76863b2a71488a6e1443f87fea6, type: 3}
+    wider:
+    - {fileID: 21300000, guid: 1f7a3d15e0925d719f635ca873c86d0e, type: 3}
+    - {fileID: 21300000, guid: b6d1248e2b765dfcb2c990db452f7de0, type: 3}
+    - {fileID: 21300000, guid: 44e652ef78405fa5a37050c8c67ae758, type: 3}
+  nights:
+  - night: {fileID: 11400000, guid: cb878086a9458a34a909a9eda22d4e00, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: bcf66cc91d28abd458002fdb12723e19, type: 2}
+    ownWidth: 1
+    extraColumns: 1
+    climbSpeed: 0.8
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 7de4a8ffbfea7f843a6c331594f09506, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 58bc895e88bd02e408e9942be7817f5d, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 3f672aa5176394a47ab6bce1dd0f859c, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: de43ff6aef8e4e743a8ec9cd465b3ab1, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: d4adc3700e6dfca439c5c9821e4f1080, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 0405d605ebad59d4faee39be44720315, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 687dc5485d8bcd94ba07f4c5b1691441, type: 2}
+    ownWidth: 1
+    extraColumns: 0
+    climbSpeed: 0
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: f05f548a7575e9e4f8b9286840caa8e1, type: 2}
+    ownWidth: 1
+    extraColumns: 1
+    climbSpeed: 0.8
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 56db468a3acc4874b86340a7b6c832db, type: 2}
+    ownWidth: 1
+    extraColumns: 1
+    climbSpeed: 0.8
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 0150f58b00b5b1e479f14f3b525b3931, type: 2}
+    ownWidth: 1
+    extraColumns: 1
+    climbSpeed: 0.8
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 4f6453e406fe7e942a0ddc73b6718b0b, type: 2}
+    ownWidth: 1
+    extraColumns: 1
+    climbSpeed: 0.8
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: ba4890b5c80aa73409e6ed5aa902da5d, type: 2}
+    ownWidth: 1
+    extraColumns: 2
+    climbSpeed: 0.65
+    spawnInterval: 0
+    thresholds: 
+  - night: {fileID: 11400000, guid: 498698a76f8ba4246ba36eca55551dd8, type: 2}
+    ownWidth: 1
+    extraColumns: 2
+    climbSpeed: 0.65
+    spawnInterval: 0
+    thresholds: 

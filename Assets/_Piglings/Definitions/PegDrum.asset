@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a84ff71c3c5bf724eb97f3b35eaaca71, type: 3}
+  m_Name: PegDrum
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.PegDrumDefinition
+  drumCentre: {x: 0, y: 0.02}
+  drumWidth: 0.97
+  drumRadius: 0.323
+  capWidth: 0.118
+  holesInRow: 6
+  pegSize: 0.118
+  shelfCentre: {x: 0, y: -0.5}
+  shelfGap: 0.192
+  shelfPegSize: 0.133
+  dropReach: 0.15
+  closeUpAir: 0.16
+  cornerShade: 0.7

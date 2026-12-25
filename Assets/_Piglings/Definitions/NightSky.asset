@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6f1148ed99c3a540a032c32dbb35f07, type: 3}
+  m_Name: NightSky
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.NightSkyDefinition
+  skies:
+  - top: {r: 0.098, g: 0.078, b: 0.188, a: 1}
+    bottom: {r: 0.29, g: 0.184, b: 0.369, a: 1}
+  - top: {r: 0.063, g: 0.106, b: 0.227, a: 1}
+    bottom: {r: 0.184, g: 0.29, b: 0.459, a: 1}
+  - top: {r: 0.114, g: 0.063, b: 0.149, a: 1}
+    bottom: {r: 0.478, g: 0.176, b: 0.298, a: 1}
+  - top: {r: 0.043, g: 0.122, b: 0.176, a: 1}
+    bottom: {r: 0.122, g: 0.373, b: 0.4, a: 1}
+  - top: {r: 0.11, g: 0.071, b: 0.22, a: 1}
+    bottom: {r: 0.357, g: 0.227, b: 0.573, a: 1}
+  - top: {r: 0.129, g: 0.063, b: 0.102, a: 1}
+    bottom: {r: 0.541, g: 0.251, b: 0.188, a: 1}
+  farHills: {r: 0.122, g: 0.098, b: 0.212, a: 1}
+  nearHills: {r: 0.09, g: 0.071, b: 0.165, a: 1}
+  ground: {r: 0.071, g: 0.051, b: 0.125, a: 1}
+  smallStars: 60
+  haloReach: 2.8
+  halo: 0.55
+  barnLights: 0.15
