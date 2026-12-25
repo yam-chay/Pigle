@@ -51,6 +51,9 @@ namespace Piglings.Presentation
         private float _totalLife;
         private float _seed;            // so two popups don't shake in step
 
+        /// <summary>How far it drifts up from where it was put (world units).</summary>
+        public float Rise => rise;
+
         private void Reset() => label = GetComponent<TMP_Text>();
 
         /// <summary>

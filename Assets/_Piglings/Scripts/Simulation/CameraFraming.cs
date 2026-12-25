@@ -86,12 +86,15 @@ namespace Piglings.Simulation
         /// <summary>
         /// The Night frame from the built tower: a fixed bottom (<paramref name="bottomY"/>, where the wall's play area
         /// starts — the same on every night) up to <paramref name="topY"/> (the roof: Barn_Top and the pig). A taller
-        /// tower zooms out upward; the bottom never moves.
+        /// tower zooms out upward; the bottom never moves. <paramref name="skyShare"/> of the picture (#139: 0.15) stays free
+        /// over the roof, for the night's stars: the camera stands that much further back.
         /// </summary>
-        public static CameraPose Night(float bottomY, float topY)
+        public static CameraPose Night(float bottomY, float topY, float skyShare = 0f)
         {
             if (topY < bottomY) { float swap = topY; topY = bottomY; bottomY = swap; }
-            return new CameraPose((topY + bottomY) / 2f, Math.Max(0.01f, (topY - bottomY) / 2f));
+            float sky = skyShare < 0f ? 0f : skyShare > 0.9f ? 0.9f : skyShare;
+            float size = Math.Max(0.01f, (topY - bottomY) / (1f - sky) / 2f);
+            return new CameraPose(bottomY + size, size);
         }
 
         /// <summary>

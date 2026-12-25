@@ -17,11 +17,33 @@ namespace Piglings.EditorTools
     /// </summary>
     internal static class UiWordingTool
     {
+        /// <summary>
+        /// The hour ladder's title stays up the whole hour (#139), so the hour doesn't "strike" there any more. Only the old words are changed: a title
+        /// written by hand since then stays.
+        /// </summary>
+        public static int HourTitle()
+        {
+            int changed = 0;
+            foreach (var path in AssetDatabase.FindAssets("t:UiTextsDefinition").Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var so = new SerializedObject(AssetDatabase.LoadAssetAtPath<UiTextsDefinition>(path));
+                var title = so.FindProperty("hourTitle");
+                if (title.stringValue != "HOUR {hour} STRIKES · ×{mult}") continue;
+                title.stringValue = "HOUR {hour} · ×{mult}";
+                so.ApplyModifiedPropertiesWithoutUndo();
+                Debug.Log($"capitals: {path} ▸ hourTitle is now \"{title.stringValue}\"");
+                changed++;
+            }
+            if (changed > 0) AssetDatabase.SaveAssets();
+            return changed;
+        }
+
         [MenuItem("Piglings/UI/4. One rule for capitals")]
         public static void Apply()
         {
             if (EditorApplication.isPlaying) { Debug.LogError("capitals: leave Play mode first."); return; }
             int assets = 0, scene = 0;
+            assets += HourTitle();
             foreach (var path in AssetDatabase.FindAssets("t:UiTextsDefinition").Select(AssetDatabase.GUIDToAssetPath))
             {
                 var so = new SerializedObject(AssetDatabase.LoadAssetAtPath<UiTextsDefinition>(path));
