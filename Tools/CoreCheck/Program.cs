@@ -32,6 +32,7 @@ static void Main(){
  SplitterChecks();
  BombChecks();
  CampaignChecks();
+ LinearNightsChecks();
  FlowChecks();
  BarnChecks();
  PostRunChecks();

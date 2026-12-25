@@ -266,7 +266,7 @@ namespace Piglings.Simulation
         }
 
         private CameraPose TowerPoseAt(float topY, float below = 0f) =>
-            CameraFraming.Tower(towerBottomY - below, topY + towerAboveTop, towerHalfWidth + tower.WidthFor(tower.FloorsAt(topY)).Grow, towerMargin, cam != null ? cam.aspect : 16f / 9f);
+            CameraFraming.Tower(towerBottomY - below, topY + towerAboveTop, towerHalfWidth + tower.Width.Grow, towerMargin, cam != null ? cam.aspect : 16f / 9f);
 
         // The pose without the nudge (what a move starts from).
         private CameraPose Current() => new CameraPose(transform.position.y - _nudge.y, cam.orthographicSize / Mathf.Max(0.01f, 1f - _zoom),

@@ -76,7 +76,7 @@ namespace Piglings.Meta
                 ["weapons"] = weapons,
                 ["robots"] = robots,
                 ["pegs"] = pegs,
-                ["campaign"] = new JObject { ["night"] = profile.CurrentNight, ["dawns"] = dawns, ["startInNight"] = profile.StartInNight },
+                ["campaign"] = new JObject { ["night"] = profile.CurrentNight, ["nightId"] = profile.CurrentNightId, ["dawns"] = dawns, ["startInNight"] = profile.StartInNight },
                 ["tower"] = new JArray(profile.Tower),
                 ["shelf"] = new JArray(profile.Shelf),
                 ["seenPegs"] = new JArray(profile.SeenPegs),
@@ -150,6 +150,9 @@ namespace Piglings.Meta
             if (campaign != null)
             {
                 if (!ReadField(campaign, "campaign", "night", ref result.CurrentNight, ref problem)) return ProfileReadResult.Corrupt;
+                var nightId = campaign["nightId"];   // #135: missing in an older save
+                if (nightId != null && nightId.Type != JTokenType.String) { problem = "campaign.nightId isn't text"; return ProfileReadResult.Corrupt; }
+                if (nightId != null) result.CurrentNightId = (string)nightId;
                 if (!ReadFlag(campaign, "campaign", "startInNight", ref result.StartInNight, ref problem)) return ProfileReadResult.Corrupt;
                 if (!ReadSection(campaign, "dawns", out var dawns, ref problem)) return ProfileReadResult.Corrupt;
                 if (dawns != null)

@@ -60,7 +60,12 @@ namespace Piglings.Meta
         public void SetStartInNight(bool on) => Profile.StartInNight = on;
 
         /// <summary>Where the player is in the campaign (0 = the first night). Retry keeps it; Next moves it on.</summary>
-        public void SetCurrentNight(int index) => Profile.CurrentNight = index < 0 ? 0 : index;
+        /// <paramref name="id"/>: the same night's id, so the save finds it again if the campaign's order changes.
+        public void SetCurrentNight(int index, string id = null)
+        {
+            Profile.CurrentNight = index < 0 ? 0 : index;
+            Profile.CurrentNightId = id ?? "";
+        }
 
         /// <summary>
         /// The player's tower (R3: one tower for the whole campaign): tonight's slices, bottom → top, overwrite the bottom of

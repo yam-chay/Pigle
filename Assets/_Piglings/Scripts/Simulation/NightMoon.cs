@@ -218,7 +218,8 @@ namespace Piglings.Simulation
         {
             Night = Mathf.Clamp(Mathf.RoundToInt(position), 0, _path.Count - 1);
             if (!_path.IsOpen(Night)) Night = _path.Nearest(position);
-            towerChange.Hold(_path.FloorsAt(position));
+            // Its height and width go through every night on the way, a locked one too.
+            towerChange.Hold(_path.FloorsAt(position), session.WidthOn(Mathf.Clamp(Mathf.RoundToInt(position), 0, _path.Count - 1)));
         }
 
         private bool TakeTower() => towerChange.Take(session.SlicesFor(_path.MostFloors()));

@@ -81,7 +81,7 @@ namespace Piglings.Presentation
         private int _linesForSlices = -1;   // the tower shape the floor lines were placed for
         private float _linesForTop = float.NaN;
         private int _linesForWidth = -1;   // hold columns more than the narrow barn (#129)
-        private int _dangerForWidth;       // the danger line's shape was written for this many (0 = the scene's own)
+        private float _dangerGrow;         // the danger line's shape was written this much longer (0 = the scene's own)
         private Vector2 _linesShape = new Vector2(float.NaN, float.NaN);   // the rectangle the clones were given last
 
         private float _dawnAt = -1f;   // Time.time of DawnReached; -1 = not yet
@@ -695,7 +695,7 @@ namespace Piglings.Presentation
             // to switch between matching and not. Normal Map Distance can't be set at runtime (Light2D keeps it private):
             // step 3 writes the floor value, 1, the same as the danger line's.
             // A wider barn's lines are longer.
-            var shape = (match ? definition.DangerLineSize : definition.FloorLineSize) + new Vector2(2f * tower.Width.Grow, 0f);
+            var shape = (match ? definition.DangerLineSize : definition.FloorLineSize) + new Vector2(tower.LineGrow, 0f);
             if (shape != _linesShape)
             {
                 _linesShape = shape;
@@ -723,9 +723,9 @@ namespace Piglings.Presentation
         // The scene holds the narrow barn's shape (step 3 writes it), so it's only written here once the barn is another width.
         private void FitDangerLine()
         {
-            if (tower == null || tower.Width.Extra == _dangerForWidth) return;
-            _dangerForWidth = tower.Width.Extra;
-            dangerLine.SetShapePath(Rectangle(definition.DangerLineSize + new Vector2(2f * tower.Width.Grow, 0f)));
+            if (tower == null || Mathf.Approximately(tower.LineGrow, _dangerGrow)) return;
+            _dangerGrow = tower.LineGrow;
+            dangerLine.SetShapePath(Rectangle(definition.DangerLineSize + new Vector2(_dangerGrow, 0f)));
         }
 
         private void PlaceFloorLines()

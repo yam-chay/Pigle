@@ -119,7 +119,9 @@ namespace Piglings.EditorTools
             if (campaign == null) return Missing("Campaign.asset");
             var c = new SerializedObject(campaign);
             var nights = c.FindProperty("nights");
-            if (nights.arraySize > 0)
+            bool given = false;   // the linear nights (#135) give it before their last night
+            for (int i = 0; i < nights.arraySize; i++) given |= nights.GetArrayElementAtIndex(i).FindPropertyRelative("unlocksOnDawn").objectReferenceValue == peg;
+            if (!given && nights.arraySize > 0)
             {
                 var gift = nights.GetArrayElementAtIndex(nights.arraySize - 1).FindPropertyRelative("unlocksOnDawn");
                 if (gift.objectReferenceValue == null) gift.objectReferenceValue = peg;

@@ -24,6 +24,9 @@ namespace Piglings.Meta
         // by slice id — one tower that carries over from night to night (a taller night adds slots on top; a shorter one
         // uses the bottom part and keeps the rest). A choice, like CurrentNight, not a result.
         public int CurrentNight;
+        // The same night by its id (#135): nights can be added or reordered between two versions, and the player stays on theirs. Empty =
+        // a save from before this, which only has the index (CampaignPlan.CurrentNight reads both).
+        public string CurrentNightId = "";
         public readonly SortedDictionary<string, int> Dawns = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public readonly List<string> Tower = new List<string>();
 

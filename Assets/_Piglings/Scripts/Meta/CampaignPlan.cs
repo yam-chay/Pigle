@@ -18,15 +18,20 @@ namespace Piglings.Meta
         private readonly List<string> _starting;
         private readonly List<string> _startingSlices = new List<string>();
         private readonly List<string>[] _sliceUnlocks;   // per night: the slices a dawn on it unlocks
+        private readonly string[] _before;               // the nights' old order, for saves that only have an index (#135)
 
         public int NightCount => _nights.Length;
         public IReadOnlyList<string> StartingPegs => _starting;
 
         /// <param name="startingSlices">Slice ids owned from the start (R3).</param>
+        /// <param name="nightsBefore">The night ids in the order they had before the campaign was reordered; null = never reordered.</param>
         /// <param name="slicesOnDawn">Per night (same order as the nights): the slice ids a dawn on it unlocks; null = none.</param>
         public CampaignPlan(IReadOnlyList<string> nightIds, IReadOnlyList<string> unlocksOnDawn = null, IReadOnlyList<string> startingPegs = null,
-                            IReadOnlyList<string> startingSlices = null, IReadOnlyList<IReadOnlyList<string>> slicesOnDawn = null)
+                            IReadOnlyList<string> startingSlices = null, IReadOnlyList<IReadOnlyList<string>> slicesOnDawn = null,
+                            IReadOnlyList<string> nightsBefore = null)
         {
+            _before = new string[nightsBefore?.Count ?? 0];
+            for (int i = 0; i < _before.Length; i++) _before[i] = nightsBefore[i];
             _nights = new string[nightIds?.Count ?? 0];
             _unlocks = new string[_nights.Length];
             for (int i = 0; i < _nights.Length; i++)
@@ -49,11 +54,19 @@ namespace Piglings.Meta
 
         public string NightId(int index) => index >= 0 && index < _nights.Length ? _nights[index] : null;
 
-        /// <summary>The saved night index, kept inside the campaign (a save from a longer campaign lands on the last night).</summary>
+        /// <summary>
+        /// The saved night: by its id; a save from before the ids, by the index in the order the nights had then. Otherwise the index itself,
+        /// kept inside the campaign (a save from a longer campaign lands on the last night). A new player starts on night 1.
+        /// </summary>
         public int CurrentNight(PlayerProfile profile)
         {
             if (_nights.Length == 0) return 0;
             int i = profile.CurrentNight;
+            string id = profile.CurrentNightId;
+            bool played = i > 0 || profile.Dawns.Count > 0;
+            if (string.IsNullOrEmpty(id) && played && i >= 0 && _before.Length > 0) id = _before[i < _before.Length ? i : _before.Length - 1];
+            if (!string.IsNullOrEmpty(id))
+                for (int k = 0; k < _nights.Length; k++) if (_nights[k] == id) return k;
             return i < 0 ? 0 : i >= _nights.Length ? _nights.Length - 1 : i;
         }
 
@@ -64,14 +77,15 @@ namespace Piglings.Meta
 
         /// <summary>
         /// The night map's rule (#108): night 1 is always open; a night opens with a dawn on the night before it (the same
-        /// rule as Next night), and the night the save is on is always open (a debug edit can put the player anywhere —
+        /// rule as Next night) or on any later one (nights added before a night the player has already won, #135), and the night the save is on is always open (a debug edit can put the player anywhere —
         /// they must never be stuck on a night they can't pick). Won = a dawn saved on it. Outside the campaign: Locked.
         /// </summary>
         public NightStatus StatusOf(PlayerProfile profile, int nightIndex)
         {
             if (nightIndex < 0 || nightIndex >= _nights.Length) return NightStatus.Locked;
             if (HasDawn(profile, nightIndex)) return NightStatus.Won;
-            bool open = nightIndex == 0 || HasDawn(profile, nightIndex - 1) || nightIndex == CurrentNight(profile);
+            bool open = nightIndex == 0 || nightIndex == CurrentNight(profile);
+            for (int i = nightIndex - 1; !open && i < _nights.Length; i++) open = HasDawn(profile, i);
             return open ? NightStatus.Open : NightStatus.Locked;
         }
 
