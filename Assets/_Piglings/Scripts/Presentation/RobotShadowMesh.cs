@@ -10,14 +10,16 @@ namespace Piglings.Presentation
     /// <summary>
     /// Every robot's wall shadow, in the pose the robot has this frame (#138; Yam 2026-12-25: static ones break the
     /// immersion). The robot's own part shapes are laid out again from its bones, moved by the shadow's offset, all in one
-    /// mesh: one draw call however many robots there are. A plain class owned by WallShadows.
+    /// mesh: two draw calls however many robots there are. A plain class owned by WallShadows.
     ///
     /// Overlapping parts must not get darker, so each pixel is drawn once: the first part marks it in the stencil buffer and
-    /// the next one skips it. That needs no shader of our own: Unity's UI/Default has the stencil settings (UI masks use them).
+    /// the next one skips it. A second, invisible draw of the same mesh then wipes the marks. That needs no shader of our own: Unity's UI/Default has the stencil settings (UI masks use them).
     /// </summary>
     public sealed class RobotShadowMesh
     {
-        // One bit of the stencil buffer, the highest: UI masks count from the lowest.
+        // One bit of the stencil buffer, the highest: masks (UI and sprite) count from the lowest, so wiping it leaves theirs
+        // alone. It must be wiped: "visible inside mask" passes on any value from 1 up, so a mark left behind would show the
+        // pig's hidden half through a robot's shadow at the hole.
         private const int StencilBit = 128;
         // A part's edge starts at half its alpha, and is doubled to end at full strength. Without this, the nearly clear
         // pixels around the first part would mark the stencil too, and leave a light line where two parts meet.
@@ -77,8 +79,8 @@ namespace Piglings.Presentation
         private readonly List<Color> _colours = new List<Color>();
         private readonly List<int> _triangles = new List<int>();
         private readonly Mesh _mesh;
-        private readonly Material _material;
-        private readonly MeshRenderer _look;
+        private readonly Material _material, _wipeMaterial;
+        private readonly MeshRenderer _look, _wipe;
         private Matrix4x4 _toLocal;
 
         public RobotShadowMesh(Transform parent, string sortingLayer, int sortingOrder)
@@ -95,22 +97,41 @@ namespace Piglings.Presentation
             _material.EnableKeyword("UNITY_UI_ALPHACLIP");   // a clear pixel must not mark the stencil
             _material.SetVector("_TextureSampleAdd", new Vector4(Flatten, Flatten, Flatten, -EdgeCut));
 
-            var go = new GameObject("Robot shadows");
+            _wipeMaterial = new Material(Graphic.defaultGraphicMaterial) { name = "Robot shadows wipe (runtime)" };
+            _wipeMaterial.SetFloat("_Stencil", StencilBit);
+            _wipeMaterial.SetFloat("_StencilComp", (float)CompareFunction.Always);
+            _wipeMaterial.SetFloat("_StencilOp", (float)StencilOp.Zero);
+            _wipeMaterial.SetFloat("_StencilReadMask", StencilBit);
+            _wipeMaterial.SetFloat("_StencilWriteMask", StencilBit);
+            _wipeMaterial.SetFloat("_ColorMask", 0f);   // draws nothing
+            _wipeMaterial.DisableKeyword("UNITY_UI_ALPHACLIP");   // the whole shape, so no marked pixel is missed
+
+            _look = NewRenderer(parent, "Robot shadows", _material, sortingLayer, sortingOrder);
+            // Its own renderer, one order up: that it comes after every shadow is then a sorting rule, not a guess about how
+            // Unity orders two materials on one renderer.
+            _wipe = NewRenderer(parent, "Robot shadows wipe", _wipeMaterial, sortingLayer, sortingOrder + 1);
+        }
+
+        private MeshRenderer NewRenderer(Transform parent, string name, Material material, string sortingLayer, int sortingOrder)
+        {
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = _mesh;
-            _look = go.AddComponent<MeshRenderer>();
-            _look.sharedMaterial = _material;
-            _look.shadowCastingMode = ShadowCastingMode.Off;
-            _look.receiveShadows = false;
-            _look.sortingLayerName = sortingLayer;
-            _look.sortingOrder = sortingOrder;
-            _look.enabled = false;
+            var look = go.AddComponent<MeshRenderer>();
+            look.sharedMaterial = material;
+            look.shadowCastingMode = ShadowCastingMode.Off;
+            look.receiveShadows = false;
+            look.sortingLayerName = sortingLayer;
+            look.sortingOrder = sortingOrder;
+            look.enabled = false;
+            return look;
         }
 
         public void Dispose()
         {
             if (_mesh != null) Object.Destroy(_mesh);
             if (_material != null) Object.Destroy(_material);
+            if (_wipeMaterial != null) Object.Destroy(_wipeMaterial);
         }
 
         public Rig RigOf(GameObject robot)
@@ -139,7 +160,7 @@ namespace Piglings.Presentation
         public void End()
         {
             bool any = _points.Count > 0;
-            if (_look.enabled != any) _look.enabled = any;
+            if (_look.enabled != any) _look.enabled = _wipe.enabled = any;
             if (!any) return;
             _mesh.Clear();
             _mesh.SetVertices(_points);
