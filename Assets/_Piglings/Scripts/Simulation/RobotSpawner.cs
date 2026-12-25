@@ -45,6 +45,17 @@ namespace Piglings.Simulation
             }
         }
 
+        /// <summary>
+        /// The heights of the robots still climbing, into the caller's list (cleared first). Read by the sound: how many are up
+        /// near the line. Same robots as HighestClimbingY.
+        /// </summary>
+        public void ClimbingHeights(List<float> heights)
+        {
+            heights.Clear();
+            foreach (var robot in _spawned)
+                if (robot != null && robot.CanLoseGrip) heights.Add(robot.transform.position.y);
+        }
+
         // Start, not Awake: the session's bus is created in its Awake.
         private void Start() => session.Bus.Subscribe<NightPhaseChanged>(OnPhaseChanged);
 

@@ -36,14 +36,14 @@ toy-like, never harsh. Hits are short and dry; the big moments (boom, dawn) are 
   semitones, more than the step between two notes. Volume and the detail layer still take all of it.
 - **Loudness order** (`measure_sfx.py` prints it): the boom, the bomb and the danger warning, the hour chime, the walls and the knock,
   the sting, then everything a chain does by itself. The boom and the bomb have the same hits at their own pitch on top of the low
-  ones, so a small speaker plays them too. The hour chime ducks the rest.
+  ones, so a small speaker plays them too. **Who steps back for whom, and the current levels: `mix.md`** (2026-12-25; the numbers in the next two points are the round before).
 - **The hits stand over the music** (Yam, 2026-12-24, #123: the metal hit and the stone on the wall tell how strong a combo is).
   `Tools/Audio/measure_mix.py` mixes 200 simulated 25-robot chains (invented timing and speeds) and measures each hit against the music
   under it, without lows. Median, before → after, night tune 1: knock +1 → +11 dB, ball on ball -7 → +6, robot hit -7 → +6, stone on wall
   -10 → +11, ball on wall -11 → +7 (before: 40 chains). Four things did it: the clips (walls crack and clank, not thud; hits pressed fuller),
   the music (0.4 → 0.32, and less of it around 2 kHz), a dip of the music under hard hits (`Ducks Music`, to 60 %, back over
   1.2 s), and ordinary hits playing louder (`Strength Full At` 6 → 5, `Quietest Hit` 0.25 → 0.35).
-- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.45). In the same 200 chains, each with a bomb, special pegs, the
+- **Headroom:** the Web has no limiter, so the levels do it (`Sfx Volume` 0.45 then, 0.54 now). In the same 200 chains, each with a bomb, special pegs, the
   danger warning and the boom, the median peak is 0.70 of full scale; 1 chain in 200 passes it, by 1 to 5 %.
 - **Hour chime and refilled stones** climb the same scale.
 - **The music never stops** (Yam, 2026-12-24, #123: it stopped for some seconds and came back; it did not play before the first throw or in
@@ -90,12 +90,14 @@ Every number above is on the `AudioDefinition` asset. A simulated 7-minute night
 
 | Event | What the player hears | Cue | Driven by | Var. | Pri. | Limit | P |
 |---|---|---|---|---|---|---|---|
-| `RobotEnteredDangerZone` | **the danger cue**: a short two-note toy alarm (kazoo / tin whistle / hand bell), used by nothing else; **ducks** every other sound effect to 60 % for 0.4 s | `dangerWarning` | — | 1 | 10 | 1 / 1.2 | 1 |
+| a climber within `Urgent Below Roof` (0.7) of the roof, after 6 s with nobody there | **a breach is near**: two round, low wooden notes, used by nothing else. Not per wolfbot at the line (Yam, 2026-12-25; `mix.md`) | `dangerWarning` | — | 1 | 10 | 1 / 1.2 | 1 |
+| `RobotKnocked` above the golden line | the prize for letting it climb: a small bell sliding down, 0.09 s after the knock | `highDrop` | — | 4 | 8 | 2 / 0.25 | 2 |
+| wolfbots near or above the line, all the time | the tune's low layer swells with how many | `nightTension` (one per night tune) | how many | 1 per tune | — | — | 2 |
 | `RobotBreached` | a robot clambering onto the perch, clank + grumble | `breach` | — | 4 | 8 | 2 / 0.2 | 2 |
 | `StonesChanged` Stolen | a stone snatched (scrape + a cheeky pickup) | `stoneStolen` | — | 4 | 7 | 2 / 0.03 | 2 |
 | `StonesChanged` Added | one stone landing on the pile per stone, rising | `stoneAdded` | level (+1 st per stone) | 5 | 5 | 4 / 0 | 2 |
 | `ChainClosed`, dropped ≥ the first combo milestone (Yam's 6) | a rising sting: the chain was good | `comboMilestone` | level = tier (+4 st) | 2 | 9 | 1 / 0.03 | 1 |
-| `ChainClosed`, dropped ≥ the top milestone (Yam's 10) | **the big combo boom**: one deep, round boom + sparkle tail. It grows with the chain up to `Chain End Cap Robots` (25): volume 85 % → 100 %, the sting layered under it fading in, the duck deepening 60 % → 35 % | `bigComboBoom` | chain size | 4 | 10 | 1 / 0.5 | 1 |
+| `ChainClosed`, dropped ≥ the top milestone (Yam's 10) | **the big combo boom**: one deep, round boom + sparkle tail. It grows with the chain up to `Chain End Cap Robots` (25): volume 85 % → 100 %, the sting layered under it fading in, more room cleared (`mix.md`) | `bigComboBoom` | chain size | 4 | 10 | 1 / 0.5 | 1 |
 | `HourReached` | a clock chime, one step higher each hour | `hourReached` | level = hour (+2 st) | 2 | 9 | 1 / 0.03 | 1 |
 | `DawnReached` | the rooster + a warm swell | `dawnReached` | — | 1 | 10 | 1 / 0.03 | 1 |
 | `NightEnded` Won | a short victory jingle | `nightWon` | — | 2 | 10 | 1 / 0.03 | 2 |
@@ -138,7 +140,7 @@ All three are arrangements of one CC0 track (`Tools/Audio/build_music.py`), so t
 
 ## WebGL budget (the plan the local half checks)
 
-- **Voices:** 24 SFX voices + 3 music sources (for the crossfades) = 27 AudioSources, all created once at scene start (no runtime allocation).
+- **Voices:** 24 SFX voices + 3 music sources (for the crossfades) + 3 for the line's layer = 30 AudioSources, all created once at scene start (no runtime allocation).
   Per-cue limits and cooldowns mean a 20-robot chain plays about 4 knocks (+ their details) + 3 ticks at once, not 40.
 - **Import settings (SFX):** mono, Force To Mono on, 44.1 kHz → **Override sample rate 22 050 Hz** for hits (they are short
   and bright enough), Load Type **Decompress On Load** (low latency, needed for hits), Compression **Vorbis q 0.5** for
@@ -152,13 +154,13 @@ All three are arrangements of one CC0 track (`Tools/Audio/build_music.py`), so t
   AudioContext's rate (usually 48 kHz)**: 50 s of clips ≈ **9.6 MB**. The five cues above stay compressed (≈ 0.3 MB). The three music files
   **must stay Compressed In Memory** (≈ 4.1 MB). **Total ≈ 14 MB in memory. Budget: 15 MB** (was 11). The 11 was our own estimate for one tune, not a browser limit; Yam asked for a morning and
   more night tunes, which add about 2.5 MB. ≈ 5 MB download. If it must shrink: `hourReached`, `breach` and `comboMilestone` to Compressed In Memory (about
-  -1.2 MB), then a lower music quality. #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
+  -1.2 MB), then a lower music quality. With the mix pass: 216 clips (+0.2 MB) and the two `nightTension` files (+0.5 MB, also Compressed In Memory): **≈ 14.7 MB, close to the budget**. #114 measures it in the browser (its tab memory), not only in Unity's Profiler.
 - **iOS Silent Mode:** Unity's Web page notes that Decompress On Load clips may be inaudible on iOS in Silent Mode
   (Compressed In Memory ones play). Matters only if the itch build is played on iPhones; then the fix is a setting per clip.
 - **Browser unlock:** browsers hold back all sound until the first click / key. The music is already running then, so it comes in with
   that click (the first one is in the barn). Check it in the browser (#114).
 - **Web limits (Unity 6 manual, "Audio in Web"):** the mixer works for group volume only (no effects, no snapshots) — so the
-  danger cue's and the boom's duck is done in code (`Duck To` / `Duck Seconds` / `Duck Release Seconds` on the asset);
+  tiers are done in code (`Tier Steps` and the rest of the asset's Mix section, `mix.md`);
   pitch must be positive (`AudioMath.Pitch` clamps to ≥ Min Pitch).
 - **Volumes and the settings menu (#111):** the asset holds the defaults. The player's volumes must live in the profile (the
   save) and be applied at load — in the editor's Play mode, writing the asset would change it for good.

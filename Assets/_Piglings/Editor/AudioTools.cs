@@ -21,7 +21,7 @@ namespace Piglings.EditorTools
     ///      in the scene gets a ButtonSound (hover and press), the pickers' row templates included.
     ///   3. Fill cue clips from the Audio folder — every clip named &lt;cue&gt;_NN (e.g. knock_01, ballOnHold_03) goes into
     ///      that cue's variations, in name order; &lt;cue&gt;Detail_NN goes into its second layer; nightMusic_NN become the
-    ///      night tunes and dayMusic_NN the morning's. Cues with no matching file keep theirs.
+    ///      night tunes, nightTension_NN their low layers and dayMusic_NN the morning's. Cues with no matching file keep theirs.
     ///   4. Reset tuning to the code's values — an existing asset keeps the numbers it was made with, so new defaults never
     ///      reach it. This puts every value back to AudioDefinition.cs, then assigns the mixer and the clips again. The asset
     ///      stays the same file, so the scene keeps its link to it. Your own tuning in it is lost (Undo brings it back).
@@ -122,6 +122,8 @@ namespace Piglings.EditorTools
             so.FindProperty("barn").objectReferenceValue = One<BarnInteraction>();
             so.FindProperty("pegThrower").objectReferenceValue = One<PegThrower>();
             so.FindProperty("slicePicker").objectReferenceValue = One<SlicePicker>();
+            so.FindProperty("spawner").objectReferenceValue = One<RobotSpawner>();
+            so.FindProperty("roof").objectReferenceValue = One<BarnTopZone>();
             so.ApplyModifiedPropertiesWithoutUndo();
 
             int buttons = AddButtonSounds(roots, director);
@@ -183,7 +185,7 @@ namespace Piglings.EditorTools
                 int detail = Fill(so.FindProperty(field).FindPropertyRelative("detailClips"), Named(clips, field + "Detail"));
                 if (main + detail > 0) report.Add($"{field} ×{main}" + (detail > 0 ? $" + detail ×{detail}" : ""));
             }
-            foreach (var field in new[] { "nightMusic", "dayMusic" })
+            foreach (var field in new[] { "nightMusic", "dayMusic", "nightTension" })
             {
                 int tunes = Fill(so.FindProperty(field), Named(clips, field));
                 report.Add($"{field} ×{tunes}");

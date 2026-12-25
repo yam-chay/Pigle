@@ -53,9 +53,28 @@ static void AudioChecks(){
    bool grows=true; float pi=-1f; for(int n=0;n<60;n++){ float x=AudioMath.ChainEndIntensity(n,10,25); if(x<pi||x<0f||x>1f) grows=false; pi=x; }
    Check(grows && AudioMath.ChainEndIntensity(12,10,5)==1f,"chain end: a bigger chain is never a smaller boom; a cap at or below the milestone = full at once");
    Check(Near(AudioMath.Lerp(0.75f,1f,0.4f),0.85f) && Near(AudioMath.Lerp(0.6f,0.35f,1f),0.35f) && AudioMath.Lerp(0.6f,0.35f,2f)==0.35f,"chain end: volume 0.75 → 1 and duck 0.6 → 0.35 follow the intensity, clamped"); }
- Check(AudioMath.DuckShare(1f,1.4f,0.6f,0.25f)==0.6f,"duck: while the danger cue or the boom is on, other sounds play at Duck To");
- Check(Near(AudioMath.DuckShare(1.525f,1.4f,0.6f,0.25f),0.8f) && AudioMath.DuckShare(2f,1.4f,0.6f,0.25f)==1f,"duck: then they come back linearly over Release, then full");
- Check(AudioMath.DuckShare(5f,float.NegativeInfinity,0.6f,0.25f)==1f && AudioMath.DuckShare(1.41f,1.4f,0.6f,0f)==1f,"duck: never ducked = full; Release 0 = back at once");
+ // --- the mix: who steps back for whom (#123)
+ { var steps=new[]{0.7f,0.5f,0.35f}; MixTiers M(){ return new MixTiers(); }
+   var m=M(); m.Play(0,1f,0.4f,0f,steps); m.Step(0.01f,1f,0.02f,0.25f);
+   Check(m.Gain(0)==1f && Near(m.Gain(1),0.7f) && Near(m.Gain(2),0.5f) && Near(m.Gain(3),0.35f) && Near(m.Gain(4),0.35f),"tiers: under a Moment every tier after it steps back, further for a less important one; the last step holds for the rest");
+   m.Step(0.5f,0.1f,0.02f,0.25f); float back=m.Gain(3); m.Step(0.8f,1f,0.02f,0.25f);
+   Check(back>0.35f && back<1f && m.Gain(3)==1f,"tiers: after the hold they come back over the release, to full");
+   m=M(); m.Play(2,1f,0.08f,0f,steps); m.Step(0.01f,1f,0.02f,0.25f);
+   Check(m.Gain(0)==1f && m.Gain(1)==1f && m.Gain(2)==1f && Near(m.Gain(3),0.7f),"tiers: a hit never lowers other hits (the chain's melody) nor anything more important");
+   m=M(); m.Play(2,0.5f,0.08f,0f,steps); m.Step(0.01f,1f,0.02f,0.25f); Check(Near(m.Gain(3),0.85f),"tiers: a soft hit asks for half the room");
+   m=M(); m.Play(0,1f,0.4f,0f,steps,0.6f); m.Play(2,1f,0.08f,0.1f,steps); m.Step(0.2f,1f,0.02f,0.25f);
+   Check(Near(m.Gain(3),0.21f) && Near(m.Gain(1),0.42f),"tiers: a big boom's deeper room isn't made shallower by a knock inside it");
+   m=M(); m.Play(4,1f,1f,0f,steps); m.Play(9,1f,1f,0f,steps); m.Play(0,1f,1f,0f,null); m.Step(0.1f,1f,0.02f,0.25f); bool all=true; for(int t=0;t<MixTiers.Count;t++) if(m.Gain(t)!=1f) all=false;
+   Check(all && m.Gain(99)==1f,"tiers: the last tier lowers nobody; no steps = nobody steps back; a tier out of range is held in range"); }
+ // --- the line (#123, Yam 2026-12-25): a mood, and one warning
+ { Check(LineTension.Weight(5f,3f,1.5f)==1f && LineTension.Weight(3f,3f,1.5f)==1f && Near(LineTension.Weight(2.25f,3f,1.5f),0.5f) && LineTension.Weight(1f,3f,1.5f)==0f,"line: a wolfbot counts more as it nears the line, all of it from the line up");
+   Check(LineTension.Weight(2.9f,3f,0f)==0f && LineTension.Weight(float.NegativeInfinity,3f,1.5f)==0f && LineTension.Weight(1f,float.PositiveInfinity,1.5f)==0f,"line: no reach = only above it; nobody climbing or no line in the scene = nothing");
+   var l=new LineTension(); for(int i=0;i<60;i++) l.Step(4f,4f,3f,4f,1f/60f); float one=l.Level; for(int i=0;i<600;i++) l.Step(9f,4f,3f,4f,1f/60f);
+   Check(one>0.3f && one<0.35f && l.Level==1f,"line: the layer swells slowly (a third after 1 s of 3) and never past full");
+   for(int i=0;i<600;i++) l.Step(2f,4f,3f,4f,1f/60f); Check(Near(l.Level,0.5f,1e-3f),"line: half the wolfbots, half the layer");
+   int warned=0; l=new LineTension(); for(float t=0f;t<60f;t+=0.1f) if(l.Warn(t%2f<1f,t,6f)) warned++;
+   Check(warned==1,"line: wolfbots about to breach every 2 s for a minute = one warning, not thirty");
+   Check(!l.Warn(false,70f,6f) && l.Warn(true,71f,6f) && !l.Warn(true,71.1f,6f),"line: after a quiet spell the next one warns again, once"); }
  Check(Near(AudioMath.Ratio(12f),2f) && Near(AudioMath.Ratio(-12f),0.5f) && Near(AudioMath.Ratio(0f),1f),"audio: +12 semitones = an octave up (×2)");
  Check(AudioMath.Pitch(40f,0.5f,1.9f)==1.9f && AudioMath.Pitch(-40f,0.5f,1.9f)==0.5f,"audio: the final pitch is clamped to Min / Max Pitch");
  Check(AudioMath.Pitch(-40f,-1f,1.9f)>0f && AudioMath.Pitch(0f,2f,1f)==2f,"audio: the pitch is always positive (the Web plays no negative pitch), and a max below min can't invert it");

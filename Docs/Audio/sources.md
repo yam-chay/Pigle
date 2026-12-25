@@ -48,7 +48,7 @@ File names: `<cue>_NN.wav` or `.ogg` (e.g. `knock_01.wav`; a second layer is `kn
 | `pegThrow` (2) | same family as `throwRelease`, lighter | — |
 | `pegPlaced` (2) | Kenney Impact Sounds — `impactWood_heavy_*` | — |
 | `pegMerged` (2) | `pegPlaced` + Kenney **Music Jingles** single note / Interface Sounds `confirmation_*` | — |
-| `dangerWarning` (1) | a **kazoo-ish or tin-whistle two-note** (Freesound CC0 "kazoo", "tin whistle"), or a small hand bell rung twice; must be unlike every other cue | Kenney Interface Sounds `error_*` |
+| `dangerWarning` (1) | two round, low wooden notes (since 2026-12-25; the sax pair annoyed Yam); must be unlike every other cue | Kenney Interface Sounds `bong_001` + Impact Sounds wood, in use |
 | `breach` (2) | Kenney Impact Sounds metal + RPG Audio creak | — |
 | `stoneStolen` (2) | Kenney RPG Audio — item pickup / cloth | — |
 | `stoneAdded` (2) | Kenney Impact Sounds — `impactPlate_light_*` (stone on stones) | — |
@@ -68,8 +68,8 @@ sites were unreachable from the cloud again (2026-12-25), so this is what one tr
 **Wanted, to download on Yam's PC** (check the licence on the page; add the licence row; no build step, just the name):
 - **a different night tune:** "Apple Cider", Zane Little Music, https://opengameart.org/content/apple-cider — listed as CC0 only (read 2026-12-24), tagged guitar,
   flute, cozy: it may suit the morning better (`dayMusic_02.ogg`) than a battle. For the night (`nightMusic_03.ogg`), search OpenGameArt, CC0, "folk battle" or "banjo".
-- **sounds that are stand-ins:** a real spring boing (`pegBouncy`), a rooster (`dawnReached`), a real explosion (`bombExploded`, now layered hits), a kazoo or
-  tin whistle (`dangerWarning`), a slide whistle up (`pegGravity`). Freesound, CC0 filter only.
+- **sounds that are stand-ins:** a real spring boing (`pegBouncy`), a rooster (`dawnReached`), a real explosion (`bombExploded`, now layered hits),
+  a slide whistle up (`pegGravity`). Freesound, CC0 filter only.
 - a file without the 1 s tail works, but loses its last second at each pass (the next one starts there): add a tail for a clean loop.
 - **"Crickets Ambient Noise"**, https://opengameart.org/content/crickets-ambient-noise-loopable — the licence could not be read from here: **check the page first**.
 Others found but unread (the site refused): "Forest Charm", "Banjo_something". Check the licence on the page before using either.

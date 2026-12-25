@@ -100,8 +100,11 @@ CUES = {
     "pegPlaced": (0.25, one(I, *nn("impactWood_heavy", 1, 3, 4), st=3) + [[(I, "impactWood_medium_002", -2, 1, 0), (I, "impactPlank_medium_004", 2, .5, 0)]]),
     "pegMerged": (0.70, [[(I, f"impactWood_heavy_{n:03d}", 3, 1, 0), (F, c, 0, .6, .06)] for n, c in ((3, "confirmation_002"), (4, "confirmation_004"), (1, "confirmation_001"))]),
     # the wall and the night
-    # two rising sax notes, twice: the nearest thing to a kazoo; no other cue uses the sax set. One clip on purpose: an alarm must be recognised
-    "dangerWarning": (0.60, [[(J, "jingles_SAX08", 3, .85, 0), (J, "jingles_SAX08", 3, 1, .27)]]),
+    # The one real warning, a breach about to happen (#123, Yam: the old one, two sax notes for every wolfbot at the line, annoyed him). Two round, low
+    # wooden bongs rising a third: soft in the attack, no other cue uses them. One clip on purpose: it must be recognised
+    "dangerWarning": (0.70, [[(F, "bong_001", -3, .8, 0), (I, "impactWood_medium_002", -5, .25, 0), (F, "bong_001", 1, 1, .2), (I, "impactWood_medium_002", -1, .25, .2)]]),
+    # a wolfbot knocked off from above the line: a small bell sliding down as it starts its long fall
+    "highDrop": (0.55, [[(I, f"impactBell_heavy_{b:03d}", st, 1, 0, 0, -9), (I, f"impactMetal_light_{k:03d}", 5, .25, 0)] for k, (b, st) in enumerate(((0, 17), (3, 19.7), (0, 14), (3, 16.7)))]),
     "breach": (0.60, [[(R, f"metalPot{p}", -3, 1, 0), (R, f"creak{c}", -5, .8, .05)] for p, c in ((2, 1), (3, 2), (1, 3))] + [[(I, "impactPlate_heavy_004", -2, 1, 0), (R, "creak2", -8, .8, .05)]]),
     "stoneStolen": (0.45, [[(F, f"scratch_{n:03d}", -2, .8, 0), (F, f"back_{b:03d}", 5, .7, .12)] for n, b in ((1, 1), (2, 2), (4, 3), (5, 4))]),
     "stoneAdded": (0.20, one(I, *nn("impactPlate_light", 0, 1, 2, 3, 4))),
@@ -132,7 +135,7 @@ CUES = {
     "uiBack": (0.40, [[(R, "bookClose", 0, 1, 0)], [(R, "bookPlace1", 0, 1, 0), (R, "cloth1", 2, .5, 0)], [(R, "bookPlace3", -2, 1, 0), (R, "cloth3", 2, .5, 0)]]),
 }
 FAR = {"nightAmbience"}
-DRIVE = {"bigComboBoom": 3, "hourReached": 2, "bombExploded": 4, "knock": 2.5, "ballOnWall": 2.5, "stoneOnWall": 2.5, "ballOnBall": 1.8, "bodyOnRobot": 2.2, "ballOnHold": 1.5}   # pushed into a soft ceiling: louder on every speaker at the same peak
+DRIVE = {"bigComboBoom": 3, "hourReached": 2, "bombExploded": 4, "knock": 2.5, "ballOnWall": 2.5, "stoneOnWall": 2.5, "ballOnBall": 1.8, "bodyOnRobot": 2.2, "ballOnHold": 1.5, "stoneOnHold": 1.8, "pegBouncy": 2.5, "dangerWarning": 2}   # pushed into a soft ceiling: louder on every speaker at the same peak
 SQUASH_MOST = 3
 # Each layer starts at its own slam: a door or a book moves before it lands, and that made some of these up to 90 ms late (#123)
 ON_THE_HIT = {"stoneOnWall", "ballOnWall", "ballOnBall"}
@@ -140,7 +143,9 @@ FLOWERBED = "Flowerbed Fields [Loop] | https://opengameart.org/content/flowerbed
 MUSIC_ROWS = [f"| `Music/{name}.ogg` | {name[:-3]} | {FLOWERBED}: {edit} |" for name, edit in (
     ("nightMusic_01", "less around 2 kHz, 1 s tail"),
     ("nightMusic_02", "tunes in another order, 2 semitones down, softer attacks, drums under it, 1 s tail"),
-    ("dayMusic_01", "slowed to 0.8 like a tape, attacks taken out, softer highs, a little echo, 1 s tail"))] + [
+    ("dayMusic_01", "slowed to 0.8 like a tape, attacks taken out, softer highs, a little echo, 1 s tail"),
+    ("nightTension_01", "the held notes an octave down, 90 to 700 Hz, evened out, mono, 1 s tail"),
+    ("nightTension_02", "the same for nightMusic_02, two semitones lower"))] + [
     f"| `Music/nightMusic_02.ogg` | nightMusic | {NAMES[I]} — impactPunch_heavy_000 + impactSoft_heavy_001 + impactSoft_heavy_003 (the drums) | {PAGES[I]} | Kenney | CC0 1.0 | {CHECKED} | `Tools/Audio/build_music.py` |"]
 
 
@@ -168,7 +173,7 @@ def from_slam(x):
 
 def repitch(x, semitones, wobble=0, glide=0):
     """Like a tape: higher is also shorter. `wobble` (Hz) adds a pitch wobble that dies out, the way a spring does.
-    `glide` (semitones) slides the pitch up by that much, evenly, from start to end."""
+    `glide` (semitones) slides the pitch by that much (negative = down), evenly, from start to end."""
     rate = 2 ** (semitones / 12)
     if glide:
         t = np.arange(int(len(x) / rate)) / (len(x) / rate)
@@ -248,7 +253,7 @@ def main(root, out):
             made.add(name); seconds += len(x) / SR
             merged = {}
             for pack, f, st, vol, delay, *wobble in layers:
-                merged.setdefault(pack, []).append(f + (f" ({st:+g} st{', wobble' if wobble and wobble[0] else ''}{f', slides up {wobble[1]} st' if len(wobble) > 1 else ''})" if st or wobble else ""))
+                merged.setdefault(pack, []).append(f + (f" ({st:+g} st{', wobble' if wobble and wobble[0] else ''}{f', slides {wobble[1]:+g} st' if len(wobble) > 1 else ''})" if st or wobble else ""))
             for pack, files in merged.items():
                 rows.append(f"| `SFX/{name}` | {cue} | {NAMES[pack]} — {' + '.join(files)} | {PAGES[pack]} | Kenney | CC0 1.0 | {CHECKED} | `Tools/Audio/build_sfx.py` |")
     for name in old - made: os.remove(os.path.join(folder, name))
