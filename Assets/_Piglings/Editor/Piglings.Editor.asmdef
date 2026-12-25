@@ -1,7 +1,7 @@
 {
     "name": "Piglings.Editor",
     "rootNamespace": "Piglings.EditorTools",
-    "references": ["UnityEngine.UI", "Unity.TextMeshPro", "Piglings.Definitions", "Piglings.Simulation", "Piglings.Presentation", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.2D.Sprite.Editor"],
+    "references": ["UnityEngine.UI", "Unity.TextMeshPro", "Piglings.Events", "Piglings.Definitions", "Piglings.Simulation", "Piglings.Presentation", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.2D.Sprite.Editor"],
     "includePlatforms": [
         "Editor"
     ],

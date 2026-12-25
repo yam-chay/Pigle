@@ -1,5 +1,6 @@
 using System.Linq;
 using Piglings.Definitions;
+using Piglings.Events;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,6 +35,7 @@ namespace Piglings.EditorTools
             // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.
             NightLightingTools.BuildScene();
             BarnHubTools.BuildScene();
+            AudioTools.CreateAsset();    // Reset Tuning needs the asset; one that's already there stays
             AudioTools.ResetTuning();
             AudioTools.BuildScene();
             AssetDatabase.SaveAssets();

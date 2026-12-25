@@ -90,7 +90,7 @@ namespace Piglings.Simulation
                 var look = Instantiate(slicePrefab, container);
                 look.name = $"Spare floor {i + 1}";
                 look.transform.position = SliceHome(i);
-                if (slices[i] != null && slices[i].Sprite != null) look.sprite = slices[i].Sprite;
+                if (slices[i] != null && slices[i].Sprite != null) look.sprite = SpriteOf(slices, i);   // the same side the build will show
                 _spare.Add(look.gameObject);
                 if (slices[i] == null || holdLook == null) continue;
                 foreach (var point in slices[i].Holds)
@@ -151,6 +151,15 @@ namespace Piglings.Simulation
 
         public void Build(IReadOnlyList<WallSliceDefinition> slices) => Build(slices, preview: false);
 
+        // The same wall stacked: its repair changes sides on every other floor (#128). A second sprite, not flipX: the 2D lights'
+        // normal maps don't turn with a flipped sprite.
+        private static Sprite SpriteOf(IReadOnlyList<WallSliceDefinition> slices, int i)
+        {
+            bool otherSide = false;
+            for (int k = i; k > 0 && slices[k - 1] == slices[i]; k--) otherSide = !otherSide;
+            return otherSide ? slices[i].OtherSideSprite : slices[i].Sprite;
+        }
+
         private void Build(IReadOnlyList<WallSliceDefinition> slices, bool preview)
         {
             Clear();
@@ -161,7 +170,6 @@ namespace Piglings.Simulation
             }
 
             int expectedHolds = -1;
-            bool otherSide = false;   // the same wall stacked: its repair changes sides on every other floor (#128)
             for (int i = 0; i < slices.Count; i++)
             {
                 var slice = slices[i];
@@ -170,9 +178,7 @@ namespace Piglings.Simulation
                 _looks.Add(look);
                 look.name = $"Slice_{i + 1:00} ({slice.Id})";
                 look.transform.position = new Vector3(container.position.x, firstSliceY + i * sliceHeight, container.position.z);
-                otherSide = i > 0 && slices[i - 1] == slice && !otherSide;
-                // A second sprite, not flipX: the 2D lights' normal maps don't turn with a flipped sprite.
-                if (slice.Sprite != null) look.sprite = otherSide ? slice.OtherSideSprite : slice.Sprite;
+                if (slice.Sprite != null) look.sprite = SpriteOf(slices, i);
                 Track(look.gameObject, preview);
 
                 foreach (var point in slice.Holds)
