@@ -18,9 +18,19 @@
 - [x] 🖥 M2.3 Wire both in Night.unity; tune throw speed so the whole wall is reachable from the hole.
 
 ## M3 — Robots feel right 🖥
-- [x] Animator for WolfBot: Climb (loop), Break (≈0.6 s: flail → X eyes → limbs collapse). Rebuild from the Wolf-Bot Rig Tester keyframes.
+- [x] Animator for WolfBot: Climb (loop), Break (0.35 s: flail → X eyes → limbs collapse). Rebuild from the Wolf-Bot Rig Tester keyframes.
 - [x] Animator for Pig: Idle (loop), Throw. From the Pig Rig Tester.
-- [ ] Tune `BreakDuration` — if chains feel slow, shorten the flail first.
+- [x] Tune `BreakDuration` — if chains feel slow, shorten the flail first.
+- [x] ☁ #83 Knock-loose push: the ball starts its fall carrying the hit (`KnockPush`; `RobotDefinition` ▸ Knock Share / Knock Min Speed / Knock Max Speed / Random Spin On Fall; defaults = no push). CoreCheck cases.
+  - [x] 🖥 #84 Tune the push on `Robot_WolfBot`, retime `WolfBot_Break.anim` + Break Duration together (closes the item above and R's retime), before/after capture.
+- [x] ☁ #76 + #83 round 2 (Yam returned both, 2026-12-22: "where the hit lands and how hard"): the impact reaction. `KnockPush` from the contact (normal + graze, mass factor, soft cap Knee/Ceiling instead of the hard cap, spin from r × J); `RobotImpact` passed to `LoseGrip`; bomb victims pushed by the blast's impulse × falloff; new `RobotKnocked` event; impact hit-stop along an ease-in curve with cooldown + max per second (`ImpactStopGate`, Feel ▸ Impact hit-stop); the chain-close stop now optional, off by default. CoreCheck cases.
+- [x] ☁ #83 round 2, option (c) (Yam, 2026-12-22): the instant recoil during the Break hold — the robot gives way along the push, leans and starts turning from the hit's first frame (`KnockRecoil`, RobotDefinition ▸ Knock-loose reaction ▸ Knock Recoil…, off switch). Bombs unchanged. Checker's notes: RobotKnocked CoreCheck case, "energy" wording fixed (the curve stays), spin r clamped to the rim. CoreCheck cases.
+- [x] ☁ #83 round 2, option (d) (Yam, 2026-12-22, replaces (c)): no delay between the hit and the push — a knocked robot goes straight to its falling ball with the full push and spin on the hit frame; the Break clip plays on the flying ball, limbs hidden when it ends. Bomb victims too (the loose-ball blast push now runs first). The sweep keeps its hold. `KnockRecoil` and its values removed. CoreCheck case: balls landing before their stone keep the chain open.
+- [x] 🖥 #98 Impact reaction tuned in Unity: `Robot_WolfBot` (Knock Share 0.5, Tangent Ratio 0.35, Spin Share 0.7) and `Feel` ▸ Impact hit-stop (Min 6.5, Full 11, 0.05–0.13 s) from the ImpactSpeed log; play checks and clips are on the Issue. Waiting for the Gameplay pass.
+- [x] 🖥 #98 The bomb gets its own freeze (Yam, 2026-12-22): `BombExploded` stops time for Feel ▸ Bomb Stop Seconds, through `ImpactStopGate` but ignoring its cooldown; the blast ring starts at 2.2 (`Peg_Bomb` ▸ Ring Motion ▸ Start Scale), so the frozen frame already shows it. Yam played it ("barely seen, not impactful"): longer freeze, full shake (`Feel` ▸ Bomb Trauma, moved from CameraShake), a burst the size of the blast, then from his office signal: an impact frame (`BlastFlash`: wall dark, light bursting from the bomb), a 0.35 s slow return (`SlowReturn`), victims thrown clear (impulse 10 / 11 / 12, Fling Lift, Fling Edge Share). Played again ("the freeze is too long and comes as a surprise"): the freeze 0.3 → 0.05 s, then the blast itself plays slowly, 0.6 s from 20% speed. Then ("the hit itself isn't clear, the ring shows at once"): a mark first, one white star over everything (`Peg_Bomb` ▸ Mark), and the blast opens after it; freeze 0.08 s. The mark slams in with its colours swapped, an orange star behind it; a placeholder until the visual team's art (#101). CoreCheck cases; clips on the Issue.
+- [x] ☁ PR #99 review fix: a bomb's victims never ask for an impact stop (`RobotKnocked.IsBlast`), so the bomb's 0.08 s stop and slow return hold at levels 2 and 3 too. CoreCheck cases.
+- [x] ☁ PR #99 review, round 3: a bomb always gets its stop and slow return, also after three hard-hit stops in one second or a harder hit in the same step (`ImpactStopGate`). CoreCheck cases.
+  - [ ] 🖥 Tune Robot_WolfBot ▸ Knock-loose reaction and Feel ▸ Impact hit-stop in play; same-throw before/after, slow-motion off-centre spin, centre-vs-edge comparison (request Issue).
 
 ## M4 — Chains readable
 - [x] ☁ M4.1 Rules: combo multiplier by depth; publish a `ChainScored` event with the final value. Add CoreCheck cases.
@@ -172,6 +182,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] Waves: the night's spawn plan as a list of waves (delay between waves, robots per wave, spawn speed inside it, robot type per wave or a mix) on NightDefinition; RobotSpawner only plays it.
   - [x] Right-click cancels a throw while aiming (stone and peg; the peg's right-click still swaps when not aiming) — 2026-10-09, before the playtest build.
   - [x] Hold right-click (not aiming, not in a placement round) to fast-forward the game ×3 (ThrowController ▸ Fast Forward Speed) — 2026-10-09.
+  - [x] ☁ Chain-close hit-stop scaled by depth (Issue #76): a closed chain at or past Feel ▸ Hit-stop ▸ Min Depth (new `FeelDefinition` asset on NightSession ▸ Feel) freezes the game for a beat (base + per depth, capped; overlaps keep the longest left); ThrowController applies it and restores fast-forward after — 2026-12-21.
+  - [x] 🖥 #77 Create the Feel asset (Create ▸ Piglings ▸ Feel), assign it on TestNight ▸ NightSession ▸ Feel, then tune Feel ▸ Hit-stop in play mode + capture a deep chain closing, before/after (request Issue) — 2026-12-22, waiting for Yam's Gameplay pass.
   - [x] The debug panel moved F1 → F2 (DebugPanel ▸ Toggle Key; browsers take F1 for help); ChainDebugHUD deleted (Yam removed it from TestNight; the scoreboard and the F2 panel cover it) — 2026-10-09.
   - [x] Mult → colour mapping in the visual SO (Visuals ▸ Mult Bands) — done early, with the post-run colour rules (below).
   - [ ] Stone refill by weapon level, not by unlock count.
@@ -190,6 +202,11 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
 - [x] ☁ #107 / #108 Barn hub + night map, cloud half: the peg shelf → peg picker, the stone pile → main-weapon picker, the pig → night map, the same flow / camera pattern as the materials pile → Tower (`BarnInteraction` spots, `NightFlow` picker states + `BackToBarn` / `PlayNight`, `CameraDirector` spot frames with `CameraPose.X`); `BarnPicker` + `NightMapPicker` / `PegPicker` / `WeaponPicker`, panels `NightMapView` / `PegPickerView` / `WeaponPickerView`; `CampaignPlan.StatusOf` (Locked / Open / Won, CoreCheck); texts in UI Texts ▸ Barn pickers; editor step `Piglings ▸ Barn ▸ Add barn hub pickers to open scene`. Replaces M10.H / M11.T4 for players (F2 keeps its shortcut).
   - *After Yam's play (2026-12-24):* each spot's glow follows its own outline (`RimGlow`); the shelf pick is real (`ShelfPick`: click = in / off, 2 types per night, saved, used by the placement rounds; new types are marked until seen); every choice answers (`PickFeedback`, `BarnPicker.Picked`); another night changes the tower in view, no reload (`NightSession.ChangeNight`, `TowerChange`).
   - [ ] 🖥 #112 / #113 Run the menu item in TestNight, tune the spots and panels, commit scene + `.meta`, capture (barn → each picker → back; pig → night map → pick a night → its day phase).
+
+## Art pass 1 + art language (not planned yet)
+Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):
+- [ ] The bomb's impact frame (#101). Today's version is approved to move on, but it is a stand-in made from a generic star. Design the
+  impact frame as part of the art language, together with the lighting (#92, #94) and, later, sound (M11.T7).
 
 ## Open design questions (from the GDD — don't implement until decided)
 - One robot line per run vs. mixed swarm.

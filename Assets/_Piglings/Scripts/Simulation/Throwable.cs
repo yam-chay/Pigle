@@ -161,8 +161,9 @@ namespace Piglings.Simulation
         {
             // The sound of the hit (#109) is reported first, so it's on the bus before any knock it causes.
             if (InFlight) ImpactReport.Publish(_session, c, Id, Chain, ImpactBody.Stone, body.mass);
+            // The impact is physics only (#83): where and how hard this hit decides the robot's push, spin and hit-stop.
             if (c.collider.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
-                robot.LoseGrip(Chain, Attribution.FromThrowable(Id));
+                robot.LoseGrip(Chain, Attribution.FromThrowable(Id), RobotImpact.FromCollision(c, body.position, body.mass));
         }
 
         private void OnTriggerEnter2D(Collider2D other)

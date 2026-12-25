@@ -24,8 +24,6 @@ namespace Piglings.Presentation
         [Tooltip("Trauma added per depth step at or past Min Depth (trauma is 0..1).")]
         [SerializeField, Range(0f, 1f)] private float traumaPerDepth = 0.25f;
         [SerializeField, Range(0f, 1f)] private float chainTrauma = 0.6f;
-        [Tooltip("A Bomb going off adds this (its victims, falling deeper, add their own as they score).")]
-        [SerializeField, Range(0f, 1f)] private float bombTrauma = 0.4f;
 
         [Header("How it shakes")]
         [SerializeField, Min(0f)] private float maxOffset = 0.15f;     // world units at full trauma
@@ -64,7 +62,12 @@ namespace Piglings.Presentation
         // How big a "big chain" is lives in the Visuals (shared with the chain popup), so the shake and the popup agree.
         private void OnChainScored(ChainScored e) => AddTrauma(chainTrauma * Mathf.Clamp01(e.Total / (float)session.Visuals.BigChainTotal));
 
-        private void OnBombExploded(BombExploded e) => AddTrauma(bombTrauma);
+        // The bomb's kick sits next to its freeze in the Feel asset, so the two are tuned together. Its victims, falling
+        // deeper, add their own as they score.
+        private void OnBombExploded(BombExploded e)
+        {
+            if (session.Feel != null) AddTrauma(session.Feel.BombTrauma);
+        }
 
         private void AddTrauma(float amount) => _trauma = Mathf.Clamp01(_trauma + amount);
 

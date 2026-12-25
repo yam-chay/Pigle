@@ -9,10 +9,41 @@ namespace Piglings.Simulation
     {
         Spawned,     // instantiated, not initialized
         Climbing,    // kinematic, moving up the wall
-        LosingGrip,  // break clip playing (flail -> crack -> collapse); still kinematic
-        Falling,     // dynamic ball, bouncing through the holds; can knock others loose
+        LosingGrip,  // the sweep / a swept robot letting go: break clip playing (flail -> crack -> collapse); still kinematic
+        Falling,     // dynamic ball, bouncing through the holds; can knock others loose. Knocked loose = straight here,
+                     // the Break clip plays in flight (BreaksInFlight)
         Breaching,   // got to the roof: climbs onto the perch, takes the stone, jumps off; collider off, hard time limit
         Removed      // hit the ground / timed out / breach over; about to be destroyed
+    }
+
+    /// <summary>
+    /// How a robot was hit, for its knock-loose reaction (KnockPush). Only physics: it never changes the chain, the
+    /// attribution or the score. Built by the hitter from its collision (stone, piece, falling ball) or its blast (bomb).
+    /// </summary>
+    public readonly struct RobotImpact
+    {
+        public readonly bool IsBlast;
+        /// <summary>A contact: where it touched the robot (world). A blast: unused.</summary>
+        public readonly Vector2 Point;
+        /// <summary>A contact: Collision2D.relativeVelocity (its sign doesn't matter). A blast: the push direction.</summary>
+        public readonly Vector2 Velocity;
+        /// <summary>A contact: the hitter's mass. A blast: the blast's impulse (N·s), divided by the robot's mass.</summary>
+        public readonly float MassOrImpulse;
+
+        private RobotImpact(bool isBlast, Vector2 point, Vector2 velocity, float massOrImpulse)
+        {
+            IsBlast = isBlast; Point = point; Velocity = velocity; MassOrImpulse = massOrImpulse;
+        }
+
+        /// <summary>
+        /// From the hitter's own OnCollisionEnter2D. relativeVelocity is the speed before the bounce (the hitter's own
+        /// velocity is already the bounced one there). No contact point reported: the hitter's centre stands in for it.
+        /// </summary>
+        public static RobotImpact FromCollision(Collision2D c, Vector2 hitterCentre, float hitterMass) =>
+            new RobotImpact(false, c.contactCount > 0 ? c.GetContact(0).point : hitterCentre, c.relativeVelocity, hitterMass);
+
+        /// <summary>A bomb: pushed along <paramref name="direction"/> by <paramref name="impulse"/> (0 = Knock Min Speed only).</summary>
+        public static RobotImpact Blast(Vector2 direction, float impulse) => new RobotImpact(true, default, direction, impulse);
     }
 
     /// <summary>
@@ -36,6 +67,16 @@ namespace Piglings.Simulation
         /// <summary>The breach sequence's length (RobotDefinition). StonePile times the stolen stone's hop from it.</summary>
         public float BreachSeconds => _def != null ? _def.BreachSeconds : 0f;
 
+        /// <summary>
+        /// True when this ball was knocked loose by a hit and went straight to Falling with no hold (#83 round 2, Yam's
+        /// option (d)): RobotView plays the Break clip on the flying ball. False for the sweep and a swept robot letting
+        /// go — they hold on for the Break clip first (LosingGrip), as before.
+        /// </summary>
+        public bool BreaksInFlight { get; private set; }
+
+        /// <summary>The Break clip's length (RobotDefinition ▸ Break Duration). RobotView hides the limbs after it in flight.</summary>
+        public float BreakSeconds => _def != null ? _def.BreakDuration : 0f;
+
         // For views on the robot prefab: they can't hold a scene reference to the NightSession,
         // so they reach the bus through their robot. Null until Initialize.
         public NightSession Session => _session;
@@ -54,6 +95,7 @@ namespace Piglings.Simulation
         private Vector2 _perch;        // its breach slot on the perch (BarnTopZone)
         private BarnTopZone _breachZone;  // holds that slot until this robot is removed
         private float _jumpAway;       // +1 / -1: the side it jumps off
+        private KnockResult _knock;    // the hit's push and spin, worked out at the hit; default = no hitter (sweep, let go)
 
         private void Reset()
         {
@@ -73,14 +115,45 @@ namespace Piglings.Simulation
             SetState(RobotState.Climbing);
         }
 
-        /// <summary>Called by whatever hit this robot (a throwable, or another robot's ball).</summary>
-        public void LoseGrip(ChainId chain, Attribution cause)
+        /// <summary>
+        /// Called by whatever hit this robot (a throwable, another robot's ball, a bomb). <paramref name="impact"/> is only
+        /// physics: where and how hard it was hit, which decides the push and spin its ball starts falling with
+        /// (KnockPush) and the impact hit-stop (RobotKnocked). It never changes the chain, the attribution or the score.
+        /// No hold (#83 round 2, Yam's option (d), 2026-12-22): the ball leaves on the hit frame with the full push and spin,
+        /// and the Break clip plays while it flies. Every hitter goes this way — stone, piece, falling ball and bomb.
+        /// </summary>
+        public void LoseGrip(ChainId chain, Attribution cause, in RobotImpact impact)
         {
             if (!CanLoseGrip) return;
             Chain = chain;
             Depth = cause.Depth;
+            // Worked out now, at the hit, while the contact point is still on the robot; applied as the ball starts to fall.
+            _knock = KnockFor(impact);
+            BreaksInFlight = true;
+            // The events first, as before the hold was removed: the chain counts this robot (RobotLostGrip) and the impact
+            // hit-stop starts (RobotKnocked) before the ball moves. Neither depends on how long the robot held on.
             _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
-            SetState(RobotState.LosingGrip);
+            _session.Bus.Publish(new RobotKnocked(Id, chain, _knock.ImpactSpeed, _knock.Speed,
+                                                  impact.IsBlast ? body.position.x : impact.Point.x,
+                                                  impact.IsBlast ? body.position.y : impact.Point.y,
+                                                  impact.IsBlast));
+            // Straight to the ball. Usually called from the hitter's OnCollisionEnter2D, which Unity runs after the physics
+            // step, so changing the body type here is safe. Through an impact freeze (time scale 0) the ball waits at the
+            // contact with its velocity set and leaves on the first physics step after it.
+            SetState(RobotState.Falling);
+        }
+
+        private KnockResult KnockFor(in RobotImpact impact)
+        {
+            var settings = new KnockSettings(_def.KnockShare, _def.KnockTangentRatio, _def.KnockMinSpeed, _def.KnockKneeSpeed,
+                                             _def.KnockCeilingSpeed, _def.KnockSpinShare, _def.KnockMaxSpin);
+            if (impact.IsBlast)
+                return KnockPush.FromBlast(impact.Velocity.x, impact.Velocity.y,
+                                           impact.MassOrImpulse / Mathf.Max(0.0001f, _def.BallMass), settings);
+            Vector2 centre = body.worldCenterOfMass;
+            return KnockPush.FromContact(impact.Point.x, impact.Point.y, centre.x, centre.y,
+                                         impact.Velocity.x, impact.Velocity.y, impact.MassOrImpulse, _def.BallMass,
+                                         _def.BallRadius, settings);
         }
 
         /// <summary>
@@ -161,7 +234,7 @@ namespace Piglings.Simulation
                     _stuckTimer = 0f;
                     gameObject.layer = LayerMask.NameToLayer(PhysicsLayers.RobotBall);
                     body.bodyType = RigidbodyType2D.Dynamic;
-                    body.angularVelocity = UnityEngine.Random.Range(-360f, 360f);
+                    StartFall();
                     break;
                 case RobotState.Breaching:
                     // Collider off: it can't be hit, can't hit anything and touches no zone, so it can never start
@@ -176,6 +249,20 @@ namespace Piglings.Simulation
                     body.linearVelocity = Vector2.zero;
                     break;
             }
+        }
+
+        // The ball leaves the wall with the hit's push and spin (KnockPush, #83 round 2). Without a hitter (the sweep, a
+        // swept robot letting go) or with the asset's push at 0, the velocity isn't touched and the spin is the old random
+        // one — the fall before #83. A knocked robot gets here on the hit frame itself (no hold); the sweep after its hold.
+        private void StartFall()
+        {
+            float random = _def.RandomSpinOnFall ? UnityEngine.Random.Range(-360f, 360f) : 0f;
+            // No push: it just drops. Zeroed because a robot knocked straight off the wall may still carry its kinematic
+            // climb velocity (the sweep's hold already zeroed it).
+            if (!_knock.HasPush) { body.linearVelocity = Vector2.zero; body.angularVelocity = random; return; }
+
+            body.linearVelocity = new Vector2(_knock.VelocityX, _knock.VelocityY);
+            body.angularVelocity = _knock.SpinDegrees + random * _def.KnockRandomSpinShare;
         }
 
         private void Update()
@@ -234,7 +321,7 @@ namespace Piglings.Simulation
             if (State != RobotState.Falling) return;
             ReportImpact(c);
             if (c.collider.TryGetComponent(out RobotController other) && other.CanLoseGrip)
-                other.LoseGrip(Chain, Attribution.FromRobotBall(Id, Depth));
+                other.LoseGrip(Chain, Attribution.FromRobotBall(Id, Depth), RobotImpact.FromCollision(c, body.position, body.mass));
         }
 
         // The sound of the hit (#109), one report per contact pair: a stone reports its own hits on balls, and of two

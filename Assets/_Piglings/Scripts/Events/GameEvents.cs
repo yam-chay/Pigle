@@ -52,6 +52,28 @@ namespace Piglings.Events
     }
 
     /// <summary>
+    /// The physical side of a knock-loose (#76/#83 round 2): how hard the robot was hit and where. Published right after
+    /// RobotLostGrip, by the robot, for every knock that had a hitter (stone, piece, falling ball, bomb) — never for the
+    /// sweep. For feel and views only (the impact hit-stop, impact light): the Rules never read it, and it never changes
+    /// chains, attribution or score — that is RobotLostGrip's job.
+    /// ImpactSpeed: the closing speed along the contact normal × the mass factor (units/s), whatever the push settings;
+    /// for a bomb, the blast's velocity change. KnockSpeed: the push the ball will start falling with (0 = none).
+    /// X / Y: the contact point in world units (the robot's centre for a bomb).
+    /// IsBlast: a bomb threw it, nothing touched it. Such a robot never stops time by itself: the bomb has its own stop.
+    /// </summary>
+    public readonly struct RobotKnocked
+    {
+        public readonly GameId Robot; public readonly ChainId Chain;
+        public readonly float ImpactSpeed; public readonly float KnockSpeed;
+        public readonly float X; public readonly float Y;
+        public readonly bool IsBlast;
+        public RobotKnocked(GameId robot, ChainId chain, float impactSpeed, float knockSpeed, float x, float y, bool isBlast)
+        {
+            Robot = robot; Chain = chain; ImpactSpeed = impactSpeed; KnockSpeed = knockSpeed; X = x; Y = y; IsBlast = isBlast;
+        }
+    }
+
+    /// <summary>
     /// A climbing robot crossed the danger line just below the roof: it's about to breach.
     /// Published once per robot, by the DangerZone. A warning for views today; later it's also
     /// the line that ends overtime. Changes nothing in the Rules on its own.

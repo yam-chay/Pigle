@@ -15,12 +15,45 @@ namespace Piglings.Definitions
                  "Also what the dawn sweep scores for it, flat. (Moved here from the Scoring asset's Wolf Value, R2.)")]
         [SerializeField, Min(0)] private int scoreValue = 10;
         [SerializeField, Min(0f)] private float climbSpeed = 0.35f;         // units / second
-        [Tooltip("Gameplay truth: how long a hit robot holds on before its ball drops (the Break state). The Break clip " +
-                 "is timed to this, never the other way round.")]
+        [Tooltip("Gameplay truth: the Break clip's length. A robot knocked loose by a hit leaves at once and the clip plays " +
+                 "on its flying ball (limbs go when it ends); the dawn sweep holds on this long before its ball drops. The " +
+                 "Break clip is timed to this, never the other way round.")]
         [SerializeField, Min(0f)] private float breakDuration = 0.6f;
         [Tooltip("Editor check only (never read in play): the robot's Break clip. A warning shows when its length differs " +
                  "from Break Duration, so the animation and the gameplay never drift apart silently.")]
         [SerializeField] private AnimationClip breakClip;
+
+        // The knock-loose reaction (#83, KnockPush): the ball starts its fall with the push and spin of the hit that
+        // knocked it loose — from where it landed on the robot and how hard. Share and Min at 0 = no push (before #83).
+        [Header("Knock-loose reaction (KnockPush)")]
+        [Tooltip("How much of the hit the robot takes: share of the hitter's closing speed (along the line from the " +
+                 "contact into the robot's centre), times the mass factor (1 for equal masses). 0 = no carry.")]
+        [SerializeField, Range(0f, 1.5f)] private float knockShare = 0f;
+        [Tooltip("A grazing hit (near the robot's edge) pushes along the graze by this share of Knock Share. 0 = only " +
+                 "head-on speed counts; 1 = a graze pushes as hard as a head-on hit of the same speed.")]
+        [SerializeField, Range(0f, 1f)] private float knockTangentRatio = 0.5f;
+        [Tooltip("Push added to every knock (units/s), so even a slow hit visibly sends the ball away. 0 with Knock " +
+                 "Share 0 = no push.")]
+        [SerializeField, Min(0f)] private float knockMinSpeed = 0f;
+        [Tooltip("Pushes up to this speed (units/s) are kept exactly; above it they bend toward Knock Ceiling Speed, so a " +
+                 "harder hit always pushes a little harder (replaces round 1's hard cap, Knock Max Speed).")]
+        [SerializeField, Min(0f)] private float knockKneeSpeed = 3f;
+        [Tooltip("The push never goes past this (units/s): the top of the soft curve, so a fast stone can't fling a ball out " +
+                 "of the barn. 0 = no push. At or below the Knee = a hard cap here.")]
+        [SerializeField, Min(0f)] private float knockCeilingSpeed = 8f;
+        [Tooltip("Spin from an off-centre hit: 1 = the full physical spin of a disc hit at that point (r × push); less = " +
+                 "some of it slips. A head-on hit never spins.")]
+        [SerializeField, Range(0f, 1f)] private float knockSpinShare = 0.5f;
+        [Tooltip("Cap on the hit's spin (degrees/s), so a graze can't turn the ball into a blur.")]
+        [SerializeField, Min(0f)] private float knockMaxSpin = 1080f;
+        [Tooltip("On: a random spin on top. A ball that falls without a hit (the sweep) or with no push gets the full " +
+                 "random spin as before #83; a knocked ball gets Knock Random Spin Share of it. Off: no random spin at all.")]
+        [SerializeField] private bool randomSpinOnFall = true;
+        [Tooltip("Share of the random spin (±360°/s) a knocked ball keeps on top of the hit's own spin. Small, so the " +
+                 "hit's spin reads; 0 = only the hit decides.")]
+        [SerializeField, Range(0f, 1f)] private float knockRandomSpinShare = 0.25f;
+
+        [Header("Ball")]
         [SerializeField, Min(0.01f)] private float ballRadius = 0.174f;      // 58 art px * 0.3 scale * 0.01
         [SerializeField, Min(0.01f)] private float ballMass = 1f;
         [SerializeField] private PhysicsMaterial2D ballMaterial;
@@ -43,6 +76,15 @@ namespace Piglings.Definitions
         public int ScoreValue => scoreValue;
         public float ClimbSpeed => climbSpeed;
         public float BreakDuration => breakDuration;
+        public bool RandomSpinOnFall => randomSpinOnFall;
+        public float KnockRandomSpinShare => knockRandomSpinShare;
+        public float KnockShare => knockShare;
+        public float KnockTangentRatio => knockTangentRatio;
+        public float KnockMinSpeed => knockMinSpeed;
+        public float KnockKneeSpeed => knockKneeSpeed;
+        public float KnockCeilingSpeed => knockCeilingSpeed;
+        public float KnockSpinShare => knockSpinShare;
+        public float KnockMaxSpin => knockMaxSpin;
         public float BallRadius => ballRadius;
         public float BallMass => ballMass;
         public PhysicsMaterial2D BallMaterial => ballMaterial;

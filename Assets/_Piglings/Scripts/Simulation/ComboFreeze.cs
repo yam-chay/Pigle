@@ -24,6 +24,9 @@ namespace Piglings.Simulation
         /// <summary>A freeze or its ease back is under way.</summary>
         public bool IsActive { get; private set; }
 
+        /// <summary>Still in the hold itself, before the ease back.</summary>
+        public bool IsHolding => IsActive && _elapsed < _hold;
+
         /// <summary>The share of normal speed right now: 1 when nothing is frozen.</summary>
         public float Scale => IsActive ? ScaleAt(_elapsed, _hold, _ease, _holdScale) : 1f;
 
