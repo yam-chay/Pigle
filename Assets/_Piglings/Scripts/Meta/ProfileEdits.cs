@@ -79,12 +79,15 @@ namespace Piglings.Meta
             }
         }
 
-        /// <summary>How many of the campaign's nights, from the first, have a dawn (stops at the first without).</summary>
+        /// <summary>
+        /// How far the player got: the last night with a dawn (1-based), 0 = none. Nights before it without one count too: they were added to the
+        /// campaign after the player had passed them (#135), and SetNightsWon must not take the later dawns away.
+        /// </summary>
         public static int NightsWon(PlayerProfile profile, CampaignPlan plan)
         {
             if (profile == null || plan == null) return 0;
-            int n = 0;
-            while (n < plan.NightCount && plan.HasDawn(profile, n)) n++;
+            int n = plan.NightCount;
+            while (n > 0 && !plan.HasDawn(profile, n - 1)) n--;
             return n;
         }
 
@@ -94,6 +97,7 @@ namespace Piglings.Meta
             if (profile == null) return;
             int last = plan != null && plan.NightCount > 0 ? plan.NightCount - 1 : 0;
             profile.CurrentNight = index < 0 ? 0 : index > last ? last : index;
+            profile.CurrentNightId = plan != null ? plan.NightId(profile.CurrentNight) ?? "" : "";
         }
     }
 }

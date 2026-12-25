@@ -255,7 +255,7 @@ namespace Piglings.Simulation
             if (IsCampaign && Plan != null && Plan.NightCount > 0)
             {
                 index = Mathf.Clamp(index, 0, Plan.NightCount - 1);
-                _progression.SetCurrentNight(index);
+                _progression.SetCurrentNight(index, Plan.NightId(index));
                 _progression.SetStartInNight(startInNight);
                 Save($"{why} (to night {index + 1}{(startInNight ? ", straight into the night" : "")})");
             }
@@ -361,6 +361,9 @@ namespace Piglings.Simulation
             return night != null && Plan != null ? Plan.TowerFor(Profile, night.TowerHeight).Count : 0;
         }
 
+        /// <summary>How wide the barn is on a night (before going there).</summary>
+        public BarnWidth WidthOn(int nightIndex) => campaign != null ? campaign.WidthOf(campaign.NightAt(nightIndex)) : default;
+
         /// <summary>
         /// The night map: be another night, right here, without a reload. Only in Dusk and only a night the player may play.
         /// This doesn't bend "every night starts clean": before BeginNight nothing has happened — no chain, no score, no
@@ -370,7 +373,7 @@ namespace Piglings.Simulation
         public bool ChangeNight(int index)
         {
             if (Plan == null || State.Phase != NightPhase.Dusk || index == NightIndex || !Plan.CanPlay(Profile, index)) return false;
-            _progression.SetCurrentNight(index);
+            _progression.SetCurrentNight(index, Plan.NightId(index));
             ChooseNight();
             // The Rules first: they size the sockets, and the board's views read them as soon as the tower is rebuilt.
             PrepareRules();
@@ -453,7 +456,7 @@ namespace Piglings.Simulation
             if (board != null) 
             {
                 var slices = SlicesForTonight();
-                var width = campaign.WideBarn != null ? campaign.WideBarn.WidthFor(slices.Count) : default;
+                var width = campaign.WidthOf(_night);
                 foreach (var slice in slices) sockets += slice.HoldsFor(width).Length;
             }
             _chains.Prepare(BuildCurve());
@@ -480,7 +483,9 @@ namespace Piglings.Simulation
             foreach (var peg in campaign.StartingPegs) if (peg != null) starting.Add(peg.Id);
             var startingSlices = new List<string>();
             foreach (var slice in campaign.StartingSlices) if (slice != null) startingSlices.Add(slice.Id);
-            Plan = new CampaignPlan(ids, unlocks, starting, startingSlices, sliceUnlocks);
+            var before = new List<string>();
+            foreach (var night in campaign.NightsBefore) before.Add(night != null ? night.Id : null);
+            Plan = new CampaignPlan(ids, unlocks, starting, startingSlices, sliceUnlocks, before);
 
             NightIndex = Plan.CurrentNight(_progression.Profile);
             _night = campaign.NightAt(NightIndex);
@@ -547,8 +552,8 @@ namespace Piglings.Simulation
             var slices = SlicesForTonight();
             if (slices.Count == 0) { Debug.LogError($"NightSession: {campaign.name} has no Starting Slices — the night has no tower.", campaign); return; }
             _tower.AddRange(slices);
-            tower.Wide = campaign.WideBarn;   // the tower works out its width from its floors
-            tower.Build(_tower);
+            tower.Wide = campaign.WideBarn;   // its pictures
+            tower.Build(_tower, campaign.WidthOf(_night));
         }
 
         // ---------- the day phase: slice placement (M10.F) ----------
@@ -613,7 +618,7 @@ namespace Piglings.Simulation
         // (one for the campaign: tonight's slots overwrite its bottom, anything built higher on a taller night is kept).
         private void ApplyTower(string why)
         {
-            tower.Build(_tower);
+            tower.Build(_tower, campaign.WidthOf(_night));
             var ids = new List<string>();
             foreach (var slice in _tower) ids.Add(slice.Id);
             _progression.SetTower(ids);

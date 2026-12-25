@@ -103,6 +103,8 @@ namespace Piglings.EditorTools
 
         private static int FillNights(SerializedProperty list)
         {
+            // The linear nights (#135) wrote their own widths here: they stay.
+            for (int i = 0; i < list.arraySize; i++) if (list.GetArrayElementAtIndex(i).FindPropertyRelative("ownWidth").boolValue) return 0;
             int problems = 0;
             list.arraySize = Nights.Length;
             for (int i = 0; i < Nights.Length; i++)

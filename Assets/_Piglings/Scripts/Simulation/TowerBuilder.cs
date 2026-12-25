@@ -73,8 +73,8 @@ namespace Piglings.Simulation
         public BarnWidth Width { get; private set; }
         /// <summary>How wide it is drawn right now: another width only while the tower changes in the day phase.</summary>
         public BarnWidth WidthDrawn => _pictured ? _pictureWidth : Width;
-        /// <summary>How wide a tower with this many floors is.</summary>
-        public BarnWidth WidthFor(int floors) => Wide != null ? Wide.WidthFor(floors) : default;
+        /// <summary>How much longer the danger line is right now, in units: it stretches with the walls, under the hand too (#135).</summary>
+        public float LineGrow => (_easedWall > 0f ? _easedWall : WidthDrawn.Wall) - BarnWidth.Narrow;
         /// <summary>A slice's picture as wide as the built barn (the slice being dragged).</summary>
         public Sprite SpriteFor(Sprite narrow) => Wide != null ? Wide.SpriteFor(narrow, Width) : narrow;
 
@@ -84,8 +84,6 @@ namespace Piglings.Simulation
 
         /// <summary>Where the top would be with this many slices (the night map's change, before it's built).</summary>
         public float TopFor(float slices) => firstSliceY + slices * sliceHeight + topOffset;
-        /// <summary>The other way round: how many floors end nearest to this height.</summary>
-        public int FloorsAt(float topY) => Mathf.RoundToInt((topY - topOffset - firstSliceY) / sliceHeight);
 
         /// <summary>
         /// Day phase only: draws the roof (Tower Top and everything on it) at another height while the tower changes. TopY, the
@@ -150,6 +148,7 @@ namespace Piglings.Simulation
             _pictured = false;   // the night didn't change after all: the built barn is back
             ShowBuilt(true);
             FitLooks(Width);
+            StretchLine();
         }
 
         private void DropPictures()
@@ -170,12 +169,11 @@ namespace Piglings.Simulation
         private Sprite Widened(Sprite narrow, BarnWidth width) => Wide != null ? Wide.SpriteFor(narrow, width) : narrow;
 
         /// <summary>
-        /// Under the hand: draws the barn as wide as a tower of this many floors is. The built floors, their holds and every collider stay
+        /// Under the hand: draws the barn as wide as another night's. The built floors, their holds and every collider stay
         /// as they are; they are only hidden while pictures of another width stand in for them.
         /// </summary>
-        public void DrawWidthOf(int floors)
+        public void DrawWidth(BarnWidth width)
         {
-            var width = WidthFor(floors);
             if (_spareSlices == null || width.Extra == WidthDrawn.Extra) return;
             if (_easedWall <= 0f) _easedWall = WidthDrawn.Wall;
             _pictured = width.Extra != Width.Extra;
@@ -201,16 +199,24 @@ namespace Piglings.Simulation
             _easedWall = Mathf.MoveTowards(_easedWall, goal, step);
             Squeeze(_easedWall / goal);
             if (_easedWall == goal) _easedWall = 0f;
+            StretchLine();
         }
 
         /// <summary>At rest: every picture at its own size.</summary>
-        public void SettleWidth() { _easedWall = 0f; Squeeze(1f); }
+        public void SettleWidth() { _easedWall = 0f; Squeeze(1f); StretchLine(); }
 
         private void Squeeze(float share)
         {
             for (int i = 0; i < FloorsDrawn; i++) Squeeze(FloorLook(i), slicePrefab != null ? slicePrefab.transform.localScale.x : 1f, share);
             for (int i = 0; i < _narrowLooks.Count; i++)
                 if (wideLooks[i] != null && !MovesWithAnother(wideLooks[i].transform)) Squeeze(wideLooks[i].transform, _narrowLooks[i].scaleX, share);
+        }
+
+        // The danger line: a picture with no collider, so unlike the zones it may follow what's drawn.
+        private void StretchLine()
+        {
+            if (dangerLine != null && _narrowRoof != null)
+                dangerLine.localScale = new Vector3(_narrowDanger + LineGrow, dangerLine.localScale.y, dangerLine.localScale.z);
         }
 
         // The doors are children of the door floor, which is squeezed itself: once is enough.
@@ -257,7 +263,7 @@ namespace Piglings.Simulation
             FitLooks(Width);
             for (int i = 0; i < wideZones.Length; i++)
                 if (wideZones[i] != null) wideZones[i].size = new Vector2(_narrowZones[i] + 2f * Width.Grow, wideZones[i].size.y);
-            if (dangerLine != null) dangerLine.localScale = new Vector3(_narrowDanger + 2f * Width.Grow, dangerLine.localScale.y, dangerLine.localScale.z);
+            StretchLine();
             if (roofCollider == null) return;
             var roof = new Vector2[_narrowRoof.Length];
             for (int i = 0; i < roof.Length; i++) roof[i] = new Vector2(Width.Roof(_narrowRoof[i].x), _narrowRoof[i].y);
@@ -306,7 +312,8 @@ namespace Piglings.Simulation
         public int SliceAt(Vector2 world, float halfWidth) =>
             TowerLayout.SliceAt(world.x, world.y, CentreX, halfWidth, firstSliceY, sliceHeight, SliceCount);
 
-        public void Build(IReadOnlyList<WallSliceDefinition> slices) => Build(slices, preview: false);
+        /// <summary>Tonight's tower, bottom first, and how wide the barn is tonight (Campaign.WidthOf).</summary>
+        public void Build(IReadOnlyList<WallSliceDefinition> slices, BarnWidth width) => Build(slices, width, preview: false);
 
         // The same wall stacked: its repair changes sides on every other floor (#128). A second sprite, not flipX: the 2D lights'
         // normal maps don't turn with a flipped sprite.
@@ -317,7 +324,7 @@ namespace Piglings.Simulation
             return otherSide ? slices[i].OtherSideSprite : slices[i].Sprite;
         }
 
-        private void Build(IReadOnlyList<WallSliceDefinition> slices, bool preview)
+        private void Build(IReadOnlyList<WallSliceDefinition> slices, BarnWidth width, bool preview)
         {
             Clear();
             if (container == null || slicePrefab == null || holdPrefab == null)
@@ -327,7 +334,7 @@ namespace Piglings.Simulation
             }
 
             _pictured = false;
-            Width = WidthFor(slices.Count);
+            Width = width;
             int expectedHolds = -1;
             for (int i = 0; i < slices.Count; i++)
             {
@@ -422,7 +429,7 @@ namespace Piglings.Simulation
             if (previewNight == null || previewSlice == null) { Debug.LogWarning("Set Preview Night and Preview Slice first.", this); return; }
             var slices = new List<WallSliceDefinition>();
             for (int i = 0; i < previewNight.TowerHeight; i++) slices.Add(previewSlice);
-            Build(slices, preview: true);
+            Build(slices, default, preview: true);
             Debug.Log($"TowerBuilder: previewing {previewNight.name} — {SliceCount} slices, top at {TopY:0.##}. " +
                       "Tower Top and the walls moved with it (they're scene objects: undo or rebuild to put them back).", this);
         }

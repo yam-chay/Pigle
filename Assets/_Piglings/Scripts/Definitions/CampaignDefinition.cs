@@ -20,6 +20,10 @@ namespace Piglings.Definitions
                  "testing without touching the real one. Letters, digits, - and _ only. Renaming it orphans players' saves.")]
         [SerializeField] private string saveName = "campaign";
 
+        [Tooltip("The nights this campaign had before it was reordered (#135), in their old order. A save from then only knows \"the third " +
+                 "night\": this says which one that was. Empty = never reordered. Newer saves know their night by id.")]
+        [SerializeField] private List<NightDefinition> nightsBefore = new List<NightDefinition>();
+
         [Header("Starting loadout")]
         [Tooltip("Peg types owned from the first night (Bouncy).")]
         [SerializeField] private List<PegDefinition> startingPegs = new List<PegDefinition>();
@@ -50,6 +54,9 @@ namespace Piglings.Definitions
         public IReadOnlyList<int> ThresholdsOf(NightDefinition night) => wideBarn != null ? wideBarn.ThresholdsOf(night) : night.Thresholds;
 
         public IReadOnlyList<CampaignNight> Nights => nights;
+        public IReadOnlyList<NightDefinition> NightsBefore => nightsBefore;
+        /// <summary>How wide the barn is on a night (#129, #135).</summary>
+        public BarnWidth WidthOf(NightDefinition night) => wideBarn != null ? wideBarn.WidthFor(night) : default;
         public string SaveName => saveName;
         public IReadOnlyList<PegDefinition> StartingPegs => startingPegs;
         public IReadOnlyList<WallSliceDefinition> StartingSlices => startingSlices;

@@ -45,6 +45,7 @@ namespace Piglings.Simulation
 
         private Hand _hand;
         private float _floors;         // by hand: the height, in floors
+        private Definitions.BarnWidth _width;   // by hand: how wide
         private float _lift;           // 0..1 of Roof Lift
         private float _dropFrom;
 
@@ -86,14 +87,20 @@ namespace Piglings.Simulation
             StandStill();
             tower.ShowSpare(tallest);
             _floors = tower.SliceCount;
+            _width = tower.Width;
             _lift = 0f;
             _hand = Hand.Holding;
             Pose();
             return true;
         }
 
-        /// <summary>The height the hand holds the tower at, in floors.</summary>
-        public void Hold(float floors) { if (_hand == Hand.Holding) _floors = floors; }
+        /// <summary>The height the hand holds the tower at, in floors, and how wide it is there (the nearest night's width).</summary>
+        public void Hold(float floors, Definitions.BarnWidth width)
+        {
+            if (_hand != Hand.Holding) return;
+            _floors = floors;
+            _width = width;
+        }
 
         /// <summary>Let go: <paramref name="swap"/> rebuilds the tower as it now looks (it may leave it as it was), and the roof drops on.</summary>
         public void Drop(Action swap)
@@ -168,8 +175,8 @@ namespace Piglings.Simulation
 
         private void Pose()
         {
-            // The width changes when the next floor is halfway in, with the roof up.
-            if (_hand == Hand.Holding) tower.DrawWidthOf(Mathf.Max(1, Mathf.RoundToInt(_floors)));
+            // The width changes halfway to the next night, with the roof up.
+            if (_hand == Hand.Holding) tower.DrawWidth(_width);
             for (int i = 0; i < tower.FloorsDrawn; i++) Slide(i, TowerChangeTimeline.AwayAt(_floors, i));
             tower.PoseRoof(tower.TopFor(_floors) + roofLift * Mathf.SmoothStep(0f, 1f, _lift));
         }
