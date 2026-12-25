@@ -112,7 +112,7 @@ namespace Piglings.Definitions
         [Tooltip("Seconds to go out once no wolfbot is past the line.")]
         [SerializeField, Min(0f)] private float lineOffSeconds = 0.35f;
         [Tooltip("The line's own picture when it's off: a dull strip, still there so the player knows where the line is.")]
-        [SerializeField] private Color lineOffColour = new Color(0.50f, 0.36f, 0.20f, 0.55f);
+        [SerializeField] private Color lineOffColour = new Color(0.78f, 0.62f, 0.42f, 0.85f);
         [Tooltip("The line's own picture when it's lit.")]
         [SerializeField] private Color lineLitColour = new Color(1f, 0.30f, 0.12f, 0.95f);
         [Tooltip("The bright core inside the lit line, like a tube of light. Not dimmed by the night. Alpha 0 = no core.")]
