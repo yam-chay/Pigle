@@ -13,17 +13,58 @@ MonoBehaviour:
   m_Name: Campaign
   m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.CampaignDefinition
   nights:
+  - night: {fileID: 11400000, guid: 7de4a8ffbfea7f843a6c331594f09506, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: 58bc895e88bd02e408e9942be7817f5d, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
   - night: {fileID: 11400000, guid: 3f672aa5176394a47ab6bce1dd0f859c, type: 2}
     unlocksOnDawn: {fileID: 11400000, guid: 364b111cec0941b4982551187aa260be, type: 2}
     slicesOnDawn:
     - {fileID: 11400000, guid: ffcfa4e20e8644b4c96ab012dfc7621f, type: 2}
+  - night: {fileID: 11400000, guid: de43ff6aef8e4e743a8ec9cd465b3ab1, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: d4adc3700e6dfca439c5c9821e4f1080, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: 0405d605ebad59d4faee39be44720315, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
   - night: {fileID: 11400000, guid: cb878086a9458a34a909a9eda22d4e00, type: 2}
     unlocksOnDawn: {fileID: 11400000, guid: c85f60bb8dc3a7f4f8dc038fc104a503, type: 2}
     slicesOnDawn:
     - {fileID: 11400000, guid: 5a2ada73823610d449174fe49ca86ee4, type: 2}
-  - night: {fileID: 11400000, guid: bcf66cc91d28abd458002fdb12723e19, type: 2}
+  - night: {fileID: 11400000, guid: 687dc5485d8bcd94ba07f4c5b1691441, type: 2}
     unlocksOnDawn: {fileID: 0}
     slicesOnDawn: []
+  - night: {fileID: 11400000, guid: f05f548a7575e9e4f8b9286840caa8e1, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: 56db468a3acc4874b86340a7b6c832db, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: 0150f58b00b5b1e479f14f3b525b3931, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: bcf66cc91d28abd458002fdb12723e19, type: 2}
+    unlocksOnDawn: {fileID: 11400000, guid: 7f185b5d86f501d448105a7fc8ed9b14, type: 2}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: 4f6453e406fe7e942a0ddc73b6718b0b, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: ba4890b5c80aa73409e6ed5aa902da5d, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  - night: {fileID: 11400000, guid: 498698a76f8ba4246ba36eca55551dd8, type: 2}
+    unlocksOnDawn: {fileID: 0}
+    slicesOnDawn: []
+  saveName: campaign
+  nightsBefore:
+  - {fileID: 11400000, guid: 3f672aa5176394a47ab6bce1dd0f859c, type: 2}
+  - {fileID: 11400000, guid: cb878086a9458a34a909a9eda22d4e00, type: 2}
+  - {fileID: 11400000, guid: bcf66cc91d28abd458002fdb12723e19, type: 2}
   startingPegs:
   - {fileID: 11400000, guid: d29abeb2a2ec00f468b743f864604a71, type: 2}
   startingSlices:
@@ -31,3 +72,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5dda616af5765494e8eeab74d0347a68, type: 2}
   weapon: {fileID: 11400000, guid: 8b24c133a3567b546ab1718b3aabd560, type: 2}
   pegThrowsPerRound: 1
+  pegTypesOnShelf: 3
+  wideBarn: {fileID: 11400000, guid: cee277b9dd6e8c34c8edff7b1afb6c70, type: 2}

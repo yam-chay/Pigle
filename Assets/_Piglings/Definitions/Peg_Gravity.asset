@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 018018c19d0ead549808a967d23a79de, type: 3}
+  m_Name: Peg_Gravity
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.PegDefinition
+  id: peg_gravity
+  displayName: Gravity
+  families: 2
+  maxLevel: 3
+  mergeable: 1
+  sprite: {fileID: 21300000, guid: 0c33177c84704b3b95685eee99fe50d0, type: 3}
+  fallbackTint: {r: 0.6, g: 0.9, b: 1, a: 1}
+  effect: 4
+  settings:
+    rid: 7878358704828448886
+  copyThresholds: 0a0000001e000000320000006400000096000000c80000002c01000090010000
+  maxCopies: 9
+  followUpEveryCopies: 3
+  references:
+    version: 2
+    RefIds:
+    - rid: 7878358704828448886
+      type: {class: GravityEffect, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        maxLiftsPerChain: 2
+        maxSeconds: 5
+        stuckSeconds: 0.4
+        stuckSpeed: 0.1
+        levels:
+        - masteryWeight: 0
+          scoreValue: 1
+          multBonus: 0
+          strength: 1
+        - masteryWeight: 0
+          scoreValue: 3
+          multBonus: 0
+          strength: 1.25
+        - masteryWeight: 0
+          scoreValue: 9
+          multBonus: 0
+          strength: 1.5
+        hopDistance: 0.12
+        hopSeconds: 0.25

@@ -1,0 +1,1051 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f571d07db83fca74ca4590d9302453f4, type: 3}
+  m_Name: Audio
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.AudioDefinition
+  mixer: {fileID: 0}
+  musicGroup: {fileID: 0}
+  sfxGroup: {fileID: 0}
+  uiGroup: {fileID: 0}
+  musicVolumeParameter: MusicVolume
+  sfxVolumeParameter: SfxVolume
+  uiVolumeParameter: UiVolume
+  musicVolume: 0.27
+  sfxVolume: 0.46
+  uiVolume: 0.8
+  maxVoices: 24
+  minPitch: 0.5
+  maxPitch: 2.4
+  strengthSilentBelow: 0.4
+  strengthFullAt: 5
+  quietestHit: 0.35
+  semitonesAtWeak: 1.5
+  semitonesAtStrong: -2
+  unknownStrength: 0.75
+  chainPitchBy: 1
+  chainScale: 0
+  chainPitchCapSemitones: 14
+  chainContours:
+  - degrees: 00000000010000000200000003000000
+  - degrees: 0000000002000000010000000200000003000000
+  - degrees: 0000000000000000010000000200000003000000
+  - degrees: 000000000100000000000000020000000100000003000000
+  - degrees: 0000000001000000030000000200000003000000
+  chainStartDegrees: 00000000fffffffffeffffff
+  chainTopDegree: 4
+  levelPitchCapSemitones: 12
+  fallbackMilestones: 060000000a000000
+  chainEndCapRobots: 25
+  boomVolumeAtTop: 0.85
+  boomDeepensTo: 0.6
+  refillStaggerSeconds: 0.09
+  panAmount: 0.6
+  panHalfWidth: 2.2
+  tierSteps:
+  - 0.7
+  - 0.5
+  - 0.35
+  tierHoldSeconds: 0.08
+  momentHoldSeconds: 0.4
+  tierAttackSeconds: 0.02
+  tierReleaseSeconds: 0.25
+  crowdTrim: 0.8
+  dropBelow: 0.035
+  nightTension:
+  - {fileID: 8300000, guid: d96404ad83a4a04439caf8fd1017a750, type: 3}
+  - {fileID: 8300000, guid: 3e8c6b682c98c2640b89de2c93e78ef9, type: 3}
+  tensionVolume: 0.4
+  tensionFullAt: 4
+  tensionReach: 1.5
+  tensionRiseSeconds: 3
+  tensionFallSeconds: 4
+  urgentBelowRoof: 0.7
+  urgentGapSeconds: 15
+  nightMusic:
+  - {fileID: 8300000, guid: 04430124f8a6ece4c81188e332208ce9, type: 3}
+  - {fileID: 8300000, guid: 65d7fc3572787b64d884654a6a85aa30, type: 3}
+  dayMusic:
+  - {fileID: 8300000, guid: aa577a1ced93c974c8492a37d6bc719b, type: 3}
+  passesPerTune: 2
+  musicTailSeconds: 1
+  musicSeamSeconds: 0.25
+  musicSwitchSeconds: 2
+  musicFadeInSeconds: 0.3
+  musicLeaveSeconds: 0.1
+  musicDescentFadeFrom: 0.65
+  musicAfterNight: 0.35
+  musicFadeSeconds: 1.5
+  musicDuckTo: 0.6
+  musicDuckToBig: 0.35
+  musicDuckSeconds: 0.35
+  musicDuckAttackSeconds: 0.05
+  musicDuckReleaseSeconds: 1.2
+  ambienceEverySecondsMin: 5
+  ambienceEverySecondsMax: 13
+  nightAmbience:
+    clips:
+    - {fileID: 8300000, guid: 889340e356c31a649aac594a59b393eb, type: 3}
+    - {fileID: 8300000, guid: d2e94dd28e094c241b38f9c85a963134, type: 3}
+    - {fileID: 8300000, guid: ae72ef35ce2b5944783871701c65515d, type: 3}
+    - {fileID: 8300000, guid: e8e24a2154f46a34998fecbc1d38fce7, type: 3}
+    - {fileID: 8300000, guid: f59577bc2bcbc2c4b8f4d2b6250a6215, type: 3}
+    - {fileID: 8300000, guid: 48c16f74d5033504f94b265842c3360f, type: 3}
+    - {fileID: 8300000, guid: f9dd59cd4d203ef439e8962b5270e251, type: 3}
+    - {fileID: 8300000, guid: 64248baff70a98b409d19c1a8e85393e, type: 3}
+    - {fileID: 8300000, guid: 10e876cb4e356bd4c871dc6d1bed3399, type: 3}
+    - {fileID: 8300000, guid: 573e73c270c8f624da1cc7c39d15028b, type: 3}
+    - {fileID: 8300000, guid: 19bf71a33a5b62048b852e034a7d5600, type: 3}
+    - {fileID: 8300000, guid: 6e5412e97d68b5f4a99e0b1632b0e830, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.3
+    volumeJitter: 0.4
+    pitchJitterSemitones: 2
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 0
+    bus: 0
+    tier: 4
+    ducksMusic: 0
+  throwRelease:
+    clips:
+    - {fileID: 8300000, guid: 8f629ecfadbfe264a95814d5a84cac91, type: 3}
+    - {fileID: 8300000, guid: 952e9110c9b82a443be39e7dda4ac07e, type: 3}
+    - {fileID: 8300000, guid: 9ee4d41867779b0409882b1e2c2c87f5, type: 3}
+    - {fileID: 8300000, guid: b0d0a0fdb4c414545a0472aa78f031ab, type: 3}
+    - {fileID: 8300000, guid: cbb534c31bbfe8b4ca7264b2cc5c7c47, type: 3}
+    - {fileID: 8300000, guid: 1f20f2aaa3d92954599fde159bc9179a, type: 3}
+    - {fileID: 8300000, guid: db87428f1ecfc9c4fa292286a4045fe5, type: 3}
+    - {fileID: 8300000, guid: b1b133fa1399af140993fb28fbf9302b, type: 3}
+    detailClips:
+    - {fileID: 8300000, guid: a12cd8e29d6ac554d9d4e878c7efb30a, type: 3}
+    - {fileID: 8300000, guid: 0424f07496033704b91a3f2349e60081, type: 3}
+    - {fileID: 8300000, guid: 019cdf9070200824eaab1ea64f647aeb, type: 3}
+    - {fileID: 8300000, guid: 898b5faea7962054b98cbb10c04ae778, type: 3}
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.6
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 6
+    bus: 0
+    tier: 2
+    ducksMusic: 0
+  knock:
+    clips:
+    - {fileID: 8300000, guid: be5e1e03855843941845429e38003c1c, type: 3}
+    - {fileID: 8300000, guid: 08261e4be98e0c8498efd23a23fec6fa, type: 3}
+    - {fileID: 8300000, guid: c72ac70b581e6894290374051aac2ad0, type: 3}
+    - {fileID: 8300000, guid: d409036f620b9524bba142cc0bc8db90, type: 3}
+    - {fileID: 8300000, guid: 4565720c98127164394aa560670f0662, type: 3}
+    - {fileID: 8300000, guid: d40588c693fb8104d9d1b62b2d7f8db5, type: 3}
+    - {fileID: 8300000, guid: d070bf648b94a2040b2cae12c3b72eff, type: 3}
+    - {fileID: 8300000, guid: bb1a1fccdd26c5544ab2fbbe95b9675e, type: 3}
+    - {fileID: 8300000, guid: 152de8ada1105354b8670a3fef954be3, type: 3}
+    - {fileID: 8300000, guid: 2ba6861863767264ca47dbe17d1421a4, type: 3}
+    - {fileID: 8300000, guid: 3eee97ea34610104abf3031aa7a00a1a, type: 3}
+    - {fileID: 8300000, guid: ef75db55d22e04441a5ae0099ff53db4, type: 3}
+    - {fileID: 8300000, guid: 3a171fee70474714aa51c638dbcda8e5, type: 3}
+    detailClips:
+    - {fileID: 8300000, guid: a37593acf8add9a4da5f7c683ed12d2f, type: 3}
+    - {fileID: 8300000, guid: 54bb55340cbe34143aa78a6c36af6e3d, type: 3}
+    - {fileID: 8300000, guid: d730f4f84063bae47be3646d648df79d, type: 3}
+    - {fileID: 8300000, guid: c82e572bc5dfe784a914a1a2c7318bab, type: 3}
+    - {fileID: 8300000, guid: 45f747038a3ebd54fa5755bedf4dec00, type: 3}
+    - {fileID: 8300000, guid: ff6a8d5de1e841f4387bd7addc24ed4c, type: 3}
+    - {fileID: 8300000, guid: 2304869c53aad78438108b771cf8cbff, type: 3}
+    - {fileID: 8300000, guid: 2a006a8a5b9619d47a00f780af34e224, type: 3}
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 1
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.15
+    followsStrength: 1
+    strengthPitch: 0.25
+    chainSemitones: 1
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 4
+    cooldown: 0.02
+    priority: 7
+    bus: 0
+    tier: 2
+    ducksMusic: 1
+  stoneOnHold:
+    clips:
+    - {fileID: 8300000, guid: 3278a8ca66cd3b24b9d39ade533ee0a9, type: 3}
+    - {fileID: 8300000, guid: c471188e82ee4354cb9b580180ee9ab9, type: 3}
+    - {fileID: 8300000, guid: 4dbef4fead9e1e54fa5c0217a781b24a, type: 3}
+    - {fileID: 8300000, guid: 63133faf50909884fb96f2f8bed3e6f1, type: 3}
+    - {fileID: 8300000, guid: 6b1da0fbe921432478df29abc22baa1e, type: 3}
+    - {fileID: 8300000, guid: 9bac6070f65f9304eb441f7b69cee69d, type: 3}
+    - {fileID: 8300000, guid: 8aeb62ac27d434d4f8fb93a64f0dc5e3, type: 3}
+    - {fileID: 8300000, guid: ea53066fae76a3647b875b54d9f8d629, type: 3}
+    detailClips:
+    - {fileID: 8300000, guid: 750be1dffce05f045ad8f144243dde7e, type: 3}
+    - {fileID: 8300000, guid: c252d1821c7b42e49bfdd93c83a03e6d, type: 3}
+    - {fileID: 8300000, guid: 33c6a7a3b81678e449fa877fa8d32b58, type: 3}
+    - {fileID: 8300000, guid: 205ddb8fbc119d54e8e25770e9ed95c7, type: 3}
+    - {fileID: 8300000, guid: 3bbf7e960b4752f4bbf1ba945a8496ee, type: 3}
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.9
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 3
+    cooldown: 0.03
+    priority: 4
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  ballOnHold:
+    clips:
+    - {fileID: 8300000, guid: ac7b56b9dd9254c40bfc2dc18e37488c, type: 3}
+    - {fileID: 8300000, guid: c0c6e50dcbe46e94ea1dc8997dcad895, type: 3}
+    - {fileID: 8300000, guid: 284aa5fbacc59d74eb3806ea71c6c340, type: 3}
+    - {fileID: 8300000, guid: 8b797f1cd53422a4f811d3bdb968bf0f, type: 3}
+    - {fileID: 8300000, guid: 0f7290b428e2794418b676b1d4db8ef6, type: 3}
+    - {fileID: 8300000, guid: 01b9916981393f348a06ee54b0ef87f4, type: 3}
+    - {fileID: 8300000, guid: d9b40ca55b0038640827d5b02693bf17, type: 3}
+    - {fileID: 8300000, guid: 8487e2f03a596874b87235dd64ad08f1, type: 3}
+    - {fileID: 8300000, guid: 1fcd57fae83bb924c96899b18dd47d9a, type: 3}
+    - {fileID: 8300000, guid: 6b8c3ce2bf551504288bdb91fccb6b40, type: 3}
+    - {fileID: 8300000, guid: a37b46f1acc3cd143a186b6e99e51bea, type: 3}
+    - {fileID: 8300000, guid: da4ad5f715835f84fabe1b613398cd72, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.4
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 3
+    cooldown: 0.04
+    priority: 2
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  ballOnBall:
+    clips:
+    - {fileID: 8300000, guid: 51d862560c3b31b4da239d56e9af9a02, type: 3}
+    - {fileID: 8300000, guid: 8c1c4482caa01d84c972a1f90ae774df, type: 3}
+    - {fileID: 8300000, guid: b0ad993924ff0d24696633792b4c67f4, type: 3}
+    - {fileID: 8300000, guid: 12c31179f810d6b47acc1c1c64525118, type: 3}
+    - {fileID: 8300000, guid: 57218a8be122d8b4caa9432ad00b6761, type: 3}
+    - {fileID: 8300000, guid: c930874c07e5492409076a10eb74dd23, type: 3}
+    - {fileID: 8300000, guid: 953d485d37b94554f8ec2afd0df4a669, type: 3}
+    - {fileID: 8300000, guid: ec3609eb681f85c4b8c90d26836a1001, type: 3}
+    detailClips:
+    - {fileID: 8300000, guid: 3656d5b396241804b9216eaf7aa104ad, type: 3}
+    - {fileID: 8300000, guid: c5c682bd3ba01fd4e910c746c93e2892, type: 3}
+    - {fileID: 8300000, guid: be11cfcf2fb78304a8fab084e3d3f711, type: 3}
+    - {fileID: 8300000, guid: 266aac02573381045a30b9684118d6d2, type: 3}
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.38
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 3
+    cooldown: 0.04
+    priority: 3
+    bus: 0
+    tier: 3
+    ducksMusic: 1
+  ballOnWall:
+    clips:
+    - {fileID: 8300000, guid: 98560883b5d04f04f864cb69814bfcf2, type: 3}
+    - {fileID: 8300000, guid: 5131c05dfa8778d45b40e7bce57f675b, type: 3}
+    - {fileID: 8300000, guid: 0af9338b05d24ec4fa1fdbb4f63bbb7a, type: 3}
+    - {fileID: 8300000, guid: 29d234a0e02ac0843b7268da6386cd8f, type: 3}
+    - {fileID: 8300000, guid: d1270d71c1b2f30438dd4a829487960b, type: 3}
+    - {fileID: 8300000, guid: 4cf11fa082cfd34468c588d2c7013bb6, type: 3}
+    - {fileID: 8300000, guid: c26d3132c79cf2340b43498f81428321, type: 3}
+    - {fileID: 8300000, guid: 8aea7edca1ba77b408fdaf6455ce608c, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.5
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.05
+    priority: 2
+    bus: 0
+    tier: 2
+    ducksMusic: 1
+  stoneOnWall:
+    clips:
+    - {fileID: 8300000, guid: 52a2ee65c88798b49a2470a3891cc5d4, type: 3}
+    - {fileID: 8300000, guid: d7e7693679fc2cb46b21fd54be4e7133, type: 3}
+    - {fileID: 8300000, guid: 09b11bcb9b423d240bb9da980efbe2ae, type: 3}
+    - {fileID: 8300000, guid: 719fdad9f4c95094b982b4a73fa4338f, type: 3}
+    - {fileID: 8300000, guid: f3dda0bee86c22e429d4d7127c111673, type: 3}
+    - {fileID: 8300000, guid: c1b8fe6f1796a4642a96eac5ce50bd08, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.95
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 5
+    bus: 0
+    tier: 2
+    ducksMusic: 1
+  bodyOnRobot:
+    clips:
+    - {fileID: 8300000, guid: 7710d2b87761d9f4584a4ec5c98e63ac, type: 3}
+    - {fileID: 8300000, guid: 3587175928f88164b882319134c113b2, type: 3}
+    - {fileID: 8300000, guid: 8b8a443f9f1a6744ba43ecee246f0d12, type: 3}
+    - {fileID: 8300000, guid: 5e0d6f6ae7621224e8c20d143c12544b, type: 3}
+    - {fileID: 8300000, guid: 2d2b40dbb52dae147a523fd8449f6e7d, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 3
+    bus: 0
+    tier: 2
+    ducksMusic: 1
+  ballLands:
+    clips:
+    - {fileID: 8300000, guid: 2a10441d23fd1df47bbe090d550c8623, type: 3}
+    - {fileID: 8300000, guid: fe8b8e4226347d8489a876f8767843e3, type: 3}
+    - {fileID: 8300000, guid: 54bd1007083d9a5468474c9a1ca1befa, type: 3}
+    - {fileID: 8300000, guid: f21aa05331cc17b49aa3691499e6aff2, type: 3}
+    - {fileID: 8300000, guid: cc69e38a8189be1449773f9a72d0627e, type: 3}
+    - {fileID: 8300000, guid: 180e48539ba30eb429fe2309e79a1516, type: 3}
+    - {fileID: 8300000, guid: 0a50ae87d941e6149bc6804a28897969, type: 3}
+    - {fileID: 8300000, guid: 82567c3b8e003004e8995ffcc54faaa9, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.45
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 3
+    cooldown: 0.05
+    priority: 1
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  robotSwept:
+    clips:
+    - {fileID: 8300000, guid: 49c99290ab340bc4393d91c2886c7451, type: 3}
+    - {fileID: 8300000, guid: 68c1f38b63642614dbb78a2f47592742, type: 3}
+    - {fileID: 8300000, guid: c0dd819f3920ef94c87aae8cc10feefb, type: 3}
+    - {fileID: 8300000, guid: 6e89e5c2172cb014988c6e0d5298c561, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.5
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.08
+    priority: 2
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  pegPlain:
+    clips:
+    - {fileID: 8300000, guid: 247bf3fee318fe84282aa0fddf9db38e, type: 3}
+    - {fileID: 8300000, guid: 2196ed73415d80f4fbeb86cc68d740db, type: 3}
+    - {fileID: 8300000, guid: e8b89de0a637db342909ae516e702d2b, type: 3}
+    - {fileID: 8300000, guid: a92cac019a5c04946be1f1bdf03a1f8c, type: 3}
+    - {fileID: 8300000, guid: 28fc14925e1388f499a87e94fc92c381, type: 3}
+    detailClips:
+    - {fileID: 8300000, guid: 80387e75eee5ec84989fedcf8e3e8b65, type: 3}
+    - {fileID: 8300000, guid: a1d2670de44f3564ba3b457c416814f9, type: 3}
+    - {fileID: 8300000, guid: c385fa84965819a4faf5c21310df3efb, type: 3}
+    - {fileID: 8300000, guid: b6dad3ed08ca41a44946bfeadce98b26, type: 3}
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 2
+    levelOnScale: 0
+    maxVoices: 3
+    cooldown: 0.03
+    priority: 4
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  pegBouncy:
+    clips:
+    - {fileID: 8300000, guid: 69808845ad50a204d9e42487c6081a13, type: 3}
+    - {fileID: 8300000, guid: 752b1b800e6427140a34584708101518, type: 3}
+    - {fileID: 8300000, guid: 4057190cf5d2c674fa5bc31abaed61e4, type: 3}
+    - {fileID: 8300000, guid: e4220a167260cd246bc748383bc1d45d, type: 3}
+    - {fileID: 8300000, guid: d92cfbcfde3a15847b26055e06d7aa4e, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 1
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 2
+    levelOnScale: 0
+    maxVoices: 3
+    cooldown: 0.03
+    priority: 6
+    bus: 0
+    tier: 2
+    ducksMusic: 0
+  pegBonus:
+    clips:
+    - {fileID: 8300000, guid: b58ab329e1be50f4f8305d0d47cc97dd, type: 3}
+    - {fileID: 8300000, guid: ea0ca58ee4025de4ebd9990557337eb7, type: 3}
+    - {fileID: 8300000, guid: f125cf48496f0be4eb716841368b40d3, type: 3}
+    - {fileID: 8300000, guid: 76c46855cb7f4ac4ba68176e8131c16f, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.2
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 2
+    levelOnScale: 1
+    maxVoices: 2
+    cooldown: 0.06
+    priority: 8
+    bus: 0
+    tier: 1
+    ducksMusic: 0
+  pegGravity:
+    clips:
+    - {fileID: 8300000, guid: 28b4f2a3fbf13e447ae763deb9ddef62, type: 3}
+    - {fileID: 8300000, guid: f1b85aece28532c48b92e5892d69bbc4, type: 3}
+    - {fileID: 8300000, guid: 3ffc0e8115a11f243bde98d86bba84e4, type: 3}
+    - {fileID: 8300000, guid: 2d8a1573a392c9c48920c626e6df200a, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 2
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.15
+    priority: 8
+    bus: 0
+    tier: 1
+    ducksMusic: 0
+  pegSplitter:
+    clips:
+    - {fileID: 8300000, guid: 7b897816f6e6f6b49b53e36cd1c3750f, type: 3}
+    - {fileID: 8300000, guid: 50e4df01b8f93cf48a2c1a2aee13f03f, type: 3}
+    - {fileID: 8300000, guid: 99b33c4dd86508947bea31b2d24fb6fd, type: 3}
+    - {fileID: 8300000, guid: 1e3c5b6ab86dfff44818d09290eb81da, type: 3}
+    - {fileID: 8300000, guid: 1e711ff43e0028444a25326e4c879728, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 1
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 2
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 6
+    bus: 0
+    tier: 2
+    ducksMusic: 0
+  stoneSplit:
+    clips:
+    - {fileID: 8300000, guid: 25b9f28cfc48afb49bf84e22b62cd798, type: 3}
+    - {fileID: 8300000, guid: 1beeba732fc75104d9477c70cb77deab, type: 3}
+    - {fileID: 8300000, guid: 0fa408c6354ef1542a7b7abbe4d1c428, type: 3}
+    - {fileID: 8300000, guid: 12c6e07bf5c83e648a9a26206499d78e, type: 3}
+    - {fileID: 8300000, guid: 2e0dd4ca2d0e3cc4fbd16a802b8872d5, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 2
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 7
+    bus: 0
+    tier: 1
+    ducksMusic: 0
+  bombExploded:
+    clips:
+    - {fileID: 8300000, guid: 41cacd7242da70046ba7e5b3fd7eadb3, type: 3}
+    - {fileID: 8300000, guid: 36e9852cb408e7e4aac7457b5189fa83, type: 3}
+    - {fileID: 8300000, guid: 140a9af98efcd3642bafdd837a64e6f9, type: 3}
+    - {fileID: 8300000, guid: a133d235f1e935148a159dd5fad04bd1, type: 3}
+    - {fileID: 8300000, guid: 5acc5bd65feeecc4fbffbff2b11529ce, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.9
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: -1.5
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.05
+    priority: 9
+    bus: 0
+    tier: 0
+    ducksMusic: 1
+  pegRecharged:
+    clips:
+    - {fileID: 8300000, guid: a3087dd6d023a7e45acd76cc32ed6643, type: 3}
+    - {fileID: 8300000, guid: 2376d5c9e1d46bf4796d81d500200c89, type: 3}
+    - {fileID: 8300000, guid: 74498f4f5910ab14c845e26ad8db5eeb, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.09
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 3
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  pegThrow:
+    clips:
+    - {fileID: 8300000, guid: c4b3d70e27db4514a9a359c06539f5e7, type: 3}
+    - {fileID: 8300000, guid: 95db5ee330b5d174a90197f7446857d4, type: 3}
+    - {fileID: 8300000, guid: a55644c697bca3b4db3bbafc4d20d1b6, type: 3}
+    - {fileID: 8300000, guid: 0960315a605d7fd4c9219abfdcbac5ac, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.6
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 5
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  pegPlaced:
+    clips:
+    - {fileID: 8300000, guid: bfa1dddc3712da44ca4d491383dc98d3, type: 3}
+    - {fileID: 8300000, guid: f0605635f2156fc40933cb76fcdbe5b8, type: 3}
+    - {fileID: 8300000, guid: ef9984fee7bd194499fe1fd5ff7efed0, type: 3}
+    - {fileID: 8300000, guid: db5733c25e2fade43b344b002a6d373b, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 6
+    bus: 0
+    tier: 2
+    ducksMusic: 0
+  pegMerged:
+    clips:
+    - {fileID: 8300000, guid: e18231966e63f394db00758c87515518, type: 3}
+    - {fileID: 8300000, guid: dd819a04c03d0ac4aa100bbfacedaa04, type: 3}
+    - {fileID: 8300000, guid: 6903392b8570b7347bac652aceed452e, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.6
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 3
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 7
+    bus: 0
+    tier: 1
+    ducksMusic: 0
+  breach:
+    clips:
+    - {fileID: 8300000, guid: 334c76f3db3f06142b65f8e2ceb6f0fb, type: 3}
+    - {fileID: 8300000, guid: b0c26c800cab48a448e19a9e5f7f73ed, type: 3}
+    - {fileID: 8300000, guid: 1e444710de90fb340ae9764ace1bd1ce, type: 3}
+    - {fileID: 8300000, guid: bd48ce080a2c9204e83cdb983396657a, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.45
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.2
+    priority: 8
+    bus: 0
+    tier: 1
+    ducksMusic: 0
+  stoneStolen:
+    clips:
+    - {fileID: 8300000, guid: 69f8e2fcca690674a8d09beb2758c3ba, type: 3}
+    - {fileID: 8300000, guid: f5341cede9b90cc41ac4fb15e81eaab1, type: 3}
+    - {fileID: 8300000, guid: 6b48e278db79e8a45a98e8257cbdfb00, type: 3}
+    - {fileID: 8300000, guid: de43c025d1edd58488cc630fd381c96f, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.45
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 7
+    bus: 0
+    tier: 1
+    ducksMusic: 0
+  stoneAdded:
+    clips:
+    - {fileID: 8300000, guid: fd8932784f3627143b2a39c48596590f, type: 3}
+    - {fileID: 8300000, guid: e0d2ff37ec57b4c4a8f078875ffb2d22, type: 3}
+    - {fileID: 8300000, guid: 2413b9a1577acf240ad20b0ccdfbab06, type: 3}
+    - {fileID: 8300000, guid: 77e5018c011f44a478868f48100b7168, type: 3}
+    - {fileID: 8300000, guid: 9609c029b26235146aac3a97948245ad, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 1
+    levelOnScale: 1
+    maxVoices: 4
+    cooldown: 0
+    priority: 5
+    bus: 0
+    tier: 3
+    ducksMusic: 0
+  dangerWarning:
+    clips:
+    - {fileID: 8300000, guid: eb1d85418ea2d6e41814e7bcce1e1ae9, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.9
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 1.2
+    priority: 10
+    bus: 0
+    tier: 1
+    ducksMusic: 0
+  highDropDelaySeconds: 0.09
+  highDrop:
+    clips:
+    - {fileID: 8300000, guid: 0e9a42555ab96924cb340040710e1f58, type: 3}
+    - {fileID: 8300000, guid: b2f60a9a530247940a560fb670549a51, type: 3}
+    - {fileID: 8300000, guid: d119ac9d390c2e84995e2dc32328b373, type: 3}
+    - {fileID: 8300000, guid: 651b89d43a13b2f44aaac7f95947bbf6, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.7
+    volumeJitter: 0.08
+    pitchJitterSemitones: 1
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.25
+    priority: 8
+    bus: 0
+    tier: 2
+    ducksMusic: 0
+  comboMilestone:
+    clips:
+    - {fileID: 8300000, guid: 526ce7f5ea4c1034993334dbb2d1b7bd, type: 3}
+    - {fileID: 8300000, guid: decf6bfa5f2da2142af536fb3b71f1a6, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.6
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 4
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 9
+    bus: 0
+    tier: 0
+    ducksMusic: 0
+  bigComboBoom:
+    clips:
+    - {fileID: 8300000, guid: dee59aba49d58dc45b728ff7aeea309b, type: 3}
+    - {fileID: 8300000, guid: 04618aa22f4d70d4194b4f30a8965030, type: 3}
+    - {fileID: 8300000, guid: 3837ab8161d84e74da9dbaa21bfcaa13, type: 3}
+    - {fileID: 8300000, guid: 85e1ee26e4e538f43995be3dfefc287e, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 1
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.3
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.5
+    priority: 10
+    bus: 0
+    tier: 0
+    ducksMusic: 0
+  hourReached:
+    clips:
+    - {fileID: 8300000, guid: 49d8b2a0486ac734186e9f304ca25e4d, type: 3}
+    - {fileID: 8300000, guid: 089a31a0ae0298349bdc863879a701e5, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.85
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 2
+    levelOnScale: 1
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 9
+    bus: 0
+    tier: 0
+    ducksMusic: 0
+  dawnReached:
+    clips:
+    - {fileID: 8300000, guid: 00fe7bd1e10e009469b412a7400a7ca1, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 10
+    bus: 0
+    tier: 0
+    ducksMusic: 0
+  nightWon:
+    clips:
+    - {fileID: 8300000, guid: 4de76c67deb05434b97902af064fcfa9, type: 3}
+    - {fileID: 8300000, guid: e5872615e41f96744828398091496a3a, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 10
+    bus: 0
+    tier: 0
+    ducksMusic: 0
+  nightLost:
+    clips:
+    - {fileID: 8300000, guid: dddcbb70a7fb3d94a8c1c35cff8a20cc, type: 3}
+    - {fileID: 8300000, guid: 4c306d362fe0a5e44886e9ba17e57794, type: 3}
+    - {fileID: 8300000, guid: cc873fa71dc557b428e0861071eb7493, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 10
+    bus: 0
+    tier: 0
+    ducksMusic: 0
+  postRunAppear:
+    clips:
+    - {fileID: 8300000, guid: 72bed8634483ee64a8a392ccf330391e, type: 3}
+    - {fileID: 8300000, guid: c608ecce193decb4dbb267d940b4f0b6, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 8
+    bus: 1
+    tier: 2
+    ducksMusic: 0
+  slicePlaced:
+    clips:
+    - {fileID: 8300000, guid: 591f53cbbe4671546b3efdca0826cd8c, type: 3}
+    - {fileID: 8300000, guid: 091bb5033117447468bdbd91bf27fc0f, type: 3}
+    - {fileID: 8300000, guid: e61345abfdb438d4e97cafbe6ecbc45d, type: 3}
+    - {fileID: 8300000, guid: c32cf999e6fc55f418b757a110d925b1, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.8
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 6
+    bus: 1
+    tier: 2
+    ducksMusic: 0
+  uiHover:
+    clips:
+    - {fileID: 8300000, guid: 73d0dd7da345ce540a8bc1a387cb000a, type: 3}
+    - {fileID: 8300000, guid: ce0e19c2bb0897540879b1026245ba50, type: 3}
+    - {fileID: 8300000, guid: abfb99bac6c2afc4c91e54f4ec9bf516, type: 3}
+    - {fileID: 8300000, guid: 83226456de7b5924592c8c423f93fc20, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.5
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.05
+    priority: 4
+    bus: 1
+    tier: 2
+    ducksMusic: 0
+  uiClick:
+    clips:
+    - {fileID: 8300000, guid: bf9f49c45d13af648bca1c81902aec14, type: 3}
+    - {fileID: 8300000, guid: 6d61f5d0b6926d048b22a6c31f6ca7f8, type: 3}
+    - {fileID: 8300000, guid: 61a56d6fb4afa8943b639e4db74868cb, type: 3}
+    - {fileID: 8300000, guid: 030ff629e0551d44389259c60f95fce1, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.9
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 2
+    cooldown: 0.03
+    priority: 8
+    bus: 1
+    tier: 2
+    ducksMusic: 0
+  uiOpen:
+    clips:
+    - {fileID: 8300000, guid: 6dcb9ff1e6b8339479587b0ef0d23a6d, type: 3}
+    - {fileID: 8300000, guid: 24f2614b755b5a74e813c7399b3a6bd6, type: 3}
+    - {fileID: 8300000, guid: 4a7c99e867d70014eb5fda4ce1ef0431, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.6
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 6
+    bus: 1
+    tier: 2
+    ducksMusic: 0
+  uiBack:
+    clips:
+    - {fileID: 8300000, guid: 17c89cecfba4b3149baffbddf7469aeb, type: 3}
+    - {fileID: 8300000, guid: f0a6c2910dae05b4ab5d8736561cf38e, type: 3}
+    - {fileID: 8300000, guid: 2a3ef1dee1993b441b9fb0508f23d33a, type: 3}
+    detailClips: []
+    detailVolume: 0.6
+    detailJitterSemitones: 1.5
+    volume: 0.6
+    volumeJitter: 0.08
+    pitchJitterSemitones: 0.7
+    followsStrength: 0
+    strengthPitch: 1
+    chainSemitones: 0
+    levelSemitones: 0
+    levelOnScale: 0
+    maxVoices: 1
+    cooldown: 0.03
+    priority: 6
+    bus: 1
+    tier: 2
+    ducksMusic: 0

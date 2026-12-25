@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Throwable_Stone
   m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.ThrowableDefinition
   id: stone
+  displayName: 
   radius: 0.08
   mass: 1
   lifetime: 6
@@ -29,13 +30,13 @@ MonoBehaviour:
     baseScore: 20
     sprite: {fileID: 21300000, guid: 0b15e6bbff99a1246b027413cb7a8c90, type: 3}
     radiusScale: 1.2
-    trailColour: {r: 0.23137254, g: 0.6889434, b: 1, a: 1}
+    trailColour: {r: 0.56078434, g: 0.72156864, b: 0.41960785, a: 1}
   - atLevel: 10
     refill: 3
     baseScore: 30
     sprite: {fileID: 21300000, guid: 8e6f3e7673c766046a1d48b2eb5e36e9, type: 3}
     radiusScale: 1.3
-    trailColour: {r: 0.19215687, g: 0.08627451, b: 0.34117648, a: 1}
+    trailColour: {r: 0.8, g: 0.36078432, b: 0.5803922, a: 1}
   - atLevel: 15
     refill: 4
     baseScore: 40
@@ -43,4 +44,4 @@ MonoBehaviour:
     radiusScale: 1.4
     trailColour: {r: 0.9254902, g: 0.78431374, b: 0.09019608, a: 1}
   startStones: 6
-  stoneLevels: 0000000014000000280000003c00000050000000640000007d00000096000000af000000c8000000fa0000002c0100005e01000090010000c2010000f401000058020000bc0200002003000084030000e8030000
+  levels: 0000000014000000280000003c00000050000000640000007d00000096000000af000000c8000000fa0000002c0100005e01000090010000c2010000f401000058020000bc0200002003000084030000e8030000
