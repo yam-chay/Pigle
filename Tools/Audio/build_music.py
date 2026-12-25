@@ -6,6 +6,8 @@
 Until more CC0 tracks can be downloaded, one track makes three arrangements. They are edits: nothing is generated, no new melody is written.
   nightMusic_01  the track as it is, with room made around 2 kHz, where the hits live
   nightMusic_02  darker: second tune first, two semitones down, the plucked attacks softened, low war drums (Kenney hits) under it
+  nightTension_01, _02  the low layer of each night tune, for the warning line (#123): its own held notes an octave down, no attacks,
+                 only 90 to 700 Hz. The game plays it along with the tune and swells it with how many wolfbots are up there
   dayMusic_01    the morning: played at 0.8 speed, so slower and lower, like a tape, attacks taken out, soft highs, a little room
 
 Every file ends with TAIL seconds of its own opening. The game starts the next pass when the tail begins and fades across it, so a clip that
@@ -21,7 +23,7 @@ from build_sfx import I, load, repitch, trim
 SR, TAIL = 44100, 1.0
 BEAT = 60 / 145
 BAR = 4 * BEAT
-NIGHT_LUFS, DAY_LUFS = -19, -22
+NIGHT_LUFS, DAY_LUFS, TENSION_LUFS = -19, -22, -19
 
 
 def ffmpeg(x, *args):
@@ -82,14 +84,14 @@ def lufs(x):
     return float(info.rsplit("I:", 1)[1].split("LUFS")[0])
 
 
-def write(out, name, x, level):
+def write(out, name, x, level, mono=False):
     x = x * 10 ** ((level - lufs(x)) / 20)
     peak = np.abs(x).max()
     if peak > .9: x = np.tanh(x / .9) * .9   # rounds the few peaks, never a hard clip
     x = np.concatenate([x, x[:, :int(TAIL * SR)]], 1)
     path = os.path.join(out, "Music", name + ".ogg")
     # -bitexact: no encoder tag, and the same bytes from the same input
-    ffmpeg(x, "-c:a", "libvorbis", "-q:a", "3", "-bitexact", "-map_metadata", "-1", "-y", path)
+    ffmpeg(x, *(["-ac", "1"] if mono else []), "-c:a", "libvorbis", "-q:a", "1" if mono else "3", "-bitexact", "-map_metadata", "-1", "-y", path)
     print(f"{name}: {x.shape[1] / SR:.2f} s with its tail, {lufs(x):.1f} LUFS, peak {np.abs(x).max():.2f}, {os.path.getsize(path) / 1e6:.2f} MB")
 
 
@@ -109,13 +111,21 @@ def main(song, packs, out):
     soft = held + struck * .45
     order = np.concatenate([soft[:, k * part:(k + 1) * part] for k in (1, 0, 3, 2)], 1)
     order = np.pad(order, ((0, 0), (0, n - order.shape[1])))
-    def lower(y):
-        raw = ffmpeg(y, "-af", f"rubberband=pitch={2 ** (-2 / 12)}:pitchq=quality", "-f", "f32le", "-").stdout
+    def lower(y, semitones=-2):
+        raw = ffmpeg(y, "-af", f"rubberband=pitch={2 ** (semitones / 12)}:pitchq=quality", "-f", "f32le", "-").stdout
         z = np.frombuffer(raw, "<f4").astype(float).reshape(-1, 2).T
         return np.pad(z, ((0, 0), (0, max(0, y.shape[1] - z.shape[1]))))[:, :y.shape[1]]
     dark = shape(around(order, lower), lambda hz: room(hz) / np.sqrt(1 + (hz / 5000) ** 2))
     beat = drums(packs, 64)
     write(out, "nightMusic_02", dark / np.abs(dark).max() + beat * .55, NIGHT_LUFS)
+
+    order_held = np.pad(np.concatenate([held[:, k * part:(k + 1) * part] for k in (1, 0, 3, 2)], 1), ((0, 0), (0, n - 4 * part)))
+    low = lambda hz: 1 / np.sqrt(1 + (hz / 550) ** 6) / np.sqrt(1 + (90 / hz) ** 8)
+    for name, notes, down in (("nightTension_01", held, -12), ("nightTension_02", order_held, -14)):
+        # squashed gently, so it is an even bed and not a second melody
+        x = shape(around(shape(around(notes, lambda y: lower(y, down)), low), lambda y: y), low)
+        size = np.sqrt(np.convolve((x ** 2).mean(0), np.ones(SR // 2) / (SR // 2), "same")) + 1e-3 * np.abs(x).max()
+        write(out, name, np.repeat((x / size ** .6).mean(0, keepdims=True), 2, 0), TENSION_LUFS, mono=True)
 
     calm = held + struck * .12
     slow = .8   # tape speed: 116 BPM, 3.9 semitones down

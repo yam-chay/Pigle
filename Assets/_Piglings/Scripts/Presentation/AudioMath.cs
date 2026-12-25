@@ -85,19 +85,6 @@ namespace Piglings.Presentation
         }
 
         /// <summary>
-        /// The other sounds' share while a ducking cue (danger, the big boom) is on: DuckTo until DuckUntil, then back to 1
-        /// over Release. The Web mixer can't duck (volume only), so this is done per voice in code.
-        /// </summary>
-        public static float DuckShare(float now, float duckUntil, float duckTo, float release)
-        {
-            duckTo = Clamp01(duckTo);
-            if (now < duckUntil) return duckTo;
-            float t = now - duckUntil;
-            if (release <= 0f || t >= release || float.IsInfinity(t)) return 1f;
-            return duckTo + (1f - duckTo) * (t / release);
-        }
-
-        /// <summary>
         /// Which chain-end moment a closed chain earns (Yam, 2026-12-24: once, at the end, only when big enough): -1 below the
         /// first milestone, else the index of the highest milestone reached (0 = the sting … last = the big boom). Milestones
         /// are expected rising; no repeats — a chain closes once.

@@ -384,7 +384,7 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
 ## Audio (#109, audio foundation 01)
 - **`AudioDirector` (Presentation)** is the game's one sound player: it listens to the night's events and plays the cues of one
   **`AudioDefinition`** asset (`Piglings ▸ Audio`) on a pool of AudioSources it makes once in Awake (`Max Voices`, 24 by
-  default, + three music sources), routed to the mixer's **Music / SFX / UI** groups. Reads only, like every view. Wired by
+  default, + three music sources and three for the line's layer), routed to the mixer's **Music / SFX / UI** groups. Reads only, like every view. Wired by
   `Piglings ▸ Audio ▸ 2` (session, flow, the night lighting asset for the combo milestones, the camera for the pan, and the
   barn / peg thrower / slice picker hooks), which also puts a **`ButtonSound`** on every UI button (hover, and the press rather than the
   click: Retry reloads the scene on the click). A component on the button, so a picker's cloned rows bring it along.
@@ -414,13 +414,17 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   `nightAmbience` plays one distant sound now and then while the night runs.
 - **Voice limiting** (`AudioVoiceLimiter`, engine-free, CoreCheck): per cue a cooldown and a most-at-once; in total `Max
   Voices`; when all are busy a more important cue (priority 0..10) takes the oldest least important voice, else it is dropped.
-  The danger cue and the big combo boom are priority 10; they and the hour chime **duck** every other sound effect (`Duck To` for `Duck Seconds`,
-  then back over `Duck Release Seconds`; `AudioMath.DuckShare`) — in code, because the Web mixer can't duck.
+  Priority decides who gets a voice; the **tier** decides who is heard (`MixTiers`, engine-free, CoreCheck; #123, `Docs/Audio/mix.md`): while a
+  sound hits, the tiers after its own step back (`Tier Steps`), equals never lower each other — in code, because the Web mixer can't duck.
+- **The warning line is a mood, not an alarm** (Yam, 2026-12-25; `LineTension`, engine-free, CoreCheck): `RobotSpawner.ClimbingHeights` against
+  `NightSession.GoldenLineY` swells `nightTension`, a low layer that runs with the night's tune. One warning when a climber is within `Urgent Below
+  Roof` of `BarnTopZone`, at most once in `Urgent Gap Seconds`, counted from the last warning. The layer is put back
+  in step with the tune if the browser lets them drift. A knock above the line adds `highDrop`.
 - Real time throughout: the big combo's freeze stops the game, not the sound. **The chain's big moment is once, at its end**
   (Yam, 2026-12-24): at `ChainClosed`, by `RobotsDropped` against the night lighting asset's combo milestones (`AudioMath.
   ChainEndTier`; no lighting asset = the audio asset's `Fallback Milestones`): below the first nothing, from the first the
   sting, from the top the **big combo boom**, which grows with the chain up to `Chain End Cap Robots` (`ChainEndIntensity`:
-  louder, the sting layered under it, a deeper duck) — like the chain-close camera shake. Mid-chain only the knocks' ladder.
+  louder, the sting layered under it, more room cleared) — like the chain-close camera shake. Mid-chain only the knocks' ladder.
 - **Volumes** live on the asset (0..1 per bus, set on the mixer's exposed `MusicVolume` / `SfxVolume` / `UiVolume` in dB; no
   mixer = they multiply each sound). They are defaults: the settings menu (#111) keeps the player's volumes in the profile,
   applies them at load (`SetVolume` + `ApplyVolumes`) — in editor Play mode, writing the asset would persist. On the Web the mixer
