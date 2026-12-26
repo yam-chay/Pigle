@@ -26,7 +26,7 @@ namespace Piglings.EditorTools
         private const string HeapName = "MaterialsHeap", ClothName = "StoneCloth";
 
         // Measured on the approved picture (the room at 1280×720, the rug's stones as the ruler).
-        private static readonly Vector3 HeapWas = new Vector3(0.42f, 0.707f, 0f), HeapAt = new Vector3(0.33f, 0.707f, 0f);   // a bit to the left (Yam, build 7)
+        private static readonly Vector3 HeapWas = new Vector3(0.42f, 0.707f, 0f), HeapAt = new Vector3(0.5f, 0.707f, 0f);   // a bit to the right (Yam, build 7)
         private const float HeapScale = 0.36f, ClothScale = 0.396f;
         private static readonly Vector3 ClothAt = new Vector3(0.1215f, 0.3456f, 0f);
 
