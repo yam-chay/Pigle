@@ -17,7 +17,8 @@ namespace Piglings.EditorTools
     /// The baseline's numbers (#160, Yam 2026-12-26: 1A 2A 3A 4A), before and after. No Unity in here, so CoreCheck can read it.
     /// BaselineTool puts them on the assets.
     /// All of it is simulated, not played: goals a new player loses about half of his tries on, WITH the slower pile. The two go
-    /// together; the goals alone would be too low for today's pile. Nights 13 and 14 came out as they are. It holds until the wolfbots get stronger, then it is made again.
+    /// together; the goals alone would be too low for today's pile. Night 13 came out as it is.
+    /// Nights 12 (plungers lead) and 14 (the dish leads) are lowered again to a half and three quarters, for the first special wolfbots (#163).
     /// </summary>
     internal static class BaselineTable
     {
@@ -41,9 +42,9 @@ namespace Piglings.EditorTools
             new Goals("Night_Wider", new[] { 1000, 2750, 6500, 14000, 30000, 57000 }, new[] { 475, 1200, 2750, 6250, 13500, 26500 }),
             new Goals("Night_FourthFloor", new[] { 1500, 3500, 8000, 17000, 36000, 68000 }, new[] { 850, 2000, 4500, 9750, 20500, 39000 }),
             new Goals("Night_Crowd", new[] { 1500, 4000, 9000, 19000, 40000, 75000 }, new[] { 1250, 3250, 7500, 16000, 33000, 62000 }),
-            new Goals("Night_03", new[] { 2500, 5000, 10000, 20000, 40000, 60000, 100000 }, new[] { 2000, 4000, 8000, 16000, 32000, 48000, 80000 }),
+            new Goals("Night_03", new[] { 2500, 5000, 10000, 20000, 40000, 60000, 100000 }, new[] { 1000, 2000, 4000, 8000, 16000, 24000, 40000 }),
             new Goals("Night_Gravity", new[] { 3000, 6000, 12000, 23000, 44000, 70000, 105000 }, new[] { 3000, 6000, 12000, 23000, 44000, 70000, 105000 }),
-            new Goals("Night_WiderStill", new[] { 3000, 6500, 13000, 25000, 47000, 74000, 110000 }, new[] { 3000, 6500, 13000, 25000, 47000, 74000, 110000 }),
+            new Goals("Night_WiderStill", new[] { 3000, 6500, 13000, 25000, 47000, 74000, 110000 }, new[] { 2250, 5000, 10000, 19000, 35000, 55000, 82000 }),
             new Goals("Night_FifthFloor", new[] { 3500, 7000, 14000, 27000, 51000, 80000, 120000 }, new[] { 4750, 9750, 19500, 38000, 71000, 111000, 167000 }),
         };
 

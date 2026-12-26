@@ -10,7 +10,8 @@ static void BaselineChecks(){
  var nights=BaselineTable.Nights; bool Rising(int[] a)=>a.Zip(a.Skip(1),(x,y)=>y>x).All(x=>x);
  Check(nights.Length==15 && nights.Select(n=>n.File).Distinct().Count()==15,"baseline: 15 nights, each once");
  Check(nights.All(n=>n.Before.Length==n.After.Length && Rising(n.After)),"baseline: a night keeps its hours, and its goals rise");
- Check(Rising(nights.Skip(2).Select(n=>n.After[^1]).ToArray()),"baseline: from night 3 on, the last goal rises from night to night");
+ // Night 12 (plungers lead) and 14 (the dish leads) are lower than their neighbours: their wolfbots are the hard part (#163).
+ Check(Rising(nights.Where((n,i)=>i>=2 && i!=11 && i!=13).Select(n=>n.After[^1]).ToArray()),"baseline: from night 3 on, the last goal rises from night to night, but for the nights a hard kind leads");
  var stone=BaselineTable.StoneAfter; var old=BaselineTable.StoneBefore;
  Check(stone.Length==old.Length && stone[0]==0 && Rising(stone) && stone.Zip(old,(a,b)=>a>=b).All(x=>x),"baseline: as many stone levels as before, none sooner");
  Check(BaselineTable.StepFor(old,old,stone)==BaselineStep.Write && BaselineTable.StepFor(stone,old,stone)==BaselineStep.Done,"baseline: writes over the old numbers once");
