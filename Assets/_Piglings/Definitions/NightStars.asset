@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8c2194ff8df6bb4e8108053678739de, type: 3}
+  m_Name: NightStars
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.NightStarsDefinition
+  sets:
+  - stars:
+    - {x: 512, y: 152}
+    - {x: 1136, y: 72}
+    - {x: 1766, y: 140}
+  - stars:
+    - {x: 512, y: 152}
+    - {x: 930, y: 74}
+    - {x: 1348, y: 100}
+    - {x: 1766, y: 140}
+  - stars:
+    - {x: 512, y: 152}
+    - {x: 826, y: 72}
+    - {x: 1136, y: 98}
+    - {x: 1452, y: 64}
+    - {x: 1766, y: 140}
+  - stars:
+    - {x: 512, y: 156}
+    - {x: 756, y: 78}
+    - {x: 1010, y: 100}
+    - {x: 1264, y: 62}
+    - {x: 1514, y: 104}
+    - {x: 1768, y: 140}
+  - stars:
+    - {x: 512, y: 156}
+    - {x: 716, y: 82}
+    - {x: 926, y: 104}
+    - {x: 1140, y: 62}
+    - {x: 1352, y: 98}
+    - {x: 1560, y: 66}
+    - {x: 1768, y: 142}
+  moonSetsAt: {x: 1802, y: 880}
+  moonSetsBy: {x: 1866, y: 500}
+  moonRadius: 46
+  haloSize: 210
+  haloGrows: 90
+  starRadius: 17
+  nextStarRadius: 21
+  lineWidth: 3
+  passed: {r: 1, g: 0.85, b: 0.42, a: 0.9}
+  next: {r: 0.95, g: 0.93, b: 0.87, a: 1}
+  ahead: {r: 0.58, g: 0.56, b: 0.72, a: 1}
+  lineAhead: {r: 0.95, g: 0.93, b: 0.87, a: 0.34}
+  haloStrength: 0.6
+  dawnFadeSeconds: 1.2

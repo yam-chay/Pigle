@@ -15,16 +15,17 @@ MonoBehaviour:
   nothing: "\u2014"
   oneWolf: 1 wolfbot
   manyWolves: '{count} wolfbots'
-  hourTitle: "HOUR {hour} STRIKES \xB7 \xD7{mult}"
+  hourTitle: "HOUR {hour} \xB7 \xD7{mult}"
   dawnTitle: I SEE DAWN!
-  hourGap: 'Hour {hour}: {from} to {to}'
-  scoreLine: '{score} / {target}'
+  ladderTop: DAWN
+  leftToHour: '{left}<br><size=44%><color=#b9c4b8>to hour {hour}</color></size>'
+  leftToDawn: '{left}<br><size=44%><color=#b9c4b8>to dawn</color></size>'
+  rungPassed: Hour {hour}
+  rungMult: "\xD7{mult}"
   scoreAtDawn: '{score}'
-  throwRow: "{score} \xD7 {mult} \xD7 H{hour}"
-  throwResult: +{total}
-  bestRow: "{score} \xD7 {mult} \xD7 H{hour} ="
   bestResult: +{total}
   popupRobot: "{score} \xD7{mult}"
+  popupLineBonus: +{score} line
   popupPegMult: +{mult} mult
   popupPegScore: +{score}
   popupPlainHold: +{score}
