@@ -12,6 +12,7 @@ namespace Piglings.Presentation
     /// It is painted to the Night frame, behind the barn and in front of the background, and stays there while the camera comes and goes.
     /// It shows with the board, and comes as the night map's own sky goes (NightFlow.SkyShown). There is one moon: the map's comes to its place here
     /// (TryMoon, NightMoonView) as the night falls, and this one shows once that sky is gone.
+    /// In a lost night's summary (#154) the line makes room and the moon goes to the picture's corner, where it still tries again.
     /// Places, sizes and colours: Definitions/NightStars.asset. Reads only.
     /// </summary>
     public sealed class HourStarsView : MonoBehaviour
@@ -27,6 +28,9 @@ namespace Piglings.Presentation
         [SerializeField] private CanvasGroup boardFade;
         [Tooltip("Empty = the approved sketch's places.")]
         [SerializeField] private NightStarsDefinition places;
+
+        [Tooltip("The moon's place in a lost night's summary (shares of the picture, 0, 0 = the bottom left).")]
+        [SerializeField] private Vector2 moonInSummary = new Vector2(0.94f, 0.86f);
 
         [Header("Art")]
         [SerializeField] private Sprite moonSprite;     // sky_moon
@@ -90,7 +94,9 @@ namespace Piglings.Presentation
         private float Shown()
         {
             if (session == null || director == null || cam == null || board == null || session.State == null || session.ThresholdCount < 1) return 0f;
-            float shown = boardFade != null ? boardFade.alpha : 1f;
+            // The board goes for the summary, the moon doesn't.
+            bool own = flow != null && (flow.State == FlowState.Summary || flow.SummaryShown > 0f || flow.Retrying);
+            float shown = boardFade != null && !own ? boardFade.alpha : 1f;
             if (flow != null)
             {
                 shown = Mathf.Min(shown, Mathf.Min(1f - flow.Daylight, 1f - flow.SkyShown));
@@ -127,8 +133,8 @@ namespace Piglings.Presentation
             if (session == null || director == null || cam == null || board == null || session.State == null || session.ThresholdCount < 1) return false;
             Aim();
             Now(out int hour, out float fill);
-            at = Way(hour, fill);
-            radius = Units(places.MoonRadius);
+            at = Moon(hour, fill);
+            radius = Units(places.MoonRadius) * MoonGrows;
             return true;
         }
 
@@ -154,6 +160,7 @@ namespace Piglings.Presentation
         private void Draw(HourClock clock, float shown)
         {
             int count = _stars.Count;
+            float line = shown * (1f - Mathf.Clamp01(InSummary * 2f));
             Now(out int now, out float gone);
             for (int i = 0; i < _line.Count; i++)
             {
@@ -162,7 +169,7 @@ namespace Piglings.Presentation
                 float done = hour < now ? 1f : hour > now ? 0f : Mathf.Clamp01(gone * Pieces - piece);
                 var way = b - a;
                 Shape(_line[i], (a + b) / 2f, new Vector2(way.magnitude, Units(places.LineWidth)), Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
-                Tint(_line[i], Color.Lerp(places.LineAhead, places.Passed, done), shown);
+                Tint(_line[i], Color.Lerp(places.LineAhead, places.Passed, done), line);
             }
             for (int i = 0; i < count; i++)
             {
@@ -171,20 +178,33 @@ namespace Piglings.Presentation
                 float radius = next ? places.NextStarRadius + 1.5f * Mathf.Sin(Time.time * 4f) : places.StarRadius;
                 var at = Way(hour, 0f);
                 Shape(_stars[i], at, Vector2.one * Units(radius * 2f), 0f);
-                Tint(_stars[i], passed ? places.Passed : next ? places.Next : places.Ahead, shown);
+                Tint(_stars[i], passed ? places.Passed : next ? places.Next : places.Ahead, line);
                 Size(_glows[i], at, places.StarRadius * 4f);
-                Tint(_glows[i], new Color(1f, 1f, 1f, passed ? 0.35f : 0f), shown);
+                Tint(_glows[i], new Color(1f, 1f, 1f, passed ? 0.35f : 0f), line);
             }
-            var moon = Way(now, gone);
+            var moon = Moon(now, gone);
             // After a loss it asks to be touched, and answers the hand.
-            bool asks = flow != null && flow.State == FlowState.PostRun && flow.Lost;
+            bool asks = flow != null && flow.Lost && (flow.State == FlowState.PostRun || flow.State == FlowState.Summary);
             float beat = asks ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3.4f) : 0f, grow = 1f + 0.05f * beat + (touch != null && touch.OnNightMoon ? 0.12f : 0f);
+            grow *= MoonGrows;
             Size(_moon, moon, places.MoonRadius * 2f * grow);
-            Size(_halo, moon, (places.HaloSize + places.HaloGrows * Mathf.Sin(clock.Turn * Mathf.PI)) * (1f + 0.35f * beat));
+            Size(_halo, moon, (places.HaloSize + places.HaloGrows * Mathf.Sin(clock.Turn * Mathf.PI)) * (1f + 0.35f * beat) * MoonGrows);
             // While the map's sky is still going, its moon is the moon.
             float own = flow != null && flow.SkyShown > 0f ? 0f : shown;
             Tint(_moon, Color.white, own);
             Tint(_halo, new Color(1f, 1f, 1f, places.HaloStrength), own);
+        }
+
+        private float InSummary => flow != null ? flow.SummaryShown : 0f;
+        // It keeps its size on screen while the camera pulls back from the night's picture.
+        private float MoonGrows => InSummary > 0f ? Mathf.Max(1f, cam.orthographicSize / Mathf.Max(0.01f, _frame.Size)) : 1f;
+
+        private Vector2 Moon(int hour, float along)
+        {
+            var at = Way(hour, along);
+            if (InSummary <= 0f) return at;
+            Vector2 corner = cam.ViewportToWorldPoint(new Vector3(moonInSummary.x, moonInSummary.y, -cam.transform.position.z));
+            return Vector2.Lerp(at, corner, Mathf.SmoothStep(0f, 1f, InSummary));
         }
 
         // A place on the moon's way, in the world.

@@ -30,12 +30,12 @@ static void LoopChecks(){
    Check(FlowSteps.Arrow(FlowState.Night)==ArrowWhen.Never&&!FlowSteps.ArrowShows(ArrowWhen.Never,99f,5f)&&!FlowSteps.ArrowShows(ArrowWhen.AfterWait,4.9f,5f)&&FlowSteps.ArrowShows(ArrowWhen.AfterWait,5f,5f)&&FlowSteps.ArrowShows(ArrowWhen.Always,0f,5f),"arrow: elsewhere it waits for a quiet hand, and never comes in the night"); }
  // --- After the night ---
  { string Way(bool lost,bool opened,bool news){ var s=FlowState.PostRun; var way=s.ToString(); for(int i=0;i<6;i++){ var n=FlowSteps.AfterNight(s,lost,opened,news); if(n==s) break; s=n; way+=" "+s; } return way; }
-   Check(Way(false,true,true)=="PostRun WhatOpened RoofNews Home","after a dawn: the result, what opened, the roof, home");
-   Check(Way(false,false,true)=="PostRun RoofNews Home"&&Way(false,true,false)=="PostRun WhatOpened Home"&&Way(false,false,false)=="PostRun Home","after a dawn: a step with nothing to show is passed over");
-   Check(Way(true,true,true)=="PostRun","after a loss: it stays in the night");
+   Check(Way(false,true,true)=="PostRun WhatOpened RoofNews Home Summary","after a dawn: the result, what opened, the roof, home, the summary");
+   Check(Way(false,false,true)=="PostRun RoofNews Home Summary"&&Way(false,true,false)=="PostRun WhatOpened Home Summary"&&Way(false,false,false)=="PostRun Home Summary","after a dawn: a step with nothing to show is passed over");
+   Check(Way(true,true,true)=="PostRun Summary","after a loss: straight to the summary");
    Check(FlowSteps.AfterNight(FlowState.Night,false,true,true)==FlowState.Night,"after the night: the night itself isn't a step of it");
-   Check(FlowSteps.Forward(FlowState.PostRun)==ForwardStep.Skip&&FlowSteps.Forward(FlowState.WhatOpened)==ForwardStep.Skip&&FlowSteps.Forward(FlowState.RoofNews)==ForwardStep.Skip&&FlowSteps.Forward(FlowState.Home)==ForwardStep.IntoTheBarn&&FlowSteps.Forward(FlowState.PostRun,true)==ForwardStep.TryAgain,"after the night: a won one can be skipped until home, a lost one tried again");
-   Check(FlowSteps.Arrow(FlowState.PostRun)==ArrowWhen.Never&&FlowSteps.Arrow(FlowState.PostRun,true)==ArrowWhen.AfterWait&&FlowSteps.Arrow(FlowState.Home)==ArrowWhen.AfterWait,"arrow: not while the end plays; at home and after a loss it waits"); }
+   Check(FlowSteps.Forward(FlowState.PostRun)==ForwardStep.Skip&&FlowSteps.Forward(FlowState.WhatOpened)==ForwardStep.Skip&&FlowSteps.Forward(FlowState.RoofNews)==ForwardStep.Skip&&FlowSteps.Forward(FlowState.Home)==ForwardStep.Skip&&FlowSteps.Forward(FlowState.Summary)==ForwardStep.IntoTheBarn&&FlowSteps.Forward(FlowState.PostRun,true)==ForwardStep.TryAgain&&FlowSteps.Forward(FlowState.Summary,true)==ForwardStep.TryAgain,"after the night: a won one goes on at a touch until the summary, a lost one can be tried again all along");
+   Check(FlowSteps.Arrow(FlowState.PostRun)==ArrowWhen.Never&&FlowSteps.Arrow(FlowState.PostRun,true)==ArrowWhen.Never&&FlowSteps.Arrow(FlowState.Home)==ArrowWhen.Never&&FlowSteps.Arrow(FlowState.Summary)==ArrowWhen.AfterWait&&FlowSteps.Arrow(FlowState.Summary,true)==ArrowWhen.AfterWait,"arrow: not while the end plays; at the summary it waits"); }
  // --- The result ---
  { List<HourStats> H(params int[] best)=>best.Select(b=>new HourStats{BestThrow=b}).ToList();
    Check(NightRanking.BestHour(H(100,900,300))==2&&NightRanking.BestHour(H(500,200,500))==1&&NightRanking.BestHour(H(0,0))==0&&NightRanking.BestHour(null)==0,"result: the best throw's hour stands out, the first one on a tie, none in an empty night");

@@ -70,7 +70,8 @@ namespace Piglings.Presentation
         private void OnDestroy() => _art?.Dispose();
 
         // What it shows, and whether it's in the picture at all.
-        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising || flow.State == FlowState.Home;
+        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising || flow.State == FlowState.Home
+                               || flow.State == FlowState.Summary;
 
         private float Shown
         {
@@ -80,7 +81,9 @@ namespace Piglings.Presentation
                 {
                     case FlowState.Rising: return flow.UnderNightSky ? flow.SkyShown : 0f;
                     case FlowState.Home: return Mathf.Clamp01(flow.StateSeconds / 0.4f);
-                    case FlowState.Descending: return 1f;
+                    // Too small to read in the summary's picture (#154): it goes as the camera pulls back, and is over the door again on the way in.
+                    case FlowState.Summary: return flow.Won ? Mathf.Clamp01(1f - flow.SummaryShown * 2.5f) : 0f;
+                    case FlowState.Descending: return Mathf.Clamp01(flow.StateSeconds / 0.4f);
                     case FlowState.Leaving: return flow.Retrying ? 0f : 1f;
                     default: return flow.InDayPhase || flow.UnderNightSky ? 1f : 0f;
                 }

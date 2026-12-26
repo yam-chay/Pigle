@@ -84,6 +84,7 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/FlowState.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/FlowSteps.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/HoldFill.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/SummaryPage.cs" /><!-- the night's summary (#154) -->
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/LoopShapes.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/NightRanking.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/BoardPlace.cs" />

@@ -38,6 +38,7 @@ namespace Piglings.EditorTools
             BarnHubTools.BuildScene();
             if (!NightBoardTool.SetUp()) problems++;   // the hour ladder, the stars and the night's camera (#139)
             if (!NightLoopTool.SetUp()) problems++;    // no buttons: the cord, the arrow, the sign (#148)
+            if (!NightEndTool.SetUp()) problems++;     // the dawn's sun and the night's summary (#154)
             AudioTools.CreateAsset();    // Reset Tuning needs the asset; one that's already there stays
             AudioTools.ResetTuning();
             AudioTools.BuildScene();

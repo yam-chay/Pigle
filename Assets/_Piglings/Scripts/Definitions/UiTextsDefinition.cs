@@ -89,6 +89,48 @@ namespace Piglings.Definitions
         [Tooltip("The sign by the wolfbots' heap, under tonight's number: {count} (all time)")]
         public string heapTotal = "{count} in all";
 
+        [Header("The night's summary (#154), in the sky over the barn")]
+        [Tooltip("A won night: {count} = 1.")]
+        public string summaryOneLeft = "1 STONE LEFT AT DAWN";
+        [Tooltip("{count}")]
+        public string summaryLeft = "{count} STONES LEFT AT DAWN";
+        [Tooltip("A lost night: {count} (the points that were missing) {hour} (the one it didn't reach)")]
+        public string summaryShortOfHour = "{count} SHORT OF HOUR {hour}";
+        [Tooltip("The same in the last hour: {count}")]
+        public string summaryShortOfDawn = "{count} SHORT OF DAWN";
+        [Tooltip("Next to it, this night's last result: won both times {count} (the stones left then)")]
+        public string summaryLastLeft = "Last time: {count}";
+        [Tooltip("Lost tonight, won the last time.")]
+        public string summaryLastWon = "Last time: dawn";
+        [Tooltip("Lost the last time: {hour}")]
+        public string summaryLastLost = "Last time: lost in hour {hour}";
+        [Tooltip("Under an hour's stones, what it cost the last time: {count}")]
+        public string summaryHourLast = "Last {count}";
+        [Tooltip("What the stones on the strings are.")]
+        public string summaryThrown = "Thrown";
+        public string summaryStolen = "Stolen";
+        public string summaryLastTime = "Last time";
+        public string summarySources = "WHAT BROUGHT THE POINTS";
+        [Tooltip("The points of wolfbots that were knocked off by other wolfbots.")]
+        public string summaryWolfbots = "Wolfbots";
+        public string summaryGrowing = "HITS TO THE NEXT ONE";
+        [Tooltip("{count} = 1.")]
+        public string summaryOneHit = "1 more hit";
+        [Tooltip("{count}")]
+        public string summaryHits = "{count} more hits";
+        [Tooltip("New ones earned tonight: {count}")]
+        public string summaryGained = "+{count}";
+        [Tooltip("What to try next, one of these. A lost night with thefts: {count} (stones) {hour}")]
+        public string adviceStolen = "Wolfbots took {count} stones in hour {hour}. Hit the high ones first.";
+        [Tooltip("No thefts to speak of: {hour} (the one that cost the most) {count} (stones)")]
+        public string adviceCostly = "Hour {hour} cost {count} stones. Hit a wolfbot with others below it.";
+        [Tooltip("{hour}; {count} = 1.")]
+        public string adviceCostlyOne = "Hour {hour} cost 1 stone. Hit a wolfbot with others below it.";
+        [Tooltip("A won night, the next stone is the nearest: {hits} (\"12 more hits\", from above)")]
+        public string adviceStone = "{hits} and you get another stone. Hit wolfbots with the stone itself.";
+        [Tooltip("A won night, a peg is the nearest: {peg} {hits}")]
+        public string advicePeg = "{peg}: {hits} and you get another. Put it on the wall again.";
+
         [Header("Post-run ▸ the night")]
         [Tooltip("{night}")]
         public string nightTitle = "NIGHT {night}";

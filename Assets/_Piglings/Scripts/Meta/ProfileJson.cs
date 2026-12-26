@@ -26,6 +26,8 @@ namespace Piglings.Meta
     ///   "records": { "bestThrow": 620, "longestChain": 9, "deepestChain": 3, "bestNightScore": 4100, "mostWolves": 94 },
     ///   "debug":   { "origin": "scenario Scenario_Night3" }
     /// }
+    /// ("lastNights" — #154, how each night went the last time: { "night_01": { "won": true, "stonesLeft": 8, "hour": 5, "stones": [3, 5, 4, 6, 6] } } —
+    /// is written once there is one; a save without it has nothing to compare with.)
     /// ("debug" — M11.T3, written only when the save came from the debug panel — is one more of those additions.)
     /// ("shelf" — #107, the peg types picked for the night — and "seenPegs" are two more; a save without them gets
     /// the default pick, and its unlocked types show as new once.)
@@ -87,6 +89,13 @@ namespace Piglings.Meta
                     ["mostWolves"] = profile.Records.MostWolves,
                 },
             };
+            if (profile.LastNights.Count > 0)
+            {
+                var nights = new JObject();
+                foreach (var n in profile.LastNights)
+                    nights[n.Key] = new JObject { ["won"] = n.Value.Won, ["stonesLeft"] = n.Value.StonesLeft, ["hour"] = n.Value.Hour, ["stones"] = new JArray(n.Value.Stones) };
+                root["lastNights"] = nights;
+            }
             if (!string.IsNullOrEmpty(profile.Origin)) root["debug"] = new JObject { ["origin"] = profile.Origin };
             return root.ToString(Formatting.Indented);
         }
@@ -181,6 +190,19 @@ namespace Piglings.Meta
                 if (!ReadField(records, "records", "bestNightScore", ref rec.BestNightScore, ref problem)) return ProfileReadResult.Corrupt;
                 if (!ReadField(records, "records", "mostWolves", ref rec.MostWolves, ref problem)) return ProfileReadResult.Corrupt;
             }
+
+            if (!ReadSection(root, "lastNights", out var lastNights, ref problem)) return ProfileReadResult.Corrupt;
+            if (lastNights != null)
+                foreach (var entry in lastNights.Properties())
+                {
+                    if (!ReadEntry(entry, out var fields, ref problem)) return ProfileReadResult.Corrupt;
+                    var last = new LastNight();
+                    if (!ReadFlag(fields, entry.Name, "won", ref last.Won, ref problem)) return ProfileReadResult.Corrupt;
+                    if (!ReadField(fields, entry.Name, "stonesLeft", ref last.StonesLeft, ref problem)) return ProfileReadResult.Corrupt;
+                    if (!ReadField(fields, entry.Name, "hour", ref last.Hour, ref problem)) return ProfileReadResult.Corrupt;
+                    if (!ReadCounts(fields, entry.Name, "stones", last.Stones, ref problem)) return ProfileReadResult.Corrupt;
+                    result.LastNights[entry.Name] = last;
+                }
 
             if (!ReadSection(root, "debug", out var debug, ref problem)) return ProfileReadResult.Corrupt;
             if (debug != null)

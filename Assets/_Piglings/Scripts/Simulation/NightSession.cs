@@ -147,6 +147,7 @@ namespace Piglings.Simulation
         private ChainTracker _chains;
         private NightReferee _referee;
         private MasteryTally _tally;
+        private PointsTally _points;
         private PegEffects _pegEffects;
         private SettleTracker _settle;
         private NightLog _log;
@@ -287,6 +288,13 @@ namespace Piglings.Simulation
             }, tonight);
         }
 
+        /// <summary>The night's summary (#154), against the last time this night was played. After NightEnded, like the report.</summary>
+        public NightSummary BuildNightSummary(PostRunReport report)
+        {
+            ProfileBeforeTonight.LastNights.TryGetValue(_night.Id ?? "", out var last);
+            return NightSummary.Build(State, ThresholdCount, NextThreshold, Weapon.Id, last, report);
+        }
+
         /// <summary>
         /// What tonight's dawn gives, if it hasn't given it before (#148): the peg type, then the walls. The ladder's dawn rung shows it all
         /// night, and after the dawn it flies out. Empty on a night won before.
@@ -357,6 +365,7 @@ namespace Piglings.Simulation
             _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids);
             if (board != null) board.Bind(this);
             _tally = new MasteryTally(Bus, State);
+            _points = new PointsTally(Bus, State);
             _settle = new SettleTracker(Bus, _chains);
             _log = new NightLog(this);
             if (writeBalanceLog) _balance = new BalanceLog(this, campaign.SaveName);
@@ -737,6 +746,7 @@ namespace Piglings.Simulation
         private void OnNightEnded(NightEnded e)
         {
             if (IsCampaign) _progression.RecordNightResult(_night.Id, e.Result == NightResult.Won);
+            if (IsCampaign) _progression.RecordLastNight(_night.Id, State);
             int wolves = 0;
             foreach (var dropped in State.Dropped.Values) wolves += dropped;   // the sweep too: the same "+N" the post-run shows
             var broken = _progression.RecordNight(State.BestThrowPoints, State.LongestChain, State.DeepestChain, e.Score, wolves);
@@ -979,6 +989,7 @@ namespace Piglings.Simulation
             _progression?.Dispose();
             _pegEffects?.Dispose();
             _tally?.Dispose();
+            _points?.Dispose();
             _referee?.Dispose();
             _chains?.Dispose();
         }
