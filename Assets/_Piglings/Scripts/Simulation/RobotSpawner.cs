@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Piglings.Simulation
 {
     /// <summary>
-    /// Spawns robots along the bottom of the wall at the night's interval, and sweeps the wall when the
+    /// Spawns robots along the bottom of the wall at the night's interval, one by one or in groups (#167), and sweeps the wall when the
     /// night ends (every robot still climbing lets go). It spawned them, so it's the one that knows them.
     /// </summary>
     public sealed class RobotSpawner : MonoBehaviour
@@ -21,6 +21,9 @@ namespace Piglings.Simulation
         private float _timer;
         private NightMix _mix;                   // who comes tonight (#163); made as the first wolfbot does
         private RobotDefinition _mixLead;        // the lead it was made for: the debug panel can change it
+        private WolfbotGroup _coming;            // the group that is coming in, one wolfbot a frame; null = all of it came
+        private GroupPlaces _places;
+        private readonly List<Throwable> _stones = new List<Throwable>();   // in the air, for the dishes in a group
         private readonly List<RobotDefinition> _kinds = new List<RobotDefinition>();   // the mix's kinds, by id
         private readonly List<RobotController> _spawned = new List<RobotController>();
         private readonly List<RobotController> _holding = new List<RobotController>();   // swept on a loss, not let go yet
@@ -75,11 +78,22 @@ namespace Piglings.Simulation
         }
 
         // Start, not Awake: the session's bus is created in its Awake.
-        private void Start() => session.Bus.Subscribe<NightPhaseChanged>(OnPhaseChanged);
+        private void Start()
+        {
+            session.Bus.Subscribe<NightPhaseChanged>(OnPhaseChanged);
+            session.StoneLaunched += OnStone;
+        }
 
         private void OnDestroy()
         {
+            if (session != null) session.StoneLaunched -= OnStone;
             if (session != null && session.Bus != null) session.Bus.Unsubscribe<NightPhaseChanged>(OnPhaseChanged);
+        }
+
+        private void OnStone(Throwable stone)
+        {
+            _stones.RemoveAll(s => s == null || !s.InFlight);
+            _stones.Add(stone);
         }
 
         // Runs inside the referee's phase change (the bus is synchronous): every RobotSwept is scored
@@ -88,6 +102,7 @@ namespace Piglings.Simulation
         private void OnPhaseChanged(NightPhaseChanged e)
         {
             if (e.To != NightPhase.Ended) return;
+            _coming = null;
             bool hold = HoldSweepOnLoss && session.State.Result == NightResult.Lost;
             foreach (var robot in _spawned)
                 // destroyed robots compare equal to null; Sweep skips non-climbers
@@ -107,18 +122,44 @@ namespace Piglings.Simulation
         {
             if (!session.WallMoving) return;   // frozen for peg placement, or the night is over
             var night = session.Night;
-            _timer -= Time.deltaTime;
-            if (_timer > 0f) return;
+            var groups = session.GroupsTonight;
             // The Balance Knobs' spawn rate: 2 = twice as often (half the interval).
-            _timer = session.Campaign.SpawnIntervalOf(night) / session.SpawnRateMultiplier;
+            float interval = session.Campaign.SpawnIntervalOf(night) / session.SpawnRateMultiplier;
+            float every = groups.on ? GroupSchedule.Seconds(groups.Seconds, interval, groups.size) : interval;
+            // Never longer than one whole wait: the debug panel can shorten it in the middle of one.
+            _timer = Mathf.Min(_timer - Time.deltaTime, every);
+            if (_coming == null && _timer > 0f) return;
 
             // Min X / Max X are the narrow barn's: a wider one moves both out.
             float grow = session.Tower != null ? session.Tower.Width.Grow : 0f;
             float left = minX - grow, right = maxX + grow;
-            var pos = new Vector3(Random.Range(left, right), transform.position.y, 0f);
-            var robot = Instantiate(robotPrefab, pos, Quaternion.identity, container);
-            float climb = (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f) * session.ClimbSpeedMultiplier * session.Campaign.ClimbSpeedOf(night);
-            robot.Initialize(session, NextKind(night), climb, _spawned, left, right);
+            if (_coming == null)
+            {
+                _timer = every;
+                if (groups.on)
+                {
+                    int size = GroupSchedule.Size(groups.Seconds, interval, groups.size);
+                    if (_places == null) _places = new GroupPlaces(Random.Range(0, int.MaxValue));
+                    float x = _places.Next(left, right, GroupShape.HalfWidth(size));
+                    _coming = new WolfbotGroup(NextKind(night), size, x, transform.position.y, left, right, groups, _stones);
+                }
+            }
+            if (_coming == null) Spawn(night, NextKind(night), new Vector2(Random.Range(left, right), transform.position.y), left, right, null, 0f);
+            else
+            {
+                var at = _coming.NextPlace(out float side);
+                Spawn(night, _coming.Kind, at, left, right, _coming, side);
+                if (_coming.Came >= _coming.Size) _coming = null;
+            }
+        }
+
+        private void Spawn(NightDefinition night, RobotDefinition kind, Vector2 at, float left, float right, WolfbotGroup group, float side)
+        {
+            var robot = Instantiate(robotPrefab, new Vector3(at.x, at.y, 0f), Quaternion.identity, container);
+            // The session's own multiplier isn't in here: the robot asks for it as it climbs.
+            float climb = (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f) * session.Campaign.ClimbSpeedOf(night);
+            robot.Initialize(session, kind, climb, _spawned, left, right, group, side);
+            if (group != null) group.Add(robot);
             _spawned.RemoveAll(r => r == null);   // forget destroyed robots so the list stays small
             _spawned.Add(robot);
             Spawned?.Invoke(robot);

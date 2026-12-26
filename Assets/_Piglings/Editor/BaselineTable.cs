@@ -48,6 +48,21 @@ namespace Piglings.EditorTools
             new Goals("Night_FifthFloor", new[] { 3500, 7000, 14000, 27000, 51000, 80000, 120000 }, new[] { 4750, 9750, 19500, 38000, 71000, 111000, 167000 }),
         };
 
+        /// <summary>
+        /// Night 9 while its wolfbots come in groups (#167): 1.75 × its goals, rounded. Groups alone took a first try there from 35% to 93% won;
+        /// with these it is 53% (simulated, 400 tries). One by one with these is nearly impossible (1%), so they go with the night's Groups
+        /// switch: WaveNightTool writes them, and takes them back.
+        /// </summary>
+        internal const string GroupNight = "Night_Wider";
+        internal static readonly int[] GroupGoals = { 825, 2100, 4800, 11000, 23500, 46500 };
+        internal static bool IsGroupGoals(string file, IReadOnlyList<int> now) => file == GroupNight && Same(now, GroupGoals);
+
+        /// <summary>
+        /// × every wolfbot's climb on a barn of 2, 3, 4 and 5 floors (#167). Small on purpose: from the picture's edge to the roof it is 16 s
+        /// instead of 18 on 4 floors and 23 instead of 27 on 5, and that already costs wins with the same goals (night 15: 22% to 7%, simulated).
+        /// </summary>
+        internal static readonly float[] ClimbByFloors = { 1f, 1f, 1.1f, 1.15f };
+
         /// <summary>The direct hits (in all) each stone level takes; the first is free. The start is as it was, then every stone takes longer:
         /// the pile no longer grows faster than the pegs and the walls.</summary>
         internal static readonly int[] StoneBefore = { 0, 20, 40, 60, 80, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000 };

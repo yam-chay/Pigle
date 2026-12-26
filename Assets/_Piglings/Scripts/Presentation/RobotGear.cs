@@ -208,7 +208,7 @@ namespace Piglings.Presentation
         private void Listen(DishTrick dish, bool climbing, float seconds)
         {
             if (_dish == null || !climbing) return;
-            int side = _robot.Ear != null ? _robot.Ear.Side : 0;
+            int side = _robot.HeardSide;
             bool still = _robot.Session != null && !_robot.Session.WallMoving;
             float to = side != 0 ? -side * dish.turn : still ? _dishAngle : dish.sweep * Mathf.Sin(Time.time * 2.4f + _robot.Id.Value);
             _dishAngle = Mathf.Lerp(_dishAngle, to, 1f - Mathf.Exp(-(side != 0 ? 14f : 6f) * seconds));
