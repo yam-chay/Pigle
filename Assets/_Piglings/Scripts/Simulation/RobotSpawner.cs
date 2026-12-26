@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Piglings.Definitions;
 using Piglings.Events;
+using Piglings.Rules;
 using UnityEngine;
 
 namespace Piglings.Simulation
@@ -17,6 +19,9 @@ namespace Piglings.Simulation
         [SerializeField] private float maxX = 2.5f;
 
         private float _timer;
+        private NightMix _mix;                   // who comes tonight (#163); made as the first wolfbot does
+        private RobotDefinition _mixLead;        // the lead it was made for: the debug panel can change it
+        private readonly List<RobotDefinition> _kinds = new List<RobotDefinition>();   // the mix's kinds, by id
         private readonly List<RobotController> _spawned = new List<RobotController>();
         private readonly List<RobotController> _holding = new List<RobotController>();   // swept on a loss, not let go yet
 
@@ -109,13 +114,36 @@ namespace Piglings.Simulation
 
             // Min X / Max X are the narrow barn's: a wider one moves both out.
             float grow = session.Tower != null ? session.Tower.Width.Grow : 0f;
-            var pos = new Vector3(Random.Range(minX - grow, maxX + grow), transform.position.y, 0f);
+            float left = minX - grow, right = maxX + grow;
+            var pos = new Vector3(Random.Range(left, right), transform.position.y, 0f);
             var robot = Instantiate(robotPrefab, pos, Quaternion.identity, container);
             float climb = (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f) * session.ClimbSpeedMultiplier * session.Campaign.ClimbSpeedOf(night);
-            robot.Initialize(session, night.Robot, climb);
+            robot.Initialize(session, NextKind(night), climb, _spawned, left, right);
             _spawned.RemoveAll(r => r == null);   // forget destroyed robots so the list stays small
             _spawned.Add(robot);
             Spawned?.Invoke(robot);
+        }
+
+        // The guests are drawn once, with the night's first wolfbot: every try reloads the scene, so every try gets its own.
+        private RobotDefinition NextKind(NightDefinition night)
+        {
+            var lead = session.DebugLead != null ? session.DebugLead : night.Lead;
+            if (_mix == null || lead != _mixLead)
+            {
+                _mixLead = lead;
+                _kinds.Clear();
+                // A lead picked in the debug panel may bring any guest: that is how to look at them all.
+                _kinds.AddRange(session.Campaign.KindsUpTo(session.DebugLead != null ? int.MaxValue : session.NightIndex));
+                if (lead != null && !_kinds.Contains(lead)) _kinds.Add(lead);
+                var ids = new List<string>();
+                foreach (var kind in _kinds) ids.Add(kind.Id);
+                int seed = Random.Range(0, int.MaxValue);
+                _mix = new NightMix(lead != null ? lead.Id : null, ids, night.LeadShare, night.FewestGuests, night.MostGuests, seed);
+                Debug.Log($"Piglings wolfbots: {_mix.Lead} leads, guests: {(_mix.Guests.Count == 0 ? "none" : string.Join(", ", _mix.Guests))} (seed {seed})", this);
+            }
+            string id = _mix.Next();
+            foreach (var kind in _kinds) if (kind.Id == id) return kind;
+            return night.Robot;
         }
 
         private void OnDrawGizmosSelected()

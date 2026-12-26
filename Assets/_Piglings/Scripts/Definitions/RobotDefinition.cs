@@ -70,6 +70,11 @@ namespace Piglings.Definitions
                  "theft or catch) is counted when the sequence starts, so this changes only how long it's on screen.")]
         [SerializeField, Min(0.1f)] private float breachSeconds = 1.5f;
 
+        [Header("What it does (#163)")]
+        [Tooltip("What only this kind does, with its own numbers and pictures. None = a plain wolfbot. Set by Piglings ▸ Wolfbots ▸ " +
+                 "Set up the first three.")]
+        [SerializeReference] private RobotTrick trick;
+
         [Header("Its face (#128, Yam 2026-12-25: cute while climbing, angry as it gets close to the roof)")]
         [Tooltip("How far below the danger line (world units) the face starts to change; above this it's the cute one. 1.6 = one slice.")]
         [SerializeField, Min(0f)] private float angerStartDistance = 2.4f;
@@ -79,6 +84,8 @@ namespace Piglings.Definitions
         [SerializeField, Min(0.05f)] private float angerSeconds = 0.5f;
 
         public string Id => id;
+        /// <summary>What only this kind does (#163). Null = a plain wolfbot.</summary>
+        public RobotTrick Trick => trick;
         /// <summary>The plural name players read ("wolfbots"); never empty.</summary>
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? "wolfbots" : displayName;
         public int ScoreValue => scoreValue;

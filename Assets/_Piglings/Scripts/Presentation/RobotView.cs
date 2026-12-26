@@ -37,6 +37,7 @@ namespace Piglings.Presentation
         private float _faceTurn;    // from the bone's axes to the robot's upright, degrees
         private float _faceUnit;    // the ball's radius in the rig's own units
         private float _anger;       // 0 = cute, 1 = angry
+        private RobotGear _gear;    // what a special kind wears (#163); null = a plain wolfbot
 
         // Cached before anything is parented to the robot, so a stolen stone riding on it is never faded.
         private void Awake()
@@ -89,6 +90,12 @@ namespace Piglings.Presentation
         // each frame; the climb animation is paused then anyway. After the round the parts get those colours back
         // (animated ones are rewritten by the Animator next frame regardless).
         private void LateUpdate()
+        {
+            Fade();
+            _gear?.Update(Time.deltaTime);   // last: every piece takes its limb's fade
+        }
+
+        private void Fade()
         {
             bool placing = robot.Session != null && robot.Session.State.Phase == NightPhase.PegPlacement;
             ApplyAnger(placing);
@@ -214,6 +221,8 @@ namespace Piglings.Presentation
                         _bus = robot.Session.Bus;
                         _bus.Subscribe<RobotEnteredDangerZone>(OnEnteredDanger);
                     }
+                    // Now, in the rest pose: no clip has played yet.
+                    if (_gear == null) _gear = RobotGear.For(robot, _renderers);
                     break;
                 case RobotState.LosingGrip:
                     if (animator) animator.SetTrigger(BreakTrigger);   // the clip itself swaps eyes to X at the crack

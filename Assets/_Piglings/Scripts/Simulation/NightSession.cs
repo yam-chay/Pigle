@@ -818,6 +818,9 @@ namespace Piglings.Simulation
         /// <summary>The panel is open: the night's own pointer input (throwing, placing pegs, the tower) stands down.</summary>
         public bool GameplayInputBlocked { get; set; }
 
+        /// <summary>Debug: the kind of wolfbot that leads from now on, instead of the night's own (#163). Null = the night's. Gone with the scene.</summary>
+        public RobotDefinition DebugLead { get; set; }
+
         /// <summary>The stone's progression rule (tonight's throwable): what the panel edits stones and levels against.</summary>
         public StoneProgression StoneRule => _stones;
 

@@ -195,6 +195,15 @@ Spawned -> Climbing -> Falling -> Removed(HitGround | TimedOut)      (knocked lo
   - Not paused by PegPlacement (it isn't climbing — it finishes its sequence; `RobotView` doesn't freeze its Animator). Skipped by the Ended sweep (`Sweep` only takes climbing robots); its time limit removes it.
   - "Not a target" look: `RobotView` lowers the robot's opacity (`breachOpacity`, Inspector, ~0.7) from the state, re-applied in `LateUpdate` because the climb clips animate part colours. Its renderers are cached in `Awake`, so the stolen stone riding on it stays fully opaque. A future breach clip should move bones, not colours.
 
+## The kinds of wolfbots and the night's mix (#163)
+
+- **A kind** is a `RobotDefinition` with a `RobotTrick` ([SerializeReference], one class per kind with only its own numbers and pictures, like a peg's effect). No trick = the plain wolfbot, which always drops to one hit. All kinds are the one `WolfBot` prefab.
+- **How it moves** is `WolfbotMoves` (engine-free, CoreCheck), stepped by `RobotController` in its Climbing state; no new robot state. `JumpClock`: slow climb, crouch (the tell), leap. `PlungerGrip`: the first hit frees one hand and it slides down a little, the second drops it, a blast drops it at once. The first hit isn't in the chain: nothing is published and nothing scores. `DishEar`: hears the nearest climbing wolfbot, turns the dish to it (the tell), then climbs away from it.
+- **How it looks** is `RobotGear`, a plain class owned by `RobotView`: pictures hung on the rig's bones, each with one part of the art as its host, whose alpha and on / off it follows. It has no wall shadow (the shadow mesh has the rig's one texture).
+- **Who comes**: `NightDefinition` ▸ Lead, Lead Share (0.8), Fewest / Most Guests (2 / 3). A kind is met on the first night it leads (`CampaignDefinition.KindsUpTo`). `RobotSpawner` makes a `NightMix` (Rules, seeded) with the night's first wolfbot, so every try draws its own guests, from the kinds met up to that night and the plain one; the Console logs them with the seed. It deals from a shuffled pack (2 guests = 8 + 1 + 1), so neither the lead nor a guest can go missing.
+- Every kind is worth the night's `Robot` ▸ Score Value. The save counts each under its own id.
+- `WolfbotKindsTool` (Piglings ▸ Wolfbots, and in Test build) makes the three assets and gives the nights their leads, once.
+
 ## Physics layers & matrix
 
 Layers: `RobotClimbing`, `RobotBall`, `Throwable`, `Holds`, `BarnWalls`, `Ground`, `Zones`.
@@ -472,6 +481,7 @@ Barn = 6 units wide. Wolf-bot ball radius = 58 px × 0.3 × 0.01 = 0.174.
 - `DebugPanel` (Simulation, IMGUI, F2 — `Toggle Key`; F1 until 2026-10-09, browsers take F1 for help): on in the editor and Development builds, and in release builds while `In Release Builds` is on (on for the first playtest — Yam, 2026-10-09). While open it sets `NightSession.GameplayInputBlocked` (ThrowController, PegThrower and SlicePicker stand down) and, optionally, pauses with `Time.timeScale` (restored on close / disable).
 - Save edits go through `NightSession.DebugEditSave(edit, startInNight, why)` → save → reload; the edits are `Meta/ProfileEdits` (engine-free, CoreCheck): a result is written as its smallest cause (stones → hits, copies → level-1 triggers, nights won → dawns), so nothing derived is ever stored.
 - Board edit: `NightReferee.SetSocket(socket, pegId, level)` (any phase but Ended; only tonight's types; no shelf / throw / follow-up) publishes `PegSocketSet`; `PegBoardView` redraws and `PegBoard` re-applies the hold's material. Not saved.
+- WOLFBOTS: `NightSession.DebugLead`, the kind that leads from the next wolfbot on, with any guests; until the scene loads again, not saved (#163).
 - End the night: `NightReferee.DebugEnd(dawn)` (Running / PegPlacement only) — a loss (out of stones) or a dawn (every hour reached, `DawnReached`); the end plays as usual (sweep, banking, the flow's beat / wolf / post-run). F2 ▸ THE NIGHT ▸ Lose night / Win night.
 - Scenarios: `DebugScenarioDefinition` assets; `NightSession.DebugLoadScenario` resets the profile, applies the scenario, saves, reloads.
 
