@@ -34,7 +34,7 @@ namespace Piglings.Simulation
         [SerializeField] private Sprite birdFlying;
 
         [Header("Not won yet")]
-        [SerializeField] private Color lockedTint = new Color(0.34f, 0.28f, 0.36f, 1f);
+        [SerializeField] private Color lockedTint = new Color(0.5f, 0.43f, 0.53f, 1f);
         [SerializeField] private Sprite lockSprite;
         [Tooltip("The lock's height × a slice's.")]
         [SerializeField, Range(0.1f, 1f)] private float lockSize = 0.6f;

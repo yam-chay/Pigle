@@ -24,7 +24,7 @@ namespace Piglings.EditorTools
         private static readonly (string field, string file, float edge)[] Pictures =
         {
             ("beam", "hoist_beam", 0f), ("wheel", "hoist_wheel", 0f), ("rope", "hoist_rope", 0f), ("knot", "hoist_knot", 0f),
-            ("slab", "hoist_slab", 80f), ("rim", "hoist_slab_rim", 80f),
+            ("slab", "hoist_slab", 90f), ("rim", "hoist_slab_rim", 110f),
             ("crateBack", "hoist_crate_back", 0f), ("crateFront", "hoist_crate_front", 0f),
             ("bird", "hoist_bird", 0f), ("birdFlying", "hoist_bird_fly", 0f),
         };
