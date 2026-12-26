@@ -224,7 +224,8 @@ namespace Piglings.Presentation
                 if (_clock.Dawn && _result > 0f) topText.color = new Color(session.DawnColour.r, session.DawnColour.g, session.DawnColour.b, topText.alpha);
             }
             // Its quality's colour can move (pulse, rainbow).
-            if (_bestTotal > 0 && bestText != null) TextColouring.Apply(bestText, _styles.ForQuality(session.ThrowQuality(_bestTotal, _bestHour)), 0f, 0f, 1f);
+            // It paints every letter itself, so the result's fade has to go in here too, or the number stays under the result.
+            if (_bestTotal > 0 && bestText != null) TextColouring.Apply(bestText, _styles.ForQuality(session.ThrowQuality(_bestTotal, _bestHour)), 0f, 0f, 1f - Mathf.Clamp01(_result * 2f));
         }
 
         private float Foot(int i, int hours) =>
