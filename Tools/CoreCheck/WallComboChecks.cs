@@ -78,6 +78,21 @@ static void WallComboChecks(){
  Check(!n.Tr.IsOpen(c),"...and it closes when that one lands");
 
  Check(!default(WallRule).IsOn && !new WallRule(WallReaction.Burn,PegEffect.Plain).IsOn && !new WallRule(WallReaction.ThrowPieces,PegEffect.Gravity).IsOn,"switched off, no partner, or no pieces: the wall adds nothing");
+ // --- Gravel: a handful is one throw, and every stone of it counts for its own weapon ---
+ var gc=new ChainId(n.Ids.Next()); var g1=n.Ids.Next(); int throws=n.St.ThrowsUsed, stoneHits=Of(n.St.WeaponHits,"stone");
+ n.Bus.Publish(new ThrowReleased(gc,g1,"gravel")); var g2=n.Ids.Next(); n.Bus.Publish(new StonePieceLaunched(gc,g2,g1,-1));
+ fx.Advance(5f); Fall(gc,Attribution.FromThrowable(g1)); Fall(gc,Attribution.FromThrowable(g2));
+ Check(Of(n.St.WeaponHits,"gravel")==2 && Of(n.St.WeaponHits,"stone")==stoneHits && n.St.ThrowsUsed==throws+1,"gravel: both stones' hits are gravel's, none the stone's, and it is one throw");
+ var fire=fx.Hit(0,PegHitter.Stone,g2,gc,wall:straw); Fall(gc,Attribution.FromPeg(fire.Wall.Source,fire.Wall.VictimDepth));
+ Check(fire.Wall.Reaction==WallReaction.Burn && Of(n.St.WeaponHits,"gravel")==3,"...a floor its second stone set alight is gravel's too");
+ Check(fx.Hit(1,PegHitter.Stone,g1,gc,wall:wood).Outcome==PegOutcome.Split && fx.Hit(1,PegHitter.Stone,g2,gc,wall:wood).Outcome==PegOutcome.Split,"...each of its stones can split");
+ n.Bus.Publish(new ThrowableRemoved(g1,gc)); Check(n.Tr.IsOpen(gc) && n.Tr.StonesInFlight(gc)==1,"...and the chain waits for the last one");
+
+ // --- The pick in the save ---
+ var p=new Piglings.Meta.PlayerProfile(); Check(!Piglings.Meta.ProfileJson.Write(p).Contains("\"weapon\"") && !p.HasProgress,"weapon: never picked, not in the save");
+ Check(Piglings.Meta.ProfileJson.Read(Piglings.Meta.ProfileJson.Write(p),out var old,out _)==Piglings.Meta.ProfileReadResult.Ok && old.EquippedWeapon=="","an old save without a pick loads: the campaign's own stone");
+ new Piglings.Meta.Progression(new EventBus(),p).SetWeapon("gravel");
+ Check(Piglings.Meta.ProfileJson.Copy(p).EquippedWeapon=="gravel" && p.HasProgress,"weapon: the pick is saved and read back");
  fx.Dispose(); tally.Dispose();
 }
 }

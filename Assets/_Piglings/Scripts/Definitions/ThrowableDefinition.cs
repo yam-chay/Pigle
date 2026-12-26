@@ -17,6 +17,10 @@ namespace Piglings.Definitions
         [SerializeField, Min(0.01f)] private float mass = 1f;
         [SerializeField, Min(0f)] private float lifetime = 6f;             // safety cleanup
         [SerializeField] private PhysicsMaterial2D material;
+        [Tooltip("A handful (gravel, #149): degrees between two neighbouring stones of one throw, and how much their speeds differ (0.04 = 4%). " +
+                 "How many there are is each evolution's Stones Per Throw.")]
+        [SerializeField, Range(0f, 45f)] private float handfulDegrees = 3.7f;
+        [SerializeField, Range(0f, 0.5f)] private float handfulSpeedSpread = 0.04f;
 
         [Tooltip("The stone's evolutions, in order (entry 0 = evolution 1): from its At Level on, the stone has that look, " +
                  "radius, trail, base score and hourly Refill. At Level must rise (the first is usually 1). Empty = one evolution " +
@@ -42,6 +46,11 @@ namespace Piglings.Definitions
         public float Mass => mass;
         public float Lifetime => lifetime;
         public PhysicsMaterial2D Material => material;
+        public float HandfulDegrees => handfulDegrees;
+        public float HandfulSpeedSpread => handfulSpeedSpread;
+
+        /// <summary>Stones one throw sends flying at this evolution (1 = an ordinary stone).</summary>
+        public int StonesPerThrowAt(int level) => Mathf.Max(1, Entry(level)?.stonesPerThrow ?? 1);
 
         public int EvolutionCount => Mathf.Max(1, evolutions.Count);
 
@@ -97,6 +106,8 @@ namespace Piglings.Definitions
         [Min(0)] public int refill = 1;
         [Tooltip("M10.S: a throw at this level starts its chain's SCORE with this (10 / 20 / 40 / 80).")]
         [Min(0)] public int baseScore = 10;
+        [Tooltip("Stones one throw sends flying (gravel: a handful). It is still one throw and one stone off the pile.")]
+        [Min(1)] public int stonesPerThrow = 1;
         [Tooltip("The weapon's sprite at this level (the stone should fill the canvas). Empty = the level before's.")]
         public Sprite sprite;
         [Tooltip("× Radius. Collider and sprite scale together. The pile's spacing grows with it too.")]

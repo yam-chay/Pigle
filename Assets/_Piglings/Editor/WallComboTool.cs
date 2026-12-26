@@ -51,6 +51,7 @@ namespace Piglings.EditorTools
                 spark = spark, sparks = 4, sparkColour = new Color(0.87f, 0.52f, 0.34f, 0.8f), glow = 0f,
                 sparkMotion = new FxMotion { seconds = 0.45f, startScale = 0.35f, endScale = 0.05f, rise = 0.15f, spin = 60f },
             });
+            if (!overwrite) problems += GravelTool.SetUp();   // the trial's other half
             return problems;
         }
 
