@@ -52,7 +52,7 @@ namespace Piglings.Simulation
         /// <summary>0..1: how far the pile in the light is opened.</summary>
         public float Open { get; private set; }
         public bool WantsOpen { get; private set; }
-        /// <summary>The later evolution it is compared with; -1 = the next one, by itself.</summary>
+        /// <summary>The later evolution it is compared with; -1 = none, only the numbers now.</summary>
         public int Peek { get; private set; } = -1;
         public StoneRow Row => _row;
         public WeaponPicker Picker => picker;
@@ -185,8 +185,8 @@ namespace Piglings.Simulation
             switch (on.Thing)
             {
                 case StoneThing.Evolution:
-                    // One ahead: what it would change. The one now, or one behind: back to the next.
-                    Peek = Facts != null && on.Index > Facts.Evolution ? on.Index : -1;
+                    // One ahead: what it would change. The same one again, the one now, or one behind: only the numbers now.
+                    Peek = Facts != null && on.Index > Facts.Evolution && on.Index != Peek ? on.Index : -1;
                     OpenPile();
                     return;
                 case StoneThing.Trough: TroughTapped?.Invoke(); return;

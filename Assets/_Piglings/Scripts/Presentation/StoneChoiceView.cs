@@ -569,14 +569,14 @@ namespace Piglings.Presentation
             if (_done == null || _doneFor != _facts.Done || _doneOf != _facts.Needed) { _doneFor = _facts.Done; _doneOf = _facts.Needed; _done = $"{_doneFor}/{_doneOf}"; }
             _paint.Words(_done, middle, y + 1f, 34f * (1f + 0.22f * _bump), Cream);
 
-            int compared = choice.Peek >= 0 ? choice.Peek : now + 1;
+            int peeked = choice.Peek;      // the later evolution he touched; what it adds is shown only then (Yam, build 8)
             for (int j = 0; j < _facts.Evolutions; j++)
             {
                 float x = line.X(j);
                 if (j == now) Halo(x, y, 100f, 0.34f);
-                else if (j > now && _open > 0.5f && compared == j) Halo(x, y, 96f + Mathf.Sin(_t * 4f) * 4f, 0.5f);
+                else if (j > now && _open > 0.5f && peeked == j) Halo(x, y, 96f + Mathf.Sin(_t * 4f) * 4f, 0.5f);
                 _paint.Alpha = j < now ? 0.8f : 1f;
-                OneThrow(_on, j, x, y, unit * (j == now || j == now + 1 ? 1f : 0.8f), 0f, j > now ? Look.Shape : Look.Real, j == now + 1 ? now : -1);
+                OneThrow(_on, j, x, y, unit * (j == now || j == now + 1 ? 1f : 0.8f), 0f, j > now ? Look.Shape : Look.Real, j == peeked ? now : -1);
                 _paint.Alpha = 1f;
             }
             if (_facts.Last)
@@ -585,8 +585,9 @@ namespace Piglings.Presentation
                 _paint.Words(_paint.Number(_facts.MostStones), line.To + 60f, y + 46f, 30f, Gold);
                 return;
             }
-            // Only what the next one adds.
-            int next = now + 1, count = 0;
+            // Only what the touched one adds.
+            if (peeked <= now) return;
+            int next = peeked, count = 0;
             foreach (var stat in Adds) if (_facts.Gain(stat, next) > 0f) count++;
             const float step = 104f;
             float at = Mathf.Min(line.X(next), StoneStage.Width - 14f - count * step / 2f) - (count - 1) / 2f * step;
@@ -629,7 +630,7 @@ namespace Piglings.Presentation
 
         private void DrawOpened()
         {
-            int now = _facts.Evolution, compared = choice.Peek >= 0 ? choice.Peek : _facts.Last ? now : now + 1, shown = choice.Peek >= 0 ? choice.Peek : now;
+            int now = _facts.Evolution, compared = choice.Peek >= 0 ? choice.Peek : now, shown = choice.Peek >= 0 ? choice.Peek : now;
             _paint.Alpha = Mathf.Clamp01(_open);
             _paint.Picture(glow, StoneStage.BigX, StoneStage.BigY, 440f, 440f, 0f, new Color(1f, 0.88f, 0.55f, 0.55f));
             _paint.Alpha = 1f;
@@ -662,6 +663,7 @@ namespace Piglings.Presentation
                     _paint.Bar(bar, barLeft, barY, Mathf.Max(16f, then), Gold);
                     _paint.Bar(bar, barLeft, barY, Mathf.Max(16f, then), new Color(1f, 1f, 1f, Mathf.Max(0f, 0.2f + 0.2f * Mathf.Sin(_t * 4f + i * 0.4f))));
                 }
+                if (gain > 0f) _paint.Bar(bar, barLeft, barY, Mathf.Max(16f, full) + 5f, Ink);      // a dark seam: a yellow stone's bar beside the gold
                 _paint.Bar(bar, barLeft, barY, Mathf.Max(16f, full), trail);
                 if (others == null) continue;
                 // The other kind, on the same scale.
