@@ -1,0 +1,70 @@
+using System.Collections.Generic;
+
+namespace Piglings.EditorTools
+{
+    /// <summary>What to do with one asset's list of numbers.</summary>
+    internal enum BaselineStep
+    {
+        /// <summary>It has the numbers from before: put the new ones in.</summary>
+        Write,
+        /// <summary>It already has the new ones.</summary>
+        Done,
+        /// <summary>It has neither, so somebody tuned it by hand: leave it.</summary>
+        HandTuned,
+    }
+
+    /// <summary>
+    /// The baseline's numbers (#160, Yam 2026-12-26: 1A 2A 3A 4A), before and after. No Unity in here, so CoreCheck can read it.
+    /// BaselineTool puts them on the assets.
+    /// All of it is simulated, not played: goals a new player loses about half of his tries on, WITH the slower pile. The two go
+    /// together; the goals alone would be too low for today's pile. Nights 13 and 14 came out as they are. It holds until the wolfbots get stronger, then it is made again.
+    /// </summary>
+    internal static class BaselineTable
+    {
+        /// <summary>One night: its file, and its hours' score targets before and after.</summary>
+        internal readonly struct Goals
+        {
+            public readonly string File; public readonly int[] Before, After;
+            public Goals(string file, int[] before, int[] after) { File = file; Before = before; After = after; }
+        }
+
+        internal static readonly Goals[] Nights =
+        {
+            new Goals("Night_First", new[] { 400, 900, 1500 }, new[] { 275, 600, 1050 }),
+            new Goals("Night_FourthHour", new[] { 500, 1000, 1800, 3000 }, new[] { 275, 550, 950, 1600 }),
+            new Goals("Night_01", new[] { 500, 1000, 2000, 5000, 10000 }, new[] { 150, 275, 550, 1400, 2750 }),
+            new Goals("Night_Bomb", new[] { 500, 1250, 3000, 6500, 12500 }, new[] { 150, 350, 800, 1750, 3500 }),
+            new Goals("Night_ThirdFloor", new[] { 750, 2000, 4500, 9500, 18000 }, new[] { 250, 650, 1450, 3000, 5750 }),
+            new Goals("Night_Faster", new[] { 1000, 2500, 5500, 12000, 25000 }, new[] { 450, 1100, 2500, 5250, 11000 }),
+            new Goals("Night_02", new[] { 1000, 2500, 5000, 10000, 20000, 50000 }, new[] { 450, 1100, 2250, 4500, 9000, 22500 }),
+            new Goals("Night_Splitter", new[] { 1000, 2500, 6000, 13000, 28000, 55000 }, new[] { 475, 1200, 2750, 6000, 13000, 26000 }),
+            new Goals("Night_Wider", new[] { 1000, 2750, 6500, 14000, 30000, 57000 }, new[] { 475, 1200, 2750, 6250, 13500, 26500 }),
+            new Goals("Night_FourthFloor", new[] { 1500, 3500, 8000, 17000, 36000, 68000 }, new[] { 850, 2000, 4500, 9750, 20500, 39000 }),
+            new Goals("Night_Crowd", new[] { 1500, 4000, 9000, 19000, 40000, 75000 }, new[] { 1250, 3250, 7500, 16000, 33000, 62000 }),
+            new Goals("Night_03", new[] { 2500, 5000, 10000, 20000, 40000, 60000, 100000 }, new[] { 2000, 4000, 8000, 16000, 32000, 48000, 80000 }),
+            new Goals("Night_Gravity", new[] { 3000, 6000, 12000, 23000, 44000, 70000, 105000 }, new[] { 3000, 6000, 12000, 23000, 44000, 70000, 105000 }),
+            new Goals("Night_WiderStill", new[] { 3000, 6500, 13000, 25000, 47000, 74000, 110000 }, new[] { 3000, 6500, 13000, 25000, 47000, 74000, 110000 }),
+            new Goals("Night_FifthFloor", new[] { 3500, 7000, 14000, 27000, 51000, 80000, 120000 }, new[] { 4750, 9750, 19500, 38000, 71000, 111000, 167000 }),
+        };
+
+        /// <summary>The direct hits (in all) each stone level takes; the first is free. The start is as it was, then every stone takes longer:
+        /// the pile no longer grows faster than the pegs and the walls.</summary>
+        internal static readonly int[] StoneBefore = { 0, 20, 40, 60, 80, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000 };
+        internal static readonly int[] StoneAfter = { 0, 20, 45, 75, 110, 150, 200, 260, 330, 410, 500, 600, 720, 860, 1020, 1200, 1400, 1620, 1860, 2120, 2400 };
+
+        /// <summary>The gravel gets about twice the hits a night, so its levels stand twice as far apart (GravelTool). Not simulated.</summary>
+        internal static readonly int[] GravelBefore = Twice(StoneBefore), GravelAfter = Twice(StoneAfter);
+        private static int[] Twice(int[] a) => System.Array.ConvertAll(a, v => v * 2);
+
+        /// <summary>Only numbers that are exactly the ones from before are replaced.</summary>
+        internal static BaselineStep StepFor(IReadOnlyList<int> now, IReadOnlyList<int> from, IReadOnlyList<int> to) =>
+            Same(now, to) ? BaselineStep.Done : Same(now, from) ? BaselineStep.Write : BaselineStep.HandTuned;
+
+        private static bool Same(IReadOnlyList<int> a, IReadOnlyList<int> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+    }
+}
