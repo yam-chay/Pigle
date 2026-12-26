@@ -12,7 +12,7 @@ namespace Piglings.Simulation
         public const float Width = 1920f, Height = 1080f;
 
         // ---------- the hours ----------
-        public const float StarY = 236f, FirstStoneY = 283f, StoneStepX = 34f, StoneStepY = 30f, StoneSize = 38f;
+        public const float StarY = 243f, FirstStoneY = 289f, StoneStepX = 34f, StoneStepY = 30f, StoneSize = 38f;
         public const int MostRows = 6, MostAcross = 5;
 
         public static float HourWidth(int hours) => Math.Min(250f, 1560f / Math.Max(1, hours));

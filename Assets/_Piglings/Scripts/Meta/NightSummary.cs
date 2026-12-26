@@ -17,7 +17,7 @@ namespace Piglings.Meta
         public int AgainstLast => !Played || Last < 0 ? 0 : Cost.CompareTo(Last);
     }
 
-    /// <summary>What brought points: its id (the weapon's, a peg type's, or PointsTally's wolfbots) and its share in percent.</summary>
+    /// <summary>What brought points: its id (the weapon's, a peg type's, or NightState.FromWolfbots) and its share in percent.</summary>
     public readonly struct SummarySource
     {
         public readonly string Id;

@@ -78,6 +78,10 @@ namespace Piglings.Presentation
         [SerializeField] private TMP_Text shout;
         [SerializeField, Min(0.1f)] private float shoutSeconds = 2.4f;
         [SerializeField] private Color lostShout = new Color(1f, 0.53f, 0.45f);
+        [Tooltip("I SEE DAWN! comes this long into the sunrise, when the sun is in the middle of the picture (seconds): how much lower than OUT OF STONES?! and how much bigger.")]
+        [SerializeField, Min(0f)] private float dawnShoutAt = 1.25f;
+        [SerializeField] private float dawnShoutLower = 200f;
+        [SerializeField, Min(0.1f)] private float dawnShoutScale = 1.35f;
         [Tooltip("The ladder turning into the result; then the hours' throws come one after the other, this far apart; the score counts up for this long.")]
         [SerializeField, Min(0.01f)] private float resultSeconds = 0.55f;
         [SerializeField, Min(0f)] private float throwsApart = 0.12f;
@@ -116,6 +120,7 @@ namespace Piglings.Presentation
         private bool _saidDawn, _saidResult;
         private float _result, _resultSeconds;      // 0..1 into the result, and how long it has been one
         private int _saidScore = -1, _bestOfNight;
+        private bool _shoutLowered;
 
         /// <summary>The hour the board shows, and how far through it. The moon follows it (HourStarsView).</summary>
         public HourClock Clock => _clock;
@@ -216,7 +221,7 @@ namespace Piglings.Presentation
             SayNow(hours);
             ShowResult();
             if (now != null) now.alpha = Mathf.MoveTowards(now.alpha, _clock.Turning || _result > 0f ? 0f : 1f, dt / 0.15f);
-            if (sun != null) sun.Show(Mathf.Clamp01((_clock.Hour - 1 + _clock.Fill) / hours), _clock.Dawn ? _clock.DawnSeconds : -1f, _result);
+            if (sun != null) sun.Show(Mathf.Clamp01((_clock.Hour - 1 + _clock.Fill) / hours), _clock.Dawn ? _clock.DawnSeconds : -1f);
             // The word goes as the sun rises, and comes back as the won night's title.
             if (topText != null)
             {
@@ -368,14 +373,28 @@ namespace Piglings.Presentation
         private void Shout()
         {
             if (shout == null) return;
+            if (_clock.Dawn) { ShoutDawn(); return; }
             bool on = flow != null && flow.State == FlowState.PostRun;
             float t = on ? flow.StateSeconds : shoutSeconds;
             shout.enabled = t < shoutSeconds;
             if (!shout.enabled) return;
-            shout.text = flow.Won ? session.Texts.shoutDawn : session.Texts.shoutLost;
+            shout.text = session.Texts.shoutLost;
             float up = Mathf.Clamp01(t / 0.35f);
-            shout.color = Fade(flow.Won ? session.DawnColour : lostShout, up * Mathf.Clamp01((shoutSeconds - t) / 0.3f));
+            shout.color = Fade(lostShout, up * Mathf.Clamp01((shoutSeconds - t) / 0.3f));
             shout.rectTransform.localScale = Vector3.one * (Mathf.Lerp(0.5f, 1f, up) + 0.18f * Mathf.Sin(up * Mathf.PI));
+        }
+
+        // Under the sun in the middle of the picture, from the moment it is there until it leaves (#154).
+        private void ShoutDawn()
+        {
+            float t = _clock.DawnSeconds - dawnShoutAt, left = flow != null ? flow.SunLeavesIn : 0f;
+            shout.enabled = t > 0f && left > 0f;
+            if (!shout.enabled) return;
+            if (!_shoutLowered) { _shoutLowered = true; shout.rectTransform.anchoredPosition += Vector2.down * dawnShoutLower; }
+            shout.text = session.Texts.shoutDawn;
+            float up = Mathf.Clamp01(t / 0.35f);
+            shout.color = Fade(session.DawnColour, up * Mathf.Clamp01(left / 0.3f));
+            shout.rectTransform.localScale = Vector3.one * (dawnShoutScale * (Mathf.Lerp(0.5f, 1f, up) + 0.18f * Mathf.Sin(up * Mathf.PI)));
         }
 
         // What this dawn will open waits on its rung all night.

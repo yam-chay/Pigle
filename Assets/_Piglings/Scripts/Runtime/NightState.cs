@@ -66,7 +66,10 @@ namespace Piglings.Runtime
         // peg id → times its effect fired, per merged level (index 0 = level 1): Bouncy bonus granted, Splitter split, Bomb explosion, gravity flip.
         public SortedDictionary<string, List<int>> PegTriggers = new SortedDictionary<string, List<int>>(System.StringComparer.Ordinal);
 
-        // What brought the closed chains' points (#154): weapon id, peg id or PointsTally.Wolfbots → points. Written by PointsTally.
+        /// <summary>In PointsBySource: what falling wolfbots brought by knocking others off.</summary>
+        public const string FromWolfbots = "wolfbots";
+
+        // What brought the closed chains' points (#154): weapon id, peg id or FromWolfbots → points. Written by PointsTally.
         public SortedDictionary<string, int> PointsBySource = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
 
         // Derived, not stored: Phase is the source of truth.

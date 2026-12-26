@@ -8,7 +8,7 @@ namespace Piglings.Rules
     /// <summary>
     /// What brought tonight's points, into NightState.PointsBySource (#154): the stone, the falling wolfbots, or a peg type. For the
     /// night's summary; nothing in the game depends on it.
-    ///  - A wolfbot's points go to what knocked it loose: the stone itself, another wolfbot's ball (<see cref="Wolfbots"/>), the Bomb that threw
+    ///  - A wolfbot's points go to what knocked it loose: the stone itself, another wolfbot's ball (NightState.FromWolfbots), the Bomb that threw
     ///    it, or the Splitter whose piece hit it. Its warning line bonus goes the same way.
     ///  - A peg's own score and mult go to the peg type. A plain hold's points go to whatever touched it.
     ///  - A chain is worth score × mult × hour. Each source is credited with its score, and with its mult on the whole chain's score, so a
@@ -17,8 +17,6 @@ namespace Piglings.Rules
     /// </summary>
     public sealed class PointsTally
     {
-        /// <summary>The source id of what falling wolfbots brought (every other id is a weapon's or a peg type's).</summary>
-        public const string Wolfbots = "wolfbots";
 
         private const string Weapon = "";      // inside a chain: its own stone, named when the chain closes
 
@@ -61,8 +59,8 @@ namespace Piglings.Rules
         private void OnLostGrip(RobotLostGrip e)
         {
             string source = Weapon;
-            if (e.Cause.Kind == CauseKind.RobotBall) source = Wolfbots;
-            else if (e.Cause.Kind == CauseKind.Peg) source = _explosions.TryGetValue(e.Cause.Source, out var peg) && !string.IsNullOrEmpty(peg) ? peg : Wolfbots;
+            if (e.Cause.Kind == CauseKind.RobotBall) source = NightState.FromWolfbots;
+            else if (e.Cause.Kind == CauseKind.Peg) source = _explosions.TryGetValue(e.Cause.Source, out var peg) && !string.IsNullOrEmpty(peg) ? peg : NightState.FromWolfbots;
             else if (_pieces.TryGetValue(e.Cause.Source, out var splitter)) source = splitter;
             _knockedBy[e.Robot] = source;
             if (!_waiting.TryGetValue(e.Robot, out var gain)) return;
@@ -85,7 +83,7 @@ namespace Piglings.Rules
         }
 
         // A falling wolfbot, a Splitter's piece, or the stone.
-        private string Toucher(GameId hitter) => _knockedBy.ContainsKey(hitter) ? Wolfbots : _pieces.TryGetValue(hitter, out var splitter) ? splitter : Weapon;
+        private string Toucher(GameId hitter) => _knockedBy.ContainsKey(hitter) ? NightState.FromWolfbots : _pieces.TryGetValue(hitter, out var splitter) ? splitter : Weapon;
 
         private string PegAt(int socket) =>
             socket >= 0 && socket < _state.Sockets.Length && !_state.Sockets[socket].IsEmpty ? _state.Sockets[socket].PegId : null;

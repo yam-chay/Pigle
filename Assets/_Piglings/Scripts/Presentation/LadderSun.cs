@@ -6,7 +6,8 @@ namespace Piglings.Presentation
 {
     /// <summary>
     /// The sun at the top of the hour ladder (#139). It waits there all night, a little brighter as dawn gets near. At dawn it is the night's
-    /// prize (Yam): it swells, moves to the middle of the board's top, its rays turn, a ring goes out and sparkles fly. NightScoreboard drives it.
+    /// prize (Yam): it leaves the ladder, grows, and comes to the middle of the picture (#154); its rays turn, a ring goes out and sparkles fly.
+    /// NightScoreboard drives it. From there DawnSunView takes it to its place in the sky.
     /// </summary>
     public sealed class LadderSun : MonoBehaviour
     {
@@ -19,10 +20,11 @@ namespace Piglings.Presentation
         [SerializeField] private Image sparkle;
 
         [Header("Dawn")]
-        [Tooltip("Where it goes, from where it waits (canvas units), and how much bigger it gets.")]
-        [SerializeField] private Vector2 dawnMove = new Vector2(130f, -14f);
-        [SerializeField, Min(1f)] private float dawnScale = 2.3f;
-        [SerializeField, Min(0.01f)] private float dawnSeconds = 0.9f;
+        [Tooltip("How far over the picture's middle it stops (canvas units), how much bigger it gets, how long the way takes and how high it arcs.")]
+        [SerializeField] private float overMiddle = 120f;
+        [SerializeField, Min(1f)] private float middleScale = 6.2f;
+        [SerializeField, Min(0.01f)] private float middleSeconds = 1.4f;
+        [SerializeField] private float middleArc = 130f;
         [Tooltip("How far past its size it swells before it settles (0.25 = 25%).")]
         [SerializeField, Min(0f)] private float overshoot = 0.25f;
         [SerializeField] private float raysDegreesPerSecond = 14f;
@@ -48,21 +50,42 @@ namespace Piglings.Presentation
 
         private void OnDestroy() => _art?.Dispose();
 
-        [Tooltip("In the night's result the board's head belongs to the score: the sun goes this much further up (canvas units, #148).")]
-        [SerializeField] private float resultLift = 130f;
+        /// <summary>It has left for the sky (DawnSunView): nothing is drawn here any more.</summary>
+        public bool Gone { get; set; }
+
+        /// <summary>Its middle and a point on its edge, in the canvas's world space.</summary>
+        public void Place(out Vector3 middle, out Vector3 edge)
+        {
+            var disc = sun != null ? sun.rectTransform : Rect;
+            middle = disc.TransformPoint(disc.rect.center);
+            edge = disc.TransformPoint(disc.rect.center + Vector2.up * (disc.rect.height / 2f));
+        }
+
+        // The ladder's area is the whole 16:9 picture (GameFrameRect); this stands on its board.
+        private Vector2 Middle()
+        {
+            if (Rect.parent == null || !(Rect.parent.parent is RectTransform picture)) return _home;
+            Vector2 at = Rect.parent.InverseTransformPoint(picture.TransformPoint(picture.rect.center + Vector2.up * overMiddle));
+            return Rect.anchoredPosition + at - (Vector2)Rect.localPosition;
+        }
 
         /// <param name="near">0..1: how much of the night has passed.</param>
         /// <param name="dawn">Seconds since dawn; below 0 = still night.</param>
-        /// <param name="result">0..1: the ladder has turned into the night's result.</param>
-        public void Show(float near, float dawn, float result = 0f)
+        public void Show(float near, float dawn)
         {
-            float t = dawn < 0f ? 0f : Mathf.Clamp01(dawn / dawnSeconds);
-            float up = 1f - Mathf.Pow(1f - t, 3f);
-            float swell = Mathf.Sin(t * Mathf.PI) * overshoot;
-            Rect.anchoredPosition = _home + (dawnMove + Vector2.up * (resultLift * result)) * up;
-            Rect.localScale = Vector3.one * (Mathf.Lerp(1f, dawnScale, up) + swell * dawnScale);
+            if (Gone)
+            {
+                foreach (var part in new[] { sun, halo, rays, ring }) if (part != null) part.enabled = false;
+                Fly(-1f, 1f);
+                return;
+            }
+            float t = dawn < 0f ? 0f : Mathf.Clamp01(dawn / middleSeconds);
+            float up = t * t * (3f - 2f * t);
+            float swell = Mathf.Sin(Mathf.Clamp01((t - 0.6f) / 0.4f) * Mathf.PI) * overshoot * 0.3f;
+            Rect.anchoredPosition = up <= 0f ? _home : Vector2.Lerp(_home, Middle(), up) + Vector2.up * (middleArc * Mathf.Sin(up * Mathf.PI));
+            Rect.localScale = Vector3.one * (Mathf.Lerp(1f, middleScale, up) + swell * middleScale);
             Tint(sun, Mathf.Lerp(0.6f + 0.3f * near, 1f, up));
-            Tint(halo, Mathf.Lerp(0.15f + 0.25f * near, 0.85f, up));
+            Tint(halo, Mathf.Lerp(0.15f + 0.25f * near, 0.6f, up));
             Tint(rays, 0.55f * up);
             if (rays != null) rays.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Time.time * raysDegreesPerSecond);
 
