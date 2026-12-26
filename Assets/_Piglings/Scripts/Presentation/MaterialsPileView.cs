@@ -66,6 +66,7 @@ namespace Piglings.Presentation
         private Vector3 _restPosition, _restScale;
         private float _hover, _hoverVelocity, _sparkleDue, _calling = 1f;
         private float _pickedAt = float.NegativeInfinity;   // unscaled time of the last choice
+        private float _calledAt = float.NegativeInfinity;   // a press hit nothing: "touch me" (#148)
 
         [Tooltip("The effects' material: Sprite-Unlit-Default, so the night lighting (#92) never dims them. Empty = the default (lit).")]
         [SerializeField] private Material fxMaterial;
@@ -93,8 +94,25 @@ namespace Piglings.Presentation
             _rims = new Sprite[animated != null ? loopSteps : 1];
         }
 
-        private void OnEnable() { if (picker != null) picker.Picked += OnPicked; }
-        private void OnDisable() { if (picker != null) picker.Picked -= OnPicked; }
+        private void OnEnable()
+        {
+            if (picker != null) picker.Picked += OnPicked;
+            if (interaction == null) return;
+            interaction.Touched += OnTouched;
+            interaction.EmptyTouched += OnEmptyTouched;
+        }
+
+        private void OnDisable()
+        {
+            if (picker != null) picker.Picked -= OnPicked;
+            if (interaction == null) return;
+            interaction.Touched -= OnTouched;
+            interaction.EmptyTouched -= OnEmptyTouched;
+        }
+
+        // The pig opens nothing (#148): he answers with a hop. The others answer by opening.
+        private void OnTouched(BarnSpot touched) { if (touched == spot && spot == BarnSpot.Pig) OnPicked(0); }
+        private void OnEmptyTouched() => _calledAt = Time.time;
 
         private void OnDestroy()
         {
@@ -127,7 +145,8 @@ namespace Piglings.Presentation
                 var c = glowColour;
                 // Nothing else can be clicked from a close-up or the night map, so nothing glows there.
                 _calling = Mathf.MoveTowards(_calling, interaction == null || interaction.InRoom ? 1f : 0f, Time.deltaTime / 0.3f);
-                c.a *= Mathf.Lerp(idleGlow, hoverGlow, _hover) * _calling;
+                float called = Mathf.Clamp01(1f - (Time.time - _calledAt) / 0.6f);
+                c.a *= Mathf.Lerp(idleGlow, hoverGlow, Mathf.Max(_hover, called)) * _calling;
                 glow.color = c;
             }
 

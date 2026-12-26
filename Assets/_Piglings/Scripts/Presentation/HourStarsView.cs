@@ -10,7 +10,8 @@ namespace Piglings.Presentation
     /// follows the board's clock (NightScoreboard.Clock), so the two always say the same. In the last hour the moon goes down on the right,
     /// and at dawn it fades there: the sunrise is the board's (LadderSun), not the end of this line.
     /// It is painted to the Night frame, behind the barn and in front of the background, and stays there while the camera comes and goes.
-    /// It shows with the board, and never while the night map's own moon is out (NightFlow.UnderNightSky), so there are never two moons.
+    /// It shows with the board, and comes as the night map's own sky goes (NightFlow.SkyShown). There is one moon: the map's comes to its place here
+    /// (TryMoon, NightMoonView) as the night falls, and this one shows once that sky is gone.
     /// Places, sizes and colours: Definitions/NightStars.asset. Reads only.
     /// </summary>
     public sealed class HourStarsView : MonoBehaviour
@@ -62,10 +63,10 @@ namespace Piglings.Presentation
             }
             if (_root == null) Make();
             if (!_root.gameObject.activeSelf) _root.gameObject.SetActive(true);
-            _frame = director.PoseOf(CameraFrame.Night);
-            _aspect = cam.aspect;
-            // Read again every frame: the places can be tuned in Play mode, and the night can change in the day phase.
-            Read(places.StarsFor(session.ThresholdCount));
+            var stars = Aim();
+            Fit(_line, stars * Pieces, "Line", _art.Square, 0);
+            Fit(_glows, stars, "Glow", haloSprite, 1);
+            Fit(_stars, stars, "Star", _art.Star, 2);
             Draw(board.Clock, shown);
         }
 
@@ -75,8 +76,7 @@ namespace Piglings.Presentation
             float shown = boardFade != null ? boardFade.alpha : 1f;
             if (flow != null)
             {
-                if (flow.UnderNightSky) return 0f;
-                shown = Mathf.Min(shown, 1f - flow.Daylight);
+                shown = Mathf.Min(shown, Mathf.Min(1f - flow.Daylight, 1f - flow.SkyShown));
             }
             return shown * (board.Clock.Dawn ? 1f - Mathf.Clamp01(board.Clock.DawnSeconds / places.DawnFadeSeconds) : 1f);
         }
@@ -91,13 +91,27 @@ namespace Piglings.Presentation
             _moon = Put("Moon", moonSprite, 4);
         }
 
-        private void Read(Vector2[] stars)
+        // The night's picture and its stars' places. Read again every frame: they can be tuned in Play mode, and the night can change in the
+        // day phase. Returns how many stars there are.
+        private int Aim()
         {
+            _frame = director.PoseOf(CameraFrame.Night);
+            _aspect = cam.aspect;
+            var stars = places.StarsFor(session.ThresholdCount);
             if (_points.Length != stars.Length * 2) _points = new float[stars.Length * 2];
             for (int i = 0; i < stars.Length; i++) { _points[i * 2] = stars[i].x; _points[i * 2 + 1] = stars[i].y; }
-            Fit(_line, stars.Length * Pieces, "Line", _art.Square, 0);
-            Fit(_glows, stars.Length, "Glow", haloSprite, 1);
-            Fit(_stars, stars.Length, "Star", _art.Star, 2);
+            return stars.Length;
+        }
+
+        /// <summary>Where the night's moon is (world), and its radius, whether it shows yet or not. False = no night to show.</summary>
+        public bool TryMoon(out Vector2 at, out float radius)
+        {
+            at = default; radius = 0f;
+            if (session == null || director == null || cam == null || board == null || session.State == null || session.ThresholdCount < 1) return false;
+            Aim();
+            at = Way(board.Clock.Hour, board.Clock.Fill);
+            radius = Units(places.MoonRadius);
+            return true;
         }
 
         private void Fit(List<SpriteRenderer> list, int count, string name, Sprite sprite, int order)
@@ -145,7 +159,8 @@ namespace Piglings.Presentation
             var moon = Way(clock.Hour, clock.Fill);
             Size(_moon, moon, places.MoonRadius * 2f);
             Size(_halo, moon, places.HaloSize + places.HaloGrows * Mathf.Sin(clock.Turn * Mathf.PI));
-            Tint(_moon, Color.white, shown);
+            // While the map's sky is still going, its moon is the moon.
+            Tint(_moon, Color.white, flow != null && flow.SkyShown > 0f ? 0f : shown);
             Tint(_halo, new Color(1f, 1f, 1f, places.HaloStrength), shown);
         }
 

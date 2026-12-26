@@ -5,6 +5,7 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
+    /// NOT USED since #148 (NightSignBoard is the sign in the world); NightLoopTool switches it off. Kept for the scene's old object.
     /// The day phase's night sign (M10.F, screen UI, top-left): "NIGHT 2 · 6 HOURS" — which night the player is about to
     /// start, and how long it is. Shown in the barn room and the tower view only. Reads only.
     /// </summary>

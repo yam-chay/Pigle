@@ -1,0 +1,21 @@
+namespace Piglings.Simulation
+{
+    /// <summary>Where the campaign scene is between scene load and the reload (M10.C). Only NightFlow writes it. Append only.</summary>
+    public enum FlowState
+    {
+        Boot,         // the camera eases from the Doors (where the last scene left it) into the barn room
+        BarnRoom,     // the day loadout: open a corner of the barn, or pull the cord out to the sky (#148)
+        Tower,        // slice placement (the whole tower in view)
+        Rising,       // the moon was held until it was full: the camera goes to the Night frame as the night falls
+        Night,        // the night is being played (Running / PegPlacement)
+        Settling,     // the night ended: the wolf's climb (a loss) and the sweep landing
+        PostRun,      // the night's result, over the Night frame
+        Descending,   // on the way home: the camera goes down to the doors, they open
+        Leaving,      // the scene is reloading (after the doors, or at once for a fast Retry)
+        // #107 / #108: the barn's other pickers, opened from the barn room like the Tower.
+        PegPicker,    // the camera on the pegboard: the peg picker
+        WeaponPicker, // the camera on the stone pile: the main-weapon picker
+        NightMap,     // the whole tower under a night sky: the moon picks the night, and held until it's full starts it (#125, #148)
+        ChangingNight,// another night was picked: the tower changes to that night's floors in view, then its barn room
+    }
+}

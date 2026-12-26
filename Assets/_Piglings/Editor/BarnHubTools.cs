@@ -13,7 +13,7 @@ namespace Piglings.EditorTools
 {
     /// <summary>
     /// The barn hub's editor half (#107 / #108): one menu item wires the open scene (TestNight) so the peg shelf, the stone
-    /// pile and the pig open their pickers, the same way the materials pile opens the Tower.
+    /// pile and the cord (#148, made by NightLoopTool) open their pickers, the same way the materials pile opens the Tower.
     ///   Piglings ▸ Barn ▸ Add barn hub pickers to open scene
     /// It builds one root, "BarnHub": the three pickers (Simulation); the peg drum in the pegboard's place (which it switches off) with
     /// tonight's shelf under it, and the moon for the night map (#125: no panels, the things themselves); a screen-space panel for the weapon
@@ -125,12 +125,10 @@ namespace Piglings.EditorTools
                 if (smallest.floatValue > 3f) smallest.floatValue = 1.2f;
                 so.ApplyModifiedProperties();
             }
-            BackButton(Named("BackButton"));
-
             // The night map (#125): the moon over the barn, driving the same tower change by hand.
             var moonGo = Child(root.transform, "Night moon");
             var moon = moonGo.AddComponent<NightMoon>();
-            Set(moon, ("session", session), ("flow", flow), ("picker", nightMap), ("towerChange", towerChange), ("director", director), ("cam", gameCam));
+            Set(moon, ("session", session), ("flow", flow), ("picker", nightMap), ("towerChange", towerChange), ("director", director), ("cam", gameCam), ("sky", sky));
             var moonView = moonGo.AddComponent<NightMoonView>();
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
             if (unlit == null) Debug.LogWarning($"barn hub: no {UnlitMaterial} — the night's lights will dim the moon. Set NightMoonView ▸ Material to Sprite-Unlit-Default.");
@@ -171,7 +169,7 @@ namespace Piglings.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeObject = root;
             Debug.Log($"barn hub: the peg drum, the night moon and the weapon picker are in {scene.name}, {looks} hover looks. Save the scene (Ctrl+S), " +
-                      "then Play: click the drum, the stones, the pig; Back or Esc returns.");
+                      "then Play: click the drum, the stones, the materials; the arrow or Esc returns.");
         }
 
         /// <summary>
@@ -232,16 +230,6 @@ namespace Piglings.EditorTools
             asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, path);
             return asset;
-        }
-
-        // Where it stood it covered the drum's shelf and the wolfbots by the barn. To the corner, under the night's sign; only if nobody moved it.
-        private static void BackButton(Transform button)
-        {
-            if (!(button is RectTransform rect) || Mathf.Abs(rect.anchoredPosition.x + 400f) > 1f || rect.anchorMin.x != 0.5f) return;
-            Undo.RecordObject(rect, "Barn hub pickers");
-            rect.anchorMin = new Vector2(0f, rect.anchorMin.y);
-            rect.anchorMax = new Vector2(0f, rect.anchorMax.y);
-            rect.anchoredPosition = new Vector2(20f + rect.pivot.x * rect.sizeDelta.x, 20f);
         }
 
         // ---------- pieces ----------

@@ -37,6 +37,14 @@ namespace Piglings.Definitions
         [Tooltip("The danger line's, the floor lines' and the yard fire's light on the night map, × their light at night.")]
         [SerializeField, Range(0f, 1f)] private float barnLights = 0.15f;
 
+        [Header("Hold the moon to start the night (#148)")]
+        [Tooltip("Seconds from the press until the moon is full and the night starts (Yam: 2).")]
+        [SerializeField, Min(0.1f)] private float holdSeconds = 2f;
+        [Tooltip("Let go early: a full moon would take this long to empty again.")]
+        [SerializeField, Min(0.05f)] private float letGoSeconds = 0.7f;
+
+        public float HoldSeconds => holdSeconds;
+        public float LetGoSeconds => letGoSeconds;
         public int Skies => skies.Length;
         public Color FarHills => farHills;
         public Color NearHills => nearHills;

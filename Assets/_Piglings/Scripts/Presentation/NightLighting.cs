@@ -619,7 +619,7 @@ namespace Piglings.Presentation
             Apply(dangerLine, definition.DangerLine, w, dangerLineTarget, false);
             if (dangerLine != null) { dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff; FitDangerLine(); }
             // Under the moon of the night map the barn stands quietly: no fight, so none of its lines glow.
-            float barnLights = sky != null && flow != null && flow.UnderNightSky ? sky.BarnLights : 1f;
+            float barnLights = sky != null && flow != null ? Mathf.Lerp(1f, sky.BarnLights, flow.SkyShown) : 1f;
             if (yardFire != null) yardFire.intensity *= barnLights;
             if (dangerLine != null) dangerLine.intensity *= barnLights;
             ApplyDangerLine();

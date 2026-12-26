@@ -62,6 +62,10 @@ namespace Piglings.Definitions
         [Header("Night sign (barn room)")]
         [Tooltip("{night} {hours}")]
         public string nightSign = "NIGHT {night} · {hours} HOURS";
+        [Tooltip("The sign over the barn's door and on the tower (#148): {night}")]
+        public string signNight = "NIGHT {night}";
+        [Tooltip("Under it, over the door only: {hours}")]
+        public string signHours = "{hours} hours till dawn";
 
         [Header("Post-run ▸ the night")]
         [Tooltip("{night}")]

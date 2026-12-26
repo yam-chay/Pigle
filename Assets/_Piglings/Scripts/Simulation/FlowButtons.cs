@@ -4,6 +4,7 @@ using UnityEngine.UI;
 namespace Piglings.Simulation
 {
     /// <summary>
+    /// NOT USED since #148 (the loop without buttons: WorldTouch, NightMoon, BarnInteraction); NightLoopTool switches it off. Kept for the scene's old object.
     /// The barn room's buttons for the campaign flow (M10.C): Start night, Tower, Back (from the Tower and, since #107, from every barn picker). (The post-run's buttons are
     /// PostRunButtons since M10.E.) Each button shows only where it belongs and can only be pressed when the flow allows
     /// it — never while the camera moves. The clicks are wired here in code, so the buttons need no On Click entries in the Inspector.
