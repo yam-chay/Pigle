@@ -550,7 +550,6 @@ namespace Piglings.Simulation
             Debug.Log($"Piglings campaign: night {NightIndex + 1}/{Plan.NightCount} ({_night.Id}), shelf {string.Join(", ", pegs)}", this);
         }
 
-        // The stone's progression, from the saved hits: tonight's stones, level and refill (fixed for the night).
         private static List<StoneEvolution> EvolutionsOf(ThrowableDefinition weapon)
         {
             var evolutions = new List<StoneEvolution>();
@@ -559,6 +558,7 @@ namespace Piglings.Simulation
             return evolutions;
         }
 
+        // The stone's progression, from the saved hits: tonight's stones, level and refill (fixed for the night).
         private void FixStone()
         {
             var weapon = Weapon;
