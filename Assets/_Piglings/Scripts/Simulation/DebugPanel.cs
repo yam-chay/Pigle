@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
 using Piglings.Meta;
+using Piglings.Rules;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -15,6 +16,8 @@ namespace Piglings.Simulation
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
     ///    save like any other load. Reset save starts over.
     ///  - WOLFBOTS: which kind leads tonight (#163). From the next one that comes in, until the scene loads again. Not saved.
+    ///  - WAVES / SPEED: groups or one by one tonight, and how fast they climb (#167). Live, also for those already on the wall (the speed).
+    ///    Not saved: "Print to the log" writes the values with where they belong.
     ///  - CAMERA: how much the night's picture is filled (#168), live, tonight's numbers under it. Not saved: tell Claude the value, or put it
     ///    on CameraDirector ▸ Night Fill.
     ///  - BOARD EDIT: while on, a click on a socket cycles it: empty → each of tonight's peg types, level 1 → its max → empty.
@@ -158,6 +161,10 @@ namespace Piglings.Simulation
             GUILayout.Space(8f);
             DrawWolfbots();
             GUILayout.Space(8f);
+            DrawWaves();
+            GUILayout.Space(8f);
+            DrawSpeed();
+            GUILayout.Space(8f);
             DrawCamera();
             GUILayout.Space(8f);
             DrawBoard();
@@ -243,6 +250,77 @@ namespace Piglings.Simulation
                 bool on = session.DebugLead == kind;
                 if (GUILayout.Toggle(on, " " + kind.Id) && !on) session.DebugLead = kind;
             }
+        }
+
+        // Everything is drawn whether it's on or not: IMGUI breaks when a click changes how many controls there are.
+        private void DrawWaves()
+        {
+            GUILayout.Label("<b>WAVES</b>  (tonight, from the next one that comes, not saved)", Rich());
+            if (session.Campaign == null) return;
+            var now = session.GroupsTonight;
+            bool on = GUILayout.Toggle(now.on, " In groups");
+            float seconds = Slider($"Every {now.Seconds:0.0} s", now.Seconds, 2f, 20f, 0.5f);
+            int size = Stepper("In a group (0 = by the night)", now.size, 0, GroupSchedule.Most);
+            if (on != now.on || size != now.size || seconds != now.Seconds)
+            {
+                var changed = now.Copy();
+                changed.on = on; changed.size = size; changed.seconds = seconds;
+                session.DebugGroups = changed;
+            }
+            float interval = session.Campaign.SpawnIntervalOf(session.Night) / session.SpawnRateMultiplier;
+            int each = GroupSchedule.Size(now.Seconds, interval, now.size);
+            float every = GroupSchedule.Seconds(now.Seconds, interval, now.size);
+            GUILayout.Label(now.on ? $"   → {each} every {every:0.0} s = {60f * each / every:0} a minute (one by one: {60f / interval:0})"
+                                   : $"   → one by one, {60f / interval:0} a minute");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Print to the log"))
+                Debug.Log($"Piglings waves: night {session.NightIndex + 1} ({session.Night.name} ▸ Groups): On {now.on}, Seconds {now.Seconds:0.0}, Size {now.size} " +
+                          $"→ {(now.on ? $"{each} every {every:0.0} s" : "one by one")}", session.Night);
+            if (GUILayout.Button("The night's own")) session.DebugGroups = null;
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawSpeed()
+        {
+            GUILayout.Label("<b>SPEED</b>  (× the climb, at once, not saved)", Rich());
+            if (session.Campaign == null) return;
+            int floors = session.Night.TowerHeight;
+            float general = session.GeneralClimb, tall = session.ClimbForFloors;
+            float newGeneral = Slider($"Every barn × {general:0.00}", general, 0.5f, 2.5f, 0.05f);
+            float newTall = Slider($"{floors} floors × {tall:0.00}", tall, 0.5f, 2.5f, 0.05f);
+            if (newGeneral != general) session.DebugGeneralClimb = newGeneral;
+            if (newTall != tall) session.DebugClimbForFloors = newTall;
+            string way = ClimbSeconds();
+            GUILayout.Label("   → " + way);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Print to the log"))
+                Debug.Log($"Piglings speed: Balance Knobs ▸ Climb Speed Multiplier {general:0.00}, Climb By Floors ▸ {floors} floors {tall:0.00} (night {session.NightIndex + 1}: {way})", session);
+            if (GUILayout.Button("As saved")) { session.DebugGeneralClimb = null; session.DebugClimbForFloors = null; }
+            GUILayout.EndHorizontal();
+        }
+
+        // A wolfbot breaches when its middle is about this far over the top floor (BarnTopZone).
+        private const float RoofReach = 0.77f;
+
+        private string ClimbSeconds()
+        {
+            var night = session.Night;
+            if (director == null || session.Tower == null || night.Robot == null) return "no camera to measure the way by";
+            float speed = night.Robot.ClimbSpeed * (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f)
+                          * session.Campaign.ClimbSpeedOf(night) * session.ClimbSpeedMultiplier;
+            float way = session.Tower.TopY + RoofReach - director.NightBottomY;
+            return $"about {way / Mathf.Max(0.001f, speed):0.0} s from the picture's edge to the roof";
+        }
+
+        // Moved = the nearest whole step. Not touched = the value as it is, even between two steps.
+        private static float Slider(string label, float value, float min, float max, float step)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(150f));
+            float shown = Mathf.Clamp(value, min, max);
+            float moved = GUILayout.HorizontalSlider(shown, min, max);
+            GUILayout.EndHorizontal();
+            return Mathf.Approximately(moved, shown) ? value : Mathf.Round(moved / step) * step;
         }
 
         private void DrawCamera()

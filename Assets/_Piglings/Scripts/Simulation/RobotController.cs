@@ -91,8 +91,10 @@ namespace Piglings.Simulation
         public JumpClock Jump { get; private set; }
         /// <summary>The plungers' hold. Null = no plungers: it drops to one hit.</summary>
         public PlungerGrip Grip { get; private set; }
-        /// <summary>The dish's ear. Null = no dish.</summary>
+        /// <summary>The dish's ear. Null = no dish, or it climbs in a group, which hears for all of them.</summary>
         public DishEar Ear { get; private set; }
+        /// <summary>The side a dish turns to: -1 left, 1 right, 0 = it hears nothing.</summary>
+        public int HeardSide => Ear != null ? Ear.Side : _group != null && _group.Fan != null ? _group.Fan.Side : 0;
         /// <summary>The hand the first hit pulled off the wall: -1 left, 1 right, 0 = both hold.</summary>
         public int HandLost { get; private set; }
 
@@ -107,7 +109,9 @@ namespace Piglings.Simulation
         private float _lineY, _lineToRoof;   // where it touched the warning line, and the climb from there to the roof
         private float _fallOut;        // landed: seconds it still falls, out of play (GroundZone); 0 = gone at once
         private bool _swept;           // counted by the end-of-night sweep (RobotSwept); may still be holding on (LetGo)
-        private float _climbSpeed;
+        private float _climbSpeed;     // without the session's multiplier, which can change while it climbs (the debug panel)
+        private WolfbotGroup _group;   // the ones it climbs with (#167); null = it came alone
+        private float _groupSide;      // its place in the group, to the side of the middle
         private float _startY;         // where it came in: a slide never takes it lower
         private IReadOnlyList<RobotController> _others;   // the spawner's own list, for the dish
         private float _minX, _maxX;    // how far to the sides the dish may take it: where wolfbots come in
@@ -129,15 +133,16 @@ namespace Piglings.Simulation
         }
 
         public void Initialize(NightSession session, RobotDefinition def, float climbSpeedMultiplier,
-                               IReadOnlyList<RobotController> others, float minX, float maxX)
+                               IReadOnlyList<RobotController> others, float minX, float maxX, WolfbotGroup group = null, float groupSide = 0f)
         {
+            _group = group; _groupSide = groupSide;
             _session = session; _def = def;
             _others = others; _minX = minX; _maxX = maxX;
             _startY = transform.position.y;
             HandLost = 0;
-            Jump = def.Trick is JumperTrick j ? new JumpClock(j.climbSeconds, j.climbShare, j.crouchSeconds, j.leapSeconds, j.leapShare) : null;
+            Jump = group != null ? group.Jump : def.Trick is JumperTrick j ? new JumpClock(j.climbSeconds, j.climbShare, j.crouchSeconds, j.leapSeconds, j.leapShare) : null;
             Grip = def.Trick is PlungerTrick p ? new PlungerGrip(p.slipDistance, p.slipSeconds, p.safeSeconds) : null;
-            Ear = def.Trick is DishTrick d ? new DishEar(d.listenSeconds) : null;
+            Ear = group == null && def.Trick is DishTrick d ? new DishEar(d.listenSeconds) : null;
             _climbSpeed = def.ClimbSpeed * climbSpeedMultiplier;
             Id = session.Ids.Next();
             ballCollider.radius = def.BallRadius / Mathf.Max(0.0001f, transform.lossyScale.x);
@@ -379,8 +384,10 @@ namespace Piglings.Simulation
             // Paused while the player chooses (no Time.timeScale: only the wall stops), and the kinds' clocks with it.
             if (_session.WallMoving && !sliding)
             {
-                float share = Jump != null ? Jump.Step(Time.fixedDeltaTime) : 1f;
-                to.y += _climbSpeed * share * Time.fixedDeltaTime;
+                if (_group != null) _group.Step();
+                float share = _group != null ? _group.ClimbShare : Jump != null ? Jump.Step(Time.fixedDeltaTime) : 1f;
+                to.y += _climbSpeed * _session.ClimbSpeedMultiplier * share * Time.fixedDeltaTime;
+                if (_group != null && _group.Fan != null) to.x = _group.XFor(_groupSide);
                 if (Ear != null && _def.Trick is DishTrick dish)
                 {
                     int way = Ear.Step(Time.fixedDeltaTime, NearestSide(dish.hears));

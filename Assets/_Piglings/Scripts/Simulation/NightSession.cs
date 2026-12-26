@@ -136,8 +136,14 @@ namespace Piglings.Simulation
         /// </summary>
         public FeelDefinition Feel => feel;
 
-        /// <summary>Every wolf's climb speed × this (Balance Knobs; 1 without).</summary>
-        public float ClimbSpeedMultiplier => balanceKnobs != null ? balanceKnobs.ClimbSpeedMultiplier : 1f;
+        /// <summary>Every wolf's climb speed × this: the general one × the one for tonight's floors (Balance Knobs; 1 without).</summary>
+        public float ClimbSpeedMultiplier => GeneralClimb * ClimbForFloors;
+        /// <summary>× every climb on every night.</summary>
+        public float GeneralClimb => DebugGeneralClimb ?? (balanceKnobs != null ? balanceKnobs.ClimbSpeedMultiplier : 1f);
+        /// <summary>× the climb for as many floors as tonight's barn has (#167).</summary>
+        public float ClimbForFloors => DebugClimbForFloors ?? (balanceKnobs != null ? balanceKnobs.ClimbByFloors.For(Night.TowerHeight) : 1f);
+        /// <summary>How tonight's wolfbots come: in groups, or one by one when it's off (#167).</summary>
+        public WolfbotGroups GroupsTonight => DebugGroups ?? Night.Groups;
         /// <summary>Wolves spawn this many times as often (Balance Knobs; 1 without).</summary>
         public float SpawnRateMultiplier => balanceKnobs != null ? balanceKnobs.SpawnRateMultiplier : 1f;
 
@@ -411,6 +417,8 @@ namespace Piglings.Simulation
         {
             if (Plan == null || State.Phase != NightPhase.Dusk || index == NightIndex || !Plan.CanPlay(Profile, index)) return false;
             _progression.SetCurrentNight(index, Plan.NightId(index));
+            DebugGroups = null;            // both were tried for the night before, and its floors
+            DebugClimbForFloors = null;
             ChooseNight();
             // The Rules first: they size the sockets, and the board's views read them as soon as the tower is rebuilt.
             PrepareRules();
@@ -822,6 +830,12 @@ namespace Piglings.Simulation
 
         /// <summary>Debug: the kind of wolfbot that leads from now on, instead of the night's own (#163). Null = the night's. Gone with the scene.</summary>
         public RobotDefinition DebugLead { get; set; }
+
+        /// <summary>Debug: groups for tonight, instead of the night's own (#167). Null = the night's. Gone with the night or the scene.</summary>
+        public WolfbotGroups DebugGroups { get; set; }
+        /// <summary>Debug: × every climb, and × the climb on tonight's floors, instead of the Balance Knobs' (#167). Null = theirs. Never saved.</summary>
+        public float? DebugGeneralClimb { get; set; }
+        public float? DebugClimbForFloors { get; set; }
 
         /// <summary>The stone's progression rule (tonight's throwable): what the panel edits stones and levels against.</summary>
         public StoneProgression StoneRule => _stones;

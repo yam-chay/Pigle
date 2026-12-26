@@ -15,6 +15,12 @@ namespace Piglings.Definitions
         [Tooltip("Wolves spawn this much more often (2 = twice as many: half the night's spawn interval).")]
         [SerializeField, Min(0.05f)] private float spawnRateMultiplier = 1f;
 
+        [Tooltip("And this much faster by how many floors tonight's barn has (#167), for every kind of wolfbot. 1 = as usual, 0 = not set (as 1).")]
+        [SerializeField] private ClimbByFloors climbByFloors = new ClimbByFloors();
+
+        /// <summary>× the climb, by the barn's floors.</summary>
+        public ClimbByFloors ClimbByFloors => climbByFloors;
+        /// <summary>× every climb. The floors come on top (NightSession.ClimbSpeedMultiplier has both).</summary>
         public float ClimbSpeedMultiplier => climbSpeedMultiplier;
         public float SpawnRateMultiplier => spawnRateMultiplier;
     }

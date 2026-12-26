@@ -28,6 +28,9 @@ namespace Piglings.Definitions
         [SerializeField, Range(0, 4)] private int fewestGuests = 2;
         [SerializeField, Range(0, 4)] private int mostGuests = 3;
 
+        [Tooltip("They come in groups instead of one by one (#167).")]
+        [SerializeField] private WolfbotGroups groups = new WolfbotGroups();
+
         [Header("Hours until dawn")]
         [Tooltip("Score thresholds, rising (5 = five hours). Crossing one starts the next hour — a higher score multiplier, " +
                  "a stone refill and a peg-placement round. Crossing the last one is dawn: the night is won. " +
@@ -57,6 +60,8 @@ namespace Piglings.Definitions
         public float LeadShare => leadShare;
         public int FewestGuests => fewestGuests;
         public int MostGuests => mostGuests;
+        /// <summary>In groups or one by one (#167). Ask NightSession.GroupsTonight in play: the debug panel can change it.</summary>
+        public WolfbotGroups Groups => groups;
         public WallMaterialDefinition Wall => wall;
         public float SpawnInterval => spawnInterval;
         public IReadOnlyList<int> Thresholds => thresholds;

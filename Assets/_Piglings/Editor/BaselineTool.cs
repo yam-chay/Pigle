@@ -51,7 +51,9 @@ namespace Piglings.EditorTools
             var list = so.FindProperty(field);
             var now = Enumerable.Range(0, list.arraySize).Select(i => list.GetArrayElementAtIndex(i).intValue).ToArray();
             var to = back ? before : after;
-            switch (BaselineTable.StepFor(now, back ? after : before, to))
+            bool groups = BaselineTable.IsGroupGoals(file, now);   // WaveNightTool's, not somebody's own
+            if (groups && !back) return 0;
+            switch (BaselineTable.StepFor(now, groups ? now : back ? after : before, to))
             {
                 case BaselineStep.HandTuned:
                     kept++;

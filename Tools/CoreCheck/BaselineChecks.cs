@@ -25,5 +25,5 @@ static void BaselineChecks(){
   var hex=Regex.Match(File.ReadAllText(Path.Combine(dir.FullName,"Assets","_Piglings","Definitions",file+".asset")),"^  "+field+": ([0-9a-f]+)",RegexOptions.Multiline).Groups[1].Value;
   var now=Enumerable.Range(0,hex.Length/8).Select(i=>BitConverter.ToInt32(Convert.FromHexString(hex.Substring(i*8,8)))).ToArray();
   if(now.Length==0) Check(false,"baseline: no "+field+" in "+file);
-  else if(BaselineTable.StepFor(now,before,after)==BaselineStep.HandTuned) Console.WriteLine($"  baseline: {file} was tuned by hand: {string.Join(", ",now)}"); }
+  else if(!BaselineTable.IsGroupGoals(file,now) && BaselineTable.StepFor(now,before,after)==BaselineStep.HandTuned) Console.WriteLine($"  baseline: {file} was tuned by hand: {string.Join(", ",now)}"); }
 }}
