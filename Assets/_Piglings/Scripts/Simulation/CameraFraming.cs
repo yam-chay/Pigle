@@ -98,6 +98,16 @@ namespace Piglings.Simulation
         }
 
         /// <summary>
+        /// The night's summary (#154): the whole barn, from the ground (y 0) to <paramref name="topY"/>, small under a big sky: <paramref name="skyShare"/> of
+        /// the picture is over it and <paramref name="groundShare"/> under it, on every tower, because the page is laid out around it.
+        /// </summary>
+        public static CameraPose Summary(float topY, float skyShare, float groundShare)
+        {
+            float tall = Math.Max(0.01f, topY) / Math.Max(0.1f, 1f - skyShare - groundShare);
+            return new CameraPose(tall * (0.5f - groundShare), tall / 2f);
+        }
+
+        /// <summary>
         /// A picker spot in the barn (#107): a frame centred on a thing (its bounds' centre, relative to the camera's home x),
         /// tall enough to show it with <paramref name="padding"/> (a share of its height) around it, and never closer than
         /// <paramref name="minSize"/> — a small thing doesn't fill the screen. The picker's panel sits beside it.

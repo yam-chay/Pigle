@@ -49,7 +49,7 @@ namespace Piglings.Simulation
             if (flow == null || session == null || pile == null || shelf == null || flow.Report == null || _step >= 4) return;
             bool now = flow.State == FlowState.RoofNews || (flow.State == FlowState.PostRun && flow.Lost);
             // It was skipped, or the player is already on the way: everything is there at once.
-            if (!now) { if (flow.State == FlowState.Home || flow.State == FlowState.Descending) while (_step < 4) Step(true); return; }
+            if (!now) { if (flow.State == FlowState.Home || flow.State == FlowState.Summary || flow.State == FlowState.Descending) while (_step < 4) Step(true); return; }
             while (_step < 4 && flow.StateSeconds >= _next + (_step == 0 ? fillAt : 0f)) if (!Step(false)) break;
         }
 

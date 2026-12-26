@@ -66,6 +66,9 @@ namespace Piglings.Runtime
         // peg id → times its effect fired, per merged level (index 0 = level 1): Bouncy bonus granted, Splitter split, Bomb explosion, gravity flip.
         public SortedDictionary<string, List<int>> PegTriggers = new SortedDictionary<string, List<int>>(System.StringComparer.Ordinal);
 
+        // What brought the closed chains' points (#154): weapon id, peg id or PointsTally.Wolfbots → points. Written by PointsTally.
+        public SortedDictionary<string, int> PointsBySource = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+
         // Derived, not stored: Phase is the source of truth.
         public bool Ended => Phase == NightPhase.Ended;
 
@@ -81,6 +84,8 @@ namespace Piglings.Runtime
         public int Score;      // points from chains thrown in this hour (not the end-of-night sweep)
         public int Breaches;   // robots that reached the roof during this hour
         public int BestThrow;  // the best closed chain thrown in this hour (most points); 0 = none scored
+        public int Throws;     // stones thrown during this hour (#154)
+        public int Stolen;     // stones the wolfbots took during it: a breach on an empty pile takes none
     }
 
     /// <summary>One socket on the wall (a Hold). Empty = a plain hold.</summary>

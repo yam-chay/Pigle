@@ -29,23 +29,25 @@ namespace Piglings.Simulation
                 case FlowState.BarnRoom: return ForwardStep.ToTheSky;
                 case FlowState.NightMap: return ForwardStep.HoldTheMoon;
                 case FlowState.PostRun: return lost ? ForwardStep.TryAgain : ForwardStep.Skip;
-                case FlowState.WhatOpened: case FlowState.RoofNews: return ForwardStep.Skip;
-                case FlowState.Home: return ForwardStep.IntoTheBarn;
+                case FlowState.WhatOpened: case FlowState.RoofNews: case FlowState.Home: return ForwardStep.Skip;
+                case FlowState.Summary: return lost ? ForwardStep.TryAgain : ForwardStep.IntoTheBarn;
                 default: return ForwardStep.None;
             }
         }
 
         /// <summary>The night is over and the player hasn't gone on yet.</summary>
-        public static bool IsAfterNight(FlowState s) => s == FlowState.PostRun || s == FlowState.WhatOpened || s == FlowState.RoofNews || s == FlowState.Home;
+        public static bool IsAfterNight(FlowState s) => s == FlowState.PostRun || s == FlowState.WhatOpened || s == FlowState.RoofNews || s == FlowState.Home
+                                                     || s == FlowState.Summary;
 
         /// <summary>
-        /// What comes after a step of the night's end, by itself. A step with nothing to show is passed over. A lost night stays where it is,
-        /// and at home it's the player's turn.
+        /// What comes after a step of the night's end, by itself. A step with nothing to show is passed over. A lost night goes
+        /// straight to its summary, and there it's the player's turn.
         /// </summary>
         /// <param name="opened">The dawn opened something new. <paramref name="news"/>: a stone or a peg got somewhere tonight.</param>
         public static FlowState AfterNight(FlowState s, bool lost, bool opened, bool news)
         {
-            if (lost || !IsAfterNight(s)) return s;
+            if (!IsAfterNight(s)) return s;
+            if (lost || s == FlowState.Home || s == FlowState.Summary) return FlowState.Summary;
             if (s == FlowState.PostRun && opened) return FlowState.WhatOpened;
             if ((s == FlowState.PostRun || s == FlowState.WhatOpened) && news) return FlowState.RoofNews;
             return FlowState.Home;
@@ -55,6 +57,7 @@ namespace Piglings.Simulation
         public static ArrowWhen Arrow(FlowState s, bool lost = false)
         {
             if (IsCloseUp(s)) return ArrowWhen.Always;
+            if (s == FlowState.PostRun) return ArrowWhen.Never;      // it goes on by itself
             var forward = Forward(s, lost);
             return forward == ForwardStep.None || forward == ForwardStep.Skip ? ArrowWhen.Never : ArrowWhen.AfterWait;
         }

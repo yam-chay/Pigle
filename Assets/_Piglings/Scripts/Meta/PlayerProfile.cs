@@ -50,6 +50,10 @@ namespace Piglings.Meta
         // anything saved (no per-night history is kept). A scoring retune doesn't rewrite them.
         public readonly NightRecords Records = new NightRecords();
 
+        // How each night went the last time it was played, by NightDefinition id (#154): the summary compares with it. A result like the records:
+        // nothing else saved can give it. Missing = never played since this was added.
+        public readonly SortedDictionary<string, LastNight> LastNights = new SortedDictionary<string, LastNight>(StringComparer.Ordinal);
+
         /// <summary>Robots knocked off the wall over every banked night, all types together (the post-run's all-time total).</summary>
         public int TotalDropped()
         {
@@ -140,6 +144,15 @@ namespace Piglings.Meta
 
         /// <summary>Knocked loose by play (a stone, a ball, a bomb): Dropped without the sweep's share.</summary>
         public int KnockedInPlay => Dropped > Swept ? Dropped - Swept : 0;
+    }
+
+    /// <summary>How one night ended the last time it was played (#154). Written only by Progression.RecordLastNight.</summary>
+    public sealed class LastNight
+    {
+        public bool Won;
+        public int StonesLeft;       // on the pile at the end
+        public int Hour;             // the hour it ended in
+        public readonly List<int> Stones = new List<int>();   // what each hour cost, thrown and stolen together; index 0 = hour 1
     }
 
     /// <summary>The all-time records (M10.E): the best of every banked night. Written only by Progression.RecordNight.</summary>
