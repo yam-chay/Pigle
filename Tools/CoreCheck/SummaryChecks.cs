@@ -32,6 +32,10 @@ static void SummaryChecks(){
    n.Bus.Publish(new StonePieceLaunched(s.chain,piece,s.stone,2)); n.Bus.Publish(new RobotLostGrip(w,s.chain,Attribution.FromThrowable(piece)));
    n.Tr.TouchPlain(s.chain,3,s.stone,0f); n.Bus.Publish(new ThrowableRemoved(piece,s.chain)); n.Bus.Publish(new RobotRemoved(w,s.chain,RemovalReason.HitGround)); n.Settle(s);
    Check(by.Count==2&&by["peg_splitter"]==20&&by["stone"]==n.Chains[3].Total-20,"points: a Splitter's piece is the Splitter's; a plain hold is whoever touched it");
+   by.Clear(); var wc=n.Throw(0); var splinters=n.Ids.Next(); var sv=n.Ids.Next();
+   n.Bus.Publish(new WallReacted(2,WallReaction.ThrowPieces,"peg_splitter",1,wc.chain,splinters,PegHitter.Stone,wc.stone,1,false));
+   n.Bus.Publish(new RobotLostGrip(sv,wc.chain,Attribution.FromPeg(splinters,1))); n.Bus.Publish(new RobotRemoved(sv,wc.chain,RemovalReason.HitGround)); n.Settle(wc);
+   Check(by.TryGetValue("peg_splitter",out var bySplinters)&&bySplinters>0&&!by.ContainsKey(NightState.FromWolfbots),"points: a wolfbot a splinter knocked off is the Splitter's");
    t.Dispose(); }
  // --- The save ---
  { var p=new PlayerProfile(); var prog=new Progression(new EventBus(),p);

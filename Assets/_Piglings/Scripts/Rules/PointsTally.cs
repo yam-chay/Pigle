@@ -36,6 +36,7 @@ namespace Piglings.Rules
             _bus.Subscribe<ThrowReleased>(OnThrow);
             _bus.Subscribe<StonePieceLaunched>(OnPiece);
             _bus.Subscribe<BombExploded>(OnBomb);
+            _bus.Subscribe<WallReacted>(OnWall);
             _bus.Subscribe<RobotLostGrip>(OnLostGrip);
             _bus.Subscribe<ChainGained>(OnGained);
             _bus.Subscribe<ChainScored>(OnScored);
@@ -46,6 +47,7 @@ namespace Piglings.Rules
             _bus.Unsubscribe<ThrowReleased>(OnThrow);
             _bus.Unsubscribe<StonePieceLaunched>(OnPiece);
             _bus.Unsubscribe<BombExploded>(OnBomb);
+            _bus.Unsubscribe<WallReacted>(OnWall);
             _bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
             _bus.Unsubscribe<ChainGained>(OnGained);
             _bus.Unsubscribe<ChainScored>(OnScored);
@@ -54,6 +56,8 @@ namespace Piglings.Rules
         private void OnThrow(ThrowReleased e) => Of(e.Chain).Weapon = e.Weapon;
         private void OnPiece(StonePieceLaunched e) => _pieces[e.Piece] = PegAt(e.Socket) ?? Weapon;
         private void OnBomb(BombExploded e) => _explosions[e.Explosion] = e.PegId;
+        // What a wall did with its peg (#149: fire, splinters, bricks) knocks in the peg's name.
+        private void OnWall(WallReacted e) => _explosions[e.Source] = e.PegId;
 
         // ChainTracker hears this first and publishes the wolfbot's points from inside it, so they are usually already waiting here.
         private void OnLostGrip(RobotLostGrip e)

@@ -179,8 +179,8 @@ namespace Piglings.Simulation
             || SummarySeconds >= SummaryPage.EndsAt(NightSummary.Hours.Count, NightSummary.Sources.Count, NightSummary.Growing.Count);
         /// <summary>After a dawn: the sun has left the middle of the picture for the sky.</summary>
         public bool SunInTheSky => Won && FlowSteps.IsAfterNight(State) && (State != FlowState.PostRun || StateSeconds >= sunLeavesSeconds);
-        /// <summary>Seconds until it leaves; it waits for as long as the wall is still settling.</summary>
-        public float SunLeavesIn => State == FlowState.PostRun ? sunLeavesSeconds - StateSeconds : State == FlowState.Settling ? sunLeavesSeconds : 0f;
+        /// <summary>Seconds until it leaves; it waits for as long as the last chains and the wall are still settling.</summary>
+        public float SunLeavesIn => State == FlowState.PostRun ? sunLeavesSeconds - StateSeconds : State == FlowState.Settling || State == FlowState.Night ? sunLeavesSeconds : 0f;
         /// <summary>How long each of them has.</summary>
         public float OpenedSeconds => openedSeconds;
         /// <summary>Going straight back into the same night, and 0..1 how far the moon has rolled back.</summary>
