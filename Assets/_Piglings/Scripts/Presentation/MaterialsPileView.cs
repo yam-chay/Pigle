@@ -194,7 +194,8 @@ namespace Piglings.Presentation
                 squash *= cheerSquash;
             }
             float up = on ? Mathf.SmoothStep(0f, 1f, t / 0.2f) * Mathf.SmoothStep(0f, 1f, (1f - t) / 0.15f) : 0f;
-            float wave = up * (cheerArms + 12f * Mathf.Sin(since * 22f));
+            // Before the first touch 'since' is infinite, and the sine of that is not a number.
+            float wave = on ? up * (cheerArms + 12f * Mathf.Sin(since * 22f)) : 0f;
             if (_armRight != null) _armRight.localRotation = _armRightRest * Quaternion.Euler(0f, 0f, -wave);
             if (_armLeft != null) _armLeft.localRotation = _armLeftRest * Quaternion.Euler(0f, 0f, wave);
         }
