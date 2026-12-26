@@ -231,6 +231,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #147 Copy art round 4 in, run Piglings ▸ Test build ▸ Set up open scene, check the room and the roof pile, commit scene, assets, pictures and `.meta`, capture.
 - [x] ☁ #153 The wall choice on a hoist, cloud half (Yam, 2026-12-26): `SliceHoist`, `HoistPiece`, `HoistLayout`, `HoistTool`; `SlicePicker`'s tray is gone. CoreCheck.
   - [ ] 🖥 #153 Copy art round 5 in, run Piglings ▸ Test build ▸ Set up open scene, choose walls on nights 1, 9 and the 5-floor night, tune `Slice hoist`, commit scene, pictures and `.meta`, capture.
+- [x] ☁ #160 The balance baseline, cloud half (Yam, 2026-12-26: 1A 2A 3A 4A): goals per night and a slower stone pile from a simulation, set by a tool. `BaselineTable`, `BaselineTool`. CoreCheck. Not the final balance.
+  - [ ] 🖥 #160 Run Piglings ▸ Test build ▸ Set up open scene (or Piglings ▸ Balance ▸ Set the baseline), read the Console's before → after, play nights 3, 7 and 15, commit the changed night and stone assets and `.meta`.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

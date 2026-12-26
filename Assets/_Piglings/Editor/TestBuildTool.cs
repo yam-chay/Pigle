@@ -12,7 +12,7 @@ namespace Piglings.EditorTools
     /// Everything the second test build needs in the editor, in one click, so nothing is set by hand:
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
-    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), runs the
+    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), runs the
     /// lighting, barn, night board (#139), night loop (#148), materials (#147) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
@@ -32,6 +32,7 @@ namespace Piglings.EditorTools
             problems += OtherSides();
             problems += Trails();
             problems += WallComboTool.SetUp();   // straw, wood and brick answer their pegs (#149)
+            problems += BaselineTool.SetUp();    // the nights' goals and a slower pile (#160); numbers tuned by hand stay
             AssetDatabase.SaveAssets();
 
             // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.
