@@ -96,6 +96,14 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/LoopShapes.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/NightRanking.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/BoardPlace.cs" />
+    <!-- And the wolf's hill (#170): where it all stands, how he moves, what he makes of the night. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Definitions/HillPlaces.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/WolfMood.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/HillLayout.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfParts.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfActor.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfMind.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfRig.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Meta reads the save with Newtonsoft; Unity's com.unity.nuget.newtonsoft-json 3.2 ships Newtonsoft.Json 13.0.2. -->

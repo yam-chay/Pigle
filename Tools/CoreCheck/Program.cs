@@ -41,7 +41,7 @@ static void Main(){
  BalanceChecks();
  PolishChecks();
  HoistChecks();
- NightMixChecks(); WaveChecks();
+ NightMixChecks(); WaveChecks(); WolfHillChecks();
  StoneChoiceChecks();
  LightingChecks();
  BarnHubChecks();

@@ -40,10 +40,10 @@ static void NightBoardChecks(){
  float Wide(string t){ float w=0f; foreach(char ch in t) w+=ch==','?0.31f:ch=='.'?0.23f:ch==' '?0.19f:ch=='×'?0.61f:ch=='='?0.58f:0.65f; return w; }
  foreach(var (floors,extra) in new[]{(2,0),(3,0),(3,1),(4,1),(4,2),(5,2)}) foreach(float share in new[]{0f,0.5f,1f}) for(int most=0;most<=4;most++){
   float grow=new BarnWidth(extra,1.1f).Grow, topY=3f+1.6f*floors, aspect=16f/9f;
-  var f=CameraFraming.Night(3f,topY+3.3f,0.015f,new BarnWidth(extra,1.1f).Eaves,new PictureFill(0.25f,0.84f,share,most),floors,1.6f,aspect); float ppu=1080f/(2f*f.Size);
+  var f=CameraFraming.Night(3f,topY+3.3f,0.015f,new BarnWidth(extra,1.1f).Eaves,new PictureFill(HillPlaces.FreeFrom,HillPlaces.FreeTo,share,most),floors,1.6f,aspect); float ppu=1080f/(2f*f.Size);
   (float x,float y) Pic(float x,float y)=>(960f+(x-f.X)*ppu,(f.Y+f.Size-y)*ppu);
   var eaveL=Pic(-NightSkyLayout.EaveX-grow,topY+NightSkyLayout.EaveY); var eaveR=Pic(NightSkyLayout.EaveX+grow,topY+NightSkyLayout.EaveY);
-  roofBoard=MathF.Min(roofBoard,eaveL.x-436f); if(1920f*0.9f-20f-eaveR.x<roofGap) roofGap=1920f*0.9f-20f-eaveR.x;
+  roofBoard=MathF.Min(roofBoard,eaveL.x-(HillPlaces.BoardX+HillPlaces.BoardWide)); if(1920f*0.9f-20f-eaveR.x<roofGap) roofGap=1920f*0.9f-20f-eaveR.x;
   // The result as ScorePopupSpawner places it (chainScale 1.7, rise 0.5, 3 pt = 0.3 units tall).
   float half=0.15f*1.7f, endY=f.Y+f.Size-0.06f*2f*f.Size, right=f.X-f.Size*aspect+0.885f*2f*f.Size*aspect;
   var (left,width,y0)=NightSkyLayout.Result(0f,topY,grow,endY,0.5f,half,0.2f,right);

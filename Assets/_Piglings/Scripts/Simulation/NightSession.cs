@@ -861,6 +861,12 @@ namespace Piglings.Simulation
             Bus.Publish(new ChainClosed(chain, robots, 0));
         }
 
+        /// <summary>Debug: no wolf on the hill (#170), to see how much he takes the eye from the wall. Gone with the scene.</summary>
+        public bool DebugHideWolf { get; set; }
+        /// <summary>Debug: the wolf on the hill plays this mood now. A picture only.</summary>
+        public event System.Action<WolfMood> DebugWolfPlays;
+        public void DebugPlayWolf(WolfMood mood) => DebugWolfPlays?.Invoke(mood);
+
         /// <summary>Board edit: this type at this level in a socket, or empty it (null). In any phase but Ended.</summary>
         public bool DebugSetSocket(int socket, string pegId, int level) => _referee.SetSocket(socket, pegId, level);
 

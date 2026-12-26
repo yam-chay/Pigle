@@ -13,7 +13,7 @@ namespace Piglings.EditorTools
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
     /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), runs the
-    /// lighting, barn, night board (#139), night picture (#168), night loop (#148), materials (#147) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
+    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
     internal static class TestBuildTool
@@ -48,6 +48,7 @@ namespace Piglings.EditorTools
             AudioTools.BuildScene();
             problems += Lines();
             problems += BarnFillsTool.SetUp();   // the night's picture, filled (#168); after the board, the stars and the landing line
+            problems += WolfHillTool.SetUp();    // the hill, the wolf and his tree, and the board a little to the right (#170); after the picture is filled
             problems += MaterialsTool.SetUp();   // the materials heap, the stones' new art and their pile (#147); after the board's pictures
             problems += HoistTool.SetUp();       // the wall choice's hoist and its slices (#153)
             problems += StoneChoiceTool.SetUp(); // choosing the stones, and gravel's own drawings (#159); after the picker, the rug and the stones' art

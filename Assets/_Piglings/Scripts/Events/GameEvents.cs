@@ -20,6 +20,16 @@ namespace Piglings.Events
         public RobotSpawned(GameId robot, string robotType) { Robot = robot; RobotType = robotType; }
     }
 
+    /// <summary>
+    /// The wolf sends a group (#170): this many wolfbots come up the wall in this many seconds. Published by the spawner, once a group, only on a
+    /// night whose wolfbots come in groups. For views: he presses his remote and the tree lights. Never a reason for anything in the Rules.
+    /// </summary>
+    public readonly struct WolfSends
+    {
+        public readonly int Count; public readonly float Seconds;
+        public WolfSends(int count, float seconds) { Count = count; Seconds = seconds; }
+    }
+
     public readonly struct RobotLostGrip
     {
         public readonly GameId Robot; public readonly ChainId Chain; public readonly Attribution Cause;

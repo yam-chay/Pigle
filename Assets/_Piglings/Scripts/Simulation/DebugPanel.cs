@@ -20,6 +20,7 @@ namespace Piglings.Simulation
     ///    Not saved: "Print to the log" writes the values with where they belong.
     ///  - CAMERA: how much the night's picture is filled (#168), live, tonight's numbers under it. Not saved: tell Claude the value, or put it
     ///    on CameraDirector ▸ Night Fill.
+    ///  - THE WOLF: hides him, or plays one of his moods on the hill (#170). Not saved.
     ///  - BOARD EDIT: while on, a click on a socket cycles it: empty → each of tonight's peg types, level 1 → its max → empty.
     ///  - CHAIN END: plays the chain-end moment (flash, fountain, boom) for a chosen chain size, and shows tonight's biggest
     ///    chain, to see whether a real one was big enough (#110). Editor and Development builds only.
@@ -166,6 +167,8 @@ namespace Piglings.Simulation
             DrawSpeed();
             GUILayout.Space(8f);
             DrawCamera();
+            GUILayout.Space(8f);
+            DrawWolf();
             GUILayout.Space(8f);
             DrawBoard();
             GUILayout.Space(8f);
@@ -339,6 +342,21 @@ namespace Piglings.Simulation
             GUILayout.Label($"   → wall in the picture {wall - director.NightCut:0.0} of {wall:0.0}, roof {session.Tower.Width.Eaves / (2f * night.Size * cam.aspect):0%} of the width");
             if (GUILayout.Button("Print to the log"))
                 Debug.Log($"Piglings camera: Night Fill {director.NightFill:0.00}, floors it may cut {director.NightFloorsCut} (night {session.NightIndex + 1}, {night})", director);
+        }
+
+        private static readonly WolfMood[] Moods = (WolfMood[])System.Enum.GetValues(typeof(WolfMood));
+
+        private void DrawWolf()
+        {
+            GUILayout.Label("<b>THE WOLF</b>  (on the hill, a picture only, not saved)", Rich());
+            session.DebugHideWolf = GUILayout.Toggle(session.DebugHideWolf, " Hide him: does the wall keep the eye?");
+            for (int i = 0; i < Moods.Length; i += 3)
+            {
+                GUILayout.BeginHorizontal();
+                for (int k = i; k < i + 3 && k < Moods.Length; k++)
+                    if (GUILayout.Button(Moods[k].ToString())) session.DebugPlayWolf(Moods[k]);
+                GUILayout.EndHorizontal();
+            }
         }
 
         private void DrawBoard()

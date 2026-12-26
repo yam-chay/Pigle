@@ -28,6 +28,8 @@ namespace Piglings.Presentation
         [SerializeField] private CanvasGroup boardFade;
         [Tooltip("Empty = the approved sketch's places.")]
         [SerializeField] private NightStarsDefinition places;
+        [Tooltip("The hill the moon goes down behind (#170). Empty = it sets where the places say.")]
+        [SerializeField] private WolfHillView hill;
 
         [Tooltip("The moon's place in a lost night's summary (shares of the picture, 0, 0 = the bottom left).")]
         [SerializeField] private Vector2 moonInSummary = new Vector2(0.94f, 0.86f);
@@ -49,7 +51,8 @@ namespace Piglings.Presentation
         private readonly List<SpriteRenderer> _stars = new List<SpriteRenderer>(), _glows = new List<SpriteRenderer>(), _line = new List<SpriteRenderer>();
         private float[] _points = new float[0];
         private CameraPose _frame;
-        private float _aspect;
+        private float _aspect, _grows = 1f;
+        private Vector2 _bend, _sets;           // where the last hour goes
 
         private void Awake()
         {
@@ -123,8 +126,22 @@ namespace Piglings.Presentation
             var stars = places.StarsFor(session.ThresholdCount);
             if (_points.Length != stars.Length * 2) _points = new float[stars.Length * 2];
             for (int i = 0; i < stars.Length; i++) { _points[i * 2] = stars[i].x; _points[i * 2 + 1] = stars[i].y; }
+            _bend = places.MoonSetsBy;
+            _sets = places.MoonSetsAt;
+            _grows = 1f;
+            if (hill != null && stars.Length > 0 && hill.MoonFoot(out var foot, out _grows))
+            {
+                // The column closes up to end behind the hill, on every barn. Read from the places as they are, so what was tuned there stays.
+                float top = stars[0].y;
+                for (int i = 0; i < stars.Length; i++) (_points[i * 2], _points[i * 2 + 1]) = NightSkyLayout.OverHill(stars[i].x, stars[i].y, top, _sets.x, _sets.y, foot.x, foot.y);
+                (_bend.x, _bend.y) = NightSkyLayout.OverHill(_bend.x, _bend.y, top, _sets.x, _sets.y, foot.x, foot.y);
+                _sets = foot;
+            }
             return stars.Length;
         }
+
+        // In the last hour, a little bigger all the way down.
+        private float Low(int hour, float along) => hour < _points.Length / 2 ? 1f : Mathf.Lerp(1f, _grows, along * along);
 
         /// <summary>Where the night's moon is (world), and its radius, whether it shows yet or not. False = no night to show.</summary>
         public bool TryMoon(out Vector2 at, out float radius)
@@ -134,7 +151,7 @@ namespace Piglings.Presentation
             Aim();
             Now(out int hour, out float fill);
             at = Moon(hour, fill);
-            radius = Units(places.MoonRadius) * MoonGrows;
+            radius = Units(places.MoonRadius) * MoonGrows * Low(hour, fill);
             return true;
         }
 
@@ -186,9 +203,10 @@ namespace Piglings.Presentation
             // After a loss it asks to be touched, and answers the hand.
             bool asks = flow != null && flow.Lost && (flow.State == FlowState.PostRun || flow.State == FlowState.Summary);
             float beat = asks ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3.4f) : 0f, grow = 1f + 0.05f * beat + (touch != null && touch.OnNightMoon ? 0.12f : 0f);
-            grow *= MoonGrows;
+            float low = Mathf.Lerp(Low(now, gone), 1f, InSummary);
+            grow *= MoonGrows * low;
             Size(_moon, moon, places.MoonRadius * 2f * grow);
-            Size(_halo, moon, (places.HaloSize + places.HaloGrows * Mathf.Sin(clock.Turn * Mathf.PI)) * (1f + 0.35f * beat) * MoonGrows);
+            Size(_halo, moon, (places.HaloSize + places.HaloGrows * Mathf.Sin(clock.Turn * Mathf.PI)) * (1f + 0.35f * beat) * MoonGrows * low);
             // While the map's sky is still going, its moon is the moon.
             float own = flow != null && flow.SkyShown > 0f ? 0f : shown;
             Tint(_moon, Color.white, own);
@@ -210,9 +228,7 @@ namespace Piglings.Presentation
         // A place on the moon's way, in the world.
         private Vector2 Way(int hour, float along)
         {
-            var bend = places.MoonSetsBy;
-            var end = places.MoonSetsAt;
-            var (x, y) = NightSkyLayout.Way(_points, hour, along, bend.x, bend.y, end.x, end.y);
+            var (x, y) = NightSkyLayout.Way(_points, hour, along, _bend.x, _bend.y, _sets.x, _sets.y);
             var (wx, wy) = NightSkyLayout.World(x, y, _frame, director.HomeX, _aspect);
             return new Vector2(wx, wy);
         }
