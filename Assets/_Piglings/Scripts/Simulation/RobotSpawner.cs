@@ -19,9 +19,12 @@ namespace Piglings.Simulation
         [SerializeField] private float maxX = 2.5f;
 
         private float _timer;
-        private NightMix _mix;                   // who comes tonight (#163); made as the first wolfbot does
+        private NightMix _mix;                   // who comes tonight (#163); made as the first wolfbot does, or when the tree on the hill asks
         private RobotDefinition _mixLead;        // the lead it was made for: the debug panel can change it
+        private NightDefinition _mixNight;       // and the night: another one can be chosen before it begins
+        private readonly List<RobotDefinition> _tonight = new List<RobotDefinition>();   // the lead, then the guests
         private WolfbotGroup _coming;            // the group that is coming in, one wolfbot a frame; null = all of it came
+        private bool _announced;                 // the wolf pressed for the next group (WolfSends)
         private GroupPlaces _places;
         private readonly List<Throwable> _stones = new List<Throwable>();   // in the air, for the dishes in a group
         private readonly List<RobotDefinition> _kinds = new List<RobotDefinition>();   // the mix's kinds, by id
@@ -33,6 +36,9 @@ namespace Piglings.Simulation
         /// Set by NightFlow; off (no flow) = they let go at once, as at dawn.
         /// </summary>
         public bool HoldSweepOnLoss { get; set; }
+
+        /// <summary>The wolf presses this long before his group comes (seconds): his thumb is down after 0.4.</summary>
+        private const float SendSeconds = 0.8f;
 
         // Views that need to find a robot by its GameId (e.g. score popups) listen here.
         // Raised after Initialize, so the robot already has its Id.
@@ -128,6 +134,11 @@ namespace Piglings.Simulation
             float every = groups.on ? GroupSchedule.Seconds(groups.Seconds, interval, groups.size) : interval;
             // Never longer than one whole wait: the debug panel can shorten it in the middle of one.
             _timer = Mathf.Min(_timer - Time.deltaTime, every);
+            if (groups.on && !_announced && _timer <= SendSeconds)
+            {
+                _announced = true;
+                session.Bus.Publish(new WolfSends(GroupSchedule.Size(groups.Seconds, interval, groups.size), Mathf.Max(0f, _timer)));
+            }
             if (_coming == null && _timer > 0f) return;
 
             // Min X / Max X are the narrow barn's: a wider one moves both out.
@@ -136,6 +147,7 @@ namespace Piglings.Simulation
             if (_coming == null)
             {
                 _timer = every;
+                _announced = false;
                 if (groups.on)
                 {
                     int size = GroupSchedule.Size(groups.Seconds, interval, groups.size);
@@ -165,24 +177,45 @@ namespace Piglings.Simulation
             Spawned?.Invoke(robot);
         }
 
-        // The guests are drawn once, with the night's first wolfbot: every try reloads the scene, so every try gets its own.
-        private RobotDefinition NextKind(NightDefinition night)
+        /// <summary>The kinds that come tonight, the lead first, then the guests (#170: they hang on the wolf's tree).</summary>
+        public IReadOnlyList<RobotDefinition> KindsTonight
+        {
+            get
+            {
+                if (session.Campaign != null && session.Night != null) MixFor(session.Night);
+                return _tonight;
+            }
+        }
+
+        // The guests are drawn once a night: every try reloads the scene, so every try gets its own.
+        private void MixFor(NightDefinition night)
         {
             var lead = session.DebugLead != null ? session.DebugLead : night.Lead;
-            if (_mix == null || lead != _mixLead)
-            {
-                _mixLead = lead;
-                _kinds.Clear();
-                // A lead picked in the debug panel may bring any guest: that is how to look at them all.
-                _kinds.AddRange(session.Campaign.KindsUpTo(session.DebugLead != null ? int.MaxValue : session.NightIndex));
-                if (lead != null && !_kinds.Contains(lead)) _kinds.Add(lead);
-                var ids = new List<string>();
-                foreach (var kind in _kinds) ids.Add(kind.Id);
-                int seed = Random.Range(0, int.MaxValue);
-                _mix = new NightMix(lead != null ? lead.Id : null, ids, night.LeadShare, night.FewestGuests, night.MostGuests, seed);
-                Debug.Log($"Piglings wolfbots: {_mix.Lead} leads, guests: {(_mix.Guests.Count == 0 ? "none" : string.Join(", ", _mix.Guests))} (seed {seed})", this);
-            }
-            string id = _mix.Next();
+            if (_mix != null && lead == _mixLead && night == _mixNight) return;
+            _mixLead = lead;
+            _mixNight = night;
+            _kinds.Clear();
+            // A lead picked in the debug panel may bring any guest: that is how to look at them all.
+            _kinds.AddRange(session.Campaign.KindsUpTo(session.DebugLead != null ? int.MaxValue : session.NightIndex));
+            if (lead != null && !_kinds.Contains(lead)) _kinds.Add(lead);
+            var ids = new List<string>();
+            foreach (var kind in _kinds) ids.Add(kind.Id);
+            int seed = Random.Range(0, int.MaxValue);
+            _mix = new NightMix(lead != null ? lead.Id : null, ids, night.LeadShare, night.FewestGuests, night.MostGuests, seed);
+            _tonight.Clear();
+            if (lead != null) _tonight.Add(lead);
+            foreach (string guest in _mix.Guests) _tonight.Add(KindOf(guest, night));
+            Debug.Log($"Piglings wolfbots: {_mix.Lead} leads, guests: {(_mix.Guests.Count == 0 ? "none" : string.Join(", ", _mix.Guests))} (seed {seed})", this);
+        }
+
+        private RobotDefinition NextKind(NightDefinition night)
+        {
+            MixFor(night);
+            return KindOf(_mix.Next(), night);
+        }
+
+        private RobotDefinition KindOf(string id, NightDefinition night)
+        {
             foreach (var kind in _kinds) if (kind.Id == id) return kind;
             return night.Robot;
         }

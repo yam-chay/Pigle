@@ -238,6 +238,9 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] #167 The goals of nights 10 to 15 again, once the speeds are chosen: a faster climb makes them harder.
 - [x] ☁ #168 The barn fills the night's picture, cloud half (Yam, 2026-12-26): no sky over the roof, the barn between the board and the moon, Night Fill (how close, live in F2 ▸ CAMERA), the moon goes down a column of stars on the right, `BarnFillsTool`. Barn widths and the balance are untouched. CoreCheck.
   - [ ] 🖥 #168 Run Piglings ▸ Test build ▸ Set up open scene, find the Fill with F2 on nights 1, 5, 10 and 15, put it on CameraDirector ▸ Night Fill, win one night and lose one, commit scene and `NightStars.asset`, capture.
+- [x] ☁ #170 The wolf's hill, stage 1, cloud half (Yam, 2026-12-27): the land and the hill, the moon behind it, the wolf and his moods, the tree with tonight's kinds, the board a little to the right, `WolfSends` before each group. `WolfHillTool`, THE WOLF in the F2 panel. CoreCheck.
+  - [ ] 🖥 #170 Copy art round 8 in, run Piglings ▸ Test build ▸ Set up open scene, play nights 1, 9 and 15 to a dawn and a loss, compare with F2 ▸ THE WOLF ▸ Hide him, commit scene, `WolfHill.asset`, pictures and `.meta`, capture.
+  - [ ] #170 Stage 2: the group walks down the hill's path (`HillLayout.Path`) and up the wall. The robotic tree's own drawing comes from #164.
 - [x] ☁ #163 The first three special wolfbots and nights with a lead and guests, cloud half (Yam, 2026-12-26): `RobotTrick`, `WolfbotMoves`, `RobotGear`, `NightMix`, `WolfbotKindsTool`, WOLFBOTS in the F2 panel. CoreCheck.
   - [ ] 🖥 #163 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, play each kind (F2 ▸ WOLFBOTS), tune the `Robot_*` assets, commit them, the nights, the pictures and `.meta`, capture.
   - [ ] #163 The goals of the nights with a special lead, again (night 12 above all): simulated far too hard with today's.

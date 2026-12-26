@@ -28,6 +28,16 @@ namespace Piglings.Presentation
             return (v * v * x + 2f * v * u * bendX + u * u * setX, v * v * y + 2f * v * u * bendY + u * u * setY);
         }
 
+        /// <summary>
+        /// The stars' column with a hill under it (#170): a point of the column moved so that where the moon sets is (<paramref name="footX"/>,
+        /// <paramref name="footY"/>). The first star stays, the rest close up evenly, bending in toward the foot.
+        /// </summary>
+        public static (float x, float y) OverHill(float x, float y, float topY, float setX, float setY, float footX, float footY)
+        {
+            float v = Math.Max(0f, (y - topY) / Math.Max(1f, setY - topY));
+            return (x + (footX - setX) * v * v, topY + (footY - topY) * v);
+        }
+
         /// <summary>A picture point in the world, in this frame.</summary>
         public static (float x, float y) World(float x, float y, CameraPose frame, float homeX, float aspect) =>
             (homeX + frame.X + (x / 1920f - 0.5f) * 2f * frame.Size * aspect, frame.Y + frame.Size - y / 1080f * 2f * frame.Size);

@@ -23,13 +23,13 @@ static void LineChecks(){
  { bool roof=true,never=true,floorsLeft=true,rows=true,room=true,middle=true,same=true,more=true; float widest=0f;
    foreach(var (floors,extra) in new[]{(1,0),(2,0),(3,0),(3,1),(4,1),(4,2),(5,2)}) for(int most=0;most<=4;most++){ float last=1e9f;
     for(int k=0;k<=100;k++){
-     float top=3f+1.6f*floors+3.3f, wide=new BarnWidth(extra,1.1f).Eaves; var fill=new PictureFill(0.25f,0.84f,k/100f,most);
+     float top=3f+1.6f*floors+3.3f, wide=new BarnWidth(extra,1.1f).Eaves; var fill=new PictureFill(HillPlaces.FreeFrom,HillPlaces.FreeTo,k/100f,most);
      var whole=CameraFraming.Night(3f,top,0.015f); var p=CameraFraming.Night(3f,top,0.015f,wide,fill,floors,1.6f,16f/9f);
      float cut=CameraFraming.NightCut(3f,top,0.015f,wide,fill,floors,1.6f,16f/9f), bottom=p.Y-p.Size, line=LandingLine.Y(p,0.1f);
      roof&=p.Y+p.Size>top&&p.Y+p.Size<top+0.2f; never&=p.Size<=whole.Size+1e-4f&&System.MathF.Abs(bottom-3f-cut)<1e-3f; more&=p.Size<=last+1e-4f; last=p.Size;
      floorsLeft&=cut<=1.6f*System.Math.Min(most,floors-1)+1e-3f; if(k==0||most==0) same&=cut==0f;
      for(int f=0;f<floors;f++) foreach(float row in new[]{0.54f,1.12f}){ float y=3f+1.6f*f+row; rows&=y<bottom-0.095f||y>bottom+0.4f; room&=y<bottom||y>line+0.35f; }
-     middle&=System.MathF.Abs((0f-p.X)/(2f*p.Size*16f/9f)+0.5f-0.545f)<1e-4f; widest=System.MathF.Max(widest,wide/(2f*p.Size*16f/9f)); } }
+     middle&=System.MathF.Abs((0f-p.X)/(2f*p.Size*16f/9f)+0.5f-(HillPlaces.FreeFrom+HillPlaces.FreeTo)/2f)<1e-4f; widest=System.MathF.Max(widest,wide/(2f*p.Size*16f/9f)); } }
    Check(roof,"filled picture: the roof is whole and just inside it, 1 to 5 floors, every fill");
    Check(never&&more&&same,"filled picture: never further back than the whole barn, closer as the fill grows; 0, or no floor to cut, is the whole barn");
    Check(floorsLeft,"filled picture: never more floors cut than allowed, and the top floor always stays");
