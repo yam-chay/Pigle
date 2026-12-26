@@ -200,7 +200,7 @@ namespace Piglings.Simulation
                     else _arrow.Shown = false;
                     break;
                 case FlowState.Summary when flow.Lost:
-                    // Under the night's moon, pointing up at it, and the small one home.
+                    // A loss: under the night's moon, pointing up at it, and the small one home.
                     if (NightMoon != null)
                     {
                         Vector3 m = NightMoon();

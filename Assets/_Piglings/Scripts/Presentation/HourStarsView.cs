@@ -95,7 +95,7 @@ namespace Piglings.Presentation
         {
             if (session == null || director == null || cam == null || board == null || session.State == null || session.ThresholdCount < 1) return 0f;
             // The board goes for the summary, the moon doesn't.
-            bool own = flow != null && (flow.State == FlowState.Summary || flow.Retrying);
+            bool own = flow != null && (flow.State == FlowState.Summary || flow.SummaryShown > 0f || flow.Retrying);
             float shown = boardFade != null && !own ? boardFade.alpha : 1f;
             if (flow != null)
             {

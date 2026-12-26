@@ -71,7 +71,8 @@ namespace Piglings.Presentation
 
         /// <param name="near">0..1: how much of the night has passed.</param>
         /// <param name="dawn">Seconds since dawn; below 0 = still night.</param>
-        public void Show(float near, float dawn)
+        /// <param name="staying">0..1: it goes to 0 as the sun is about to leave for the sky, and the rays with it.</param>
+        public void Show(float near, float dawn, float staying = 1f)
         {
             if (Gone)
             {
@@ -86,7 +87,7 @@ namespace Piglings.Presentation
             Rect.localScale = Vector3.one * (Mathf.Lerp(1f, middleScale, up) + swell * middleScale);
             Tint(sun, Mathf.Lerp(0.6f + 0.3f * near, 1f, up));
             Tint(halo, Mathf.Lerp(0.15f + 0.25f * near, 0.6f, up));
-            Tint(rays, 0.55f * up);
+            Tint(rays, 0.55f * up * staying);
             if (rays != null) rays.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Time.time * raysDegreesPerSecond);
 
             float r = dawn < 0f ? 1f : Mathf.Clamp01(dawn / ringSeconds);

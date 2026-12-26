@@ -221,7 +221,7 @@ namespace Piglings.Presentation
             SayNow(hours);
             ShowResult();
             if (now != null) now.alpha = Mathf.MoveTowards(now.alpha, _clock.Turning || _result > 0f ? 0f : 1f, dt / 0.15f);
-            if (sun != null) sun.Show(Mathf.Clamp01((_clock.Hour - 1 + _clock.Fill) / hours), _clock.Dawn ? _clock.DawnSeconds : -1f);
+            if (sun != null) sun.Show(Mathf.Clamp01((_clock.Hour - 1 + _clock.Fill) / hours), _clock.Dawn ? _clock.DawnSeconds : -1f, flow != null ? Mathf.Clamp01(flow.SunLeavesIn / 0.3f) : 1f);
             // The word goes as the sun rises, and comes back as the won night's title.
             if (topText != null)
             {

@@ -55,7 +55,7 @@ namespace Piglings.Presentation
 
             bool front = t < 1f;
             Draw(_halo, at, across * 2.7f, 0f, halo, front ? frontOrder : skyOrder, front);
-            Draw(_sun, at, across, Time.time * degreesPerSecond, Color.white, (front ? frontOrder : skyOrder) + 1, front);
+            Draw(_sun, at, across, (Time.time - _leftAt) * degreesPerSecond, Color.white, (front ? frontOrder : skyOrder) + 1, front);
         }
 
         private void TakeOver()
