@@ -11,8 +11,9 @@ namespace Piglings.Simulation
     /// one truth; this listens to StonesChanged — Thrown, Stolen, Added — and makes the stones
     /// match. So theft, refills and "empty" all come from the Rules, and CoreCheck can test them.
     ///
-    /// - Stones sit in fixed pyramid slots on the rag, no physics, no collider (Throwable.Park).
-    ///   Top stone = the last slot filled.
+    /// - Stones sit in fixed slots on the rag, no physics, no collider (Throwable.Park): a pyramid laid by hand (PileLayout.Loose,
+    ///   #147), as wide as tonight's count needs. Top stone = the last slot filled. A stone's turn and size belong to its slot:
+    ///   once it leaves the pile it is upright and its real size.
     /// - When the hand is empty and the pig may throw, the top stone hops in an arc to the hand and waits.
     ///   ThrowController takes it on release (ReleaseHeld) and it becomes a normal dynamic Throwable.
     ///   The hop is shorter than the throw cooldown, so the next stone is in the hand when you can throw.
@@ -40,6 +41,7 @@ namespace Piglings.Simulation
         [SerializeField] private RobotSpawner spawner;
 
         [Header("Layout (pyramid, bottom row first)")]
+        [Tooltip("The widest bottom row. Fewer stones get a shorter one, so they still look like a pile (PileLayout.BottomRow).")]
         [SerializeField, Min(1)] private int bottomRow = 8;
         [SerializeField] private float spacing = 0.17f;     // between stone centres in a row
         [SerializeField] private float rowHeight = 0.14f;
@@ -61,6 +63,7 @@ namespace Piglings.Simulation
         private readonly Dictionary<GameId, RobotController> _robots = new Dictionary<GameId, RobotController>();
 
         private Throwable _held;          // in the hand, or hopping there
+        private int _row = 1;             // the bottom row now: only ever grows during a night
         private int _shownLevel = 1;      // the mastery level the stones look like (the night's; the next night's once banked)
 
         /// <summary>The stones sitting on the pile (bottom row first), for views (glints, the gold pulse). Read only.</summary>
@@ -77,7 +80,7 @@ namespace Piglings.Simulation
 
         private void Awake()
         {
-            _pile = new ItemPile<Throwable>(CreateStone, s => Destroy(s.gameObject), SlotPosition);
+            _pile = new ItemPile<Throwable>(CreateStone, s => Destroy(s.gameObject), SlotPosition, Seat);
             // A stone whose target is gone mid-hop (a thief destroyed early) just goes.
             _hops = new HopMover(t => Destroy(t.gameObject));
             ApplyTuning();
@@ -93,6 +96,7 @@ namespace Piglings.Simulation
             session.Bus.Subscribe<RobotRemoved>(OnRobotRemoved);
             session.Bus.Subscribe<NightEnded>(OnNightEnded);
             _shownLevel = session.WeaponLevel;
+            _row = PileLayout.BottomRow(session.State.StonesLeft, bottomRow);
             for (int i = 0; i < session.State.StonesLeft; i++) _pile.Add(animate: false);
         }
 
@@ -124,6 +128,7 @@ namespace Piglings.Simulation
                     GiveTopStoneTo(e.Robot);
                     break;
                 case StoneChange.Added:
+                    MakeRoom(_pile.Count + e.Delta);
                     for (int i = 0; i < e.Delta; i++) _pile.Add(animate: true);
                     break;
                 // Thrown: ThrowController already took the stone out of the hand (ReleaseHeld).
@@ -136,7 +141,16 @@ namespace Piglings.Simulation
         private void Reconcile(int count)
         {
             while (Total > count) Destroy(TakeTop().gameObject);
+            if (Total < count) MakeRoom(_pile.Count + count - Total);
             while (Total < count) _pile.Add(animate: false);
+        }
+
+        // More stones than the pyramid holds: they'd stand in a column. The pile settles on a wider row first.
+        private void MakeRoom(int count)
+        {
+            if (count <= PileLayout.Capacity(_row)) return;
+            _row = PileLayout.BottomRow(count, bottomRow);
+            _pile.Relayout();
         }
 
         private void GiveTopStoneTo(GameId robot)
@@ -155,7 +169,7 @@ namespace Piglings.Simulation
         // The top of the pile; the stone in the hand only when the pile itself is empty.
         private Throwable TakeTop()
         {
-            if (_pile.Count > 0) return _pile.TakeTop();
+            if (_pile.Count > 0) return Upright(_pile.TakeTop());
             var held = _held;
             _held = null;
             _hops.Cancel(held.transform);
@@ -183,14 +197,35 @@ namespace Piglings.Simulation
             _pile.Relayout();   // the slots spread with the new size
         }
 
-        // Pyramid: the bottom row has bottomRow stones, each row above one fewer, centred on this transform.
-        // Spacing and row height are for level-1 stones; they grow with the shown level's size so stones never overlap.
-        private Vector3 SlotPosition(int index)
+        // Spacing and row height are for level-1 stones; in diameters they are the same for every level, so the pile grows with the stone.
+        private PileSpot Spot(int index)
         {
             var def = session.Weapon;
-            float grow = def.RadiusAt(_shownLevel) / def.Radius;
-            PileLayout.Pyramid(index, bottomRow, spacing * grow, rowHeight * grow, out float x, out float y);
-            return transform.position + new Vector3(x, y, 0f);
+            float first = 2f * def.Radius;
+            return PileLayout.Loose(index, _row, spacing / first, rowHeight / first, 2f * def.RadiusAt(_shownLevel));
+        }
+
+        // Each stone a hair nearer the camera than the one before: they overlap, and the later one is drawn on top.
+        private Vector3 SlotPosition(int index)
+        {
+            var spot = Spot(index);
+            return transform.position + new Vector3(spot.X, spot.Y, -0.001f * index);
+        }
+
+        // Its slot's turn and size. Looks only: it's parked, and Launch sizes it again from the definition.
+        private void Seat(Throwable stone, int index)
+        {
+            var spot = Spot(index);
+            stone.transform.rotation = Quaternion.Euler(0f, 0f, spot.Turn);
+            stone.ApplyLevel(session.Weapon, _shownLevel, spot.Size);
+        }
+
+        // Out of the pile: straight, and its real size.
+        private Throwable Upright(Throwable stone)
+        {
+            stone.transform.rotation = Quaternion.identity;
+            stone.ApplyLevel(session.Weapon, _shownLevel);
+            return stone;
         }
 
         // Read every frame, so the Inspector values can be tuned in play.
@@ -208,7 +243,7 @@ namespace Piglings.Simulation
             // An empty hand and the pig allowed to throw: the next stone comes up.
             if (_held == null && _pile.Count > 0 && session.State.CanThrow && hand != null)
             {
-                _held = _pile.TakeTop();
+                _held = Upright(_pile.TakeTop());
                 _hops.Start(_held.transform, hand, Vector3.zero, hopSeconds);
             }
             // A placement round needs the hand for pegs: the stone hops back onto the pile, and comes up again after.
@@ -216,6 +251,7 @@ namespace Piglings.Simulation
             {
                 var stone = _held;
                 _held = null;
+                MakeRoom(_pile.Count + 1);
                 _hops.StartTo(stone.transform, _pile.PutBack(stone), hopSeconds);
             }
 

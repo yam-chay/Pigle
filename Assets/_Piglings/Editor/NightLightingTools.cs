@@ -84,10 +84,38 @@ namespace Piglings.EditorTools
         {
             var def = FindDefinition();
             if (def == null) { Debug.LogError("night lighting: no NightLightingDefinition — run step 1 first"); return; }
+            Generate(def.NormalMaps);
+        }
+
+        /// <summary>
+        /// Art added after the asset was made (#147): each path goes on the asset's list, and one without a map gets it. The maps
+        /// that are already there are left alone. False = no asset.
+        /// </summary>
+        public static bool AddSources(string[] artPaths, float scale, float bevel, float tones)
+        {
+            var def = AssetDatabase.LoadAssetAtPath<NightLightingDefinition>(AssetPath);
+            if (def == null) { Debug.LogError("night lighting: no asset at " + AssetPath); return false; }
+            var list = def.NormalMaps.ToList();
+            var missing = new List<NormalMapSource>();
+            foreach (var path in artPaths)
+            {
+                var obj = AssetDatabase.LoadMainAssetAtPath(path);
+                if (obj == null) continue;
+                var entry = list.FirstOrDefault(s => s != null && s.source == obj);
+                if (entry == null) { entry = new NormalMapSource { source = obj, scale = scale, bevel = bevel, tones = tones }; list.Add(entry); }
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>($"{MapFolder}/{Path.GetFileNameWithoutExtension(path)}_n.png") == null) missing.Add(entry);
+            }
+            if (list.Count != def.NormalMaps.Length) { def.SetNormalMaps(list.ToArray()); EditorUtility.SetDirty(def); }
+            if (missing.Count > 0) Generate(missing);
+            return true;
+        }
+
+        private static void Generate(IEnumerable<NormalMapSource> sources)
+        {
             Directory.CreateDirectory(MapFolder);
 
             var made = new List<(string artPath, string mapPath)>();
-            foreach (var s in def.NormalMaps)
+            foreach (var s in sources)
             {
                 if (s == null || s.source == null) continue;
                 string artPath = AssetDatabase.GetAssetPath(s.source);

@@ -55,6 +55,9 @@ namespace Piglings.Simulation
         [Tooltip("A hovered tray slice grows by this (0.08 = 8%).")]
         [SerializeField, Range(0f, 0.3f)] private float trayHoverGrow = 0.08f;
 
+        [Tooltip("A material's picture (Wall Slice ▸ Choice Sprite, #147): its height × a tray slice's height.")]
+        [SerializeField, Min(0.1f)] private float materialHeight = 1.15f;
+
         [Header("Locked slices (in the tray, below the owned ones)")]
         [Tooltip("A locked slice is drawn in this tint (like the barn's locked pegs).")]
         [SerializeField] private Color lockedTint = new Color(0.15f, 0.12f, 0.12f, 0.45f);
@@ -82,7 +85,7 @@ namespace Piglings.Simulation
         /// <summary>A slot changed (its index): the sound hook.</summary>
         public event System.Action<int> SliceChanged;
 
-        private sealed class TrayItem { public WallSliceDefinition Slice; public SpriteRenderer Renderer; public float Hover; public bool Locked; }
+        private sealed class TrayItem { public WallSliceDefinition Slice; public SpriteRenderer Renderer; public Sprite Rest, Over; public float Scale; public float Hover; public bool Locked; }
 
         private readonly List<TrayItem> _tray = new List<TrayItem>();
         private Transform _trayRoot;
@@ -161,7 +164,9 @@ namespace Piglings.Simulation
                 _ghost = new GameObject("Dragged slice").AddComponent<SpriteRenderer>();
                 _ghost.transform.SetParent(transform, worldPositionStays: false);
             }
-            _ghost.sprite = session.Tower.SpriteFor(source.sprite);   // as wide as the slot it is for
+            // What's dragged is the wall, not the material's picture: it's what the slot will get. As wide as the slot it is for.
+            var wall = _tray[item].Slice.Sprite;
+            _ghost.sprite = session.Tower.SpriteFor(wall != null ? wall : source.sprite);
             _ghost.sortingLayerID = source.sortingLayerID;
             _ghost.sortingOrder = source.sortingOrder + 100;
             _ghost.transform.localScale = Vector3.one * BaseScale() / Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
@@ -276,7 +281,8 @@ namespace Piglings.Simulation
             {
                 var item = _tray[k];
                 item.Hover = Mathf.Lerp(item.Hover, k == trayHover ? 1f : 0f, ease);
-                item.Renderer.transform.localScale = Vector3.one * TrayItemScale() * (1f + trayHoverGrow * item.Hover);
+                item.Renderer.transform.localScale = Vector3.one * item.Scale * (1f + trayHoverGrow * item.Hover);
+                if (item.Over != null) item.Renderer.sprite = k == trayHover ? item.Over : item.Rest;
             }
         }
 
@@ -316,20 +322,35 @@ namespace Piglings.Simulation
             float itemHeight = tower.SliceHeight * trayScale;
             float step = itemHeight * traySpacing;
             float middle = (tower.SliceBottom(0) + tower.SliceBottom(n)) / 2f;
+            float pictureWidth = 0f;   // the widest material: a wall without a picture of its own is drawn no wider
+            foreach (var slice in choices)
+                if (slice.ChoiceSprite != null) pictureWidth = Mathf.Max(pictureWidth, PictureScale(slice.ChoiceSprite, itemHeight) * slice.ChoiceSprite.bounds.size.x);
             for (int k = 0; k < choices.Count; k++)
             {
                 var slice = choices[k];
                 bool locked = k >= owned;
+                bool pictureLocked = locked && slice.ChoiceSprite != null && slice.ChoiceLockedSprite != null;
                 var sr = new GameObject($"Tray {slice.Id}").AddComponent<SpriteRenderer>();
                 sr.transform.SetParent(_trayRoot, worldPositionStays: false);
-                sr.sprite = slice.Sprite != null ? slice.Sprite : (first != null ? first.sprite : null);
+                sr.sprite = pictureLocked ? slice.ChoiceLockedSprite : slice.ChoiceSprite != null ? slice.ChoiceSprite
+                    : slice.Sprite != null ? slice.Sprite : (first != null ? first.sprite : null);
                 if (first != null) { sr.sortingLayerID = first.sortingLayerID; sr.sortingOrder = first.sortingOrder + 10; }
-                // Centred on the tower's middle, first at the top; a slice's pivot is its bottom edge.
+                // Centred on the tower's middle, first at the top.
                 float centreY = middle + ((choices.Count - 1) / 2f - k) * step;
-                sr.transform.position = new Vector3(tower.CentreX + trayOffsetX + tower.Width.Grow, centreY - itemHeight / 2f, 0f);
-                sr.transform.localScale = Vector3.one * TrayItemScale();
-                if (locked) Lock(sr, itemHeight);
-                _tray.Add(new TrayItem { Slice = slice, Renderer = sr, Locked = locked });
+                float world = BaseScale() * trayScale;   // its size in the world; the material pictures are sized by their height
+                if (slice.ChoiceSprite != null) world = PictureScale(slice.ChoiceSprite, itemHeight);
+                else if (pictureWidth > 0f && sr.sprite != null) world = Mathf.Min(world, pictureWidth / Mathf.Max(0.0001f, sr.sprite.bounds.size.x));
+                float scale = world / Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
+                // By the picture's own middle, wherever its pivot is.
+                float middleOfIt = sr.sprite != null ? sr.sprite.bounds.center.y * world : itemHeight / 2f;
+                sr.transform.position = new Vector3(tower.CentreX + trayOffsetX + tower.Width.Grow, centreY - middleOfIt, 0f);
+                sr.transform.localScale = Vector3.one * scale;
+                if (locked && !pictureLocked) Lock(sr, itemHeight);
+                _tray.Add(new TrayItem
+                {
+                    Slice = slice, Renderer = sr, Locked = locked, Scale = scale, Rest = sr.sprite,
+                    Over = locked || slice.ChoiceSprite == null ? null : slice.ChoiceHoverSprite,
+                });
             }
         }
 
@@ -343,9 +364,9 @@ namespace Piglings.Simulation
             icon.sortingLayerID = slice.sortingLayerID;
             icon.sortingOrder = slice.sortingOrder + 1;
             icon.transform.SetParent(slice.transform, worldPositionStays: false);
-            // The slice's pivot is its bottom edge: the lock sits at its centre, sized from the tray slice's height.
+            // Over the middle of what's drawn, sized from the tray slice's height.
             float local = Mathf.Max(0.0001f, Mathf.Abs(slice.transform.lossyScale.y));
-            icon.transform.localPosition = new Vector3(0f, itemHeight / 2f / local, 0f);
+            icon.transform.localPosition = new Vector3(0f, slice.sprite != null ? slice.sprite.bounds.center.y : itemHeight / 2f / local, 0f);
             float size = lockSprite.bounds.size.y > 0f ? itemHeight * lockScale / lockSprite.bounds.size.y : 1f;
             icon.transform.localScale = Vector3.one * size / local;
         }
@@ -357,7 +378,8 @@ namespace Piglings.Simulation
             return first != null ? Mathf.Abs(first.transform.lossyScale.x) : 1f;
         }
 
-        private float TrayItemScale() => BaseScale() * trayScale / Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
+        // World scale that makes a material's picture its share of a tray slice's height.
+        private float PictureScale(Sprite picture, float itemHeight) => itemHeight * materialHeight / Mathf.Max(0.0001f, picture.bounds.size.y);
 
         private int TrayAt(Vector2 world)
         {

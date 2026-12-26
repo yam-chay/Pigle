@@ -5,7 +5,7 @@ namespace Piglings.Presentation
 {
     /// <summary>
     /// The barn room's rug (M10.F, PROTOTYPE_V2.md §5): tonight's stones as a real pile — exactly as many as the night
-    /// starts with, in the same pyramid as the perch's pile (PileLayout), at the stone's level and size — plus ONE stone set
+    /// starts with, in the same hand-laid pyramid as the perch's pile (PileLayout.Loose, #147), at the stone's level and size — plus ONE stone set
     /// apart with a badge: the hourly refill (Refill Badges: +1, +2, +3, +4 — the evolutions raise it). Every stone shows the
     /// level's sprite. No text: the pile is the number. Built once, at Start. Reads only.
     /// </summary>
@@ -19,6 +19,7 @@ namespace Piglings.Presentation
         [SerializeField] private int sortingOrder = 10;
 
         [Header("Pile (multiples of a stone's diameter, so an evolved stone spreads it out)")]
+        [Tooltip("The widest bottom row. Fewer stones get a shorter one, so they still look like a pile (PileLayout.BottomRow).")]
         [SerializeField, Min(1)] private int bottomRow = 6;
         [SerializeField, Min(0.1f)] private float spacing = 0.95f;
         [SerializeField, Min(0.1f)] private float rowHeight = 0.8f;
@@ -43,10 +44,11 @@ namespace Piglings.Presentation
             if (sprite == null) { Debug.LogWarning($"RugStonesView: {throwable.name} has no sprite for level {stone.Level}.", this); return; }
 
             float diameter = 2f * throwable.RadiusAt(stone.Level) * stoneScale;
+            int row = PileLayout.BottomRow(stone.Stones, bottomRow);
             for (int i = 0; i < stone.Stones; i++)
             {
-                PileLayout.Pyramid(i, bottomRow, spacing * diameter, rowHeight * diameter, out float x, out float y);
-                Place(sprite, anchor.position + new Vector3(x, y + diameter / 2f, 0f), diameter, sortingOrder + i, "Stone");
+                var spot = PileLayout.Loose(i, row, spacing, rowHeight, diameter);
+                Place(sprite, anchor.position + new Vector3(spot.X, spot.Y + diameter / 2f, 0f), diameter * spot.Size, sortingOrder + i, "Stone", spot.Turn);
             }
 
             var apart = anchor.position + (Vector3)apartOffset + new Vector3(0f, diameter / 2f, 0f);
@@ -57,17 +59,18 @@ namespace Piglings.Presentation
         }
 
         // A stone sprite exactly `diameter` wide in the world (like Throwable.ApplyLevel: the sprite matches the stone's size).
-        private void Place(Sprite sprite, Vector3 position, float diameter, int order, string name)
+        private void Place(Sprite sprite, Vector3 position, float diameter, int order, string name, float turn = 0f)
         {
             float width = Mathf.Max(0.0001f, sprite.bounds.size.x);
-            PlaceScaled(sprite, position, diameter / width, order, name);
+            PlaceScaled(sprite, position, diameter / width, order, name, turn);
         }
 
-        private void PlaceScaled(Sprite sprite, Vector3 position, float worldScale, int order, string name)
+        private void PlaceScaled(Sprite sprite, Vector3 position, float worldScale, int order, string name, float turn = 0f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(anchor, worldPositionStays: false);
             go.transform.position = position;
+            go.transform.rotation = Quaternion.Euler(0f, 0f, turn);
             float parent = Mathf.Max(0.0001f, Mathf.Abs(anchor.lossyScale.x));
             go.transform.localScale = Vector3.one * (worldScale / parent);
             var sr = go.AddComponent<SpriteRenderer>();

@@ -735,6 +735,40 @@ static void PileChecks(){
  Check(At(-2,3,-1f,0f) && At(0,0,0f,0f),"a negative index or a 0-wide row can't break it");
  PileLayout.Pyramid(9,8,0.17f,0.14f,out float sx,out float sy);
  Check(MathF.Abs(sx-(-0.34f))<1e-4f && MathF.Abs(sy-0.14f)<1e-5f,"the stone pile (8 wide, 0.17 / 0.14): stone 10 sits at (-0.34, 0.14), as before (2nd of the 7-wide row)");
+ // The hand-laid pile (#147): the pile is the counter from 6 stones to 26, so every one of them must be seen.
+ Check(PileLayout.BottomRow(6,7)==3 && PileLayout.BottomRow(19,7)==7 && PileLayout.BottomRow(26,7)==7,"loose pile: 6 stones stand on 3, 19 and 26 on Yam's 7");
+ bool fits=true, near=true, same=true, seen=true, grows=true; int before=0;
+ for(int n=1;n<=40;n++){
+  int b=PileLayout.BottomRow(n,7);
+  fits&=PileLayout.Capacity(b)>=n; grows&=b>=before; before=b;
+  if(n<6 || n>26) continue;
+  var s=new PileSpot[n];
+  for(int i=0;i<n;i++){
+   s[i]=PileLayout.Loose(i,b,0.5f,0.5f,1f); var again=PileLayout.Loose(i,b,0.5f,0.5f,1f);
+   same&=s[i].X==again.X && s[i].Y==again.Y && s[i].Turn==again.Turn && s[i].Size==again.Size;
+   PileLayout.Pyramid(i,b,0.5f,0.5f,out float px,out float py);
+   near&=MathF.Abs(s[i].X-px)<=0.0551f && MathF.Abs(s[i].Y-py)<=0.0651f && MathF.Abs(s[i].Turn)<=20f && s[i].Size>=0.94f && s[i].Size<=1.05f;
+  }
+  // Later stones are drawn over earlier ones: a stone is seen if enough points of its disc are under none of them.
+  for(int i=0;i<n;i++){
+   int open=0, all=0;
+   for(int gx=-10;gx<=10;gx++) for(int gy=-10;gy<=10;gy++){
+    float dx=gx/20f*s[i].Size, dy=gy/20f*s[i].Size;
+    if(dx*dx+dy*dy>0.25f*s[i].Size*s[i].Size) continue;
+    all++; bool covered=false;
+    for(int j=i+1;j<n && !covered;j++){ float ex=s[i].X+dx-s[j].X, ey=s[i].Y+dy-s[j].Y; covered=ex*ex+ey*ey<0.25f*s[j].Size*s[j].Size; }
+    if(!covered) open++;
+   }
+   seen&=open>=all*0.12f;
+  }
+ }
+ Check(fits,"loose pile: every count up to 40 fits under a peak, never a column");
+ Check(grows,"loose pile: more stones never stand on a shorter row");
+ Check(same,"loose pile: a place always gets the same offset, turn and size");
+ Check(near,"loose pile: the offsets are small - at most 0.055 / 0.065 of a stone, 20 degrees, 94-105% size");
+ Check(seen,"loose pile: from 6 to 26, at least an eighth of every stone is in the open, so the pile can be counted");
+ var one=PileLayout.Loose(8,7,0.5f,0.5f,1f); var two=PileLayout.Loose(8,7,0.5f,0.5f,2f);
+ Check(MathF.Abs(two.X-2f*one.X)<1e-5f && MathF.Abs(two.Y-2f*one.Y)<1e-5f && two.Turn==one.Turn,"loose pile: a bigger stone spreads the same pile");
 }
 // Unity can only add a MonoBehaviour / ScriptableObject as a component or asset when it lives in a file of the
 // same name (the old Zones.cs bug). Plain types (events, enums, structs) may share a file. CLAUDE.md rule.

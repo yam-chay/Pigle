@@ -20,6 +20,16 @@ namespace Piglings.Definitions
         [Tooltip("The same wall with its repair on the other side (#128): shown when the floor below is this wall too, so a repair " +
                  "never repeats right above itself. Empty = the same art on every floor.")]
         [SerializeField] private Sprite otherSideSprite;
+
+        [Header("In the material choice (#147): the material by itself, not the wall")]
+        [Tooltip("Straw, wood or bricks. Empty = the wall's own art, tinted when locked.")]
+        [SerializeField] private Sprite choiceSprite;
+        [Tooltip("The same picture with its rim, under the pointer. Same canvas. Empty = no change.")]
+        [SerializeField] private Sprite choiceHoverSprite;
+        [Tooltip("Not won yet: the dimmed picture, its lock drawn in. Same canvas. Empty = the picture, tinted, under a lock.")]
+        [SerializeField] private Sprite choiceLockedSprite;
+
+        [Header("The wall itself")]
         [Tooltip("Hold positions inside the slice (local units from its pivot). Every slice needs the same count (7): a night's " +
                  "socket count is slices × holds, fixed before it starts.")]
         [SerializeField] private Vector2[] holds =
@@ -35,6 +45,9 @@ namespace Piglings.Definitions
         public string Id => id;
         public Sprite Sprite => sprite;
         public Sprite OtherSideSprite => otherSideSprite != null ? otherSideSprite : sprite;
+        public Sprite ChoiceSprite => choiceSprite;
+        public Sprite ChoiceHoverSprite => choiceHoverSprite != null ? choiceHoverSprite : choiceSprite;
+        public Sprite ChoiceLockedSprite => choiceLockedSprite;
         public Vector2[] Holds => holds;
         /// <summary>The holds on a barn this wide (#129). The narrow barn: Holds itself.</summary>
         public Vector2[] HoldsFor(BarnWidth width)
