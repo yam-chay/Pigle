@@ -101,10 +101,11 @@ namespace Piglings.Simulation
             if (!CanPoint || OverUi) return BarnSpot.None;
             Vector2 world = cam.ScreenToWorldPoint(pointer.position.ReadValue());
             if (_hasCord && flow.HasSpot(BarnSpot.Cord) && BarnBounds.Contains(_cord, world, cordPadding)) return BarnSpot.Cord;
-            // The pig sits in front of everything, so it wins an overlap; the materials pile keeps its old place next.
+            // The pig sits in front of everything, so it wins an overlap.
             if (_hasPig && flow.HasSpot(BarnSpot.Pig) && BarnBounds.Contains(_pig, world, hitPadding)) return BarnSpot.Pig;
-            if (materials != null && BarnBounds.Contains(materials.bounds, world, hitPadding)) return BarnSpot.Materials;
+            // The stones stand in front of the materials (#147), so they win where the two overlap.
             if (_hasStones && flow.HasSpot(BarnSpot.Stones) && BarnBounds.Contains(_stones, world, hitPadding)) return BarnSpot.Stones;
+            if (materials != null && BarnBounds.Contains(materials.bounds, world, hitPadding)) return BarnSpot.Materials;
             if (_hasPegShelf && flow.HasSpot(BarnSpot.PegShelf) && BarnBounds.Contains(_pegShelf, world, hitPadding)) return BarnSpot.PegShelf;
             return BarnSpot.None;
         }

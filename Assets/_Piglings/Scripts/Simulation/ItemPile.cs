@@ -18,6 +18,7 @@ namespace Piglings.Simulation
         private readonly Func<T> _create;
         private readonly Action<T> _destroy;
         private readonly Func<int, Vector3> _slotPosition;   // world position of slot i
+        private readonly Action<T, int> _seated;              // told each time an item gets slot i (its turn, its size). May be null
         private readonly List<T> _items = new List<T>();      // index = slot; last = top
 
         private struct Drop { public T Item; public Vector3 From; public Vector3 To; public float Progress; }
@@ -26,9 +27,9 @@ namespace Piglings.Simulation
         public float DropHeight { get; set; }
         public float DropSeconds { get; set; }
 
-        public ItemPile(Func<T> create, Action<T> destroy, Func<int, Vector3> slotPosition)
+        public ItemPile(Func<T> create, Action<T> destroy, Func<int, Vector3> slotPosition, Action<T, int> seated = null)
         {
-            _create = create; _destroy = destroy; _slotPosition = slotPosition;
+            _create = create; _destroy = destroy; _slotPosition = slotPosition; _seated = seated;
         }
 
         public int Count => _items.Count;
@@ -41,6 +42,7 @@ namespace Piglings.Simulation
             var item = _create();
             item.transform.position = slot;
             _items.Add(item);
+            _seated?.Invoke(item, _items.Count - 1);
             if (animate && DropSeconds > 0f)
             {
                 var from = slot + Vector3.up * DropHeight;
@@ -65,6 +67,7 @@ namespace Piglings.Simulation
         {
             var slot = _slotPosition(_items.Count);
             _items.Add(item);
+            _seated?.Invoke(item, _items.Count - 1);
             return slot;
         }
 
@@ -86,7 +89,11 @@ namespace Piglings.Simulation
         {
             _drops.Clear();
             for (int i = 0; i < _items.Count; i++)
-                if (_items[i] != null) _items[i].transform.position = _slotPosition(i);
+            {
+                if (_items[i] == null) continue;
+                _items[i].transform.position = _slotPosition(i);
+                _seated?.Invoke(_items[i], i);
+            }
         }
 
         /// <summary>Moves the falling objects; call every frame.</summary>

@@ -68,6 +68,7 @@ namespace Piglings.EditorTools
             var texts = SceneTexts();
             foreach (var text in texts) if (Dress(text, font, outline)) changed++;
             int sized = Fit(texts);
+            RoofWords(outline);
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
@@ -222,10 +223,25 @@ namespace Piglings.EditorTools
         private static List<TMP_Text> SceneTexts() =>
             EditorSceneManager.GetActiveScene().GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TMP_Text>(true)).ToList();
 
+        // The numbers over the wall, and the big words of the night's end (#148; NightLoopTool names them): the shout, and what the dawn opened.
+        private static bool OnThePicture(TMP_Text text) =>
+            text.GetComponentInParent<ScorePopup>(true) != null || text.name == "Shout"
+            || (text.name == "Name" && text.transform.parent != null && text.transform.parent.GetComponent<DawnGiftView>() != null);
+
+        // "+1 stone" over the roof is made in code, so it asks for the outline by reference.
+        private static void RoofWords(Material outline)
+        {
+            var view = Object.FindAnyObjectByType<RoofNewsView>(FindObjectsInactive.Include);
+            if (view == null) return;
+            var so = new SerializedObject(view);
+            so.FindProperty("wordMaterial").objectReferenceValue = outline;
+            so.ApplyModifiedProperties();
+        }
+
         private static bool Dress(TMP_Text text, TMP_FontAsset font, Material outline)
         {
-            // The numbers over the wall need the outline; everything else stands on a board, a button or a tag.
-            var material = text.GetComponentInParent<ScorePopup>(true) != null ? outline : font.material;
+            // Words straight on the picture need the outline; everything else stands on a board, a button or a tag.
+            var material = OnThePicture(text) ? outline : font.material;
             bool arrow = text.text != null && text.text.Contains('→');
             if (text.font == font && text.fontSharedMaterial == material && !arrow) return false;
             if (text.gameObject.scene == EditorSceneManager.GetActiveScene()) Undo.RecordObject(text, "Game font");   // a prefab is a file: no undo

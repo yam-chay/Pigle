@@ -225,6 +225,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #139 Run Piglings ▸ Test build ▸ Set up open scene in TestNight, play a 3-hour and a 7-hour night to dawn, tune, commit scene, `NightStars.asset` and `.meta`, capture.
 - [x] ☁ #148 The loop from dawn to the next night without buttons, cloud half (Yam, 2026-12-25): `FlowSteps`, `HoldFill`, `WorldTouch`, `MoonCordView`, `NightSignBoard`, `RoofNews`, `DawnGiftView`, `BoardInWorld`, `NightLoopTool`. New stones land with their flight. CoreCheck.
   - [ ] 🖥 #148 Run Piglings ▸ Test build ▸ Set up open scene in TestNight, play a won night, a lost one and the way to the next, tune, commit scene and `.meta`, capture.
+- [x] ☁ #147 The materials heap and the stones' new art, cloud half (Yam, 2026-12-26): `MaterialsHeapView`, `PileLayout.Loose`, the single materials in `SlicePicker`'s tray, `MaterialsTool`. CoreCheck.
+  - [ ] 🖥 #147 Copy art round 4 in, run Piglings ▸ Test build ▸ Set up open scene, check the room and the roof pile, commit scene, assets, pictures and `.meta`, capture.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

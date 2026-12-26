@@ -25,6 +25,8 @@ namespace Piglings.Presentation
         [Tooltip("Their height, as a share of the picture's.")]
         [SerializeField, Range(0.01f, 0.2f)] private float wordHeight = 0.05f;
         [SerializeField, Min(0.1f)] private float wordSeconds = 1.8f;
+        [Tooltip("The game font's outline: these words stand straight on the roof. Set by Piglings > UI > 3.")]
+        [SerializeField] private Material wordMaterial;
 
         [Header("The next one, filling up")]
         [SerializeField, Range(0f, 1f)] private float emptyGhost = 0.15f;
@@ -52,6 +54,7 @@ namespace Piglings.Presentation
             var texts = session.Texts;
             var text = new GameObject("Word").AddComponent<TextMeshPro>();
             text.transform.SetParent(transform, worldPositionStays: false);
+            if (wordMaterial != null) text.fontSharedMaterial = wordMaterial;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.alignment = TextAlignmentOptions.Center;
             text.sortingLayerID = SortingLayer.NameToID(sortingLayer);

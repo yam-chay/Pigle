@@ -30,7 +30,9 @@ namespace Piglings.Presentation
         private void LateUpdate()
         {
             if (flow == null || director == null || cam == null) return;
-            bool away = (FlowSteps.IsAfterNight(flow.State) && flow.State != FlowState.PostRun) || flow.State == FlowState.Descending;
+            // Leaving too: the doors are still in the picture while the scene reloads. Not a retry, which never left the night.
+            bool away = (FlowSteps.IsAfterNight(flow.State) && flow.State != FlowState.PostRun) || flow.State == FlowState.Descending
+                        || (flow.State == FlowState.Leaving && !flow.Retrying);
             if (!away && !_away) return;
             _away = away;
             var frame = (RectTransform)Rect.parent;

@@ -13,7 +13,7 @@ namespace Piglings.EditorTools
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
     /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), runs the
-    /// lighting, barn, night board (#139), night loop (#148) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
+    /// lighting, barn, night board (#139), night loop (#148), materials (#147) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
     internal static class TestBuildTool
@@ -42,6 +42,7 @@ namespace Piglings.EditorTools
             AudioTools.ResetTuning();
             AudioTools.BuildScene();
             problems += Lines();
+            problems += MaterialsTool.SetUp();   // the materials heap, the stones' new art and their pile (#147); after the board's pictures
             UiWordingTool.Apply();       // before the font: the words decide which letters it needs
             // Last: it dresses every text there is by now, the ones the tools above made too.
             if (!GameFontTool.SetEverywhere()) problems++;
