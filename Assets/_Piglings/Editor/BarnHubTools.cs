@@ -2,12 +2,10 @@ using System.Linq;
 using Piglings.Definitions;
 using Piglings.Presentation;
 using Piglings.Simulation;
-using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.UI;
 
 namespace Piglings.EditorTools
 {
@@ -16,8 +14,8 @@ namespace Piglings.EditorTools
     /// pile and the cord (#148, made by NightLoopTool) open their pickers, the same way the materials pile opens the Tower.
     ///   Piglings ▸ Barn ▸ Add barn hub pickers to open scene
     /// It builds one root, "BarnHub": the three pickers (Simulation); the peg drum in the pegboard's place (which it switches off) with
-    /// tonight's shelf under it, and the moon for the night map (#125: no panels, the things themselves); a screen-space panel for the weapon
-    /// picker (title + a row template, filled from the Campaign); a hover look per spot (the materials pile's colours and sparkles, with
+    /// tonight's shelf under it, and the moon for the night map (#125: no panels, the things themselves; the stones' own is StoneChoiceTool's,
+    /// #159); a hover look per spot (the materials pile's colours and sparkles, with
     /// a glow each spot makes from its own outline at play); the tower's change; and wires NightFlow, BarnInteraction and the
     /// CameraDirector's picker spots. It also runs "Set peg families". Safe to run again: the old root is removed first, every scene
     /// change is one Undo step. Placeholder look until the art direction (#106). Tune the
@@ -26,7 +24,6 @@ namespace Piglings.EditorTools
     internal static class BarnHubTools
     {
         private const string RootName = "BarnHub";
-        private const float PanelLeft = 0.56f;      // where the panels begin, as a share of the 16:9 frame
         private const float PegShelfPop = 0.015f;   // seed only: the drum look's Pop, tune it on the look afterwards
         private const string ArtFolder = "Assets/_Piglings/Art/";
         private const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
@@ -56,7 +53,7 @@ namespace Piglings.EditorTools
                 return;
             }
             if (One<UnityEngine.EventSystems.EventSystem>() == null)
-                Debug.LogWarning("barn hub: no EventSystem in the scene — the picker rows can't be clicked. Add one (GameObject ▸ UI ▸ Event System).");
+                Debug.LogWarning("barn hub: no EventSystem in the scene — a press on a button would reach the barn behind it. Add one (GameObject ▸ UI ▸ Event System).");
 
             // The three things in the room. The drum takes the pegboard's place; the stones are the rug's view.
             var pegboardView = One<BarnPegboardView>();
@@ -98,13 +95,9 @@ namespace Piglings.EditorTools
             if (oldBoard != null) { Undo.RecordObject(oldBoard.gameObject, "Barn hub pickers"); oldBoard.gameObject.SetActive(false); }
             if (pegboardView != null && pegboardView.gameObject.activeInHierarchy) { Undo.RecordObject(pegboardView, "Barn hub pickers"); pegboardView.enabled = false; }
 
-            // ---------- the panel (Presentation): only the weapon picker still has one ----------
-            var canvas = Canvas(root.transform, gameCam);
-            var texts = new SerializedObject(session).FindProperty("uiTexts").objectReferenceValue as UiTextsDefinition;
-
-            var weaponPanel = Panel(canvas, "Weapon picker", weaponPicker, texts, UiLabel.Equipped, out var weaponGroup, out var weaponTitle, out var weaponRow);
-            var weaponView = weaponPanel.AddComponent<WeaponPickerView>();
-            Set(weaponView, ("session", session), ("group", weaponGroup), ("title", weaponTitle), ("row", weaponRow), ("picker", weaponPicker));
+            // The stone choice (#159, StoneChoiceTool) keeps its own object: only its picker is new.
+            var choice = One<StoneChoice>();
+            if (choice != null) Set(choice, ("picker", weaponPicker));
 
             // ---------- the flow, the input, the camera ----------
             var towerChange = Child(root.transform, "Tower change").AddComponent<TowerChange>();
@@ -145,10 +138,10 @@ namespace Piglings.EditorTools
             Set(interaction, ("pegShelf", pegShelf), ("stones", stones), ("pig", pig));
             // The frames themselves are worked out at play, from the thing's size and the window (CameraFraming.SpotBeside).
             Spot(director, "pegShelfSpot", pegShelf, 0.02f, 0.98f, sizes.CloseUpAir);   // no panel beside it: the drum has the whole picture
-            Spot(director, "stonesSpot", stones, 0.03f, PanelLeft - 0.03f);
+            Spot(director, "stonesSpot", stones, 0.03f, 0.97f);          // only until the stone choice is set up: it has its own frame
             if (gameCam == null || gameCam.GetComponent<FixedAspect>() == null)
                 Debug.LogWarning("barn hub: the main camera has no FixedAspect, so a window that isn't 16:9 shows the barn cropped or past its " +
-                                 "sides, with the panel over it. Add FixedAspect to the camera (M11.T8-b).");
+                                 "sides. Add FixedAspect to the camera (M11.T8-b).");
 
             // ---------- the hover looks: the materials pile's, copied ----------
             var materialsLook = roots.SelectMany(r => r.GetComponentsInChildren<MaterialsPileView>(true)).FirstOrDefault();
@@ -168,7 +161,7 @@ namespace Piglings.EditorTools
             Undo.CollapseUndoOperations(undoGroup);
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeObject = root;
-            Debug.Log($"barn hub: the peg drum, the night moon and the weapon picker are in {scene.name}, {looks} hover looks. Save the scene (Ctrl+S), " +
+            Debug.Log($"barn hub: the peg drum and the night moon are in {scene.name}, {looks} hover looks. Save the scene (Ctrl+S), " +
                       "then Play: click the drum, the stones, the materials; the arrow or Esc returns.");
         }
 
@@ -240,122 +233,6 @@ namespace Piglings.EditorTools
             Undo.RegisterCreatedObjectUndo(go, "Barn hub pickers");
             go.transform.SetParent(parent, false);
             return go;
-        }
-
-        // Same scaler as the game's other canvases (1920×1080, match 0.5), and a game-frame child that keeps the panels on
-        // the 16:9 camera rect (GameFrameRect): never over the black bars, one layout in any window shape.
-        private static RectTransform Canvas(Transform parent, Camera gameCam)
-        {
-            var go = Child(parent, "Picker canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = go.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 20;   // over the barn room's buttons' canvas, under nothing the night shows (it's hidden then)
-            var scaler = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-            var frame = Child(go.transform, "Game frame", typeof(RectTransform), typeof(GameFrameRect));
-            var frameRt = (RectTransform)frame.transform;
-            frameRt.sizeDelta = new Vector2(1920f, 1080f);
-            Set(frame.GetComponent<GameFrameRect>(), ("cam", gameCam));
-            return frameRt;
-        }
-
-        // A right-hand panel (laid out at 1920×1080): a title and a scrolling list with one row template
-        // (icon | name / detail / note | tag). Detail and note wrap, the name shrinks to fit — nothing is cut with "…".
-        private static GameObject Panel(RectTransform frame, string name, BarnPicker picker, UiTextsDefinition texts, UiLabel tagKey,
-                                        out CanvasGroup group, out TMP_Text title, out TemplateSlot row)
-        {
-            var panel = Child(frame, name, typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(VerticalLayoutGroup));
-            var rt = (RectTransform)panel.transform;
-            rt.anchorMin = new Vector2(PanelLeft, 0.1f);
-            rt.anchorMax = new Vector2(0.97f, 0.9f);
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-            panel.GetComponent<Image>().color = new Color(0.08f, 0.06f, 0.05f, 0.8f);
-            group = panel.GetComponent<CanvasGroup>();
-            group.alpha = 0f; group.interactable = false; group.blocksRaycasts = false;
-            var layout = panel.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(24, 24, 21, 21);
-            layout.spacing = 12f;
-            layout.childControlWidth = true; layout.childControlHeight = true;
-            layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
-
-            title = Text(panel.transform, "Title", 45f, FontStyles.Bold, TextAlignmentOptions.Left, wrap: false);
-            title.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
-
-            // The list scrolls when the rows don't fit (a longer campaign); the template sits in its content.
-            var scroll = Child(panel.transform, "Scroll", typeof(RectTransform), typeof(RectMask2D), typeof(ScrollRect), typeof(LayoutElement));
-            scroll.GetComponent<LayoutElement>().flexibleHeight = 1f;
-            var content = Child(scroll.transform, "Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-            var contentRt = (RectTransform)content.transform;
-            contentRt.anchorMin = new Vector2(0f, 1f); contentRt.anchorMax = new Vector2(1f, 1f); contentRt.pivot = new Vector2(0.5f, 1f);
-            contentRt.offsetMin = contentRt.offsetMax = Vector2.zero;
-            var list = content.GetComponent<VerticalLayoutGroup>();
-            list.spacing = 12f;
-            list.childControlWidth = true; list.childControlHeight = true; list.childForceExpandWidth = true; list.childForceExpandHeight = false;
-            content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var sr = scroll.GetComponent<ScrollRect>();
-            sr.content = contentRt; sr.viewport = (RectTransform)scroll.transform;
-            sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped; sr.scrollSensitivity = 40f;
-
-            var rowGo = Child(content.transform, "Row (template)", typeof(RectTransform), typeof(Image), typeof(Button),
-                              typeof(HorizontalLayoutGroup), typeof(LayoutElement), typeof(TemplateSlot), typeof(PickerRow));
-            rowGo.GetComponent<LayoutElement>().minHeight = 117f;   // grows when the detail or note wraps
-            var h = rowGo.GetComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(15, 15, 9, 9); h.spacing = 15f;
-            h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
-            h.childAlignment = TextAnchor.MiddleLeft;
-            var bg = rowGo.GetComponent<Image>();
-            bg.color = new Color(0.16f, 0.12f, 0.09f, 0.85f);
-            rowGo.GetComponent<Button>().targetGraphic = bg;
-
-            var icon = Child(rowGo.transform, "Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-            var iconLayout = icon.GetComponent<LayoutElement>();
-            iconLayout.preferredWidth = iconLayout.minWidth = 90f; iconLayout.preferredHeight = 90f;
-            icon.GetComponent<Image>().preserveAspect = true;
-
-            var words = Child(rowGo.transform, "Words", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
-            words.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            var v = words.GetComponent<VerticalLayoutGroup>();
-            v.childControlWidth = true; v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
-            var label = Text(words.transform, "Name", 33f, FontStyles.Bold, TextAlignmentOptions.Left, wrap: false);
-            var detail = Text(words.transform, "Detail", 24f, FontStyles.Normal, TextAlignmentOptions.Left, wrap: true);
-            var note = Text(words.transform, "Note", 21f, FontStyles.Italic, TextAlignmentOptions.Left, wrap: true);
-
-            var badge = Child(rowGo.transform, "Tag", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-            var badgeLayout = badge.GetComponent<LayoutElement>();
-            badgeLayout.preferredWidth = badgeLayout.minWidth = 135f; badgeLayout.preferredHeight = 42f;
-            badge.GetComponent<Image>().color = new Color(1f, 0.75f, 0.25f, 0.9f);
-            var tagText = Text(badge.transform, "Text", 21f, FontStyles.Bold, TextAlignmentOptions.Center, wrap: false);
-            var tagRt = tagText.rectTransform; tagRt.anchorMin = Vector2.zero; tagRt.anchorMax = Vector2.one; tagRt.offsetMin = tagRt.offsetMax = Vector2.zero;
-            tagText.color = new Color(0.15f, 0.1f, 0.05f);
-            tagText.text = texts != null ? texts.Label(tagKey) : tagKey.ToString();
-            var tagLabel = tagText.gameObject.AddComponent<UiTextLabel>();
-            Set(tagLabel, ("texts", texts), ("label", tagText));
-            var tagSo = new SerializedObject(tagLabel); tagSo.FindProperty("key").intValue = (int)tagKey; tagSo.ApplyModifiedPropertiesWithoutUndo();
-            badge.SetActive(false);
-
-            row = rowGo.GetComponent<TemplateSlot>();
-            Set(row, ("label", label), ("detail", detail), ("note", note), ("marker", icon.GetComponent<Image>()), ("badge", badge));
-            Set(rowGo.GetComponent<PickerRow>(), ("picker", picker), ("button", rowGo.GetComponent<Button>()));
-            return panel;
-        }
-
-        // Wrapping texts grow their row; a one-line text (a name, a title, a tag) shrinks to fit instead of being cut.
-        private static TMP_Text Text(Transform parent, string name, float size, FontStyles style, TextAlignmentOptions align, bool wrap)
-        {
-            var go = Child(parent, name, typeof(RectTransform), typeof(TextMeshProUGUI));
-            var t = go.GetComponent<TextMeshProUGUI>();
-            t.fontSize = size; t.fontStyle = style; t.alignment = align; t.color = new Color(1f, 0.95f, 0.85f);
-            t.raycastTarget = false;
-            t.overflowMode = TextOverflowModes.Overflow;
-            if (wrap) t.textWrappingMode = TextWrappingModes.Normal;
-            else
-            {
-                t.textWrappingMode = TextWrappingModes.NoWrap;
-                t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = size * 0.6f;
-            }
-            return t;
         }
 
         // The thing, and the part of the picture the panel leaves for it (a small gap before the panel).

@@ -22,5 +22,6 @@ namespace Piglings.Simulation
         RoofNews,     // the camera at the roof: tonight's stones and pegs land on the pile and the shelf
         Home,         // the camera back at the whole barn at dawn, the doors open, the wolfbots' heap
         Summary,      // the camera further back: the night's summary in the sky over the barn (#154), after a dawn and after a loss. The barn is the way in
+        NewStones,    // the pig took another kind (#159): the camera steps back out to the doors, where the scene starts again with it
     }
 }

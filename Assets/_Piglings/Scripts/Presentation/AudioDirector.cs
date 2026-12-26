@@ -335,7 +335,7 @@ namespace Piglings.Presentation
                 if (_lastFlow == FlowState.PostRun) Queue(SoundId.PostRunAppear);
                 // To a corner of the barn (the tower, a picker) and back.
                 else if (from == FlowState.BarnRoom && MoodOf(_lastFlow) == MusicMood.Day) Queue(SoundId.UiOpen);
-                else if (_lastFlow == FlowState.BarnRoom && from != FlowState.Boot) Queue(SoundId.UiBack);
+                else if ((_lastFlow == FlowState.BarnRoom && from != FlowState.Boot) || _lastFlow == FlowState.NewStones) Queue(SoundId.UiBack);
             }
 
             // Every playing voice follows its tier: down while something more important hits, then back.
@@ -371,7 +371,7 @@ namespace Piglings.Presentation
                 case FlowState.Rising: case FlowState.Night: case FlowState.Settling: case FlowState.PostRun:
                 case FlowState.WhatOpened: case FlowState.RoofNews: case FlowState.Home: case FlowState.Summary:
                 case FlowState.Descending: return MusicMood.Night;
-                case FlowState.Leaving: return MusicMood.None;
+                case FlowState.Leaving: case FlowState.NewStones: return MusicMood.None;
                 default: return MusicMood.Day;
             }
         }

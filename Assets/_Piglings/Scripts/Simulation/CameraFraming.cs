@@ -70,6 +70,20 @@ namespace Piglings.Simulation
         }
 
         /// <summary>
+        /// The same way, for going far in to one thing or back out of it (#159): everything grows by the same share at every moment, so the speed
+        /// feels even, and what the camera goes to moves straight to its place in the picture. A plain mix of the sizes rushes at the near end.
+        /// </summary>
+        public static CameraPose Dive(CameraPose from, CameraPose to, float t)
+        {
+            t = Clamp01(t);
+            if (from.Size <= 0f || to.Size <= 0f || Math.Abs(to.Size - from.Size) < 1e-4f) return Between(from, to, t);
+            // How big a world unit looks at the start, at the end and now.
+            double a = 1.0 / from.Size, b = 1.0 / to.Size, now = a * Math.Pow(b / a, t);
+            double share = (now - a) / (b - a), old = a * (1 - share) / now, near = b * share / now;
+            return new CameraPose((float)(from.Y * old + to.Y * near), (float)(1.0 / now), (float)(from.X * old + to.X * near));
+        }
+
+        /// <summary>
         /// The whole tower in view: from <paramref name="bottomY"/> (the ground under the barn) to <paramref name="topY"/>
         /// (the top of Barn_Top and the pig), plus <paramref name="margin"/> on every side. Wide enough for the barn too:
         /// on a narrow screen (small aspect) the size grows until <paramref name="halfWidth"/> + margin fits across.

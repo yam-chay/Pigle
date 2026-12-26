@@ -9,8 +9,8 @@ namespace Piglings.Simulation
     /// One of the barn's pickers (#107): the peg shelf, the stone pile, the night map (the materials pile has its own
     /// SlicePicker, which drags slices in the world). The same contract as the SlicePicker: NightFlow decides WHEN —
     /// Begin() once the camera has reached the spot, End() when the state is left — and the picker owns HOW (what can be
-    /// chosen, what a choice does). Views (Presentation) read the entries and Selected and listen to Changed; a row's click
-    /// comes in through PickerRow → Choose, so input stays in Simulation.
+    /// chosen, what a choice does). Views (Presentation) read the entries and Selected and listen to Changed; the hand
+    /// (PegDrum, NightMoon, StoneChoice) calls Choose, so input stays in Simulation.
     /// </summary>
     public abstract class BarnPicker : MonoBehaviour
     {

@@ -59,6 +59,8 @@ namespace Piglings.Simulation
         [SerializeField, Min(0f)] private float towerSeconds = 1f;
         [Tooltip("Barn room ⇄ a picker spot: the peg shelf, the stones, the pig (seconds).")]
         [SerializeField, Min(0f)] private float pickerSeconds = 0.8f;
+        [Tooltip("The pig took another kind of stone (#159): from the piles out to the doors (seconds). The scene reloads there, and comes back in.")]
+        [SerializeField, Min(0f)] private float newStonesSeconds = 1f;
         [Tooltip("Start night: the doors close first, for this beat (seconds) — then the camera rises.")]
         [SerializeField, Min(0f)] private float doorsCloseSeconds = 0.3f;
         [Tooltip("Start night: the barn room up to the Night frame (seconds; the moon rises meanwhile).")]
@@ -225,7 +227,7 @@ namespace Piglings.Simulation
                     case FlowState.ChangingNight: return 0f;
                     case FlowState.BarnRoom: return _fromSky ? moved : 1f;
                     case FlowState.Boot: case FlowState.Tower:
-                    case FlowState.PegPicker: case FlowState.WeaponPicker: return 1f;
+                    case FlowState.PegPicker: case FlowState.WeaponPicker: case FlowState.NewStones: return 1f;
                     case FlowState.Rising: return _fromSky ? 0f : _riseStarted ? 1f - moved : 1f;   // from the sky it is night already
                     case FlowState.Descending: return moved;
                     case FlowState.Leaving: return _leavingToDay ? 1f : 0f;
@@ -238,6 +240,7 @@ namespace Piglings.Simulation
         private bool _riseStarted;     // Rising: the doors' beat is over, the camera is moving
         private bool _underSky;        // the state just left was under the night map's sky
         private float _risingSince;
+        private bool _tookStones;      // NewStones: saved, the scene is reloading
         private bool _leavingToDay;    // Leaving after the descent (the barn) vs a fast Retry (still night)
 
         /// <summary>
@@ -278,7 +281,7 @@ namespace Piglings.Simulation
 
         /// <summary>The day phase: from the boot into the barn room until Start night (the barn room, the Tower, the pickers, a night change).</summary>
         public bool InDayPhase => State == FlowState.Boot || State == FlowState.BarnRoom || State == FlowState.Tower || InPicker
-                                  || State == FlowState.ChangingNight;
+                                  || State == FlowState.ChangingNight || State == FlowState.NewStones;
         /// <summary>One of the barn's other pickers (#107): the peg shelf, the stones, the night map.</summary>
         public bool InPicker => State == FlowState.PegPicker || State == FlowState.WeaponPicker || State == FlowState.NightMap;
         /// <summary>The F2 debug panel is open: the barn's clicks and Esc stand down, like every other gameplay input.</summary>
@@ -314,7 +317,16 @@ namespace Piglings.Simulation
         public void OpenSky() { if (CanOpenSky) SetState(FlowState.NightMap); }
         public void OpenTower() { if (CanOpenTower) SetState(FlowState.Tower); }
         public void LeaveTower() { if (CanLeaveTower) SetState(FlowState.BarnRoom); }
-        public void BackToBarn() { if (CanBackToBarn) SetState(FlowState.BarnRoom); }
+        /// <summary>
+        /// Back into the room. With another kind of stone in his hand it goes past it, out to the doors: the night is set up again there with a
+        /// reload (NightSession.PickWeapon), and the boot starts at that same view, so the cut isn't seen.
+        /// </summary>
+        public void BackToBarn()
+        {
+            if (!CanBackToBarn) return;
+            bool newStones = State == FlowState.WeaponPicker && weaponPicker is WeaponPicker stones && stones.HasNewWeapon;
+            SetState(newStones ? FlowState.NewStones : FlowState.BarnRoom);
+        }
 
         /// <summary>
         /// A barn room spot was clicked (#107, BarnInteraction): the materials open the Tower (as before); the peg shelf, the
@@ -494,6 +506,9 @@ namespace Piglings.Simulation
                 case FlowState.WeaponPicker:
                     if (director != null) director.MoveTo(CameraFrame.Stones, pickerSeconds);
                     break;
+                case FlowState.NewStones:
+                    if (director != null) director.MoveTo(CameraFrame.Doors, newStonesSeconds);
+                    break;
                 case FlowState.NightMap:
                     // Out of the barn, back to the whole tower with sky over it, fitted to the tallest tower the moon can reach.
                     if (director != null)
@@ -578,6 +593,12 @@ namespace Piglings.Simulation
             {
                 case FlowState.Boot:
                     if (!CameraMoving) SetState(FlowState.BarnRoom);
+                    break;
+                case FlowState.NewStones:
+                    // The scene reloads at the end of this frame. Refused (it shouldn't be): into the room with what he had.
+                    if (CameraMoving || _tookStones) break;
+                    _tookStones = weaponPicker is WeaponPicker picked && picked.Take();
+                    if (!_tookStones) SetState(FlowState.BarnRoom);
                     break;
                 case FlowState.Rising:
                     if (!_riseStarted)

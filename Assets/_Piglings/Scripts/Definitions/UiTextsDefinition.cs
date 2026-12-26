@@ -283,6 +283,20 @@ namespace Piglings.Definitions
         [Tooltip("The mark on a type a dawn unlocked, until the player has been in the peg picker (its row, and the barn's pegboard).")]
         public string pegNew = "New";
 
+        [Header("The stone choice (#159): the six bars. Titles, so all capitals")]
+        [Tooltip("Stones in one throw.")]
+        public string stonePieces = "PIECES";
+        [Tooltip("What a throw's chain starts with.")]
+        public string stonePoints = "POINTS";
+        public string stoneSize = "SIZE";
+        public string stoneWeight = "WEIGHT";
+        [Tooltip("How many lie on the pile as a night starts.")]
+        public string stonePile = "PILE";
+        [Tooltip("How many the pile gets back every hour.")]
+        public string stonePerHour = "PER HOUR";
+        [Tooltip("The sign under a locked sack.")]
+        public string stoneLocked = "?";
+
         [Header("Title screen (its scene isn't built yet — M11.T8-c)")]
         public string titlePlay = "Play";
         public string titleContinue = "Continue";
