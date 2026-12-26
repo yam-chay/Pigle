@@ -14,6 +14,7 @@ namespace Piglings.Simulation
     ///  - SAVE: stones (and so the stone's level, reverting too), copies per peg type, nights won (unlocks follow), the night
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
     ///    save like any other load. Reset save starts over.
+    ///  - WOLFBOTS: which kind leads tonight (#163). From the next one that comes in, until the scene loads again. Not saved.
     ///  - BOARD EDIT: while on, a click on a socket cycles it: empty → each of tonight's peg types, level 1 → its max → empty.
     ///  - CHAIN END: plays the chain-end moment (flash, fountain, boom) for a chosen chain size, and shows tonight's biggest
     ///    chain, to see whether a real one was big enough (#110). Editor and Development builds only.
@@ -151,6 +152,8 @@ namespace Piglings.Simulation
             _scroll = GUILayout.BeginScrollView(_scroll);
             DrawSave();
             GUILayout.Space(8f);
+            DrawWolfbots();
+            GUILayout.Space(8f);
             DrawBoard();
             GUILayout.Space(8f);
             if (Debug.isDebugBuild) { DrawChainEnd(); GUILayout.Space(8f); }
@@ -220,6 +223,20 @@ namespace Piglings.Simulation
                 ProfileEdits.SetCurrentNight(profile, plan, night - 1);
                 foreach (var entry in copies) ProfileEdits.SetPegCopies(profile, entry.Key.Id, NightSession.ProgressionFor(entry.Key), entry.Value);
             }, startInNight, $"panel — {stones} stones, {nightsWon} nights won, night {night}");
+        }
+
+        private void DrawWolfbots()
+        {
+            GUILayout.Label("<b>WOLFBOTS</b>  (who leads tonight, not saved)", Rich());
+            if (session.Campaign == null) return;
+            var kinds = session.Campaign.KindsUpTo(int.MaxValue);
+            if (kinds.Count < 2) { GUILayout.Label("Only one kind. Run Piglings ▸ Wolfbots ▸ Set up the first three."); return; }
+            if (GUILayout.Toggle(session.DebugLead == null, $" The night's own ({(session.Night.Lead != null ? session.Night.Lead.Id : "none")})")) session.DebugLead = null;
+            foreach (var kind in kinds)
+            {
+                bool on = session.DebugLead == kind;
+                if (GUILayout.Toggle(on, " " + kind.Id) && !on) session.DebugLead = kind;
+            }
         }
 
         private void DrawBoard()

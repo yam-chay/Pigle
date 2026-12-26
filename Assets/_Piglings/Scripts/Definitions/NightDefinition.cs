@@ -13,9 +13,20 @@ namespace Piglings.Definitions
     {
         [Tooltip("Save key (campaign): dawns and tower choices are saved by this id. Never rename it once players have a save.")]
         [SerializeField] private string id = "night_01";
+        [Tooltip("The plain wolfbot. What a wolfbot is worth in a chain is its Score Value, whatever kind falls.")]
         [SerializeField] private RobotDefinition robot;
         [SerializeField] private WallMaterialDefinition wall;
         [SerializeField, Min(0.1f)] private float spawnInterval = 1.6f;
+
+        [Header("Who comes tonight (#163)")]
+        [Tooltip("The kind that leads the night. Empty = the plain wolfbot above. A kind is unlocked from the first night it leads.")]
+        [SerializeField] private RobotDefinition lead;
+        [Tooltip("The lead's part of the swarm. The guests share the rest evenly. 1 = no guests.")]
+        [SerializeField, Range(0.5f, 1f)] private float leadShare = 0.8f;
+        [Tooltip("How many kinds come as guests: a random number between these, chosen again every time the night is played, from the kinds " +
+                 "that led a night up to this one, and the plain wolfbot. With fewer kinds than that, all of them come.")]
+        [SerializeField, Range(0, 4)] private int fewestGuests = 2;
+        [SerializeField, Range(0, 4)] private int mostGuests = 3;
 
         [Header("Hours until dawn")]
         [Tooltip("Score thresholds, rising (5 = five hours). Crossing one starts the next hour — a higher score multiplier, " +
@@ -39,7 +50,13 @@ namespace Piglings.Definitions
 
         public string Id => id;
         public int TowerHeight => towerHeight;
+        /// <summary>The plain wolfbot (its value is every wolfbot's). Who leads the night is Lead.</summary>
         public RobotDefinition Robot => robot;
+        /// <summary>The kind that leads the night (#163).</summary>
+        public RobotDefinition Lead => lead != null ? lead : robot;
+        public float LeadShare => leadShare;
+        public int FewestGuests => fewestGuests;
+        public int MostGuests => mostGuests;
         public WallMaterialDefinition Wall => wall;
         public float SpawnInterval => spawnInterval;
         public IReadOnlyList<int> Thresholds => thresholds;
