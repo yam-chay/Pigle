@@ -27,4 +27,37 @@ MonoBehaviour:
   - {x: 0.55, y: 0.54}
   - {x: 1.7, y: 0.54}
   holdMaterial: {fileID: 6200000, guid: 0fc3d7f6112b7e141a2c7f7179479ca3, type: 2}
-  effect: 0
+  combo:
+    on: 1
+    reaction: 2
+    partner: 2
+    anyTouch: 1
+    maxPerChain: 4
+    burnReach: 1
+    burnPush: 0
+    pieces: 2
+    pieceRadius: 0.06
+    pieceMass: 0.3
+    pieceSpeed: 3.3
+    pieceAngle: 49
+    piecesRise: 0
+    pieceSeconds: 4
+    pieceCut:
+      serializedVersion: 2
+      x: 0.7625
+      y: 0.7125
+      width: 0.019166667
+      height: 0.01875
+    pieceWidth: 0.28
+    spark: {fileID: 21300000, guid: e752cc49ff5a006428d440b8dc7832ae, type: 3}
+    sparkColour: {r: 0.85, g: 0.63, b: 0.4, a: 0.8}
+    sparkMotion:
+      seconds: 0.35
+      startScale: 0.25
+      endScale: 0.05
+      rise: 0
+      spin: 90
+    sparks: 3
+    spreadSeconds: 0.25
+    glow: 0
+    glowSeconds: 1.2

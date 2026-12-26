@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66a77b98ee9114c43a6c1ef98d5747cd, type: 3}
+  m_Name: Throwable_Gravel
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.ThrowableDefinition
+  id: gravel
+  displayName: Gravel
+  radius: 0.055
+  mass: 0.25
+  lifetime: 6
+  material: {fileID: 6200000, guid: 9281883772b675c4490389c880b39fae, type: 2}
+  handfulDegrees: 3.7
+  handfulSpeedSpread: 0.04
+  evolutions:
+  - atLevel: 1
+    refill: 2
+    baseScore: 10
+    stonesPerThrow: 3
+    sprite: {fileID: 21300000, guid: 8e445264f84ab8a42934631555edab95, type: 3}
+    radiusScale: 1
+    trailColour: {r: 0.7735849, g: 0.7735849, b: 0.7735849, a: 1}
+  - atLevel: 5
+    refill: 2
+    baseScore: 20
+    stonesPerThrow: 4
+    sprite: {fileID: 21300000, guid: 186a92d2289c23c48bc8de00dcc7b412, type: 3}
+    radiusScale: 1
+    trailColour: {r: 0.56078434, g: 0.72156864, b: 0.41960785, a: 1}
+  - atLevel: 10
+    refill: 2
+    baseScore: 30
+    stonesPerThrow: 5
+    sprite: {fileID: 21300000, guid: 11d955fa517bb1646a448b6a3bfe9384, type: 3}
+    radiusScale: 1
+    trailColour: {r: 0.8, g: 0.36078432, b: 0.5803922, a: 1}
+  - atLevel: 15
+    refill: 2
+    baseScore: 40
+    stonesPerThrow: 6
+    sprite: {fileID: 21300000, guid: b29cf6da34372ff4e8834e967703f0a4, type: 3}
+    radiusScale: 1
+    trailColour: {r: 0.9254902, g: 0.78431374, b: 0.09019608, a: 1}
+  startStones: 10
+  levels: 00000000280000005000000078000000a0000000c8000000fa0000002c0100005e01000090010000f401000058020000bc0200002003000084030000e8030000b0040000780500004006000008070000d0070000
