@@ -80,14 +80,15 @@ namespace Piglings.Presentation
             return true;
         }
 
-        // New = won at the last dawn (NightIndex counts from 0, the unlocking night from 1) and not built with yet. Worked out from
-        // what the profile already says, so nothing more is saved.
+        // New = won at the last dawn and not built with yet. NightIndex counts from 0, the unlocking night from 1: after Next night the
+        // two are equal, after To the barn (the same night again) the unlocking one is 1 more. Only owned slices are asked, so it never
+        // calls before the dawn. Worked out from what the profile already says, so nothing more is saved.
         private bool HasNew(List<WallSliceDefinition> owned)
         {
             foreach (var slice in owned)
             {
                 int night = session.SliceUnlockNight(slice);
-                if (night <= 0 || night != session.NightIndex) continue;
+                if (night <= 0 || (night != session.NightIndex && night != session.NightIndex + 1)) continue;
                 bool used = false;
                 foreach (var on in session.TowerSlices) used |= on == slice;
                 if (!used) return true;

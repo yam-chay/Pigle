@@ -128,7 +128,8 @@ namespace Piglings.Simulation
                     GiveTopStoneTo(e.Robot);
                     break;
                 case StoneChange.Added:
-                    MakeRoom(_pile.Count + e.Delta);
+                    // The stone in the hand too: it comes back for the round, and making room then would cut these falls short.
+                    MakeRoom(Total + e.Delta);
                     for (int i = 0; i < e.Delta; i++) _pile.Add(animate: true);
                     break;
                 // Thrown: ThrowController already took the stone out of the hand (ReleaseHeld).
