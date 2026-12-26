@@ -34,6 +34,9 @@ namespace Piglings.Meta
         // the default. Read it through CampaignPlan.ShelfFor, never raw.
         public readonly List<string> Shelf = new List<string>();
 
+        // The weapon picked at the stone pile (#149), by its id. A choice, like Tower. Empty = the campaign's own.
+        public string EquippedWeapon = "";
+
         // The unlocked peg types the player has seen in the peg picker (#107): the others carry the "new" mark. A cause, like
         // Dawns (which types are new is derived, CampaignPlan.NewPegs).
         public readonly List<string> SeenPegs = new List<string>();
@@ -64,7 +67,7 @@ namespace Piglings.Meta
         /// </summary>
         public bool HasProgress =>
             Weapons.Count > 0 || Robots.Count > 0 || Pegs.Count > 0 || CurrentNight > 0 || Dawns.Count > 0 || Tower.Count > 0 ||
-            Shelf.Count > 0 ||
+            Shelf.Count > 0 || !string.IsNullOrEmpty(EquippedWeapon) ||
             Records.Any;
 
         /// <summary>How many times this night was won (reached dawn). 0 = never.</summary>

@@ -74,8 +74,9 @@ namespace Piglings.Simulation
 
         /// <summary>Tonight's night: the campaign's night at the saved index.</summary>
         public NightDefinition Night => _night;
-        /// <summary>The weapon thrown tonight (Campaign ▸ Weapon; a weapon-select screen will choose later).</summary>
-        public ThrowableDefinition Weapon => campaign != null ? campaign.Weapon : null;
+        /// <summary>The weapon thrown tonight: the one picked at the stone pile (#149), or the Campaign's own. Read once, as the scene loads.</summary>
+        public ThrowableDefinition Weapon => _weapon != null ? _weapon : campaign != null ? campaign.Weapon : null;
+        private ThrowableDefinition _weapon;
         public bool IsCampaign => campaign != null;
         public CampaignDefinition Campaign => campaign;
         /// <summary>The campaign as plain values (unlocks, next night). Null outside campaign mode.</summary>
@@ -351,6 +352,7 @@ namespace Piglings.Simulation
             _progression = new Progression(Bus, LoadProfile());
             ProfileBeforeTonight = ProfileJson.Copy(_progression.Profile);
             ChooseNight();
+            _weapon = campaign.FindWeapon(_progression.Profile.EquippedWeapon);
             FixStone();
             UseStartInNight();
             // The tower before anything counts the sockets (BuildPegs, the board's Bind).
@@ -450,6 +452,23 @@ namespace Piglings.Simulation
             return ApplyShelf(ShelfPick.Arrange(shelf, order));
         }
 
+        /// <summary>
+        /// The stone pile: another weapon for tonight (#149). Only in Dusk. Saves and reloads, so the pile, the hand, the rug and
+        /// the Rules are all built from it, like every other new start. False = nothing changed.
+        /// </summary>
+        public bool PickWeapon(ThrowableDefinition weapon)
+        {
+            if (weapon == null || weapon == Weapon || State.Phase != NightPhase.Dusk || !campaign.Weapons().Contains(weapon)) return false;
+            _progression.SetWeapon(weapon.Id);
+            Save($"weapon pick ({weapon.Id})");
+            ReloadScene();
+            return true;
+        }
+
+        /// <summary>Where any weapon stands, from its own saved hits (the picker's rows).</summary>
+        public StoneStatus StatusOf(ThrowableDefinition weapon) =>
+            new StoneProgression(weapon.Levels, weapon.StartStones, EvolutionsOf(weapon)).For(_progression.Profile.DirectHits(weapon.Id));
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;
@@ -532,13 +551,19 @@ namespace Piglings.Simulation
         }
 
         // The stone's progression, from the saved hits: tonight's stones, level and refill (fixed for the night).
+        private static List<StoneEvolution> EvolutionsOf(ThrowableDefinition weapon)
+        {
+            var evolutions = new List<StoneEvolution>();
+            foreach (var evolution in weapon.Evolutions)
+                if (evolution != null) evolutions.Add(new StoneEvolution(evolution.atLevel, evolution.refill, evolution.baseScore));
+            return evolutions;
+        }
+
         private void FixStone()
         {
             var weapon = Weapon;
             // The evolutions: one per entry of the weapon's Evolutions list (its look stays in the definition).
-            var evolutions = new List<StoneEvolution>();
-            foreach (var evolution in weapon.Evolutions)
-                if (evolution != null) evolutions.Add(new StoneEvolution(evolution.atLevel, evolution.refill, evolution.baseScore));
+            var evolutions = EvolutionsOf(weapon);
             _stones = new StoneProgression(weapon.Levels, weapon.StartStones, evolutions);
             var problem = MasteryLevels.Problem(weapon.Levels);
             if (problem != null) Debug.LogWarning($"{weapon.name}: Levels — {problem}.", weapon);

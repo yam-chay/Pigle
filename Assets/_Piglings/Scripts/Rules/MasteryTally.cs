@@ -136,7 +136,9 @@ namespace Piglings.Rules
 
         private void OnPieceLaunched(StonePieceLaunched e)
         {
-            if (_piecesCount.TryGetValue(e.Parent, out bool counts) && counts && _weapons.TryGetValue(e.Parent, out var weapon))
+            // No needle (-1): another stone of the same handful (gravel, #149). It is the throw itself, so it counts like the first.
+            bool handful = e.Socket < 0;
+            if ((handful || (_piecesCount.TryGetValue(e.Parent, out bool counts) && counts)) && _weapons.TryGetValue(e.Parent, out var weapon))
                 _weapons[e.Piece] = weapon;
         }
 

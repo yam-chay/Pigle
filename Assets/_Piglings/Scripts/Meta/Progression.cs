@@ -97,6 +97,9 @@ namespace Piglings.Meta
             foreach (var id in pegIds) if (!string.IsNullOrEmpty(id)) Profile.Shelf.Add(id);
         }
 
+        /// <summary>The weapon picked at the stone pile (#149), by id.</summary>
+        public void SetWeapon(string weaponId) => Profile.EquippedWeapon = weaponId ?? "";
+
         private void Apply(NightBanked e)
         {
             if (string.IsNullOrEmpty(e.Id) || e.Amount <= 0) return;
