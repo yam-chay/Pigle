@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
 using UnityEngine;
@@ -85,6 +86,16 @@ namespace Piglings.Simulation
         /// <summary>How close it is to the roof since the line: 0 at the line, 1 at the roof (LineRisk).</summary>
         public float LineShare => PastLine ? LineRisk.Share(body.position.y - _lineY, _lineToRoof) : 0f;
 
+        // What only its kind does (#163, RobotTrick): one of these, or none on a plain wolfbot. Views read them for the tell.
+        /// <summary>The jumper's clock. Null = not a jumper.</summary>
+        public JumpClock Jump { get; private set; }
+        /// <summary>The plungers' hold. Null = no plungers: it drops to one hit.</summary>
+        public PlungerGrip Grip { get; private set; }
+        /// <summary>The dish's ear. Null = no dish.</summary>
+        public DishEar Ear { get; private set; }
+        /// <summary>The hand the first hit pulled off the wall: -1 left, 1 right, 0 = both hold.</summary>
+        public int HandLost { get; private set; }
+
         // For views on the robot prefab: they can't hold a scene reference to the NightSession,
         // so they reach the bus through their robot. Null until Initialize.
         public NightSession Session => _session;
@@ -97,6 +108,9 @@ namespace Piglings.Simulation
         private float _fallOut;        // landed: seconds it still falls, out of play (GroundZone); 0 = gone at once
         private bool _swept;           // counted by the end-of-night sweep (RobotSwept); may still be holding on (LetGo)
         private float _climbSpeed;
+        private float _startY;         // where it came in: a slide never takes it lower
+        private IReadOnlyList<RobotController> _others;   // the spawner's own list, for the dish
+        private float _minX, _maxX;    // how far to the sides the dish may take it: where wolfbots come in
         private float _breakTimer;
         private float _fallTimer;
         private float _stuckTimer;     // how long a falling ball has been (nearly) still
@@ -114,9 +128,16 @@ namespace Piglings.Simulation
             ballCollider = GetComponent<CircleCollider2D>();
         }
 
-        public void Initialize(NightSession session, RobotDefinition def, float climbSpeedMultiplier)
+        public void Initialize(NightSession session, RobotDefinition def, float climbSpeedMultiplier,
+                               IReadOnlyList<RobotController> others, float minX, float maxX)
         {
             _session = session; _def = def;
+            _others = others; _minX = minX; _maxX = maxX;
+            _startY = transform.position.y;
+            HandLost = 0;
+            Jump = def.Trick is JumperTrick j ? new JumpClock(j.climbSeconds, j.climbShare, j.crouchSeconds, j.leapSeconds, j.leapShare) : null;
+            Grip = def.Trick is PlungerTrick p ? new PlungerGrip(p.slipDistance, p.slipSeconds, p.safeSeconds) : null;
+            Ear = def.Trick is DishTrick d ? new DishEar(d.listenSeconds) : null;
             _climbSpeed = def.ClimbSpeed * climbSpeedMultiplier;
             Id = session.Ids.Next();
             ballCollider.radius = def.BallRadius / Mathf.Max(0.0001f, transform.lossyScale.x);
@@ -137,6 +158,16 @@ namespace Piglings.Simulation
         public void LoseGrip(ChainId chain, Attribution cause, in RobotImpact impact)
         {
             if (!CanLoseGrip) return;
+            if (Grip != null)
+            {
+                // The first hit only frees one hand (#163): it isn't in the chain, nothing is published, and the stone bounces off.
+                bool both = !Grip.Slipped;
+                if (Grip.Holds(impact.IsBlast))
+                {
+                    if (both) HandLost = impact.Point.x < body.position.x ? -1 : 1;
+                    return;
+                }
+            }
             Chain = chain;
             Depth = cause.Depth;
             // Worked out now, at the hit, while the contact point is still on the robot; applied as the ball starts to fall.
@@ -335,9 +366,47 @@ namespace Piglings.Simulation
 
             if (State == RobotState.Falling) _lift.Step(_session, PegHitter.Ball, Id, Chain);
 
-            // Paused while the player chooses (no Time.timeScale: only the wall stops).
-            if (State == RobotState.Climbing && _session.WallMoving)
-                body.MovePosition(body.position + Vector2.up * (_climbSpeed * Time.fixedDeltaTime));
+            if (State == RobotState.Climbing) StepClimb();
+        }
+
+        private void StepClimb()
+        {
+            Vector2 at = body.position, to = at;
+            // The plungers' slide is part of a hit, so it also plays while the wall is paused: a chain can still fall then.
+            bool sliding = Grip != null && Grip.Sliding;
+            if (Grip != null) to.y = Mathf.Max(Mathf.Min(_startY, at.y), at.y - Grip.Step(Time.fixedDeltaTime));
+
+            // Paused while the player chooses (no Time.timeScale: only the wall stops), and the kinds' clocks with it.
+            if (_session.WallMoving && !sliding)
+            {
+                float share = Jump != null ? Jump.Step(Time.fixedDeltaTime) : 1f;
+                to.y += _climbSpeed * share * Time.fixedDeltaTime;
+                if (Ear != null && _def.Trick is DishTrick dish)
+                {
+                    int way = Ear.Step(Time.fixedDeltaTime, NearestSide(dish.hears));
+                    if (way != 0) to.x = Mathf.Clamp(at.x + way * dish.sideSpeed * Time.fixedDeltaTime, _minX, _maxX);
+                }
+            }
+            if (to.x != at.x || to.y != at.y) body.MovePosition(to);
+        }
+
+        // The side of the nearest wolfbot still climbing within reach: -1 left, 1 right, 0 = none. A loop over the spawner's own list, a
+        // dozen or two, and only for a wolfbot with a dish.
+        private int NearestSide(float reach)
+        {
+            if (_others == null) return 0;
+            float best = reach * reach;
+            int side = 0;
+            Vector2 at = body.position;
+            foreach (var other in _others)
+            {
+                if (other == null || other == this || !other.CanLoseGrip) continue;
+                Vector2 to = (Vector2)other.transform.position - at;
+                if (to.sqrMagnitude >= best) continue;
+                best = to.sqrMagnitude;
+                side = to.x > 0f ? 1 : -1;
+            }
+            return side;
         }
 
         // The breach sequence, all timed from BreachSeconds (BreachTiming): up onto the perch, hold the stolen

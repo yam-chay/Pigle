@@ -85,6 +85,22 @@ namespace Piglings.Definitions
         public NightDefinition NightAt(int index) =>
             nights.Count == 0 ? null : nights[Mathf.Clamp(index, 0, nights.Count - 1)].night;
 
+        /// <summary>
+        /// The kinds of wolfbots met up to and including a night (#163), plain ones first: a kind is met on the first night it leads.
+        /// </summary>
+        public List<RobotDefinition> KindsUpTo(int nightIndex)
+        {
+            var kinds = new List<RobotDefinition>();
+            for (int i = 0; i < nights.Count && i <= nightIndex; i++)
+            {
+                var night = nights[i] != null ? nights[i].night : null;
+                if (night == null) continue;
+                if (night.Robot != null && !kinds.Contains(night.Robot)) kinds.Insert(0, night.Robot);
+                if (night.Lead != null && !kinds.Contains(night.Lead)) kinds.Add(night.Lead);
+            }
+            return kinds;
+        }
+
         /// <summary>A slice by id: the starting ones, then every night's unlocks. Null if the campaign doesn't have it.</summary>
         public WallSliceDefinition FindSlice(string id)
         {

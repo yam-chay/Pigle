@@ -43,10 +43,15 @@ namespace Piglings.Presentation
             internal static Rig Of(RobotShadowMesh owner, GameObject robot)
             {
                 var rig = new Rig();
+                // One mesh, one texture: the rig's. What a special wolfbot wears (RobotGear) has its own pictures, so it has no shadow.
+                Texture2D sheet = null;
+                foreach (var look in robot.GetComponentsInChildren<SpriteRenderer>(includeInactive: true))
+                    if (look.name == "body" && look.sprite != null) { sheet = look.sprite.texture; break; }
                 foreach (var look in robot.GetComponentsInChildren<SpriteRenderer>(includeInactive: true))
                 {
                     // The eyes lie inside the body's outline, and sparks are light.
                     if (look.sprite == null || look.name == "sparks" || look.name.StartsWith("eye_")) continue;
+                    if (sheet != null && look.sprite.texture != sheet) continue;
                     var shape = owner.ShapeOf(look.sprite);
                     var bones = look.TryGetComponent(out SpriteSkin skin) ? skin.boneTransforms : null;
                     bool skinned = shape.Bone >= 0 && bones != null && shape.Bone < bones.Length && bones[shape.Bone] != null;
