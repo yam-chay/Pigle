@@ -131,6 +131,24 @@ namespace Piglings.Simulation
             }
         }
 
+        /// <summary>
+        /// A handful (gravel, #149): the other stones of this throw leave with it, fanned around its way, each a little faster or slower. The
+        /// same chain and the same throw. Call it right after Launch.
+        /// </summary>
+        public void Scatter(int stones, float degreesApart, float speedSpread)
+        {
+            if (!InFlight || stones < 2) return;
+            Vector2 velocity = body.linearVelocity;
+            int keep = stones / 2;
+            for (int i = 0; i < stones; i++)
+            {
+                Vector2 way = Quaternion.Euler(0f, 0f, degreesApart * (i - (stones - 1) / 2f)) * velocity;
+                way *= 1f + Random.Range(-speedSpread, speedSpread);
+                if (i == keep) { body.linearVelocity = way; continue; }
+                Instantiate(this, transform.position, transform.rotation, transform.parent).LaunchPiece(this, way, 1f, -1);
+            }
+        }
+
         // A piece: a copy of its parent (same level look, trail), a bit smaller, flying in the parent's chain with the
         // parent's remaining lifetime. No ThrowReleased — it isn't a throw, and the stone count doesn't change.
         private void LaunchPiece(Throwable parent, Vector2 velocity, float pieceScale, int socket)

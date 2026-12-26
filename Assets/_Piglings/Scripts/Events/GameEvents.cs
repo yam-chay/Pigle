@@ -406,7 +406,8 @@ namespace Piglings.Events
     /// <summary>
     /// A piece of a split stone is flying (published by the piece itself, in Simulation). It joins Parent's chain — the
     /// chain closes only once every piece is gone. It came from the throw, not the pile: no
-    /// ThrowReleased, the stone count doesn't change. Socket = the needle it split at (it can't split there again).
+    /// ThrowReleased, the stone count doesn't change. Socket = the needle it split at (it can't split there again);
+    /// -1 = no needle: another stone of the same handful (gravel, #149).
     /// </summary>
     public readonly struct StonePieceLaunched
     {

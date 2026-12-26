@@ -26,6 +26,9 @@ namespace Piglings.Rules
     /// - A Splitter piece's direct hits count as its stone's hits when the split said so (StoneSplit.PiecesCountForMastery,
     ///   the Splitter's toggle); otherwise only the original stone's own hits count.
     ///
+    /// - A splinter's or a brick's knocks (#149) count for the peg that threw it (PegKnocks), never for the stone. They are no extra triggers.
+    /// - The other stones of a handful (gravel, StonePieceLaunched without a needle) count like the first one: they are the throw.
+    ///
     /// Events carry GameIds; the definition ids come from ThrowReleased.Weapon and RobotSpawned.RobotType, kept here
     /// until the thing leaves play.
     /// </summary>
@@ -51,6 +54,8 @@ namespace Piglings.Rules
             _bus.Subscribe<StoneSplit>(OnSplit);
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Subscribe<BombExploded>(OnBombExploded);
+            _bus.Subscribe<WallPieceLaunched>(OnWallPieceLaunched);
+            _bus.Subscribe<WallPieceRemoved>(OnWallPieceRemoved);
             _bus.Subscribe<PegBounced>(OnPegBounced);
             _bus.Subscribe<PegGravityFlipped>(OnPegGravityFlipped);
             _bus.Subscribe<RobotSwept>(OnSwept);
@@ -67,6 +72,8 @@ namespace Piglings.Rules
             _bus.Unsubscribe<StoneSplit>(OnSplit);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Unsubscribe<BombExploded>(OnBombExploded);
+            _bus.Unsubscribe<WallPieceLaunched>(OnWallPieceLaunched);
+            _bus.Unsubscribe<WallPieceRemoved>(OnWallPieceRemoved);
             _bus.Unsubscribe<PegBounced>(OnPegBounced);
             _bus.Unsubscribe<PegGravityFlipped>(OnPegGravityFlipped);
             _bus.Unsubscribe<RobotSwept>(OnSwept);
@@ -119,9 +126,17 @@ namespace Piglings.Rules
             if (e.Trigger == PegHitter.Stone && _weapons.TryGetValue(e.TriggerId, out var weapon)) _explosionWeapons[e.Explosion] = weapon;
         }
 
+        private void OnWallPieceLaunched(WallPieceLaunched e)
+        {
+            if (e.Socket >= 0 && e.Socket < _state.Sockets.Length && !_state.Sockets[e.Socket].IsEmpty) _explosionPegs[e.Piece] = _state.Sockets[e.Socket].PegId;
+        }
+
+        private void OnWallPieceRemoved(WallPieceRemoved e) => _explosionPegs.Remove(e.Piece);
+
         private void OnPieceLaunched(StonePieceLaunched e)
         {
-            if (_piecesCount.TryGetValue(e.Parent, out bool counts) && counts && _weapons.TryGetValue(e.Parent, out var weapon))
+            bool handful = e.Socket < 0;
+            if ((handful || (_piecesCount.TryGetValue(e.Parent, out bool counts) && counts)) && _weapons.TryGetValue(e.Parent, out var weapon))
                 _weapons[e.Piece] = weapon;
         }
 

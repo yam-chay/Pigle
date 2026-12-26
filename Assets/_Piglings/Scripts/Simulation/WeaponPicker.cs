@@ -20,9 +20,8 @@ namespace Piglings.Simulation
 
     /// <summary>
     /// The main-weapon picker (#107), opened by clicking the stone pile on the rug: the campaign's weapons, owned ones with
-    /// their stones and evolution, the equipped one marked. Today the Campaign has ONE weapon (Campaign ▸ Weapon, the
-    /// stone), owned from the start — so the list has one row and nothing locked yet. When the Campaign gets a weapon
-    /// list with unlocks (a design question — TASKS.md ▸ R3 "Later"), Refresh reads it and locked ones show under a lock;
+    /// their stones and evolution, the equipped one marked. The Campaign's own weapon (the stone) and its
+    /// More Weapons (#149: gravel, on trial) are all owned for now. When dawns give weapons, locked ones show under a lock;
     /// the view needs no change.
     /// </summary>
     public sealed class WeaponPicker : BarnPicker
@@ -39,16 +38,21 @@ namespace Piglings.Simulation
             _entries.Clear();
             Selected = -1;
             if (session == null || session.Weapon == null) return;
-            // The night hasn't begun (day phase): StoneAtStart is the save's stone — what the pig takes into the night.
-            _entries.Add(new WeaponPickerEntry(session.Weapon, true, true, session.StoneAtStart));
-            Selected = 0;
+            // A trial (#149): every weapon of the campaign is owned. The night hasn't begun, so the save's numbers are what the pig takes.
+            foreach (var weapon in session.Campaign.Weapons())
+            {
+                bool equipped = weapon == session.Weapon;
+                if (equipped) Selected = _entries.Count;
+                _entries.Add(new WeaponPickerEntry(weapon, true, equipped, equipped ? session.StoneAtStart : session.StatusOf(weapon)));
+            }
         }
 
         // The equipped weapon again: nothing changes, so it isn't answered like a choice. (With one weapon that's every click.)
         protected override PickAnswer Chosen(int index)
         {
             Selected = index;
-            return _entries[index].Equipped ? PickAnswer.Rejected : PickAnswer.Picked;
+            // Another one: the scene starts again with it in the pig's hand.
+            return !_entries[index].Equipped && session.PickWeapon(_entries[index].Weapon) ? PickAnswer.Picked : PickAnswer.Rejected;
         }
     }
 }
