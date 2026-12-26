@@ -227,6 +227,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #148 Run Piglings ▸ Test build ▸ Set up open scene in TestNight, play a won night, a lost one and the way to the next, tune, commit scene and `.meta`, capture.
 - [x] ☁ #147 The materials heap and the stones' new art, cloud half (Yam, 2026-12-26): `MaterialsHeapView`, `PileLayout.Loose`, the single materials in `SlicePicker`'s tray, `MaterialsTool`. CoreCheck.
   - [ ] 🖥 #147 Copy art round 4 in, run Piglings ▸ Test build ▸ Set up open scene, check the room and the roof pile, commit scene, assets, pictures and `.meta`, capture.
+- [x] ☁ #153 The wall choice on a hoist, cloud half (Yam, 2026-12-26): `SliceHoist`, `HoistPiece`, `HoistLayout`, `HoistTool`; `SlicePicker`'s tray is gone. CoreCheck.
+  - [ ] 🖥 #153 Copy art round 5 in, run Piglings ▸ Test build ▸ Set up open scene, choose walls on nights 1, 9 and the 5-floor night, tune `Slice hoist`, commit scene, pictures and `.meta`, capture.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

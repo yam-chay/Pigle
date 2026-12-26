@@ -6,18 +6,18 @@ namespace Piglings.Simulation
     public enum SliceDropKind
     {
         None,      // dropped off the tower, or back on its own slot: it slides home, nothing changes
-        Replace,   // a slice from the tray dropped on a slot: that slot becomes it
+        Replace,   // a slice from the hoist (#153) dropped on a slot: that slot becomes it
         Swap,      // a tower slice dropped on another slot: the two trade places
     }
 
     /// <summary>
     /// The day phase's drag-and-drop rules and the hover jiggle, as plain numbers (engine-free, so CoreCheck checks them).
-    /// The tower is always whole: a slice dragged out comes back unless it lands on another slot, and a tray slice only
+    /// The tower is always whole: a slice dragged out comes back unless it lands on another slot, and a slice from the hoist only
     /// ever replaces one — so there's never a gap to fill before the night.
     /// </summary>
     public static class SliceDrag
     {
-        /// <param name="fromTray">The dragged slice came from the tray (else from the tower, slot <paramref name="fromSlot"/>).</param>
+        /// <param name="fromTray">The dragged slice came from the hoist (else from the tower, slot <paramref name="fromSlot"/>).</param>
         /// <param name="targetSlot">The tower slot under the pointer on release, -1 = none.</param>
         public static SliceDropKind Resolve(bool fromTray, int fromSlot, int targetSlot)
         {

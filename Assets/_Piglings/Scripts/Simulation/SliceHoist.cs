@@ -81,7 +81,9 @@ namespace Piglings.Simulation
         private readonly List<SpriteRenderer> _ropes = new List<SpriteRenderer>(), _knots = new List<SpriteRenderer>();
         private Transform _root;
         private NightSession _session;
-        private SpriteRenderer _like;          // a slice of the tower, for its material and sorting (only while building)
+        // Values, not the slice they come from: the tower is built again at every change, and its old slices are gone.
+        private HoistPiece.Style _like;
+        private int _order;                    // the tower's slices' sorting order: everything here is sorted around it
         private HoistLayout _at;
         private float _centre, _height;        // the barn's middle; a slice's height
         private SpriteRenderer _beamRight, _beamLeft, _wheelRight, _wheelLeft, _crateBack, _crateFront, _bird;
@@ -121,7 +123,7 @@ namespace Piglings.Simulation
         public int PieceAt(Vector2 world)
         {
             if (!_wanted || _open < 0.95f) return -1;
-            if (_crateSlice != null && _inCrate.Shown && Over(world, InCrate(out _))) return Crate;
+            if (_crateSlice != null && _inCrate.Shown && !_flights.Exists(f => f.To == Crate) && Over(world, InCrate(out _))) return Crate;
             for (int i = 0; i < _rows.Count; i++)
                 if (!_rows[i].Locked && _rows[i].Here && Over(world, RowAt(i, out _))) return i;
             return -1;
@@ -182,9 +184,15 @@ namespace Piglings.Simulation
             Fly(slice, Crate, from, 0f, fallSeconds, 1.45f);
         }
 
-        /// <summary>A loose slice for the hand, drawn over everything here.</summary>
-        public HoistPiece NewPiece(Transform parent, SpriteRenderer like, float sliceHeight, int order) =>
-            new HoistPiece("Dragged slice", parent, like, sliceHeight, slab, rim, order);
+        /// <summary>A loose slice for the hand, as wide as the wall it is for, drawn over everything here. The caller destroys it (its Root).</summary>
+        public HoistPiece NewPiece(WallSliceDefinition slice) => Loose("Dragged slice", transform, slice, _order + 110);
+
+        private HoistPiece Loose(string name, Transform parent, WallSliceDefinition slice, int order)
+        {
+            var piece = new HoistPiece(name, parent, _like, order);
+            piece.Dress(_session.Tower.SpriteFor(slice.Sprite), _session.Tower.Width.Wall - BarnWidth.Narrow);
+            return piece;
+        }
 
         // ---------- making it ----------
 
@@ -197,9 +205,14 @@ namespace Piglings.Simulation
             _lift = _crateX = _crateY = _crateTurn = default;
             _root = new GameObject("Hoist (made at play)").transform;
             _root.SetParent(transform, worldPositionStays: false);
-            _like = like;
             _centre = tower.CentreX;
             _height = tower.SliceHeight;
+            _order = like.sortingOrder;
+            _like = new HoistPiece.Style
+            {
+                Material = like.sharedMaterial, Layer = like.sortingLayerID, WallHeight = _height,
+                WallScale = Mathf.Abs(like.transform.lossyScale.x), Slab = slab, Rim = rim,
+            };
 
             var choices = _session.SlicesToChoose();
             int owned = choices.Count;
@@ -208,12 +221,12 @@ namespace Piglings.Simulation
             _at = HoistLayout.Fit(tower.TopY, tower.Width.Wall / 2f, cam.transform.position.y - half, half * cam.aspect, half, choices.Count);
 
             // Sorted around the tower's slices: the beam behind the barn, all that hangs in front of it.
-            int on = like.sortingOrder;
+            int on = _order;
             _beamRight = Look("Beam right", beam, on - 50);
             _beamLeft = Look("Beam left", beam, on - 50);
             _beamLeft.flipX = true;
             _crateBack = Look("Crate back", crateBack, on + 21);
-            _inCrate = new HoistPiece("In the crate", _root, like, _height, slab, rim, on + 22);
+            _inCrate = new HoistPiece("In the crate", _root, _like, on + 22);
             _crateFront = Look("Crate front", crateFront, on + 28);
             _wheelRight = Look("Wheel right", wheel, on + 29);
             _wheelLeft = Look("Wheel left", wheel, on + 29);
@@ -223,7 +236,7 @@ namespace Piglings.Simulation
 
             for (int i = 0; i < choices.Count; i++)
             {
-                var row = new Row { Slice = choices[i], Locked = i >= owned, Piece = new HoistPiece($"Hanging {choices[i].Id}", _root, like, _height, slab, rim, on + 30) };
+                var row = new Row { Slice = choices[i], Locked = i >= owned, Piece = new HoistPiece($"Hanging {choices[i].Id}", _root, _like, on + 30) };
                 row.Piece.Dress(choices[i].Sprite != null ? choices[i].Sprite : like.sprite, 0f);
                 if (row.Locked) row.Piece.ShowLocked(lockedTint, lockSprite, lockSize);
                 _rows.Add(row);
@@ -236,8 +249,8 @@ namespace Piglings.Simulation
             var look = new GameObject(name).AddComponent<SpriteRenderer>();
             look.transform.SetParent(_root, worldPositionStays: false);
             look.sprite = sprite;
-            look.sharedMaterial = _like.sharedMaterial;
-            look.sortingLayerID = _like.sortingLayerID;
+            look.sharedMaterial = _like.Material;
+            look.sortingLayerID = _like.Layer;
             look.sortingOrder = order;
             return look;
         }
@@ -252,10 +265,11 @@ namespace Piglings.Simulation
         {
             // From the wall or the hand it is as wide as the barn, and in its place as narrow as the others: squeezed on the way.
             float wider = _session.Tower.Width.Wall - BarnWidth.Narrow;
-            var piece = new HoistPiece("Flying " + slice.Id, _root, _crateBack, _height, slab, rim, _crateBack.sortingOrder + 40);
-            // _crateBack lends the material and the sorting; the slices' own size is the tower's.
-            piece.Dress(_session.Tower.SpriteFor(slice.Sprite), wider);
-            var flight = new Flight { Piece = piece, To = to, From = from, Degrees = degrees, Scale = 1f, Seconds = seconds, Arc = arc, Squeeze = BarnWidth.Narrow / (BarnWidth.Narrow + wider) };
+            var flight = new Flight
+            {
+                Piece = Loose("Flying " + slice.Id, _root, slice, _order + 60), To = to, From = from, Degrees = degrees, Scale = 1f, Seconds = seconds, Arc = arc,
+                Squeeze = BarnWidth.Narrow / (BarnWidth.Narrow + wider),
+            };
             _flights.Add(flight);
             Pose(flight);
         }
@@ -441,7 +455,7 @@ namespace Piglings.Simulation
             Put(_beamLeft, left + new Vector2(0.22f, -0.13f) * k, 0f, 1f);
             Put(_wheelRight, right, -_turned);
             Put(_wheelLeft, left, -_turned);
-            int behind = _beamRight.sortingOrder, front = _crateBack.sortingOrder - 1;
+            int behind = _order - 50, front = _order + 20;
             Rope(left + new Vector2(0f, 0.17f * k), right + new Vector2(0f, 0.17f * k), behind);
 
             if (_rows.Count > 0)

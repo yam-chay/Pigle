@@ -11,24 +11,31 @@ namespace Piglings.Simulation
         public readonly Transform Root;
         private readonly SpriteRenderer _rim, _slab, _wall, _lock;
         private readonly Vector2 _rimSize, _slabSize;
-        private readonly float _wallHeight, _wallScale;
+        private readonly float _wallHeight;
 
-        /// <param name="like">A slice on the tower: the same material (so the same light), sorting layer and size.</param>
-        public HoistPiece(string name, Transform parent, SpriteRenderer like, float wallHeight, Sprite slab, Sprite rim, int order)
+        /// <summary>What every piece shares, read from the tower's slices: the same material (so the same light), sorting layer and size.</summary>
+        public struct Style
+        {
+            public Material Material;
+            public int Layer;
+            public float WallHeight, WallScale;
+            public Sprite Slab, Rim;
+        }
+
+        public HoistPiece(string name, Transform parent, Style like, int order)
         {
             Root = new GameObject(name).transform;
             Root.SetParent(parent, worldPositionStays: false);
-            _wallHeight = wallHeight;
-            _wallScale = Mathf.Abs(like.transform.lossyScale.x);
-            _rim = Child("Rim", rim, like, order);
-            _slab = Child("Slab", slab, like, order + 1);
+            _wallHeight = like.WallHeight;
+            _rim = Child("Rim", like.Rim, like, order);
+            _slab = Child("Slab", like.Slab, like, order + 1);
             _wall = Child("Wall", null, like, order + 2);
             _lock = Child("Lock", null, like, order + 3);
             // Sliced: a wider barn's slice gets a longer slab with the same edges.
             _rimSize = Slice(_rim);
             _slabSize = Slice(_slab);
-            _wall.transform.localPosition = new Vector3(0f, -wallHeight / 2f, 0f);   // a slice's pivot is its bottom edge
-            _wall.transform.localScale = Vector3.one * _wallScale;
+            _wall.transform.localPosition = new Vector3(0f, -_wallHeight / 2f, 0f);   // a slice's pivot is its bottom edge
+            _wall.transform.localScale = Vector3.one * like.WallScale;
             Glow = 0f;
         }
 
@@ -72,13 +79,13 @@ namespace Piglings.Simulation
             return look.size = look.sprite.bounds.size;
         }
 
-        private SpriteRenderer Child(string name, Sprite sprite, SpriteRenderer like, int order)
+        private SpriteRenderer Child(string name, Sprite sprite, Style like, int order)
         {
             var look = new GameObject(name).AddComponent<SpriteRenderer>();
             look.transform.SetParent(Root, worldPositionStays: false);
             look.sprite = sprite;
-            look.sharedMaterial = like.sharedMaterial;
-            look.sortingLayerID = like.sortingLayerID;
+            look.sharedMaterial = like.Material;
+            look.sortingLayerID = like.Layer;
             look.sortingOrder = order;
             return look;
         }
