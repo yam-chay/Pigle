@@ -32,6 +32,8 @@ namespace Piglings.Definitions
         [SerializeField] private List<WallSliceDefinition> startingSlices = new List<WallSliceDefinition>();
         [Tooltip("The weapon thrown (the stone). A weapon-select screen will choose from the owned weapons later.")]
         [SerializeField] private ThrowableDefinition weapon;
+        [Tooltip("More weapons to choose from at the stone pile (#149). A trial: they are all owned from the start; which dawn gives which comes later.")]
+        [SerializeField] private List<ThrowableDefinition> moreWeapons = new List<ThrowableDefinition>();
         [Tooltip("Peg throws every hour's placement round gives, before any type's follow-ups (those come from its copies). " +
                  "(Future: a skill-tree node adds +1.)")]
         [SerializeField, Min(0)] private int pegThrowsPerRound = 1;
@@ -61,6 +63,22 @@ namespace Piglings.Definitions
         public IReadOnlyList<PegDefinition> StartingPegs => startingPegs;
         public IReadOnlyList<WallSliceDefinition> StartingSlices => startingSlices;
         public ThrowableDefinition Weapon => weapon;
+
+        /// <summary>Every weapon there is to choose from: the campaign's own first.</summary>
+        public List<ThrowableDefinition> Weapons()
+        {
+            var all = new List<ThrowableDefinition>();
+            if (weapon != null) all.Add(weapon);
+            foreach (var other in moreWeapons) if (other != null && !all.Contains(other)) all.Add(other);
+            return all;
+        }
+
+        /// <summary>A weapon by id; the campaign's own if there's none by that id (never picked, or taken out since).</summary>
+        public ThrowableDefinition FindWeapon(string id)
+        {
+            foreach (var one in Weapons()) if (one.Id == id) return one;
+            return weapon;
+        }
         public int PegThrowsPerRound => pegThrowsPerRound;
         public int PegTypesOnShelf => pegTypesOnShelf;
 

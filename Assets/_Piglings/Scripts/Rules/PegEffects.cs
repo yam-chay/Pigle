@@ -21,10 +21,14 @@ namespace Piglings.Rules
         public readonly GameId Explosion;    // Exploded: the hitter to attribute the knocks to (Attribution.FromPeg)
         public readonly int VictimDepth;     // Exploded: how deep its victims are
 
-        public PegHitResult(PegOutcome outcome, int newPieces = 0, GameId explosion = default, int victimDepth = 0)
+        public readonly WallAnswer Wall;     // what the wall adds to it (#149); default = nothing
+
+        public PegHitResult(PegOutcome outcome, int newPieces = 0, GameId explosion = default, int victimDepth = 0, WallAnswer wall = default)
         {
-            Outcome = outcome; NewPieces = newPieces; Explosion = explosion; VictimDepth = victimDepth;
+            Outcome = outcome; NewPieces = newPieces; Explosion = explosion; VictimDepth = victimDepth; Wall = wall;
         }
+
+        public PegHitResult With(WallAnswer wall) => new PegHitResult(Outcome, NewPieces, Explosion, VictimDepth, wall);
 
         public static readonly PegHitResult None = new PegHitResult(PegOutcome.None);
     }
@@ -54,6 +58,11 @@ namespace Piglings.Rules
     ///   stone was: going up if it was, and not lifted again by the pegs that already lifted it. It calls no other peg: it
     ///   feeds them by moving bodies into them.
     ///
+    /// - The wall under the peg (#149, WallRule) can add to it: when its partner peg fires there, or is only touched if the rule
+    ///   says so. A burning floor's victims belong to the bomb's explosion; thrown pieces are a hitter of their own, as deep as a
+    ///   bomb's victims would be. Pieces set off no peg and score on no hold: they only knock wolfbots loose, so no wall can feed
+    ///   itself. A peg that fired only for its wall (a wolfbot on a needle) triggers like any other: its score, its mult, its mastery.
+    ///
     /// The peg's type and level come from NightState.Sockets (the board, written by NightReferee), never from the caller.
     /// Construct after ChainTracker and NightReferee.
     /// </summary>
@@ -75,6 +84,10 @@ namespace Piglings.Rules
         private readonly HashSet<(int socket, GameId hitter)> _flipped = new HashSet<(int, GameId)>();
         private readonly HashSet<GameId> _goingUp = new HashSet<GameId>();
         private readonly Dictionary<(int socket, GameId chain), int> _lifts = new Dictionary<(int, GameId), int>();   // forgotten when the chain closes
+
+        // Walls: (socket, stone / ball) pairs a wall already answered, and how often it did in each chain.
+        private readonly HashSet<(int socket, GameId hitter)> _answered = new HashSet<(int, GameId)>();
+        private readonly Dictionary<(int socket, GameId chain), int> _answers = new Dictionary<(int, GameId), int>();
 
         public PegEffects(EventBus bus, NightState state, ChainTracker chains, PegSetup pegs, IdAllocator ids)
         {
@@ -106,7 +119,48 @@ namespace Piglings.Rules
         /// <paramref name="time"/>: the caller's clock (Time.time), for the plain holds' cooldown.
         /// <paramref name="belowLine"/>: the hitter is below the golden line (only a gravity peg asks).
         /// </summary>
-        public PegHitResult Hit(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float time = 0f, bool belowLine = true)
+        /// <param name="wall">The rule of the wall this hold is on (default: none).</param>
+        public PegHitResult Hit(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float time = 0f, bool belowLine = true,
+                                WallRule wall = default)
+        {
+            var result = Fire(socket, hitter, hitterId, chain, time, belowLine);
+            return wall.IsOn ? Answer(result, socket, hitter, hitterId, chain, wall) : result;
+        }
+
+        private PegHitResult Answer(PegHitResult result, int socket, PegHitter hitter, GameId hitterId, ChainId chain, WallRule wall)
+        {
+            if (_state.Ended || socket < 0 || socket >= _state.Sockets.Length || !_chains.IsOpen(chain)) return result;
+            var placed = _state.Sockets[socket];
+            var type = placed.IsEmpty ? null : _pegs.Find(placed.PegId);
+            if (type == null || type.Effect != wall.Partner) return result;
+
+            bool fired = result.Outcome != PegOutcome.None;
+            if (!fired && !wall.AnyTouch) return result;
+            bool first = _answered.Add((socket, hitterId));
+            if (!fired && !first) return result;   // a ball rattling on the needle
+
+            _answers.TryGetValue((socket, chain.Id), out int times);
+            if (wall.MaxPerChain > 0 && times >= wall.MaxPerChain) return result;
+            int depth = VictimDepth(hitter, hitterId, chain);
+            if (depth < 0) return result;
+            _answers[(socket, chain.Id)] = times + 1;
+
+            if (!fired) _chains.AddPegGain(chain, socket, hitterId, System.Math.Max(0, type.ScoreValueAt(placed.Level)), type.MultBonusAt(placed.Level));
+            var source = result.Outcome == PegOutcome.Exploded ? result.Explosion : _ids.Next();
+            _bus.Publish(new WallReacted(socket, wall.Reaction, placed.PegId, placed.Level, chain, source, hitter, hitterId, depth, !fired));
+            return result.With(new WallAnswer(wall.Reaction, wall.Pieces, source, depth));
+        }
+
+        // The stone's own victims are 0 deep; what a peg it set off knocks loose is one link further. A ball passes its own depth
+        // + 1. -1 = a ball that isn't one of this chain's robots: nothing to score into.
+        private int VictimDepth(PegHitter hitter, GameId hitterId, ChainId chain)
+        {
+            if (hitter == PegHitter.Stone) return 1;
+            int ball = _chains.DepthOf(chain, hitterId);
+            return ball < 0 ? -1 : ball + 1;
+        }
+
+        private PegHitResult Fire(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float time, bool belowLine)
         {
             if (_state.Ended || socket < 0 || socket >= _state.Sockets.Length) return PegHitResult.None;
             var placed = _state.Sockets[socket];
@@ -153,14 +207,8 @@ namespace Piglings.Rules
             // Placing pegs: the wall is frozen, so a bomb is just a hold — and it keeps its charge for when play resumes.
             if (_state.Phase != NightPhase.Running || placed.IsSpent || !_chains.IsOpen(chain)) return PegHitResult.None;
 
-            int depth;
-            if (hitter == PegHitter.Stone) depth = 1;   // the stone's own victims are 0 deep; the bomb is one link further
-            else
-            {
-                int ballDepth = _chains.DepthOf(chain, trigger);
-                if (ballDepth < 0) return PegHitResult.None;   // not one of this chain's robots: nothing to score into
-                depth = ballDepth + 1;
-            }
+            int depth = VictimDepth(hitter, trigger, chain);
+            if (depth < 0) return PegHitResult.None;
 
             var explosion = _ids.Next();
             placed.Recharge = type.CooldownAt(placed.Level);
@@ -215,7 +263,7 @@ namespace Piglings.Rules
 
         private void OnChainClosed(ChainClosed e)
         {
-            for (int i = 0; i < _state.Sockets.Length; i++) _lifts.Remove((i, e.Chain.Id));
+            for (int i = 0; i < _state.Sockets.Length; i++) { _lifts.Remove((i, e.Chain.Id)); _answers.Remove((i, e.Chain.Id)); }
         }
 
         // A new piece is born at its needle, touching it: it must not split there again on its first contact.
@@ -224,6 +272,7 @@ namespace Piglings.Rules
         private void OnPieceLaunched(StonePieceLaunched e)
         {
             _split.Add((e.Socket, e.Piece));
+            _answered.Add((e.Socket, e.Piece));   // the wall answered its stone there
             if (_goingUp.Contains(e.Parent)) _goingUp.Add(e.Piece);
             for (int i = 0; i < _state.Sockets.Length; i++)
                 if (_flipped.Contains((i, e.Parent))) _flipped.Add((i, e.Piece));
@@ -233,6 +282,7 @@ namespace Piglings.Rules
         private void OnRobotRemoved(RobotRemoved e)
         {
             _bounced.RemoveWhere(b => b.hitter == e.Robot);
+            _answered.RemoveWhere(a => a.hitter == e.Robot);
             ForgetFlips(e.Robot);
         }
 
@@ -240,6 +290,7 @@ namespace Piglings.Rules
         {
             _split.RemoveWhere(s => s.stone == e.Throwable);
             _bounced.RemoveWhere(b => b.hitter == e.Throwable);
+            _answered.RemoveWhere(a => a.hitter == e.Throwable);
             ForgetFlips(e.Throwable);
         }
 

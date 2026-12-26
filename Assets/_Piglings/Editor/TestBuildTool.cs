@@ -31,6 +31,7 @@ namespace Piglings.EditorTools
             problems += GravityPeg();
             problems += OtherSides();
             problems += Trails();
+            problems += WallComboTool.SetUp();   // straw, wood and brick answer their pegs (#149)
             AssetDatabase.SaveAssets();
 
             // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.
