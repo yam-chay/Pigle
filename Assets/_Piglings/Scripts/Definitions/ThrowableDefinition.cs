@@ -71,6 +71,19 @@ namespace Piglings.Definitions
             return null;
         }
 
+        /// <summary>
+        /// This evolution's sprite for one stone of several: the sprite and its Other Sprites take turns, so neighbours in a pile or a handful
+        /// aren't copies of each other (gravel, #159). 0 = the sprite itself.
+        /// </summary>
+        public Sprite SpriteFor(int level, int variant)
+        {
+            var main = SpriteFor(level);
+            var others = Entry(level)?.otherSprites;
+            if (variant <= 0 || others == null || others.Length == 0) return main;
+            int i = variant % (others.Length + 1);
+            return i == 0 || others[i - 1] == null ? main : others[i - 1];
+        }
+
         /// <summary>World radius at this level: Radius × the level's Radius Scale (1 when there's no entry).</summary>
         public float RadiusAt(int level)
         {
@@ -110,6 +123,8 @@ namespace Piglings.Definitions
         [Min(1)] public int stonesPerThrow = 1;
         [Tooltip("The weapon's sprite at this level (the stone should fill the canvas). Empty = the level before's.")]
         public Sprite sprite;
+        [Tooltip("Other drawings of the same stone, same canvas: neighbours in a pile and in a handful take turns (gravel). Empty = all alike.")]
+        public Sprite[] otherSprites = new Sprite[0];
         [Tooltip("× Radius. Collider and sprite scale together. The pile's spacing grows with it too.")]
         [Min(0.1f)] public float radiusScale = 1f;
         [Tooltip("The flight trail's colour at this level (M9.3).")]

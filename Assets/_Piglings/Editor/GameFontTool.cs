@@ -229,14 +229,23 @@ namespace Piglings.EditorTools
             || (text.name != "Try next" && text.GetComponentInParent<NightSummaryView>(true) != null)      // #154: all but the plank's sentence
             || (text.name == "Name" && text.transform.parent != null && text.transform.parent.GetComponent<DawnGiftView>() != null);
 
-        // "+1 stone" over the roof is made in code, so it asks for the outline by reference.
+        /// <summary>The outline for the views that make their words in code. Nothing happens before the font has been made.</summary>
+        public static void LinkWords()
+        {
+            var outline = AssetDatabase.LoadAssetAtPath<Material>(OutlineFile);
+            if (outline != null) RoofWords(outline);
+        }
+
+        // "+1 stone" over the roof and the stone choice's words (#159) are made in code, so they ask for the outline by reference.
         private static void RoofWords(Material outline)
         {
-            var view = Object.FindAnyObjectByType<RoofNewsView>(FindObjectsInactive.Include);
-            if (view == null) return;
-            var so = new SerializedObject(view);
-            so.FindProperty("wordMaterial").objectReferenceValue = outline;
-            so.ApplyModifiedProperties();
+            foreach (var view in new MonoBehaviour[] { Object.FindAnyObjectByType<RoofNewsView>(FindObjectsInactive.Include), Object.FindAnyObjectByType<StoneChoiceView>(FindObjectsInactive.Include) })
+            {
+                if (view == null) continue;
+                var so = new SerializedObject(view);
+                so.FindProperty("wordMaterial").objectReferenceValue = outline;
+                so.ApplyModifiedProperties();
+            }
         }
 
         private static bool Dress(TMP_Text text, TMP_FontAsset font, Material outline)

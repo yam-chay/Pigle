@@ -28,7 +28,9 @@ Reused keys show what the asset already says (marked "asset").
 | `pickerOneCopy` / `pickerCopies` | `1 copy` / `{count} copies` | an owned peg |
 | `pickerLocked` | `Locked` | a locked peg / weapon |
 | `pickerUnlockOn` | `Unlocks at dawn, night {night}` | a locked peg (same family as the approved `pegUnlocked`: "earned at dawn, night {night}") |
-| `labelWeaponPickerTitle` | `WEAPONS` | weapon picker title |
+| `stonePieces` / `stonePoints` / `stoneSize` / `stoneWeight` / `stonePile` / `stonePerHour` | `PIECES` / `POINTS` / `SIZE` / `WEIGHT` / `PILE` / `PER HOUR` | the stone choice's six bars (#159) |
+| `stoneLocked` | `?` | the sign under a locked sack (#159) |
+| `labelWeaponPickerTitle` | `WEAPONS` | not shown since #159 (nor are the weapon rows' texts below) |
 | `labelEquipped` | `Equipped` | tag on the weapon the pig throws |
 | (reused) `stoneCount` | asset: `{count} stones` | a weapon's detail |
 | (reused) `nextEvolution` | asset: `evolves at {stones}` (code default `next: {stones} · evolve`) | a weapon's note |

@@ -231,6 +231,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #147 Copy art round 4 in, run Piglings ▸ Test build ▸ Set up open scene, check the room and the roof pile, commit scene, assets, pictures and `.meta`, capture.
 - [x] ☁ #153 The wall choice on a hoist, cloud half (Yam, 2026-12-26): `SliceHoist`, `HoistPiece`, `HoistLayout`, `HoistTool`; `SlicePicker`'s tray is gone. CoreCheck.
   - [ ] 🖥 #153 Copy art round 5 in, run Piglings ▸ Test build ▸ Set up open scene, choose walls on nights 1, 9 and the 5-floor night, tune `Slice hoist`, commit scene, pictures and `.meta`, capture.
+- [x] ☁ #159 The stone choice in the barn, cloud half (Yam loved sketch round 2, 2026-12-26): `StoneChoice`, `StoneStage`, `StoneRow`, `StoneHeap`, `StoneFacts`, `StoneChoiceView`, `StagePainter`, `StoneChoiceTool`; the WEAPONS panel is gone. Gravel's own drawings and trails. The pig's arms go up when he cheers (`PigArms`). CoreCheck.
+  - [ ] 🖥 #159 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, choose stone and gravel, play a night with gravel, touch the pig, commit scene, assets, pictures, normal maps and `.meta`, delete the `.meta` of the three removed scripts, capture.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

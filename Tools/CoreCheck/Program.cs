@@ -41,6 +41,7 @@ static void Main(){
  BalanceChecks();
  PolishChecks();
  HoistChecks();
+ StoneChoiceChecks();
  LightingChecks();
  BarnHubChecks();
  DrumAndMoonChecks();

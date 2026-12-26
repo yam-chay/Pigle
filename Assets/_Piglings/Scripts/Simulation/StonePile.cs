@@ -273,6 +273,7 @@ namespace Piglings.Simulation
         {
             var spot = Spot(index);
             stone.transform.rotation = Quaternion.Euler(0f, 0f, spot.Turn);
+            stone.Variant = index;
             stone.ApplyLevel(session.Weapon, _shownLevel, spot.Size);
         }
 
