@@ -73,6 +73,7 @@ namespace Piglings.Presentation
         private FxSprites _fx;
 
         private BlastFlash _flash;
+        private WallComboFx _walls;   // what a wall adds to its peg (#149)
 
         private void Awake()
         {
@@ -83,6 +84,7 @@ namespace Piglings.Presentation
         // Start, not Awake: the session's bus and state are created in its Awake.
         private void Start()
         {
+            _walls = new WallComboFx(session, board, _fx, transform, fxMaterial);
             BindSockets();
             board.Rebuilt += BindSockets;
             session.Bus.Subscribe<PegPlaced>(OnPegPlaced);
@@ -127,6 +129,7 @@ namespace Piglings.Presentation
             _flash?.Dispose();
             if (board != null) board.Rebuilt -= BindSockets;
             if (session == null || session.Bus == null) return;
+            _walls?.Dispose();
             session.Bus.Unsubscribe<PegPlaced>(OnPegPlaced);
             session.Bus.Unsubscribe<PegMerged>(OnPegMerged);
             session.Bus.Unsubscribe<PegSocketSet>(OnPegSocketSet);
@@ -285,6 +288,7 @@ namespace Piglings.Presentation
                 Pop(s);
                 Hop(s);
             }
+            _walls?.Update(Time.deltaTime);
             _fx.Update(Time.deltaTime);
             _flash.Update(Time.deltaTime);
         }

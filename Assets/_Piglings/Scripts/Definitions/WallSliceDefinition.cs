@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace Piglings.Definitions
 {
-    /// <summary>What a slice does on top of being a wall. Only the data slot for now: wood / straw / brick come later.</summary>
-    public enum SliceEffect { None }
-
     /// <summary>
     /// One 1.6-unit slice of the tower (GDD: the barn is built from slices, bottom → top). A night lists its slices;
     /// TowerBuilder stacks them and puts a Hold at each layout point. The default layout is the one the original scene's
@@ -39,8 +36,8 @@ namespace Piglings.Definitions
         };
         [Tooltip("The holds' physics material (how balls bounce off this slice). Empty = the Hold prefab's own.")]
         [SerializeField] private PhysicsMaterial2D holdMaterial;
-        [Tooltip("Not used yet: wood / straw / brick effects come later.")]
-        [SerializeField] private SliceEffect effect = SliceEffect.None;
+        [Tooltip("What it adds when its partner peg fires on it (#149). Every hit still knocks, with or without it.")]
+        [SerializeField] private WallCombo combo = new WallCombo();
 
         public string Id => id;
         public Sprite Sprite => sprite;
@@ -62,6 +59,6 @@ namespace Piglings.Definitions
             return wide;
         }
         public PhysicsMaterial2D HoldMaterial => holdMaterial;
-        public SliceEffect Effect => effect;
+        public WallCombo Combo => combo;
     }
 }

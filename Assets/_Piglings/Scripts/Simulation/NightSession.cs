@@ -309,8 +309,12 @@ namespace Piglings.Simulation
         /// publish the facts; the result says what to do physically. <paramref name="y"/>: how high the hitter is (a gravity
         /// peg only lifts what is below the golden line).
         /// </summary>
-        public PegHitResult HitPeg(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float y) =>
-            _pegEffects.Hit(socket, hitter, hitterId, chain, Time.time, y < GoldenLineY);
+        public PegHitResult HitPeg(int socket, PegHitter hitter, GameId hitterId, ChainId chain, float y, WallSliceDefinition wall = null) =>
+            _pegEffects.Hit(socket, hitter, hitterId, chain, Time.time, y < GoldenLineY, RuleOf(wall));
+
+        // Read at every hit, so a value changed on the wall's asset during play counts at once.
+        private static WallRule RuleOf(WallSliceDefinition wall) => wall == null || !wall.Combo.on ? default
+            : new WallRule(wall.Combo.reaction, wall.Combo.partner, wall.Combo.anyTouch, wall.Combo.pieces, wall.Combo.maxPerChain);
 
         private DangerZone _goldenLine;
 

@@ -435,6 +435,42 @@ namespace Piglings.Events
         }
     }
 
+    /// <summary>What a wall adds when its partner peg fires on it (#149). Saved by number in the wall assets: add new ones at the end.</summary>
+    public enum WallReaction { None, Burn, ThrowPieces }
+
+    /// <summary>
+    /// A wall answered its partner peg (#149): straw burns, wood throws splinters, brick throws bricks. Published by the Rules
+    /// right after the peg's own event. Source is the hitter its victims are credited to: the bomb's explosion for a burning
+    /// floor, a new id for thrown pieces. ByTouchAlone: the peg's own effect did not fire (a wolfbot on a needle), so this is
+    /// the peg's trigger.
+    /// </summary>
+    public readonly struct WallReacted
+    {
+        public readonly int Socket; public readonly WallReaction Reaction; public readonly string PegId; public readonly int Level;
+        public readonly ChainId Chain; public readonly GameId Source; public readonly PegHitter Trigger; public readonly GameId TriggerId;
+        public readonly int VictimDepth; public readonly bool ByTouchAlone;
+        public WallReacted(int socket, WallReaction reaction, string pegId, int level, ChainId chain, GameId source, PegHitter trigger,
+                           GameId triggerId, int victimDepth, bool byTouchAlone)
+        {
+            Socket = socket; Reaction = reaction; PegId = pegId; Level = level; Chain = chain; Source = source; Trigger = trigger;
+            TriggerId = triggerId; VictimDepth = victimDepth; ByTouchAlone = byTouchAlone;
+        }
+    }
+
+    /// <summary>A piece of the wall (a splinter, a brick) is in the air: its chain waits for it. Published by the piece (Simulation).</summary>
+    public readonly struct WallPieceLaunched
+    {
+        public readonly ChainId Chain; public readonly GameId Piece;
+        public WallPieceLaunched(ChainId chain, GameId piece) { Chain = chain; Piece = piece; }
+    }
+
+    /// <summary>...and out of play again.</summary>
+    public readonly struct WallPieceRemoved
+    {
+        public readonly ChainId Chain; public readonly GameId Piece;
+        public WallPieceRemoved(ChainId chain, GameId piece) { Chain = chain; Piece = piece; }
+    }
+
     /// <summary>A spent Bomb has recharged (its cooldown ran out while the wall was moving): it can go off again.</summary>
     public readonly struct PegRecharged
     {

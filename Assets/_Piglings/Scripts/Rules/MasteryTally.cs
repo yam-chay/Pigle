@@ -51,6 +51,7 @@ namespace Piglings.Rules
             _bus.Subscribe<StoneSplit>(OnSplit);
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Subscribe<BombExploded>(OnBombExploded);
+            _bus.Subscribe<WallReacted>(OnWallReacted);
             _bus.Subscribe<PegBounced>(OnPegBounced);
             _bus.Subscribe<PegGravityFlipped>(OnPegGravityFlipped);
             _bus.Subscribe<RobotSwept>(OnSwept);
@@ -67,6 +68,7 @@ namespace Piglings.Rules
             _bus.Unsubscribe<StoneSplit>(OnSplit);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Unsubscribe<BombExploded>(OnBombExploded);
+            _bus.Unsubscribe<WallReacted>(OnWallReacted);
             _bus.Unsubscribe<PegBounced>(OnPegBounced);
             _bus.Unsubscribe<PegGravityFlipped>(OnPegGravityFlipped);
             _bus.Unsubscribe<RobotSwept>(OnSwept);
@@ -113,10 +115,23 @@ namespace Piglings.Rules
         private void OnBombExploded(BombExploded e)
         {
             Trigger(e.PegId, e.Level);
-            _explosionPegs[e.Explosion] = e.PegId;
+            Credit(e.Explosion, e.PegId, e.Trigger, e.TriggerId);
+        }
+
+        // A wall's answer to its peg (#149) is credited like a bomb: the peg gets the knocks, and the stone gets the hits when it
+        // was the stone that set it off. The peg already counted its own trigger, unless only the wall answered.
+        private void OnWallReacted(WallReacted e)
+        {
+            if (e.ByTouchAlone) Trigger(e.PegId, e.Level);
+            Credit(e.Source, e.PegId, e.Trigger, e.TriggerId);
+        }
+
+        private void Credit(GameId source, string pegId, PegHitter trigger, GameId triggerId)
+        {
+            _explosionPegs[source] = pegId;
             // _weapons only holds stones that count (a piece whose split didn't count isn't in it), so this one lookup
             // is the whole rule: the stone or a counted piece → the stone's hits; a ball → nothing.
-            if (e.Trigger == PegHitter.Stone && _weapons.TryGetValue(e.TriggerId, out var weapon)) _explosionWeapons[e.Explosion] = weapon;
+            if (trigger == PegHitter.Stone && _weapons.TryGetValue(triggerId, out var weapon)) _explosionWeapons[source] = weapon;
         }
 
         private void OnPieceLaunched(StonePieceLaunched e)
