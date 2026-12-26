@@ -58,12 +58,23 @@ namespace Piglings.Presentation
         [Tooltip("Its hop × Visuals ▸ Picking ▸ Hop Height. 0 = it stays (the pegboard: its pegs hop instead).")]
         [SerializeField, Min(0f)] private float hop = 1f;
 
+        [Header("The pig's answer (spot Pig): two jumps, arms up")]
+        [Tooltip("The first jump (world units; the second is a bit over half of it) and how long it all takes.")]
+        [SerializeField, Min(0f)] private float cheerHeight = 0.24f;
+        [SerializeField, Min(0.1f)] private float cheerSeconds = 1.1f;
+        [Tooltip("How far he squashes before a jump and stretches in it (0.12 = 12%).")]
+        [SerializeField, Range(0f, 0.4f)] private float cheerSquash = 0.12f;
+        [Tooltip("How far the arms swing up (degrees).")]
+        [SerializeField, Range(0f, 180f)] private float cheerArms = 125f;
+
         [Header("Sparkles while hovered")]
         [SerializeField] private Sprite sparkle;   // fx_sparkle
         [SerializeField, Min(0f)] private float sparklesPerSecond = 6f;
         [SerializeField] private FxMotion sparkleMotion = new FxMotion { seconds = 0.6f, startScale = 0.25f, endScale = 0.1f, rise = 0.25f, spin = 90f };
 
         private Vector3 _restPosition, _restScale;
+        private Transform _armRight, _armLeft;      // the pig's (null on the other spots): his idle doesn't move them, so their rest is fixed
+        private Quaternion _armRightRest, _armLeftRest;
         private float _hover, _hoverVelocity, _sparkleDue, _calling = 1f;
         private float _pickedAt = float.NegativeInfinity;   // unscaled time of the last choice
         private float _calledAt = float.NegativeInfinity;   // a press hit nothing: "touch me" (#148)
@@ -83,6 +94,12 @@ namespace Piglings.Presentation
             if (pile == null) return;
             _restPosition = pile.localPosition;
             _restScale = pile.localScale;
+            if (spot == BarnSpot.Pig)
+                foreach (var part in pile.GetComponentsInChildren<Transform>(true))
+                {
+                    if (part.name == "arm_R_upper_1") { _armRight = part; _armRightRest = part.localRotation; }
+                    else if (part.name == "arm_L_upper_1") { _armLeft = part; _armLeftRest = part.localRotation; }
+                }
             if (!ownOutline || glow == null) return;
             if (silhouetteShader == null)
             {
@@ -110,7 +127,7 @@ namespace Piglings.Presentation
             interaction.EmptyTouched -= OnEmptyTouched;
         }
 
-        // The pig opens nothing (#148): he answers with a hop. The others answer by opening.
+        // The pig opens nothing yet (his own menu is still being designed): he cheers. The others answer by opening.
         private void OnTouched(BarnSpot touched) { if (touched == spot && spot == BarnSpot.Pig) OnPicked(0); }
         private void OnEmptyTouched() => _calledAt = Time.time;
 
@@ -136,8 +153,10 @@ namespace Piglings.Presentation
             if (pile != null)
             {
                 float hopped = session != null ? session.Visuals.Picking.HopAt(Time.unscaledTime - _pickedAt) * hop : 0f;
+                float squash = 0f;
+                if (spot == BarnSpot.Pig) Cheer(Time.unscaledTime - _pickedAt, out hopped, out squash);
                 pile.localPosition = _restPosition + Vector3.up * (lift * _hover + hopped);
-                pile.localScale = _restScale * size;
+                pile.localScale = Vector3.Scale(_restScale * size, new Vector3(1f - squash * 0.7f, 1f + squash, 1f));
             }
             if (_rims != null) FollowOutline(size);
             if (glow != null)
@@ -156,6 +175,34 @@ namespace Piglings.Presentation
                 Sparkle();
             }
             _fx.Update(Time.deltaTime);
+        }
+
+        // Down, a jump, down, a smaller jump, and still. Squash: below 0 = low and wide, above = long and thin.
+        private void Cheer(float since, out float height, out float squash)
+        {
+            float t = since / cheerSeconds;
+            bool on = t >= 0f && t < 1f;
+            height = squash = 0f;
+            if (on)
+            {
+                if (t < 0.14f) squash = -Mathf.Sin(t / 0.14f * Mathf.PI);
+                else if (t < 0.5f) Jump((t - 0.14f) / 0.36f, 1f, ref height, ref squash);
+                else if (t < 0.6f) squash = -Mathf.Sin((t - 0.5f) / 0.1f * Mathf.PI);
+                else if (t < 0.88f) Jump((t - 0.6f) / 0.28f, 0.55f, ref height, ref squash);
+                else squash = -0.4f * Mathf.Sin((t - 0.88f) / 0.12f * Mathf.PI);
+                height *= cheerHeight;
+                squash *= cheerSquash;
+            }
+            float up = on ? Mathf.SmoothStep(0f, 1f, t / 0.2f) * Mathf.SmoothStep(0f, 1f, (1f - t) / 0.15f) : 0f;
+            float wave = up * (cheerArms + 12f * Mathf.Sin(since * 22f));
+            if (_armRight != null) _armRight.localRotation = _armRightRest * Quaternion.Euler(0f, 0f, -wave);
+            if (_armLeft != null) _armLeft.localRotation = _armLeftRest * Quaternion.Euler(0f, 0f, wave);
+        }
+
+        private static void Jump(float t, float share, ref float height, ref float squash)
+        {
+            height = share * 4f * t * (1f - t);
+            squash = share * 0.6f * Mathf.Abs(1f - 2f * t);
         }
 
         // The glow for this step of the loop, made the first time the step comes round (LateUpdate: the Animator has posed the

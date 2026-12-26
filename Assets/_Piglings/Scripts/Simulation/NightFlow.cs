@@ -329,7 +329,7 @@ namespace Piglings.Simulation
                 case BarnSpot.PegShelf: if (pegPicker != null) SetState(FlowState.PegPicker); break;
                 case BarnSpot.Stones: if (weaponPicker != null) SetState(FlowState.WeaponPicker); break;
                 case BarnSpot.Cord: OpenSky(); break;
-                case BarnSpot.Pig: break;      // he only answers (his hop is the view's): the night is behind the cord (#148)
+                case BarnSpot.Pig: break;      // he only cheers (the view's) until his own menu exists: the night is behind the cord (#148)
             }
         }
 
