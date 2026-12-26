@@ -31,7 +31,8 @@ namespace Piglings.EditorTools
         }
 
         // The free part: the board ends at 0.227 of the picture, the moon's halo starts at about 0.88.
-        private static readonly Number[] Place = { new Number("nightFreeFrom", 0f, 0.25f), new Number("nightFreeTo", 1f, 0.84f), new Number("nightFill", 0f, 0.5f) };
+        private static readonly Number[] Place = { new Number("nightFreeFrom", 0f, 0.25f), new Number("nightFreeTo", 1f, 0.84f), new Number("nightFill", 0f, 0f) };
+        private const float TriedFill = 0.5f;   // tried on 2026-12-26: it cut the ground floor, and the whole barn has to be in the picture (Yam)
         private static readonly Number[] Sky = { new Number("nightSkyShare", 0.15f, 0.015f) };
         private static readonly Number[] Popups = { new Number("chainUnderStars", 0.234f, 0.06f), new Number("chainRightOpen", 0.96f, 0.885f), new Number("chainMinFontSize", 0.8f, 0.6f) };
         private static readonly Number[] Sizes = { new Number("haloSize", 210f, 170f), new Number("haloGrows", 90f, 60f), new Number("haloStrength", 0.6f, 0.45f) };
@@ -66,6 +67,7 @@ namespace Piglings.EditorTools
             var camera = new SerializedObject(director);
             // The barn's place and the fill go together: 0 may be a Fill somebody chose, but not with the barn's place from before.
             if (!fills || Place.Take(2).All(n => Same(camera, n.Field, n.Before))) foreach (var n in Place) Set(camera, n, fills, force: true);
+            else if (Same(camera, "nightFill", TriedFill)) camera.FindProperty("nightFill").floatValue = 0f;
             foreach (var n in Sky) Set(camera, n, fills, force: !fills);
             if (!fills) camera.FindProperty("nightFloorsCut").intValue = 1;
             camera.ApplyModifiedProperties();
