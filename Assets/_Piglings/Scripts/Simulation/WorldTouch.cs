@@ -18,8 +18,8 @@ namespace Piglings.Simulation
     ///  - The arrow is always there only in a close-up (the drum, the stones, the tower), and leads back to the barn. Elsewhere it waits until
     ///    nobody has touched anything for a while, then points at the thing itself: the cord in the barn, the moon in the sky.
     ///  - Esc goes toward the barn. Enter goes forward: it pulls the cord, and held down it holds the moon. Left and right move the moon.
-    ///  - After the night a touch skips a won night's end to its last picture; then the barn is touched to go in. After a loss the moon is touched to
-    ///    try again (a tap: this one is no accident) and the barn to go home, with a small arrow for that.
+    ///  - After the night a touch goes on to the next step, up to the night's summary (#154); there the barn is touched to go in. After a loss the
+    ///    moon is touched to try again at any moment (a tap: this one is no accident), with a small arrow on the barn for going home.
     /// What each state allows is FlowSteps'. Simulation, because a press changes what's running; FloatingArrowView draws it.
     /// </summary>
     public sealed class WorldTouch : MonoBehaviour
@@ -40,8 +40,7 @@ namespace Piglings.Simulation
         [SerializeField] private Vector2 atTower = new Vector2(0.5f, 0.085f);
 
         [Header("After the night (#148)")]
-        [Tooltip("A lost night's small arrow toward the barn: where (shares of the picture), and its size × the other's.")]
-        [SerializeField] private Vector2 toBarn = new Vector2(0.5f, 0.10f);
+        [Tooltip("A lost night's small arrow over the barn's doors: its size × the other's.")]
         [SerializeField, Range(0.2f, 1f)] private float smallArrow = 0.7f;
         [Tooltip("Touches this soon after a step has begun don't count: they were meant for the one before (seconds).")]
         [SerializeField, Min(0f)] private float lateTouchSeconds = 0.4f;
@@ -112,15 +111,15 @@ namespace Piglings.Simulation
         private void AfterNight(Pointer pointer)
         {
             bool pressed = pointer.press.wasPressedThisFrame && flow.StateSeconds >= lateTouchSeconds;
-            if (!flow.CanChoose)
-            {
-                if (pressed) flow.Skip();      // a loss, or the last picture on its way: nothing happens
-                return;
-            }
             Vector2 point = cam.ScreenToWorldPoint(pointer.position.ReadValue());
             var on = ThingAt(point);
-            OnNightMoon = on == Thing.Moon;
-            if (pressed) { _pressed = on; if (on == Thing.None) CallArrow(); }
+            OnNightMoon = on == Thing.Moon && flow.CanTryAgain;
+            if (pressed)
+            {
+                _pressed = OnNightMoon || flow.CanGoIn ? on : Thing.None;
+                if (!OnNightMoon && !flow.CanGoIn) flow.Skip();      // the next step, or the whole page at once
+                else if (on == Thing.None) CallArrow();
+            }
             if (!pointer.press.wasReleasedThisFrame) return;
             var chosen = _pressed == on ? on : Thing.None;
             _pressed = Thing.None;
@@ -151,8 +150,8 @@ namespace Piglings.Simulation
             if (keys.escapeKey.wasPressedThisFrame)
             {
                 if (!after) flow.BackToBarn();
-                else if (flow.CanChoose) flow.GoHome();
-                else flow.Skip();
+                else if (flow.CanGoIn) flow.GoHome();
+                else if (flow.StateSeconds >= lateTouchSeconds) flow.Skip();
                 return;
             }
 
@@ -161,9 +160,9 @@ namespace Piglings.Simulation
             if (after)
             {
                 if (!pressed || flow.StateSeconds < lateTouchSeconds) return;
-                if (!flow.CanChoose) flow.Skip();
-                else if (FlowSteps.Forward(flow.State, flow.Lost) == ForwardStep.TryAgain) flow.TryAgain();
-                else flow.GoHome();
+                if (flow.CanTryAgain) flow.TryAgain();
+                else if (flow.CanGoIn) flow.GoHome();
+                else flow.Skip();
                 return;
             }
             var forward = FlowSteps.Forward(flow.State);
@@ -185,7 +184,8 @@ namespace Piglings.Simulation
             _arrow.Size = arrowHeight * tall;
             var when = FlowSteps.Arrow(flow.State, flow.Lost);
             _arrow.Shown = !flow.CameraMoving && !flow.TowerChanging && FlowSteps.ArrowShows(when, Time.unscaledTime - _quietSince, arrowAfterSeconds);
-            _small.Shown = _arrow.Shown && flow.State == FlowState.PostRun;
+            if (flow.State == FlowState.Summary && !flow.CanGoIn) _arrow.Shown = false;      // still being written
+            _small.Shown = _arrow.Shown && flow.State == FlowState.Summary && flow.Lost;
             if (when == ArrowWhen.Never) return;      // it fades where it stood
             _arrow.Up = false;
             switch (flow.State)
@@ -199,7 +199,7 @@ namespace Piglings.Simulation
                         _arrow.At = new Vector2(cord.center.x, cord.min.y + cord.size.x + _arrow.Size * 0.65f);
                     else _arrow.Shown = false;
                     break;
-                case FlowState.PostRun:
+                case FlowState.Summary when flow.Lost:
                     // A loss: under the night's moon, pointing up at it, and the small one home.
                     if (NightMoon != null)
                     {
@@ -208,12 +208,11 @@ namespace Piglings.Simulation
                         _arrow.Up = true;
                     }
                     else _arrow.Shown = false;
-                    _small.At = InPicture(toBarn);
                     _small.Size = _arrow.Size * smallArrow;
+                    _small.At = OverDoors(_small.Size);
                     break;
-                case FlowState.Home:
-                    // Over the open doors.
-                    _arrow.At = new Vector2(tower != null ? tower.CentreX : 0f, 2.6f + _arrow.Size * 0.5f);
+                case FlowState.Summary:
+                    _arrow.At = OverDoors(_arrow.Size);
                     break;
                 case FlowState.NightMap:
                     // Under the moon, pointing up at it.
@@ -226,6 +225,8 @@ namespace Piglings.Simulation
                     break;
             }
         }
+
+        private Vector2 OverDoors(float size) => new Vector2(tower != null ? tower.CentreX : 0f, 2.6f + size * 0.5f);
 
         private Vector2 InPicture(Vector2 share) => cam.ViewportToWorldPoint(new Vector3(share.x, share.y, -cam.transform.position.z));
     }

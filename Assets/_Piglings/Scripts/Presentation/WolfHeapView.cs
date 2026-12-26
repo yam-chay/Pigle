@@ -61,7 +61,7 @@ namespace Piglings.Presentation
         {
             if (flow == null || session == null) return;
             bool shown = flow.Won && flow.Report != null && flow.Report.WolvesTonight > 0
-                         && (flow.State == FlowState.Home || flow.State == FlowState.Descending);
+                         && (flow.State == FlowState.Home || flow.State == FlowState.Summary || flow.State == FlowState.Descending);
             if (!shown) { if (_root != null && _root.gameObject.activeSelf) _root.gameObject.SetActive(false); return; }
             if (_root == null) Make();
             _seconds += Time.deltaTime;
@@ -77,8 +77,10 @@ namespace Piglings.Presentation
             foreach (var sr in _parts) { var c = sr.color; c.a = seen; sr.color = c; }
             foreach (var text in _words) text.alpha = seen;
             float up = Mathf.Clamp01((_seconds - from - _heap.Count * apart) / 0.25f);
-            _sign.gameObject.SetActive(up > 0f);
-            _sign.localScale = new Vector3(1f, up + 0.12f * Mathf.Sin(up * Mathf.PI), 1f);
+            // Too small to read from the summary's picture (#154): it folds away.
+            float stands = 1f - Mathf.Clamp01(flow.SummaryShown * 2f);
+            _sign.gameObject.SetActive(up > 0f && stands > 0f && flow.State != FlowState.Descending);
+            _sign.localScale = new Vector3(1f, (up + 0.12f * Mathf.Sin(up * Mathf.PI)) * stands, 1f);
         }
 
         private void Make()

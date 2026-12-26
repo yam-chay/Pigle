@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Piglings.Events;
+using Piglings.Runtime;
 
 namespace Piglings.Meta
 {
@@ -37,6 +38,16 @@ namespace Piglings.Meta
             if (!dawn || string.IsNullOrEmpty(nightId)) return;
             Profile.Dawns.TryGetValue(nightId, out int n);
             Profile.Dawns[nightId] = AddClamped(n, 1);
+        }
+
+        /// <summary>How the night went, both outcomes, in the place of the time before (#154). Call it once the night has ended.</summary>
+        public void RecordLastNight(string nightId, NightState state)
+        {
+            if (string.IsNullOrEmpty(nightId) || state == null) return;
+            var last = new LastNight { Won = state.Result == NightResult.Won, StonesLeft = state.StonesLeft, Hour = state.Hour };
+            for (int i = 0; i < System.Math.Max(state.Hour, state.Hours.Count); i++)
+                last.Stones.Add(i < state.Hours.Count ? state.Hours[i].Throws + state.Hours[i].Stolen : 0);
+            Profile.LastNights[nightId] = last;
         }
 
         /// <summary>

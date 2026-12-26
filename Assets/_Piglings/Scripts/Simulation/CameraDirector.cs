@@ -15,6 +15,7 @@ namespace Piglings.Simulation
         Pig,        // the pig: the night map (#108)
         Roof,       // the roof, close: tonight's stones and pegs land there (#148)
         Home,       // the whole barn from the ground up, with sky over it: the end of a won night (#148)
+        Summary,    // the whole barn, small under a big sky: the night's summary is written there (#154)
     }
 
     /// <summary>
@@ -93,6 +94,11 @@ namespace Piglings.Simulation
         [SerializeField] private float homeBottomY = -0.7f;
         [SerializeField, Range(0f, 0.5f)] private float homeSkyShare = 0.2f;
 
+        [Header("The night's summary (#154)")]
+        [Tooltip("The shares of the picture kept free over the barn's roof and under the ground. The page (SummaryPage) is laid out for these.")]
+        [SerializeField, Range(0f, 0.6f)] private float summarySkyShare = 0.43f;
+        [SerializeField, Range(0f, 0.3f)] private float summaryGroundShare = 0.10f;
+
         [Header("Picker spots in the barn (#107)")]
         [SerializeField] private SpotFrame pegShelfSpot = new SpotFrame();
         [SerializeField] private SpotFrame stonesSpot = new SpotFrame();
@@ -150,6 +156,7 @@ namespace Piglings.Simulation
                 case CameraFrame.Pig: return SpotPose(pigSpot);
                 case CameraFrame.Roof: return tower != null && tower.SliceCount > 0 ? new CameraPose(tower.TopY + roofAboveTop, roofSize) : NightPose();
                 case CameraFrame.Home: return tower != null && tower.SliceCount > 0 ? CameraFraming.Night(homeBottomY, tower.TopY + towerAboveTop, homeSkyShare) : NightPose();
+                case CameraFrame.Summary: return tower != null && tower.SliceCount > 0 ? CameraFraming.Summary(tower.TopY + towerAboveTop, summarySkyShare, summaryGroundShare) : NightPose();
                 default: return NightPose();
             }
         }
@@ -306,6 +313,7 @@ namespace Piglings.Simulation
         [ContextMenu("Show frame/Stones")] private void ShowStones() => DebugShow(CameraFrame.Stones);
         [ContextMenu("Show frame/Roof")] private void ShowRoof() => DebugShow(CameraFrame.Roof);
         [ContextMenu("Show frame/Home")] private void ShowHome() => DebugShow(CameraFrame.Home);
+        [ContextMenu("Show frame/Summary")] private void ShowSummary() => DebugShow(CameraFrame.Summary);
         [ContextMenu("Show frame/Pig")] private void ShowPig() => DebugShow(CameraFrame.Pig);
 
         private void DebugShow(CameraFrame frame)

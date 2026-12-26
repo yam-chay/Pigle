@@ -303,6 +303,7 @@ namespace Piglings.Rules
 
         private void OnThrow(ThrowReleased e)
         {
+            HourStatsFor(_state.Hour).Throws++;
             if (_state.StonesLeft > 0) ChangeStones(-1, StoneChange.Thrown, GameId.None);
             else UpdateCanThrow();
         }
@@ -375,6 +376,7 @@ namespace Piglings.Rules
             // flight decides the night). Taking the last stone with nothing in flight is the loss.
             if (_state.StonesLeft <= 0) return;
             _state.StonesStolen++;
+            HourStatsFor(_state.Hour).Stolen++;
             ChangeStones(-1, StoneChange.Stolen, e.Robot);
             CheckSettled();
         }

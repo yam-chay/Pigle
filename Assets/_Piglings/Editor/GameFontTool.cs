@@ -226,6 +226,7 @@ namespace Piglings.EditorTools
         // The numbers over the wall, and the big words of the night's end (#148; NightLoopTool names them): the shout, and what the dawn opened.
         private static bool OnThePicture(TMP_Text text) =>
             text.GetComponentInParent<ScorePopup>(true) != null || text.name == "Shout"
+            || (text.name != "Try next" && text.GetComponentInParent<NightSummaryView>(true) != null)      // #154: all but the plank's sentence
             || (text.name == "Name" && text.transform.parent != null && text.transform.parent.GetComponent<DawnGiftView>() != null);
 
         // "+1 stone" over the roof is made in code, so it asks for the outline by reference.
