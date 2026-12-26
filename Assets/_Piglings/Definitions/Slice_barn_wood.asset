@@ -15,6 +15,9 @@ MonoBehaviour:
   id: barn_wood
   sprite: {fileID: 21300000, guid: e9d684860622e634ab29a8eeecdccf3d, type: 3}
   otherSideSprite: {fileID: 21300000, guid: 04806ff432315defbda251eceb046e6c, type: 3}
+  choiceSprite: {fileID: 21300000, guid: 3cbf725386c1fd947bc616a269e6d319, type: 3}
+  choiceHoverSprite: {fileID: 21300000, guid: 8dd9628cc7c17af40b582813f83df8b6, type: 3}
+  choiceLockedSprite: {fileID: 21300000, guid: c9281006939ade743ba79e9cda4429ab, type: 3}
   holds:
   - {x: -1.1, y: 1.12}
   - {x: 0, y: 1.12}

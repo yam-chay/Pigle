@@ -87,6 +87,17 @@ MonoBehaviour:
   dangerWarningMaxBoost: 1.2
   dangerWarningPulseSpeed: 2.5
   dangerWarningPulseDepth: 0.5
+  lineOffShare: 0
+  lineOnSeconds: 0.08
+  lineOffSeconds: 0.35
+  lineOffColour: {r: 0.78, g: 0.62, b: 0.42, a: 0.85}
+  lineLitColour: {r: 1, g: 0.3, b: 0.12, a: 0.95}
+  lineCoreColour: {r: 1, g: 0.86, b: 0.62, a: 1}
+  lineCoreHeight: 0.4
+  lineFlareSeconds: 0.45
+  lineFlareBoost: 2.2
+  lineFlareAtLine: 0.5
+  lineFlareMinGap: 0.4
   comboFlashOn: 1
   comboMilestones: 060000000a000000
   comboTierStrength:
@@ -112,6 +123,78 @@ MonoBehaviour:
   - 2
   comboScreenFlashLayer: PopUp
   comboScreenFlashOrder: -100
+  chainEndStyle: 5
+  chainEndDangerDimming: 0.25
+  chainEndAtDawn: 1
+  comboPulseMinGap: 0.5
+  subtleWorldBoostShare: 0.25
+  subtleFloorLineShare: 0.5
+  comboCloseRisePower: 2
+  comboCloseGrowthCap: 1.3
+  comboCloseGrowthRobots: 10
+  comboEdgeColour: {r: 1, g: 0.8, b: 0.4, a: 1}
+  chainEndEdgeAlpha:
+  - 0.32
+  - 0.42
+  chainEndEdgeBand: 0.25
+  comboEdgeShape: 5
+  comboEdgeSoftness: 1.6
+  comboEdgeOpenScale: 1.4
+  comboEdgeAttack: 0.22
+  comboEdgeHold: 0.12
+  comboEdgeRelease: 0.7
+  comboEdgeOrder: -101
+  fountainPieces: 0
+  fountainColours:
+  - {r: 1, g: 0.84, b: 0.42, a: 1}
+  - {r: 1, g: 0.95, b: 0.78, a: 1}
+  - {r: 0.72, g: 0.85, b: 0.98, a: 1}
+  fountainPiecesPerRobot:
+  - 3
+  - 5
+  fountainMaxPieces: 100
+  fountainHeight:
+  - 0.34
+  - 0.52
+  fountainSideReach:
+  - 0.2
+  - 0.25
+  fountainPieceScale:
+  - 0.034
+  - 0.05
+  fountainGravity: 2.2
+  fountainBurstDelay: 0
+  fountainStagger: 0.12
+  fountainSpin: 420
+  fountainGlowColour: {r: 1, g: 0.88, b: 0.55, a: 0.85}
+  fountainGlowWidth:
+  - 0.2
+  - 0.32
+  fountainGlowRelease: 0.35
+  fountainOrder: -98
+  comboWaveColour: {r: 1, g: 0.92, b: 0.66, a: 1}
+  comboWaveAlpha:
+  - 0.55
+  - 0.8
+  comboWaveStartRadius: 0.3
+  comboWaveEndRadius:
+  - 2.8
+  - 4.5
+  comboWaveSeconds: 1
+  comboWaveRise: 0.08
+  comboWaveWidthStart: 0.3
+  comboWaveWidthEnd: 0.05
+  comboWaveSoftness: 0.6
+  comboWaveOrder: -99
+  comboWaveRenderer: 0
+  comboWaveSpriteWidths:
+  - 0.4
+  - 0.2
+  - 0.1
+  - 0.04
+  comboWaveWhenBombCaused: 1
+  comboWaveBombDelay: 0.25
+  comboTierBlendSeconds: 0.2
   comboFreezeOn: 0
   comboFreezeSeconds:
   - 0
@@ -128,6 +211,18 @@ MonoBehaviour:
   floorLineSize: {x: 4.4, y: 0.18}
   floorLineFalloff: 0.55
   floorLineNormalMapDistance: 1
+  wallShadowsOn: 1
+  wallShadowColour: {r: 0.02, g: 0.015, b: 0.03, a: 0.7}
+  wallShadowOffset: {x: 0.027000003, y: -0.045}
+  wallShadowAirOffset: {x: 0.065, y: -0.11}
+  wallShadowLiftSeconds: 0.15
+  wallShadowPegRadius: 0.113
+  wallShadowPegShare: 1
+  wallShadowInPlacement: 0.4
+  wallShadowLayer: Default
+  wallShadowOrder: -9
+  faceDark: {r: 0.161, g: 0.129, b: 0.184, a: 1}
+  faceTeeth: {r: 0.941, g: 0.91, b: 0.863, a: 1}
   normalMaps:
   - source: {fileID: 2800000, guid: 4589435be9789ca43a736cfdd88f4db5, type: 3}
     scale: 0.4
@@ -201,3 +296,19 @@ MonoBehaviour:
     scale: 1
     bevel: 14
     tones: 0.2
+  - source: {fileID: 2800000, guid: 8e445264f84ab8a42934631555edab95, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
+  - source: {fileID: 2800000, guid: 186a92d2289c23c48bc8de00dcc7b412, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
+  - source: {fileID: 2800000, guid: 11d955fa517bb1646a448b6a3bfe9384, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
+  - source: {fileID: 2800000, guid: b29cf6da34372ff4e8834e967703f0a4, type: 3}
+    scale: 1
+    bevel: 24
+    tones: 0.4
