@@ -352,6 +352,7 @@ namespace Piglings.Simulation
                     var hold = Instantiate(holdPrefab, look.transform);
                     hold.transform.localPosition = point;
                     if (slice.HoldMaterial != null && hold.TryGetComponent(out Collider2D collider)) collider.sharedMaterial = slice.HoldMaterial;
+                    hold.StandOn(slice, i);
                     Track(hold.gameObject, preview);
                 }
                 if (expectedHolds >= 0 && slice.Holds.Length != expectedHolds)

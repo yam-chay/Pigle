@@ -28,7 +28,7 @@ static void Main(){
  SaveChecks();
  PegEffectChecks();
  GravityPegChecks();
- WideBarnChecks();
+ WideBarnChecks(); WallComboChecks();
  SplitterChecks();
  BombChecks();
  CampaignChecks();

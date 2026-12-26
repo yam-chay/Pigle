@@ -14,6 +14,7 @@ namespace Piglings.Simulation
     /// stone / ball), a placed peg its effect.
     /// This does the physical half of what they decide: split the stone (Splitter), blow the climbing robots in range
     /// loose and push what's falling (Bomb), or flip the hitter's gravity (Gravity).
+    /// Then what the wall it is on adds (#149, WallAnswers).
     /// Its socket number and session come from PegBoard.Bind (NightSession calls it in Awake) — no lookups.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
@@ -24,6 +25,11 @@ namespace Piglings.Simulation
 
         public int Socket => _socket;
         public Collider2D Collider { get; private set; }
+
+        /// <summary>The wall it is on and which floor that is (0 = the lowest). Set by TowerBuilder. Null on a hold placed by hand.</summary>
+        public WallSliceDefinition Wall { get; private set; }
+        public int Floor { get; private set; }
+        public void StandOn(WallSliceDefinition wall, int floor) { Wall = wall; Floor = floor; }
 
         public void Bind(NightSession session, int socket)
         {
@@ -39,16 +45,18 @@ namespace Piglings.Simulation
             if (c.collider.TryGetComponent(out Throwable stone))
             {
                 if (!stone.InFlight) return;
-                var result = _session.HitPeg(_socket, PegHitter.Stone, stone.Id, stone.Chain, stone.transform.position.y);
+                var result = _session.HitPeg(_socket, PegHitter.Stone, stone.Id, stone.Chain, stone.transform.position.y, Wall);
                 if (result.Outcome == PegOutcome.Split) SplitStone(stone, result.NewPieces);
                 else if (result.Outcome == PegOutcome.Exploded) Explode(result, stone.Chain);
                 else if (result.Outcome == PegOutcome.Flipped && GravityHere(out var gravity, out int level)) stone.FallUp(gravity, level);
+                WallAnswers.Act(_session, this, result.Wall, stone.Chain, c.collider);
             }
             else if (c.collider.TryGetComponent(out RobotController robot) && robot.State == RobotState.Falling)
             {
-                var result = _session.HitPeg(_socket, PegHitter.Ball, robot.Id, robot.Chain, robot.transform.position.y);
+                var result = _session.HitPeg(_socket, PegHitter.Ball, robot.Id, robot.Chain, robot.transform.position.y, Wall);
                 if (result.Outcome == PegOutcome.Exploded) Explode(result, robot.Chain);
                 else if (result.Outcome == PegOutcome.Flipped && GravityHere(out var gravity, out int level)) robot.FallUp(gravity, level);
+                WallAnswers.Act(_session, this, result.Wall, robot.Chain, c.collider);
             }
         }
 
@@ -96,7 +104,7 @@ namespace Piglings.Simulation
         }
 
         // The gravity peg in this socket: its settings and level (the body flips itself, BodyLift).
-        private bool GravityHere(out GravityEffect gravity, out int level)
+        internal bool GravityHere(out GravityEffect gravity, out int level)
         {
             var placed = _session.State.Sockets[_socket];
             gravity = _session.FindPeg(placed.PegId)?.Settings as GravityEffect;
