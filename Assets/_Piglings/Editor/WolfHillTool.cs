@@ -85,6 +85,7 @@ namespace Piglings.EditorTools
             Fill(hill, ("definition", definition), ("material", unlit));
             Set(stars, ("hill", hill));
             problems += Wrap(roots, director, true);
+            OneWolf(roots, true);
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
@@ -110,9 +111,22 @@ namespace Piglings.EditorTools
             foreach (var stars in roots.SelectMany(r => r.GetComponentsInChildren<HourStarsView>(true))) Set(stars, ("hill", null));
             var director = roots.SelectMany(r => r.GetComponentsInChildren<CameraDirector>(true)).FirstOrDefault();
             if (director != null) Wrap(roots, director, false);
+            OneWolf(roots, false);
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
             Debug.Log("wolf's hill: off, and the board, the barn and the moon are back where they were. Test build ▸ Set up open scene would set it up again.");
+        }
+
+        // On a loss the stand-in wolf climbed to the chimney (WolfChimneyPlaceholder). With the wolf himself on the hill there would be two at once, so
+        // the stand-in rests while the hill is on. The flow keeps its own time, so the loss lasts as long either way.
+        private static void OneWolf(GameObject[] roots, bool hill)
+        {
+            foreach (var standIn in roots.SelectMany(r => r.GetComponentsInChildren<WolfChimneyPlaceholder>(true)))
+            {
+                if (standIn.enabled != hill) continue;
+                Undo.RecordObject(standIn, Step);
+                standIn.enabled = !hill;
+            }
         }
 
         // The board a little to the right and the barn's part of the picture with it. Only from exactly where they were; back only from exactly here.
