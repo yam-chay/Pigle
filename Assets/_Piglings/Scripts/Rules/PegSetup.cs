@@ -92,12 +92,20 @@ namespace Piglings.Rules
         public int ThrowsPerThreshold { get; }   // the seam for a future "+1 peg per threshold" upgrade
         public int SocketCount { get; }          // one per Hold; also the most pegs the wall can hold
 
+        private readonly WallRule[] _walls;      // by socket; shorter than SocketCount = the rest are red
+
+        /// <summary>The wall behind a socket (#149).</summary>
+        public WallRule WallAt(int socket) => socket >= 0 && socket < _walls.Length ? _walls[socket] : default;
+
         /// <summary>
         /// Loadout entries with the same id are added together; types past ShelfCapacity, nulls and counts
         /// below 1 are dropped (DroppedTypes says how many types didn't fit, so the caller can warn).
         /// </summary>
-        public PegSetup(IEnumerable<(PegType type, int count)> loadout = null, int throwsPerThreshold = 1, int socketCount = 0)
+        public PegSetup(IEnumerable<(PegType type, int count)> loadout = null, int throwsPerThreshold = 1, int socketCount = 0,
+                        IReadOnlyList<WallRule> walls = null)
         {
+            _walls = new WallRule[walls?.Count ?? 0];
+            for (int i = 0; i < _walls.Length; i++) _walls[i] = walls[i];
             ThrowsPerThreshold = throwsPerThreshold < 0 ? 0 : throwsPerThreshold;
             SocketCount = socketCount < 0 ? 0 : socketCount;
             if (loadout == null) return;

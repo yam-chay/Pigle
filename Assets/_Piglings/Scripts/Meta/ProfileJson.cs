@@ -29,6 +29,7 @@ namespace Piglings.Meta
     /// ("debug" — M11.T3, written only when the save came from the debug panel — is one more of those additions.)
     /// ("shelf" — #107, the peg types picked for the night — and "seenPegs" are two more; a save without them gets
     /// the default pick, and its unlocked types show as new once.)
+    /// ("weapon" — #149, the id of the weapon picked — is another; a save without it throws the campaign's own.)
     /// ("pegs", "triggers", "campaign", "tower" (R3; the per-night "towers" before it is ignored), and M10.E's "dropped", "swept", "startInNight" and "records" came later, inside
     /// version 1: an older build reads the file fine and ignores them — but would drop them if it then saved.)
     /// </code>
@@ -87,6 +88,7 @@ namespace Piglings.Meta
                     ["mostWolves"] = profile.Records.MostWolves,
                 },
             };
+            if (!string.IsNullOrEmpty(profile.EquippedWeapon)) root["weapon"] = profile.EquippedWeapon;
             if (!string.IsNullOrEmpty(profile.Origin)) root["debug"] = new JObject { ["origin"] = profile.Origin };
             return root.ToString(Formatting.Indented);
         }
@@ -170,6 +172,10 @@ namespace Piglings.Meta
             // #107: missing in an older save = never picked (the default pick, CampaignPlan.ShelfFor).
             if (!ReadIds(root, "shelf", result.Shelf, ref problem)) return ProfileReadResult.Corrupt;
             if (!ReadIds(root, "seenPegs", result.SeenPegs, ref problem)) return ProfileReadResult.Corrupt;
+
+            var weaponToken = root["weapon"];
+            if (weaponToken != null && weaponToken.Type != JTokenType.String) { problem = "weapon isn't text"; return ProfileReadResult.Corrupt; }
+            if (weaponToken != null) result.EquippedWeapon = (string)weaponToken;
 
             if (!ReadSection(root, "records", out var records, ref problem)) return ProfileReadResult.Corrupt;
             if (records != null)

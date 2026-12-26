@@ -133,6 +133,7 @@ namespace Piglings.Simulation
             if (t == null) return;
             t.transform.position = aim.From;
             t.Launch(session, session.Weapon, launch);
+            t.Scatter(session.Weapon.StonesPerThrowAt(session.WeaponLevel), session.Weapon.HandfulDegrees, session.Weapon.HandfulSpeedSpread);
             Thrown?.Invoke(aim.Velocity.normalized);
             readyAt = Time.time + throwCooldown;
 

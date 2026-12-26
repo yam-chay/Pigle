@@ -1,10 +1,8 @@
+using Piglings.Events;
 using UnityEngine;
 
 namespace Piglings.Definitions
 {
-    /// <summary>What a slice does on top of being a wall. Only the data slot for now: wood / straw / brick come later.</summary>
-    public enum SliceEffect { None }
-
     /// <summary>
     /// One 1.6-unit slice of the tower (GDD: the barn is built from slices, bottom → top). A night lists its slices;
     /// TowerBuilder stacks them and puts a Hold at each layout point. The default layout is the one the original scene's
@@ -39,8 +37,26 @@ namespace Piglings.Definitions
         };
         [Tooltip("The holds' physics material (how balls bounce off this slice). Empty = the Hold prefab's own.")]
         [SerializeField] private PhysicsMaterial2D holdMaterial;
-        [Tooltip("Not used yet: wood / straw / brick effects come later.")]
-        [SerializeField] private SliceEffect effect = SliceEffect.None;
+        [Header("With its own peg (#149). Without it this wall is the red one")]
+        [Tooltip("Burns: a bomb here drops everyone on the floor. Splinters: a needle here throws splinters at every touch. Bricks Up: a gravity " +
+                 "peg here throws bricks up with every lift.")]
+        [SerializeField] private WallEffect effect = WallEffect.None;
+        [Tooltip("Splinters a touch, bricks a lift. Start: 2 splinters, 1 brick (two bricks were far too strong in the simulation).")]
+        [SerializeField, Min(0)] private int pieces = 1;
+        [Tooltip("Splinters: touches of one needle that throw them in one chain. 0 = no limit.")]
+        [SerializeField, Min(0)] private int touchesPerChain = 4;
+        [Tooltip("A piece's radius and mass (a wolfbot's mass is 1), and how fast it leaves: X = to the side (they take turns left and right), Y = up.")]
+        [SerializeField, Min(0.01f)] private float pieceRadius = 0.06f;
+        [SerializeField, Min(0.01f)] private float pieceMass = 0.3f;
+        [SerializeField] private Vector2 pieceSpeed = new Vector2(2.2f, 2.5f);
+        [Tooltip("Seconds until a piece that never landed is taken away: its chain waits for it.")]
+        [SerializeField, Min(0.5f)] private float pieceSeconds = 6f;
+        [Tooltip("The splinter's or brick's picture. Empty = a plain block in the colour below, until it is drawn.")]
+        [SerializeField] private Sprite pieceSprite;
+        [Tooltip("The plain block's colour, and the fire's.")]
+        [SerializeField] private Color pieceColour = Color.white;
+        [Tooltip("The plain block's size, x the piece's diameter (a splinter is long and thin).")]
+        [SerializeField] private Vector2 pieceShape = Vector2.one;
 
         public string Id => id;
         public Sprite Sprite => sprite;
@@ -62,6 +78,15 @@ namespace Piglings.Definitions
             return wide;
         }
         public PhysicsMaterial2D HoldMaterial => holdMaterial;
-        public SliceEffect Effect => effect;
+        public WallEffect Effect => effect;
+        public int Pieces => pieces;
+        public int TouchesPerChain => touchesPerChain;
+        public float PieceRadius => pieceRadius;
+        public float PieceMass => pieceMass;
+        public Vector2 PieceSpeed => pieceSpeed;
+        public float PieceSeconds => pieceSeconds;
+        public Sprite PieceSprite => pieceSprite;
+        public Color PieceColour => pieceColour;
+        public Vector2 PieceShape => pieceShape;
     }
 }

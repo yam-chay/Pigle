@@ -228,6 +228,9 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
 - [x] ☁ #147 The materials heap and the stones' new art, cloud half (Yam, 2026-12-26): `MaterialsHeapView`, `PileLayout.Loose`, the single materials in `SlicePicker`'s tray, `MaterialsTool`. CoreCheck.
   - [ ] 🖥 #147 Copy art round 4 in, run Piglings ▸ Test build ▸ Set up open scene, check the room and the roof pile, commit scene, assets, pictures and `.meta`, capture.
 
+- [x] ☁ #149 Trial: a wall with a peg each, and gravel, cloud half (Yam, 2026-12-26): `WallRule`, `WallPiece`, `WallFireView`, `Throwable.Scatter`, the stone pile's picker, `WallsTool`. CoreCheck.
+  - [ ] 🖥 #149 After the scene and art of build 6 are saved: Piglings ▸ Walls ▸ Set up walls and gravel (trial) in TestNight, play each wall with its peg, then a balance round. Trap waits for it.
+
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):
 - [ ] The bomb's impact frame (#101). Today's version is approved to move on, but it is a stand-in made from a generic star. Design the

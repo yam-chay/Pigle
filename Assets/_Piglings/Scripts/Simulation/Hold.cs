@@ -23,6 +23,16 @@ namespace Piglings.Simulation
         private int _socket = -1;
 
         public int Socket => _socket;
+        /// <summary>The wall it is on (#149), and that floor's foot and height (world units). Set by TowerBuilder as it builds.</summary>
+        public WallSliceDefinition Wall { get; private set; }
+        public float FloorBottom { get; private set; }
+        public float FloorHeight { get; private set; }
+
+        public void SetWall(WallSliceDefinition wall, float floorBottom, float floorHeight)
+        {
+            Wall = wall; FloorBottom = floorBottom; FloorHeight = floorHeight;
+        }
+
         public Collider2D Collider { get; private set; }
 
         public void Bind(NightSession session, int socket)
@@ -43,12 +53,14 @@ namespace Piglings.Simulation
                 if (result.Outcome == PegOutcome.Split) SplitStone(stone, result.NewPieces);
                 else if (result.Outcome == PegOutcome.Exploded) Explode(result, stone.Chain);
                 else if (result.Outcome == PegOutcome.Flipped && GravityHere(out var gravity, out int level)) stone.FallUp(gravity, level);
+                AnswerOfTheWall(result, stone.Chain);
             }
             else if (c.collider.TryGetComponent(out RobotController robot) && robot.State == RobotState.Falling)
             {
                 var result = _session.HitPeg(_socket, PegHitter.Ball, robot.Id, robot.Chain, robot.transform.position.y);
                 if (result.Outcome == PegOutcome.Exploded) Explode(result, robot.Chain);
                 else if (result.Outcome == PegOutcome.Flipped && GravityHere(out var gravity, out int level)) robot.FallUp(gravity, level);
+                AnswerOfTheWall(result, robot.Chain);
             }
         }
 
@@ -93,6 +105,34 @@ namespace Piglings.Simulation
                     robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth),
                         RobotImpact.Blast(new Vector2(dx, dy), Mathf.Max(0f, impulse) * falloff));
                 }
+        }
+
+        // The physics half of what the wall adds to its peg (#149).
+        private void AnswerOfTheWall(PegHitResult result, ChainId chain)
+        {
+            if (Wall == null || result.Wall == WallEffect.None) return;
+            if (result.Wall == WallEffect.Burns) { BurnFloor(result, chain); return; }
+            // Bricks fall up with the body the peg just lifted; splinters just fly.
+            GravityEffect up = null;
+            int level = 1;
+            if (result.Wall == WallEffect.BricksUp && !GravityHere(out up, out level)) return;
+            for (int i = 0; i < result.WallPieces; i++) WallPiece.Launch(_session, this, Wall, i, chain, result.WallDepth, up, level);
+        }
+
+        // After Explode: whoever the blast itself reached is already falling. The rest of the floor lets go where it is: no push but the
+        // robot's own Knock Min Speed, a little away from the bomb. They belong to the same explosion.
+        private void BurnFloor(PegHitResult result, ChainId chain)
+        {
+            var middle = new Vector2(transform.position.x, FloorBottom + FloorHeight / 2f);
+            foreach (var hit in Physics2D.OverlapBoxAll(middle, new Vector2(100f, FloorHeight), 0f, LayerMask.GetMask(PhysicsLayers.RobotClimbing)))
+            {
+                // By its centre: one that only touches the floor from below isn't on it yet.
+                if (!hit.TryGetComponent(out RobotController robot) || !robot.CanLoseGrip) continue;
+                float y = robot.transform.position.y;
+                if (y < FloorBottom || y >= FloorBottom + FloorHeight) continue;
+                float away = robot.transform.position.x < transform.position.x ? -1f : 1f;
+                robot.LoseGrip(chain, Attribution.FromPeg(result.Explosion, result.VictimDepth), RobotImpact.Blast(new Vector2(away, 0.3f), 0f));
+            }
         }
 
         // The gravity peg in this socket: its settings and level (the body flips itself, BodyLift).

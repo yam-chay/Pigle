@@ -21,10 +21,20 @@ namespace Piglings.Rules
         public readonly GameId Explosion;    // Exploded: the hitter to attribute the knocks to (Attribution.FromPeg)
         public readonly int VictimDepth;     // Exploded: how deep its victims are
 
-        public PegHitResult(PegOutcome outcome, int newPieces = 0, GameId explosion = default, int victimDepth = 0)
+        // What the wall adds to it (#149), whatever the peg's own outcome: a needle that splits nothing still throws splinters.
+        public readonly WallEffect Wall;
+        public readonly int WallPieces;      // splinters or bricks to launch
+        public readonly int WallDepth;       // how deep what they knock loose is
+
+        public PegHitResult(PegOutcome outcome, int newPieces = 0, GameId explosion = default, int victimDepth = 0,
+                            WallEffect wall = WallEffect.None, int wallPieces = 0, int wallDepth = 0)
         {
             Outcome = outcome; NewPieces = newPieces; Explosion = explosion; VictimDepth = victimDepth;
+            Wall = wall; WallPieces = wallPieces; WallDepth = wallDepth;
         }
+
+        public PegHitResult With(WallEffect wall, int pieces, int depth) =>
+            new PegHitResult(Outcome, NewPieces, Explosion, VictimDepth, wall, pieces, depth);
 
         public static readonly PegHitResult None = new PegHitResult(PegOutcome.None);
     }
@@ -54,6 +64,10 @@ namespace Piglings.Rules
     ///   stone was: going up if it was, and not lifted again by the pegs that already lifted it. It calls no other peg: it
     ///   feeds them by moving bodies into them.
     ///
+    /// - The wall behind the peg (#149) adds one thing when its own peg fires on it, while the night is Running: straw + Bomb burns the
+    ///   floor, wood + Splitter throws splinters (any body, once per needle, a few touches a chain), brick + Gravity throws bricks up with
+    ///   every lift. A splinter or a brick never sets off a peg, so none of them can feed itself.
+    ///
     /// The peg's type and level come from NightState.Sockets (the board, written by NightReferee), never from the caller.
     /// Construct after ChainTracker and NightReferee.
     /// </summary>
@@ -75,6 +89,10 @@ namespace Piglings.Rules
         private readonly HashSet<(int socket, GameId hitter)> _flipped = new HashSet<(int, GameId)>();
         private readonly HashSet<GameId> _goingUp = new HashSet<GameId>();
         private readonly Dictionary<(int socket, GameId chain), int> _lifts = new Dictionary<(int, GameId), int>();   // forgotten when the chain closes
+
+        // Wood: (socket, body) pairs that already threw splinters there, and how many touches did in each chain.
+        private readonly HashSet<(int socket, GameId hitter)> _splintered = new HashSet<(int, GameId)>();
+        private readonly Dictionary<(int socket, GameId chain), int> _splinterTouches = new Dictionary<(int, GameId), int>();
 
         public PegEffects(EventBus bus, NightState state, ChainTracker chains, PegSetup pegs, IdAllocator ids)
         {
@@ -123,7 +141,8 @@ namespace Piglings.Rules
                 return PegHitResult.None;
             }
             if (effect == PegEffect.Bouncy) return Bounce(socket, type, placed.Level, hitterId, chain);
-            if (effect == PegEffect.Splitter && hitter == PegHitter.Stone) return Split(socket, type, placed.Level, hitterId, chain);
+            if (effect == PegEffect.Splitter)
+                return Splinters(socket, hitterId, chain, hitter == PegHitter.Stone ? Split(socket, type, placed.Level, hitterId, chain) : PegHitResult.None);
             if (effect == PegEffect.Bomb) return Explode(socket, placed, hitter, hitterId, chain, type);
             if (effect == PegEffect.Gravity) return Flip(socket, type, placed.Level, hitter, hitterId, chain, time, belowLine);
             return PegHitResult.None;
@@ -166,7 +185,10 @@ namespace Piglings.Rules
             placed.Recharge = type.CooldownAt(placed.Level);
             _chains.AddPegGain(chain, socket, trigger, System.Math.Max(0, type.ScoreValueAt(placed.Level)), type.MultBonusAt(placed.Level));
             _bus.Publish(new BombExploded(socket, placed.PegId, placed.Level, chain, explosion, hitter, trigger, depth));
-            return new PegHitResult(PegOutcome.Exploded, explosion: explosion, victimDepth: depth);
+            var result = new PegHitResult(PegOutcome.Exploded, explosion: explosion, victimDepth: depth);
+            if (_pegs.WallAt(socket).Effect != WallEffect.Burns) return result;
+            _bus.Publish(new WallFired(socket, WallEffect.Burns, chain, 0));
+            return result.With(WallEffect.Burns, 0, depth);
         }
 
         private PegHitResult Split(int socket, PegType type, int level, GameId stone, ChainId chain)
@@ -208,14 +230,38 @@ namespace Piglings.Rules
             _goingUp.Add(hitterId);
             _chains.AddPegGain(chain, socket, hitterId, System.Math.Max(0, type.ScoreValueAt(level)), type.MultBonusAt(level));
             _bus.Publish(new PegGravityFlipped(socket, hitter, hitterId, chain));
-            return new PegHitResult(PegOutcome.Flipped);
+            var result = new PegHitResult(PegOutcome.Flipped);
+            var wall = _pegs.WallAt(socket);
+            if (wall.Effect != WallEffect.BricksUp || wall.Pieces < 1 || _state.Phase != NightPhase.Running) return result;
+            _bus.Publish(new WallFired(socket, wall.Effect, chain, wall.Pieces));
+            return result.With(wall.Effect, wall.Pieces, DepthAfter(chain, hitterId));
         }
+
+        // A needle in a wood wall: whatever touches it, a wolfbot too, throws splinters, on top of what the needle itself did.
+        private PegHitResult Splinters(int socket, GameId hitterId, ChainId chain, PegHitResult result)
+        {
+            var wall = _pegs.WallAt(socket);
+            if (wall.Effect != WallEffect.Splinters || wall.Pieces < 1 || _state.Phase != NightPhase.Running || !_chains.IsOpen(chain)) return result;
+            _splinterTouches.TryGetValue((socket, chain.Id), out int touches);
+            if (wall.TouchesPerChain > 0 && touches >= wall.TouchesPerChain) return result;
+            if (!_splintered.Add((socket, hitterId))) return result;
+            _splinterTouches[(socket, chain.Id)] = touches + 1;
+            _bus.Publish(new WallFired(socket, wall.Effect, chain, wall.Pieces));
+            return result.With(wall.Effect, wall.Pieces, DepthAfter(chain, hitterId));
+        }
+
+        // One link past the body that set it off, like a bomb's victims: a stone counts as 0, so 1.
+        private int DepthAfter(ChainId chain, GameId hitter) => System.Math.Max(0, _chains.DepthOf(chain, hitter)) + 1;
 
         private void OnGravityRestored(GravityRestored e) => _goingUp.Remove(e.HitterId);
 
         private void OnChainClosed(ChainClosed e)
         {
-            for (int i = 0; i < _state.Sockets.Length; i++) _lifts.Remove((i, e.Chain.Id));
+            for (int i = 0; i < _state.Sockets.Length; i++)
+            {
+                _lifts.Remove((i, e.Chain.Id));
+                _splinterTouches.Remove((i, e.Chain.Id));
+            }
         }
 
         // A new piece is born at its needle, touching it: it must not split there again on its first contact.
@@ -224,6 +270,7 @@ namespace Piglings.Rules
         private void OnPieceLaunched(StonePieceLaunched e)
         {
             _split.Add((e.Socket, e.Piece));
+            _splintered.Add((e.Socket, e.Piece));   // and throws no splinters of its own there
             if (_goingUp.Contains(e.Parent)) _goingUp.Add(e.Piece);
             for (int i = 0; i < _state.Sockets.Length; i++)
                 if (_flipped.Contains((i, e.Parent))) _flipped.Add((i, e.Piece));
@@ -233,6 +280,7 @@ namespace Piglings.Rules
         private void OnRobotRemoved(RobotRemoved e)
         {
             _bounced.RemoveWhere(b => b.hitter == e.Robot);
+            _splintered.RemoveWhere(s => s.hitter == e.Robot);
             ForgetFlips(e.Robot);
         }
 
@@ -240,6 +288,7 @@ namespace Piglings.Rules
         {
             _split.RemoveWhere(s => s.stone == e.Throwable);
             _bounced.RemoveWhere(b => b.hitter == e.Throwable);
+            _splintered.RemoveWhere(s => s.hitter == e.Throwable);
             ForgetFlips(e.Throwable);
         }
 

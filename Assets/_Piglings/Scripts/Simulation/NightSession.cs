@@ -74,8 +74,9 @@ namespace Piglings.Simulation
 
         /// <summary>Tonight's night: the campaign's night at the saved index.</summary>
         public NightDefinition Night => _night;
-        /// <summary>The weapon thrown tonight (Campaign ▸ Weapon; a weapon-select screen will choose later).</summary>
-        public ThrowableDefinition Weapon => campaign != null ? campaign.Weapon : null;
+        /// <summary>The weapon thrown tonight: the one picked at the stone pile (#149), or the Campaign's own. Read once, as the scene loads.</summary>
+        public ThrowableDefinition Weapon => _weapon != null ? _weapon : campaign != null ? campaign.Weapon : null;
+        private ThrowableDefinition _weapon;
         public bool IsCampaign => campaign != null;
         public CampaignDefinition Campaign => campaign;
         /// <summary>The campaign as plain values (unlocks, next night). Null outside campaign mode.</summary>
@@ -347,13 +348,14 @@ namespace Piglings.Simulation
             _progression = new Progression(Bus, LoadProfile());
             ProfileBeforeTonight = ProfileJson.Copy(_progression.Profile);
             ChooseNight();
+            _weapon = campaign.FindWeapon(_progression.Profile.EquippedWeapon);
             FixStone();
             UseStartInNight();
             // The tower before anything counts the sockets (BuildPegs, the board's Bind).
             BuildTower();
             _chains = new ChainTracker(Bus, State, BuildCurve());
             // After ChainTracker: the referee reads its open-chain count.
-            _referee = new NightReferee(Bus, State, _chains, BuildGoal(), BuildPegs(board != null ? board.SocketCount : 0), startImmediately);
+            _referee = new NightReferee(Bus, State, _chains, BuildGoal(), BuildPegs(board != null ? board.SocketCount : 0, _tower), startImmediately);
             _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids);
             if (board != null) board.Bind(this);
             _tally = new MasteryTally(Bus, State);
@@ -446,6 +448,31 @@ namespace Piglings.Simulation
             return ApplyShelf(ShelfPick.Arrange(shelf, order));
         }
 
+        /// <summary>
+        /// The stone pile: another weapon for tonight (#149). Only in Dusk. Saves and reloads, so the pile, the hand, the rug and the Rules
+        /// are all built from it, like every other new start. False = nothing changed.
+        /// </summary>
+        public bool PickWeapon(ThrowableDefinition weapon)
+        {
+            if (weapon == null || weapon == Weapon || State.Phase != NightPhase.Dusk || !campaign.Weapons().Contains(weapon)) return false;
+            _progression.SetWeapon(weapon.Id);
+            Save($"weapon pick ({weapon.Id})");
+            ReloadScene();
+            return true;
+        }
+
+        /// <summary>Where any weapon stands, from the save (the picker's rows).</summary>
+        public StoneStatus StatusOf(ThrowableDefinition weapon) => RuleOf(weapon).For(_progression.Profile.DirectHits(weapon.Id));
+
+        private static StoneProgression RuleOf(ThrowableDefinition weapon)
+        {
+            // One entry per evolution of the weapon's list (its look stays in the definition).
+            var evolutions = new List<StoneEvolution>();
+            foreach (var evolution in weapon.Evolutions)
+                if (evolution != null) evolutions.Add(new StoneEvolution(evolution.atLevel, evolution.refill, evolution.baseScore));
+            return new StoneProgression(weapon.Levels, weapon.StartStones, evolutions);
+        }
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;
@@ -475,14 +502,14 @@ namespace Piglings.Simulation
         private void PrepareRules()
         {
             int sockets = 0;
-            if (board != null) 
+            var slices = SlicesForTonight();
+            if (board != null)
             {
-                var slices = SlicesForTonight();
                 var width = campaign.WidthOf(_night);
                 foreach (var slice in slices) sockets += slice.HoldsFor(width).Length;
             }
             _chains.Prepare(BuildCurve());
-            _referee.Prepare(BuildGoal(), BuildPegs(sockets));
+            _referee.Prepare(BuildGoal(), BuildPegs(sockets, slices));
             _pegEffects.Prepare(_referee.Pegs);
         }
 
@@ -644,6 +671,7 @@ namespace Piglings.Simulation
             var ids = new List<string>();
             foreach (var slice in _tower) ids.Add(slice.Id);
             _progression.SetTower(ids);
+            PrepareRules();   // the walls are part of the rules now (#149); it reads the tower just written
             Save($"{why} (tower: {string.Join(", ", ids)})");
         }
 
@@ -859,7 +887,7 @@ namespace Piglings.Simulation
         // One socket per Hold (PegBoard). No board = no sockets: every round is then just a refill pause.
         // The shelf: the types the player picked (#107, ShelfTypes) × the copies each one's mastery owns — in the
         // shelf's own order, so the perch over the pig stands like the shelf in the barn (#125).
-        private PegSetup BuildPegs(int sockets)
+        private PegSetup BuildPegs(int sockets, IReadOnlyList<WallSliceDefinition> slices)
         {
             var loadout = new List<(PegType, int)>();
             _pegDefs.Clear();
@@ -876,11 +904,24 @@ namespace Piglings.Simulation
             }
             Debug.Log($"Piglings campaign: {campaign.PegThrowsPerRound} peg throw(s) per round; same-type follow-ups: " +
                       (followUps.Count == 0 ? "none yet" : string.Join(", ", followUps)), this);
-            var pegs = new PegSetup(loadout, campaign.PegThrowsPerRound, sockets);
+            var pegs = new PegSetup(loadout, campaign.PegThrowsPerRound, sockets, WallsBehind(slices));
             if (pegs.DroppedTypes > 0)
                 Debug.LogWarning($"NightSession: the shelf got more than {PegSetup.ShelfCapacity} peg types; " +
                                  $"{pegs.DroppedTypes} ignored (the shelf holds {PegSetup.ShelfCapacity}).", campaign);
             return pegs;
+        }
+
+        // The wall behind every socket (#149): the holds are the sockets, bottom slice first, as TowerBuilder builds them.
+        private List<WallRule> WallsBehind(IReadOnlyList<WallSliceDefinition> slices)
+        {
+            var walls = new List<WallRule>();
+            var width = campaign.WidthOf(_night);
+            foreach (var slice in slices)
+            {
+                var rule = new WallRule(slice.Effect, slice.Pieces, slice.TouchesPerChain);
+                for (int i = slice.HoldsFor(width).Length; i > 0; i--) walls.Add(rule);
+            }
+            return walls;
         }
 
         /// <summary>The peg's progression rule (copy thresholds, weight per level), from its definition.</summary>

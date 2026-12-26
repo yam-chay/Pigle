@@ -56,6 +56,8 @@ namespace Piglings.Rules
             _bus.Subscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Subscribe<ThrowableRemoved>(OnThrowableRemoved);
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
+            _bus.Subscribe<WallPieceLaunched>(OnWallPieceLaunched);
+            _bus.Subscribe<WallPieceRemoved>(OnWallPieceRemoved);
         }
 
         public void Dispose()
@@ -66,6 +68,8 @@ namespace Piglings.Rules
             _bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
+            _bus.Unsubscribe<WallPieceLaunched>(OnWallPieceLaunched);
+            _bus.Unsubscribe<WallPieceRemoved>(OnWallPieceRemoved);
         }
 
         /// <summary>
@@ -131,6 +135,14 @@ namespace Piglings.Rules
             c.InPlay.Add(e.Piece);
             c.Stones.Add(e.Piece);
         }
+
+        // A splinter or a brick (#149): the chain waits for it, but it isn't one of the throw's stones (it doesn't use up a Splitter's cap).
+        private void OnWallPieceLaunched(WallPieceLaunched e)
+        {
+            if (_open.TryGetValue(e.Chain.Id, out var c)) c.InPlay.Add(e.Piece);
+        }
+
+        private void OnWallPieceRemoved(WallPieceRemoved e) => Release(e.Chain, e.Piece);
 
         private void OnThrow(ThrowReleased e)
         {
