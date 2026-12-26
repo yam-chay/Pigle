@@ -40,6 +40,7 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/UiWording.cs" /><!-- one rule for capitals -->
     <!-- And the drag-and-drop rules + the hover jiggle (M10.F). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/SliceDrag.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/HoistLayout.cs" /><!-- and where the choice hangs (#153) -->
     <!-- And one engine-free file from Presentation: the night lighting's night / dawn / day blend (#92). -->
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/NightLightBlend.cs" />
     <!-- And the chain-end fountain (#110): where the chain left the screen, how its pieces fly, their shapes. -->

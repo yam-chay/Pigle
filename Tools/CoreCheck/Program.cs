@@ -40,6 +40,7 @@ static void Main(){
  DebugChecks();
  BalanceChecks();
  PolishChecks();
+ HoistChecks();
  LightingChecks();
  BarnHubChecks();
  DrumAndMoonChecks();
