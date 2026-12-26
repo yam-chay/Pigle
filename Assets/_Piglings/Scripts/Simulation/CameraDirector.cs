@@ -103,6 +103,8 @@ namespace Piglings.Simulation
         [SerializeField] private SpotFrame pegShelfSpot = new SpotFrame();
         [SerializeField] private SpotFrame stonesSpot = new SpotFrame();
         [SerializeField] private SpotFrame pigSpot = new SpotFrame();
+        [Tooltip("The stone choice (#159): it knows its own frame. Empty = the Stones Spot above.")]
+        [SerializeField] private StoneChoice stoneChoice;
 
         [Header("Nudge (hovering something in the barn)")]
         [Tooltip("Seconds to ease into a nudge and back out of it.")]
@@ -118,6 +120,7 @@ namespace Piglings.Simulation
         private CameraPose _from, _to;
         private float _seconds, _elapsed;
         private CameraEase _ease;
+        private bool _dive;              // into the stone choice, or out of it (CameraFraming.Dive)
         private bool _warnedNoTower;
         private bool _warnedNoSpot;
 
@@ -152,7 +155,7 @@ namespace Piglings.Simulation
                 case CameraFrame.BarnRoom: return new CameraPose(barnRoomY, barnRoomSize);
                 case CameraFrame.Tower: return TowerPose();
                 case CameraFrame.PegShelf: return SpotPose(pegShelfSpot);
-                case CameraFrame.Stones: return SpotPose(stonesSpot);
+                case CameraFrame.Stones: return stoneChoice != null ? stoneChoice.Frame(cam != null ? cam.aspect : PanelAspect, _x) : SpotPose(stonesSpot);
                 case CameraFrame.Pig: return SpotPose(pigSpot);
                 case CameraFrame.Roof: return tower != null && tower.SliceCount > 0 ? new CameraPose(tower.TopY + roofAboveTop, roofSize) : NightPose();
                 case CameraFrame.Home: return tower != null && tower.SliceCount > 0 ? CameraFraming.Night(homeBottomY, tower.TopY + towerAboveTop, homeSkyShare) : NightPose();
@@ -222,12 +225,15 @@ namespace Piglings.Simulation
 
         /// <summary>The frame's own pose: where the camera rests, or is going to (no nudge).</summary>
         public CameraPose Goal => IsMoving ? _to : _rest;
+        /// <summary>The picture's size now, without the nudge.</summary>
+        public float RestSize => cam != null ? Current().Size : 0f;
         /// <summary>The x every whole-barn frame is centred on.</summary>
         public float HomeX => _x;
 
         private void MoveTo(CameraFrame frame, CameraPose pose, float seconds, CameraEase ease)
         {
             _ease = ease;
+            _dive = stoneChoice != null && (frame == CameraFrame.Stones || Target == CameraFrame.Stones);
             if (seconds <= 0f || cam == null) { SnapTo(frame); return; }
             _placed = true;
             Target = frame;
@@ -253,7 +259,8 @@ namespace Piglings.Simulation
                 _zoomTarget = 0f;
                 _elapsed += Time.deltaTime;
                 float t = _elapsed / _seconds;
-                pose = CameraFraming.Between(_from, _to, CameraFraming.Ease(t, _ease));
+                float eased = CameraFraming.Ease(t, _ease);
+                pose = _dive ? CameraFraming.Dive(_from, _to, eased) : CameraFraming.Between(_from, _to, eased);
                 if (t >= 1f) { IsMoving = false; _rest = _to; }
             }
             _nudge = Vector2.SmoothDamp(_nudge, _nudgeTarget, ref _nudgeVelocity, nudgeSeconds);

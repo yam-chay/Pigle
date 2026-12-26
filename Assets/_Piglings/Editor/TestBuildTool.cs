@@ -48,6 +48,7 @@ namespace Piglings.EditorTools
             problems += Lines();
             problems += MaterialsTool.SetUp();   // the materials heap, the stones' new art and their pile (#147); after the board's pictures
             problems += HoistTool.SetUp();       // the wall choice's hoist and its slices (#153)
+            problems += StoneChoiceTool.SetUp(); // choosing the stones, and gravel's own drawings (#159); after the picker, the rug and the stones' art
             UiWordingTool.Apply();       // before the font: the words decide which letters it needs
             // Last: it dresses every text there is by now, the ones the tools above made too.
             if (!GameFontTool.SetEverywhere()) problems++;

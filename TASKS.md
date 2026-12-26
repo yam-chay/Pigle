@@ -236,6 +236,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
 - [x] ☁ #163 The first three special wolfbots and nights with a lead and guests, cloud half (Yam, 2026-12-26): `RobotTrick`, `WolfbotMoves`, `RobotGear`, `NightMix`, `WolfbotKindsTool`, WOLFBOTS in the F2 panel. CoreCheck.
   - [ ] 🖥 #163 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, play each kind (F2 ▸ WOLFBOTS), tune the `Robot_*` assets, commit them, the nights, the pictures and `.meta`, capture.
   - [ ] #163 The goals of the nights with a special lead, again (night 12 above all): simulated far too hard with today's.
+- [x] ☁ #159 The stone choice in the barn, cloud half (Yam loved sketch round 2, 2026-12-26): `StoneChoice`, `StoneStage`, `StoneRow`, `StoneHeap`, `StoneFacts`, `StoneChoiceView`, `StagePainter`, `StoneChoiceTool`; the WEAPONS panel is gone. Gravel's own drawings and trails. The pig's arms go up when he cheers (`PigArms`). CoreCheck.
+  - [ ] 🖥 #159 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, choose stone and gravel, play a night with gravel, touch the pig, commit scene, assets, pictures, normal maps and `.meta`, delete the `.meta` of the three removed scripts, capture.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

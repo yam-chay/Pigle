@@ -475,8 +475,10 @@ namespace Piglings.Simulation
         }
 
         /// <summary>Where any weapon stands, from its own saved hits (the picker's rows).</summary>
-        public StoneStatus StatusOf(ThrowableDefinition weapon) =>
-            new StoneProgression(weapon.Levels, weapon.StartStones, EvolutionsOf(weapon)).For(_progression.Profile.DirectHits(weapon.Id));
+        public StoneStatus StatusOf(ThrowableDefinition weapon) => RuleOf(weapon).For(HitsOf(weapon));
+        /// <summary>Any weapon's own progression rule, and its saved hits (the stone choice, #159).</summary>
+        public StoneProgression RuleOf(ThrowableDefinition weapon) => new StoneProgression(weapon.Levels, weapon.StartStones, EvolutionsOf(weapon));
+        public int HitsOf(ThrowableDefinition weapon) => _progression.Profile.DirectHits(weapon.Id);
 
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {

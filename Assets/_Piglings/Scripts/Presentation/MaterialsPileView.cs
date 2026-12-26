@@ -73,8 +73,7 @@ namespace Piglings.Presentation
         [SerializeField] private FxMotion sparkleMotion = new FxMotion { seconds = 0.6f, startScale = 0.25f, endScale = 0.1f, rise = 0.25f, spin = 90f };
 
         private Vector3 _restPosition, _restScale;
-        private Transform _armRight, _armLeft;      // the pig's (null on the other spots): his idle doesn't move them, so their rest is fixed
-        private Quaternion _armRightRest, _armLeftRest;
+        private PigArms _arms;      // the pig's (null on the other spots): they have to move before his skin does
         private float _hover, _hoverVelocity, _sparkleDue, _calling = 1f;
         private float _pickedAt = float.NegativeInfinity;   // unscaled time of the last choice
         private float _calledAt = float.NegativeInfinity;   // a press hit nothing: "touch me" (#148)
@@ -94,12 +93,7 @@ namespace Piglings.Presentation
             if (pile == null) return;
             _restPosition = pile.localPosition;
             _restScale = pile.localScale;
-            if (spot == BarnSpot.Pig)
-                foreach (var part in pile.GetComponentsInChildren<Transform>(true))
-                {
-                    if (part.name == "arm_R_upper_1") { _armRight = part; _armRightRest = part.localRotation; }
-                    else if (part.name == "arm_L_upper_1") { _armLeft = part; _armLeftRest = part.localRotation; }
-                }
+            if (spot == BarnSpot.Pig) (_arms = gameObject.AddComponent<PigArms>()).Find(pile);
             if (!ownOutline || glow == null) return;
             if (silhouetteShader == null)
             {
@@ -140,6 +134,7 @@ namespace Piglings.Presentation
         private void OnPicked(int entry)
         {
             _pickedAt = Time.unscaledTime;
+            if (_arms != null) _arms.Raise(cheerSeconds, cheerArms);
             if (session == null) return;
             for (int i = 0; i < session.Visuals.Picking.sparkles; i++) Sparkle();
         }
@@ -166,6 +161,7 @@ namespace Piglings.Presentation
                 _calling = Mathf.MoveTowards(_calling, interaction == null || interaction.InRoom ? 1f : 0f, Time.deltaTime / 0.3f);
                 float called = Mathf.Clamp01(1f - (Time.time - _calledAt) / 0.6f);
                 c.a *= Mathf.Lerp(idleGlow, hoverGlow, Mathf.Max(_hover, called)) * _calling;
+                if (_arms != null) c.a *= 1f - _arms.Up;      // the glow is round arms that hang: it goes while they are up
                 glow.color = c;
             }
 
@@ -193,11 +189,6 @@ namespace Piglings.Presentation
                 height *= cheerHeight;
                 squash *= cheerSquash;
             }
-            float up = on ? Mathf.SmoothStep(0f, 1f, t / 0.2f) * Mathf.SmoothStep(0f, 1f, (1f - t) / 0.15f) : 0f;
-            // Before the first touch 'since' is infinite, and the sine of that is not a number.
-            float wave = on ? up * (cheerArms + 12f * Mathf.Sin(since * 22f)) : 0f;
-            if (_armRight != null) _armRight.localRotation = _armRightRest * Quaternion.Euler(0f, 0f, -wave);
-            if (_armLeft != null) _armLeft.localRotation = _armLeftRest * Quaternion.Euler(0f, 0f, wave);
         }
 
         private static void Jump(float t, float share, ref float height, ref float squash)
@@ -213,8 +204,10 @@ namespace Piglings.Presentation
             int step = Step();
             if (step >= 0)
             {
-                if (_rims[step] == null) _rims[step] = _rim.Make(pile, size, rimSolid, rimReach, rimPixelsPerUnit);
-                if (_rims[step] == null)
+                // Never made from raised arms: this glow is kept.
+                bool still = _arms == null || _arms.Up <= 0f;
+                if (_rims[step] == null && still) _rims[step] = _rim.Make(pile, size, rimSolid, rimReach, rimPixelsPerUnit);
+                if (_rims[step] == null && still)
                 {
                     Debug.LogWarning($"MaterialsPileView ({spot}): nothing drawn under {pile.name}, so there's no outline to glow.", this);
                     glow.sprite = null;
@@ -222,7 +215,7 @@ namespace Piglings.Presentation
                     _rims = null;   // once, not every frame
                     return;
                 }
-                glow.sprite = _rims[step];
+                if (_rims[step] != null) glow.sprite = _rims[step];
             }
             glow.transform.position = pile.position;
             glow.transform.localScale = Vector3.one * size;

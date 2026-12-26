@@ -26,6 +26,9 @@ namespace Piglings.Simulation
         /// <summary>× its level's size: 1 for a thrown stone, smaller for a Splitter piece (PegDefinition.PieceScale).</summary>
         public float SizeScale { get; private set; } = 1f;
 
+        /// <summary>Which of its level's drawings it wears (ThrowableDefinition.SpriteFor). Looks only; set it before ApplyLevel.</summary>
+        public int Variant { get; set; }
+
         /// <summary>The definition its level came from (null until ApplyLevel). Views read the trail colour from it.</summary>
         public ThrowableDefinition Definition { get; private set; }
 
@@ -64,7 +67,7 @@ namespace Piglings.Simulation
             if (look == null) look = GetComponent<SpriteRenderer>();   // prefabs saved before this field existed
             float worldRadius = def.RadiusAt(level) * sizeScale;
 
-            var sprite = def.SpriteFor(level);
+            var sprite = def.SpriteFor(level, Variant);
             if (look != null && sprite != null) look.sprite = sprite;
 
             // Size from the sprite itself (whatever its pixels-per-unit): its width at scale 1 → the diameter we want.
@@ -127,6 +130,7 @@ namespace Piglings.Simulation
                 Vector2 direction = Quaternion.Euler(0f, 0f, angle) * velocity;
                 if (i == keep) { body.linearVelocity = direction; continue; }
                 var piece = Instantiate(this, transform.position, transform.rotation, transform.parent);
+                piece.Variant = Variant + i + 1;
                 piece.LaunchPiece(this, direction, pieceScale, socket);
             }
         }
@@ -145,7 +149,9 @@ namespace Piglings.Simulation
                 Vector2 way = Quaternion.Euler(0f, 0f, degreesApart * (i - (stones - 1) / 2f)) * velocity;
                 way *= 1f + Random.Range(-speedSpread, speedSpread);
                 if (i == keep) { body.linearVelocity = way; continue; }
-                Instantiate(this, transform.position, transform.rotation, transform.parent).LaunchPiece(this, way, 1f, -1);
+                var other = Instantiate(this, transform.position, transform.rotation, transform.parent);
+                other.Variant = Variant + 1 + (i < keep ? i : i - 1);      // each its own drawing
+                other.LaunchPiece(this, way, 1f, -1);
             }
         }
 

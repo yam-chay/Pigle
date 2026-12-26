@@ -15,7 +15,7 @@ namespace Piglings.Simulation
 
     /// <summary>
     /// The way on and the way home, without buttons (#148): the floating arrow and the keys.
-    ///  - The arrow is always there only in a close-up (the drum, the stones, the tower), and leads back to the barn. Elsewhere it waits until
+    ///  - The arrow is always there only in a close-up (the drum, the tower; the stones hang their own), and leads back to the barn. Elsewhere it waits until
     ///    nobody has touched anything for a while, then points at the thing itself: the cord in the barn, the moon in the sky.
     ///  - Esc goes toward the barn. Enter goes forward: it pulls the cord, and held down it holds the moon. Left and right move the moon.
     ///  - After the night a touch goes on to the next step, up to the night's summary (#154); there the barn is touched to go in. After a loss the
@@ -28,15 +28,16 @@ namespace Piglings.Simulation
         [SerializeField] private BarnInteraction interaction;
         [SerializeField] private NightMoon moon;
         [SerializeField] private Camera cam;
+        [Tooltip("The stone choice (#159): Esc closes its open pile first. Empty = Esc goes home at once.")]
+        [SerializeField] private StoneChoice stones;
 
         [Header("The arrow")]
         [Tooltip("Where nothing was touched for this long (seconds), the arrow comes. In a close-up it's always there.")]
         [SerializeField, Min(0f)] private float arrowAfterSeconds = 5f;
         [Tooltip("Its height, as a share of the picture's.")]
         [SerializeField, Range(0.02f, 0.3f)] private float arrowHeight = 0.095f;
-        [Tooltip("Where it stands in a close-up, as shares of the picture (0, 0 = the bottom left): at the drum, at the stones, at the tower.")]
+        [Tooltip("Where it stands in a close-up, as shares of the picture (0, 0 = the bottom left): at the drum, at the tower. (The stones have a hanging arrow of their own, #159.)")]
         [SerializeField] private Vector2 atDrum = new Vector2(0.5f, 0.055f);
-        [SerializeField] private Vector2 atStones = new Vector2(0.28f, 0.09f);
         [SerializeField] private Vector2 atTower = new Vector2(0.5f, 0.085f);
 
         [Header("After the night (#148)")]
@@ -149,7 +150,7 @@ namespace Piglings.Simulation
             bool after = FlowSteps.IsAfterNight(flow.State);
             if (keys.escapeKey.wasPressedThisFrame)
             {
-                if (!after) flow.BackToBarn();
+                if (!after) { if (stones == null || !stones.Back()) flow.BackToBarn(); }
                 else if (flow.CanGoIn) flow.GoHome();
                 else if (flow.StateSeconds >= lateTouchSeconds) flow.Skip();
                 return;
@@ -191,7 +192,7 @@ namespace Piglings.Simulation
             switch (flow.State)
             {
                 case FlowState.PegPicker: _arrow.At = InPicture(atDrum); break;
-                case FlowState.WeaponPicker: _arrow.At = InPicture(atStones); break;
+                case FlowState.WeaponPicker: _arrow.Shown = false; break;      // StoneChoice hangs its own
                 case FlowState.Tower: _arrow.At = InPicture(atTower); break;
                 case FlowState.BarnRoom:
                     // Over the cord's moon, pointing down at it.
