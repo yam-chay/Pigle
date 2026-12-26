@@ -58,13 +58,13 @@ namespace Piglings.Presentation
         [SerializeField] private Vector2 chainArea = new Vector2(3f, 0.6f);
         [Tooltip("The smallest font the result may shrink to.")]
         [SerializeField, Min(0.1f)] private float chainMinFontSize = 2f;
-        [Tooltip("The game's camera: the result goes right of the roof, under the stars (#139). Empty = at the anchor itself.")]
+        [Tooltip("The game's camera: the result goes right of the roof, left of the moon's column (#139, #168). Empty = at the anchor itself.")]
         [SerializeField] private Camera cam;
-        [Tooltip("Where the result ends its drift, as a share of the picture from its top: under the stars and the moon on them.")]
+        [Tooltip("Where the result ends its drift, as a share of the picture from its top.")]
         [SerializeField, Range(0f, 1f)] private float chainUnderStars = 0.234f;
-        [Tooltip("How far right it may go, as a share of the picture, while the moon is still up on the stars.")]
+        [Tooltip("How far right it may go, as a share of the picture, before the last hour.")]
         [SerializeField, Range(0f, 1f)] private float chainRightOpen = 0.96f;
-        [Tooltip("The same in the last hour: the setting moon passes right of it.")]
+        [Tooltip("The same in the last hour.")]
         [SerializeField, Range(0f, 1f)] private float chainRight = 0.885f;
         [Tooltip("Space kept from the roof's edge (world units).")]
         [SerializeField, Min(0f)] private float chainFromRoof = 0.2f;
@@ -162,7 +162,7 @@ namespace Piglings.Presentation
             popup.FitInto(area, chainMinFontSize);
         }
 
-        // The sky right of the roof, under the stars and left of the setting moon (NightSkyLayout, which CoreCheck holds clear of them on
+        // The sky right of the roof's shoulder and left of the moon's column (NightSkyLayout, which CoreCheck holds clear of them on
         // every barn). A long result shrinks into it.
         private Vector3 ChainPlace(out Vector2 area)
         {

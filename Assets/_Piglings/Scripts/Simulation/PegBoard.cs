@@ -106,7 +106,8 @@ namespace Piglings.Simulation
         /// go into (an empty socket, or a same-type peg it can merge with). -1 = none. Pegs it can't go on are ignored,
         /// so a throw can pass a full socket and snap to a valid one behind it.
         /// </summary>
-        public int NearestValid(Vector2 point, string pegId, float radius, NightSession session)
+        /// <param name="lowest">Holds under this height are out of the picture (#168): nothing falls that far, so a peg there would be lost.</param>
+        public int NearestValid(Vector2 point, string pegId, float radius, NightSession session, float lowest = float.NegativeInfinity)
         {
             if (string.IsNullOrEmpty(pegId)) return -1;
             int best = -1;
@@ -114,6 +115,7 @@ namespace Piglings.Simulation
             for (int i = 0; i < Holds.Length; i++)
             {
                 if (!session.IsValidPegTarget(i, pegId)) continue;
+                if (Holds[i].transform.position.y < lowest) continue;
                 float sq = ((Vector2)Holds[i].transform.position - point).sqrMagnitude;
                 if (sq <= bestSq) { bestSq = sq; best = i; }
             }

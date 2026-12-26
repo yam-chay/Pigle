@@ -46,7 +46,9 @@ namespace Piglings.Simulation
     /// whatever pose this left. So a shake during a move still shakes around the moving camera.
     ///
     /// On its own (no NightFlow) it starts on the night's frame, so per-night frames apply in any scene that has it.
-    /// x: every whole-barn frame is centred where the camera stands in the scene; only the picker spots (#107) sit to one side.
+    /// x: every whole-barn frame is centred where the camera stands in the scene, but the Night's (#168: the barn stands in the middle of
+    /// the free part between the board and the moon); the picker spots (#107) sit to one side too. Whatever is painted to the Night frame
+    /// reads its pose, X included.
     /// </summary>
     [DefaultExecutionOrder(-800)]
     public sealed class CameraDirector : MonoBehaviour
@@ -70,6 +72,16 @@ namespace Piglings.Simulation
         [Tooltip("The share of the picture kept free over the roof in the Night frame, for the stars and the moon (#139: 0.15). " +
                  "More = the camera stands further back.")]
         [SerializeField, Range(0f, 0.5f)] private float nightSkyShare = 0.15f;
+
+        [Tooltip("How close the camera is (#168). 0 = the whole wall is in the picture. 1 = the roof is as wide as the free part below, and the wall's " +
+                 "foot is under the picture. The roof always stays whole. It steps over a row of holds, never through one. F2 in the game has a slider for it.")]
+        [SerializeField, Range(0f, 1f)] private float nightFill = 0f;
+        [Tooltip("At most this many floors may leave the picture at the bottom. The top floor always stays.")]
+        [SerializeField, Range(0, 4)] private int nightFloorsCut = 1;
+        [Tooltip("The part of the picture that is the barn's, from the left edge (0) to the right (1): after the board, before the moon's stars. " +
+                 "The barn stands in its middle. 0 and 1 = the middle of the picture, as before #168.")]
+        [SerializeField, Range(0f, 1f)] private float nightFreeFrom = 0f;
+        [SerializeField, Range(0f, 1f)] private float nightFreeTo = 1f;
 
         [Header("Tower frame (fitted to the built tower)")]
         [Tooltip("The lowest thing to show: the ground under the barn (world y).")]
@@ -128,8 +140,18 @@ namespace Piglings.Simulation
         public bool IsMoving { get; private set; }
         /// <summary>The frame the camera is at, or heading to.</summary>
         public CameraFrame Target { get; private set; }
-        /// <summary>The bottom of the picture during the night (world y), on every night. The one place to read it from.</summary>
-        public float NightBottomY => nightBottomY;
+        /// <summary>The bottom of tonight's picture (world y): the wall's foot, or higher when the camera is closer (#168).</summary>
+        public float NightBottomY { get { var night = PoseOf(CameraFrame.Night); return night.Y - night.Size; } }
+
+        // ---------- the night's fill (#168), live for the debug panel: a play session's change is never saved ----------
+
+        public float NightFill { get => nightFill; set => nightFill = Mathf.Clamp01(value); }
+        public int NightFloorsCut { get => nightFloorsCut; set => nightFloorsCut = Mathf.Clamp(value, 0, 4); }
+        /// <summary>How much of the wall is under the night's picture (world units).</summary>
+        public float NightCut => tower != null && tower.SliceCount > 0
+            ? CameraFraming.NightCut(nightBottomY, tower.TopY + towerAboveTop, nightSkyShare, tower.Width.Eaves, Fill, tower.SliceCount, tower.SliceHeight, Aspect) : 0f;
+        private PictureFill Fill => new PictureFill(nightFreeFrom, nightFreeTo, nightFill, nightFloorsCut);
+        private float Aspect => cam != null ? cam.aspect : PanelAspect;
         /// <summary>0..1 through the current move (1 when still), before the ease. For views that follow a move (the moon).</summary>
         public float Progress => IsMoving && _seconds > 0f ? Mathf.Clamp01(_elapsed / _seconds) : 1f;
 
@@ -164,11 +186,11 @@ namespace Piglings.Simulation
             }
         }
 
-        // Fixed bottom, top at the roof of tonight's tower: CameraDirector frames every night (no per-night override).
+        // Top at the roof of tonight's tower, bottom at the wall's foot or a bit up the wall (Night Fill): CameraDirector frames every night (no per-night override).
         // Without a built tower there's nothing to fit (NightSession already logged why): stay where the camera is.
         private CameraPose NightPose() =>
             tower != null && tower.SliceCount > 0
-                ? CameraFraming.Night(nightBottomY, tower.TopY + towerAboveTop, nightSkyShare)
+                ? CameraFraming.Night(nightBottomY, tower.TopY + towerAboveTop, nightSkyShare, tower.Width.Eaves, Fill, tower.SliceCount, tower.SliceHeight, Aspect)
                 : cam != null ? Current() : new CameraPose(transform.position.y, 5f);
 
         /// <summary>
@@ -248,6 +270,7 @@ namespace Piglings.Simulation
 
         private void Update()
         {
+            FollowFill();
             bool nudging = _nudge.sqrMagnitude > 1e-8f || _nudgeTarget.sqrMagnitude > 1e-8f
                            || Mathf.Abs(_zoom) > 1e-5f || Mathf.Abs(_zoomTarget) > 1e-5f;
             if (!IsMoving && !nudging) return;
@@ -266,6 +289,16 @@ namespace Piglings.Simulation
             _nudge = Vector2.SmoothDamp(_nudge, _nudgeTarget, ref _nudgeVelocity, nudgeSeconds);
             _zoom = Mathf.SmoothDamp(_zoom, _zoomTarget, ref _zoomVelocity, nudgeSeconds);
             Apply(pose);
+        }
+
+        // The debug panel or the Inspector changed the night's picture while it's on: it's there at once. Not while anything moves the camera.
+        private void FollowFill()
+        {
+            if (IsMoving || Target != CameraFrame.Night || tower == null || tower.SliceCount == 0) return;
+            var night = NightPose();
+            if (Mathf.Abs(night.Size - _rest.Size) < 1e-4f && Mathf.Abs(night.Y - _rest.Y) < 1e-4f && Mathf.Abs(night.X - _rest.X) < 1e-4f) return;
+            _rest = night;
+            Apply(night);
         }
 
         // A spot frame from its thing's sprites right now (the rug's stones are spawned at Start, so read it when asked).

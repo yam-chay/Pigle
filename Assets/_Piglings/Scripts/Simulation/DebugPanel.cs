@@ -15,6 +15,8 @@ namespace Piglings.Simulation
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
     ///    save like any other load. Reset save starts over.
     ///  - WOLFBOTS: which kind leads tonight (#163). From the next one that comes in, until the scene loads again. Not saved.
+    ///  - CAMERA: how much the night's picture is filled (#168), live, tonight's numbers under it. Not saved: tell Claude the value, or put it
+    ///    on CameraDirector ▸ Night Fill.
     ///  - BOARD EDIT: while on, a click on a socket cycles it: empty → each of tonight's peg types, level 1 → its max → empty.
     ///  - CHAIN END: plays the chain-end moment (flash, fountain, boom) for a chosen chain size, and shows tonight's biggest
     ///    chain, to see whether a real one was big enough (#110). Editor and Development builds only.
@@ -29,6 +31,8 @@ namespace Piglings.Simulation
         [SerializeField] private PegBoard board;
         [Tooltip("The camera the board is seen through (to find the clicked socket).")]
         [SerializeField] private Camera cam;
+        [Tooltip("For the CAMERA sliders. Wired by Piglings ▸ Night ▸ The barn fills the picture.")]
+        [SerializeField] private CameraDirector director;
         [Tooltip("One-click states: Create ▸ Piglings ▸ Debug Scenario.")]
         [SerializeField] private List<DebugScenarioDefinition> scenarios = new List<DebugScenarioDefinition>();
         [Tooltip("Opens / closes the panel.")]
@@ -154,6 +158,8 @@ namespace Piglings.Simulation
             GUILayout.Space(8f);
             DrawWolfbots();
             GUILayout.Space(8f);
+            DrawCamera();
+            GUILayout.Space(8f);
             DrawBoard();
             GUILayout.Space(8f);
             if (Debug.isDebugBuild) { DrawChainEnd(); GUILayout.Space(8f); }
@@ -237,6 +243,24 @@ namespace Piglings.Simulation
                 bool on = session.DebugLead == kind;
                 if (GUILayout.Toggle(on, " " + kind.Id) && !on) session.DebugLead = kind;
             }
+        }
+
+        private void DrawCamera()
+        {
+            GUILayout.Label("<b>CAMERA</b>  (the night's picture, at once, not saved)", Rich());
+            if (director == null) { GUILayout.Label("Run Piglings ▸ Night ▸ The barn fills the picture."); return; }
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"Fill {director.NightFill:0.00}", GUILayout.Width(150f));
+            // Whole hundredths, so the value read out is the value used.
+            director.NightFill = Mathf.Round(GUILayout.HorizontalSlider(director.NightFill, 0f, 1f) * 100f) / 100f;
+            GUILayout.EndHorizontal();
+            director.NightFloorsCut = Stepper("Floors it may cut", director.NightFloorsCut, 0, 4);
+            var night = director.PoseOf(CameraFrame.Night);
+            if (session.Tower == null || cam == null) return;
+            float wall = session.Tower.SliceCount * session.Tower.SliceHeight;
+            GUILayout.Label($"   → wall in the picture {wall - director.NightCut:0.0} of {wall:0.0}, roof {session.Tower.Width.Eaves / (2f * night.Size * cam.aspect):0%} of the width");
+            if (GUILayout.Button("Print to the log"))
+                Debug.Log($"Piglings camera: Night Fill {director.NightFill:0.00}, floors it may cut {director.NightFloorsCut} (night {session.NightIndex + 1}, {night})", director);
         }
 
         private void DrawBoard()

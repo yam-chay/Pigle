@@ -4,15 +4,15 @@ using Piglings.Simulation;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// Who gets which part of the sky over the barn (#139): the moon's way along the stars, and the place of a chain's result, right of the
-    /// roof, under the stars and left of the setting moon. Picture points are on 1920×1080 from the top left (StarPlaces); world points are
+    /// Who gets which part of the sky beside the barn (#139, #168): the moon's way along the stars, and the place of a chain's result, right of
+    /// the roof's shoulder and left of the moon's column. Picture points are on 1920×1080 from the top left (StarPlaces); world points are
     /// the night frame's. Engine-free, so CoreCheck can hold them apart on every barn.
     /// </summary>
     public static class NightSkyLayout
     {
         // Barn_Top's outline on the narrow barn, from the middle and from the tower's top (world units). Measured from the art; a wider roof
         // moves both points out by its Grow (Tools/Art/wide_barn.py).
-        public const float ShoulderX = 2.45f, ShoulderY = 2.36f, EaveX = 3.61f, EaveY = 1.09f;
+        public const float ShoulderX = 1.35f, ShoulderY = 2.36f, EaveX = 2.6f, EaveY = 1.09f;
 
         /// <summary>
         /// The moon's place, <paramref name="along"/> (0..1) hour <paramref name="hour"/>: straight to the next star; in the last hour

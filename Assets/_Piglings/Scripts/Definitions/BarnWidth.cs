@@ -14,6 +14,8 @@ namespace Piglings.Definitions
     {
         /// <summary>The narrow barn: from wall to wall (world units). The scene is built for it.</summary>
         public const float Narrow = 4.4f;
+        /// <summary>The narrow barn's roof, from eave to eave: the widest thing on it. A wider barn adds 2 × Grow.</summary>
+        public const float NarrowRoof = 5.2f;
         /// <summary>The roof: past this far from the middle it moves out as it is, inside it it gets longer. The art does the same (Tools/Art/wide_barn.py).</summary>
         public const float RoofKnee = 1.35f;
 
@@ -26,6 +28,8 @@ namespace Piglings.Definitions
 
         /// <summary>How far each side is further out than on the narrow barn.</summary>
         public float Grow => Extra * Column / 2f;
+        /// <summary>From eave to eave.</summary>
+        public float Eaves => NarrowRoof + 2f * Grow;
         /// <summary>From wall to wall.</summary>
         public float Wall => Narrow + 2f * Grow;
 

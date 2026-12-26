@@ -25,6 +25,9 @@ namespace Piglings.Presentation
         [Tooltip("The same in the night's summary: behind the roof.")]
         [SerializeField] private float overRoofInSummary = 2.2f;
         [SerializeField, Min(0.1f)] private float sizeInSummary = 3.4f;
+        [Tooltip("While the camera is still on the night's picture and the place over the roof is out of it (#168): here instead, right of the roof (shares " +
+                 "of the picture). It goes on over the roof with the camera.")]
+        [SerializeField] private Vector2 besideRoof = new Vector2(0.87f, 0.82f);
         [SerializeField, Min(0.01f)] private float flySeconds = 0.75f;
         [SerializeField] private float degreesPerSecond = 8f;
         [SerializeField] private Color halo = new Color(1f, 0.86f, 0.5f, 0.6f);
@@ -37,7 +40,7 @@ namespace Piglings.Presentation
         private SpriteRenderer _sun, _halo;
         private Vector2 _from;          // shares of the picture
         private float _fromSize;        // a share of its height
-        private float _leftAt = -1f, _sunk;
+        private float _leftAt = -1f, _sunk, _beside;
 
         private void LateUpdate()
         {
@@ -50,6 +53,11 @@ namespace Piglings.Presentation
             _sunk = Mathf.Max(_sunk, Mathf.SmoothStep(0f, 1f, flow.SummaryShown));      // on the way down to the doors it stays where it was
             var place = new Vector2(session.Tower.CentreX, session.Tower.TopY + Mathf.Lerp(overRoof, overRoofInSummary, _sunk));
             float tall = cam.orthographicSize * 2f, big = Mathf.Lerp(size, sizeInSummary, _sunk);
+            // The night's picture has no sky over the roof any more. The moon's column is empty by now.
+            bool night = flow.State == FlowState.PostRun || flow.State == FlowState.WhatOpened;
+            if (night && place.y + big / 2f > cam.transform.position.y + tall / 2f) _beside = 1f;
+            else if (!night) _beside = Mathf.MoveTowards(_beside, 0f, Time.deltaTime / flySeconds);
+            if (_beside > 0f) place = Vector2.Lerp(place, cam.ViewportToWorldPoint(new Vector3(besideRoof.x, besideRoof.y, -cam.transform.position.z)), Mathf.SmoothStep(0f, 1f, _beside));
             Vector2 at = Vector2.Lerp(cam.ViewportToWorldPoint(new Vector3(_from.x, _from.y, -cam.transform.position.z)), place, way);
             float across = Mathf.Lerp(_fromSize * tall, big, way);
 

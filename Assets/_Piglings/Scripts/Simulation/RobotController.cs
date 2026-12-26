@@ -451,5 +451,11 @@ namespace Piglings.Simulation
             if (other.TryGetComponent(out BarnTopZone zone)) ReachTop(zone);
             else if (other.TryGetComponent(out GroundZone ground) && State == RobotState.Falling) Land(ground);
         }
+
+        // Knocked off while it is already inside the landing zone, under the picture (#168): it entered as a climber, so this is where it lands.
+        private void OnTriggerStay2D(Collider2D other)
+        {
+            if (State == RobotState.Falling && other.TryGetComponent(out GroundZone ground)) Land(ground);
+        }
     }
 }

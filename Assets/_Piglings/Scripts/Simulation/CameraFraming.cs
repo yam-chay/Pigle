@@ -4,8 +4,8 @@ namespace Piglings.Simulation
 {
     /// <summary>
     /// A camera frame: the centre height, the orthographic size (half the visible height) and a sideways offset X from where
-    /// the camera stands in the scene. X is 0 for every whole-barn frame (Night, Doors, Barn room, Tower); only the barn's
-    /// picker spots (#107: the peg shelf, the stones, the pig) sit to one side.
+    /// the camera stands in the scene. X is 0 for every whole-barn frame but the Night's (#168: the barn
+    /// stands between the board and the moon); the barn's picker spots (#107: the peg shelf, the stones, the pig) sit to one side too.
     /// </summary>
     public readonly struct CameraPose
     {
@@ -21,6 +21,25 @@ namespace Piglings.Simulation
     /// <summary>The shape of a camera move (M10.S): slow at both ends, or one end at full speed — so two moves can join
     /// across a scene reload at the same speed (the descent eases in, the boot after the reload eases out).</summary>
     public enum CameraEase { InOut, In, Out }
+
+    /// <summary>
+    /// How the night's picture is filled (#168): the barn stands in the middle of the part between the board and the moon, and the camera goes
+    /// closer than its whole height. The roof stays whole; the wall's foot leaves the picture. The numbers are CameraDirector's.
+    /// </summary>
+    public readonly struct PictureFill
+    {
+        /// <summary>The free part, as shares of the picture from its left edge.</summary>
+        public readonly float From, To;
+        /// <summary>0 = the whole barn is in the picture, 1 = its roof is as wide as the free part.</summary>
+        public readonly float Share;
+        /// <summary>At most this many floors leave the picture. The top floor always stays.</summary>
+        public readonly int MostFloors;
+
+        public PictureFill(float from, float to, float share, int mostFloors)
+        {
+            From = from; To = to; Share = Math.Max(0f, Math.Min(1f, share)); MostFloors = Math.Max(0, mostFloors);
+        }
+    }
 
     /// <summary>
     /// The camera's maths, engine-free so Tools/CoreCheck can check it (like BreachTiming): the ease of a move between
@@ -109,6 +128,43 @@ namespace Piglings.Simulation
             float sky = skyShare < 0f ? 0f : skyShare > 0.9f ? 0.9f : skyShare;
             float size = Math.Max(0.01f, (topY - bottomY) / (1f - sky) / 2f);
             return new CameraPose(bottomY + size, size);
+        }
+
+        /// <summary>
+        /// The Night frame, filled (#168): the barn (<paramref name="roofWidth"/> from eave to eave) in the middle of the free part, and closer by
+        /// the fill's share. Never further back than the whole barn.
+        /// </summary>
+        public static CameraPose Night(float bottomY, float topY, float skyShare, float roofWidth, PictureFill fill, int floors, float floorHeight, float aspect)
+        {
+            float cut = NightCut(bottomY, topY, skyShare, roofWidth, fill, floors, floorHeight, aspect);
+            var pose = Night(bottomY + cut, topY, skyShare);
+            return new CameraPose(pose.Y, pose.Size, (1f - fill.From - fill.To) * pose.Size * aspect);
+        }
+
+        /// <summary>How much of the wall's foot is under that picture (world units).</summary>
+        public static float NightCut(float bottomY, float topY, float skyShare, float roofWidth, PictureFill fill, int floors, float floorHeight, float aspect)
+        {
+            float free = (fill.To - fill.From) * aspect;
+            if (free <= 0f || floorHeight <= 0f || topY <= bottomY) return 0f;
+            float sky = Math.Max(0f, Math.Min(0.9f, skyShare));
+            float all = Math.Max(0f, topY - bottomY - roofWidth / free * (1f - sky));      // the cut that makes the roof as wide as the free part
+            float most = Math.Min(fill.MostFloors, Math.Max(0, floors - 1)) * floorHeight;
+            return CleanCut(Math.Min(all * fill.Share, most), floorHeight);
+        }
+
+        // A floor has two rows of holds, 0.54 and 1.12 over its foot (WallSliceDefinition). Under a row = 0.1 over its middle.
+        private const float UnderFirstRow = 0.64f, UnderSecondRow = 1.22f;
+
+        /// <summary>
+        /// The nearest cut that has every row of holds whole in the picture or whole out of it. A half row would be drawn on the edge, and
+        /// balls would land in the middle of it (LandingLine).
+        /// </summary>
+        public static float CleanCut(float cut, float floorHeight)
+        {
+            float floor = (float)Math.Floor(cut / floorHeight + 1e-4f) * floorHeight, over = cut - floor;
+            if (over < UnderFirstRow / 2f) return floor;
+            if (over < (UnderFirstRow + UnderSecondRow) / 2f) return floor + UnderFirstRow;
+            return floor + Math.Max(over, UnderSecondRow);
         }
 
         /// <summary>

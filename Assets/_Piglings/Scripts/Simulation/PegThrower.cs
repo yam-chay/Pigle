@@ -27,6 +27,8 @@ namespace Piglings.Simulation
         [Tooltip("ThrowOrigin — the same launch point as the stone.")]
         [SerializeField] private Transform origin;
         [SerializeField] private Camera cam;
+        [Tooltip("Pegs only go on holds in the night's picture. Empty = on every hold.")]
+        [SerializeField] private CameraDirector director;
 
         [Tooltip("Launch speed of a peg. Like the stone's: fixed, only the angle is solved.")]
         [SerializeField, Min(0.1f)] private float throwSpeed = 7f;
@@ -98,7 +100,7 @@ namespace Piglings.Simulation
             if (!pointer.press.isPressed && !released) return;
             if (_cancelled) return;
 
-            int socket = board.NearestValid(world, shelf.HeldPegId, snapRadius, session);
+            int socket = board.NearestValid(world, shelf.HeldPegId, snapRadius, session, director != null ? director.NightBottomY : float.NegativeInfinity);
             CurrentAim = socket >= 0 ? Solve(origin.position, board.Position(socket), true) : Solve(origin.position, world, false);
 
             if (released && socket >= 0 && CurrentAim.InRange) Launch(socket);

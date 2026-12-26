@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// The night's sky over the barn (#139): a star per hour on one line, and the moon that goes from star to star as the score rises. It
-    /// follows the board's clock (NightScoreboard.Clock), so the two always say the same. In the last hour the moon goes down on the right,
-    /// and at dawn it fades there: the sunrise is the board's (LadderSun), not the end of this line.
+    /// The night's sky beside the barn (#139, #168): a star per hour on one line down the right edge, and the moon that goes down it from star to
+    /// star as the score rises. It follows the board's clock (NightScoreboard.Clock), so the two always say the same. In the last hour the moon
+    /// goes to the line's foot, and at dawn it fades there: the sunrise is the board's (LadderSun), not the end of this line.
     /// It is painted to the Night frame, behind the barn and in front of the background, and stays there while the camera comes and goes.
     /// It shows with the board, and comes as the night map's own sky goes (NightFlow.SkyShown). There is one moon: the map's comes to its place here
     /// (TryMoon, NightMoonView) as the night falls, and this one shows once that sky is gone.

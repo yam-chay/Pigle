@@ -613,9 +613,9 @@ namespace Piglings.Presentation
             SetGlobal(actorsGlobal, Mix(w, definition.ActorNightColour, definition.ActorDawnColour),
                 w.Mix(definition.ActorNightIntensity, definition.ActorDawnIntensity, 1f));
 
-            Apply(moon, definition.Moon, w, cameraTransform, true);
+            Apply(moon, definition.Moon, w, cameraTransform, true); OnTheBarn(moon, definition.Moon);
             Apply(pigHole, definition.PigHole, w, pigHoleTarget, true);
-            Apply(yardFire, definition.YardFire, w, cameraTransform, true);
+            Apply(yardFire, definition.YardFire, w, cameraTransform, true); OnTheBarn(yardFire, definition.YardFire);
             Apply(dangerLine, definition.DangerLine, w, dangerLineTarget, false);
             if (dangerLine != null) { dangerLine.shapeLightFalloffSize = definition.DangerLineFalloff; FitDangerLine(); }
             // Under the moon of the night map the barn stands quietly: no fight, so none of its lines glow.
@@ -818,6 +818,15 @@ namespace Piglings.Presentation
         }
 
         private static void Enable(Light2D light, bool on) { if (light != null && light.enabled != on) light.enabled = on; }
+
+        // The moonlight and the fire go up and down with the camera, but they light the barn: when the picture has it off its middle (#168),
+        // they stay on it.
+        private void OnTheBarn(Light2D light, NightLightSettings s)
+        {
+            if (light == null || tower == null) return;
+            var at = light.transform.position;
+            light.transform.position = new Vector3(tower.CentreX + s.offset.x, at.y, at.z);
+        }
 
         private static void Apply(Light2D light, NightLightSettings s, NightLightBlend.Weights w, Transform target, bool point)
         {
