@@ -25,6 +25,22 @@ namespace Piglings.Presentation
             if (mult != null) mult.text = right;
         }
 
+        /// <summary>
+        /// The night's result (#148): the right text gets more room, for a throw's points. <paramref name="whole"/>: the left text takes the whole
+        /// rung (the missing points). 0 = the night's own layout.
+        /// </summary>
+        public void Open(float result, bool whole)
+        {
+            if (label == null || mult == null) return;
+            if (!_read) { _read = true; _labelRight = label.rectTransform.offsetMax.x; _multLeft = mult.rectTransform.offsetMin.x; }
+            float width = Rect.rect.width;
+            label.rectTransform.offsetMax = new Vector2(Mathf.Lerp(_labelRight, whole ? 0f : -width * 0.44f, result), label.rectTransform.offsetMax.y);
+            mult.rectTransform.offsetMin = new Vector2(Mathf.Lerp(_multLeft, width * 0.54f, result), mult.rectTransform.offsetMin.y);
+        }
+
+        private bool _read;
+        private float _labelRight, _multLeft;
+
         public void Paint(float filled, Color bar, Color text, Color multColour, Color rule)
         {
             if (fill != null)

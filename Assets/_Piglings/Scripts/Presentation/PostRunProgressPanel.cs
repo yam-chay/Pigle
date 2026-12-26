@@ -7,6 +7,7 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
+    /// NOT USED since #148 (the ladder is the result: NightScoreboard); NightLoopTool switches the old post-run off. Kept for the scene's old object.
     /// The post-run's PROGRESS panel (M10.E; mockup Docs/Mockups/post_run_v5.png): only what moved tonight. Every bar shows before tonight (dim) and tonight's
     /// gain (bright, filling in as the panel appears); a bar tonight completed shows READY. Upgrades aren't played here —
     /// the barn room does that (the footer, laid out by Yam, says so).

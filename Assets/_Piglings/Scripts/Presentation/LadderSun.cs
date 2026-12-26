@@ -48,14 +48,18 @@ namespace Piglings.Presentation
 
         private void OnDestroy() => _art?.Dispose();
 
+        [Tooltip("In the night's result the board's head belongs to the score: the sun goes this much further up (canvas units, #148).")]
+        [SerializeField] private float resultLift = 130f;
+
         /// <param name="near">0..1: how much of the night has passed.</param>
         /// <param name="dawn">Seconds since dawn; below 0 = still night.</param>
-        public void Show(float near, float dawn)
+        /// <param name="result">0..1: the ladder has turned into the night's result.</param>
+        public void Show(float near, float dawn, float result = 0f)
         {
             float t = dawn < 0f ? 0f : Mathf.Clamp01(dawn / dawnSeconds);
             float up = 1f - Mathf.Pow(1f - t, 3f);
             float swell = Mathf.Sin(t * Mathf.PI) * overshoot;
-            Rect.anchoredPosition = _home + dawnMove * up;
+            Rect.anchoredPosition = _home + (dawnMove + Vector2.up * (resultLift * result)) * up;
             Rect.localScale = Vector3.one * (Mathf.Lerp(1f, dawnScale, up) + swell * dawnScale);
             Tint(sun, Mathf.Lerp(0.6f + 0.3f * near, 1f, up));
             Tint(halo, Mathf.Lerp(0.15f + 0.25f * near, 0.85f, up));

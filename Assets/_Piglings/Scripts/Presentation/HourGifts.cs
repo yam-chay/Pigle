@@ -8,8 +8,8 @@ namespace Piglings.Presentation
 {
     /// <summary>
     /// The new hour's gifts on their way (#139): as the hour turns, its stones and its pegs fly from the ladder to the pile and the shelf, and
-    /// a sparkle shows where each lands. So the player sees that the hour gave them. The real stones are the pile's own (StonePile); these
-    /// are pictures on the board's canvas, over everything. Reads only.
+    /// a sparkle shows where each lands. So the player sees that the hour gave them. The real stones are the pile's own (StonePile), and each is
+    /// there only once its picture has landed (StonePile.Arrival, #148). These are pictures on the board's canvas, over everything. Reads only.
     /// </summary>
     public sealed class HourGifts : MonoBehaviour
     {
@@ -46,8 +46,20 @@ namespace Piglings.Presentation
         private readonly List<Flight> _flights = new List<Flight>();
 
         // Start, not Awake: the session's bus is made in its Awake.
-        private void Start() => session.Bus.Subscribe<HourReached>(OnHour);
-        private void OnDestroy() => session?.Bus?.Unsubscribe<HourReached>(OnHour);
+        private void Start()
+        {
+            session.Bus.Subscribe<HourReached>(OnHour);
+            if (pile != null) pile.Arrival = Arrival;
+        }
+
+        private void OnDestroy()
+        {
+            session?.Bus?.Unsubscribe<HourReached>(OnHour);
+            if (pile != null && pile.Arrival == Arrival) pile.Arrival = null;
+        }
+
+        // When the n-th new stone lands. More stones than pictures: the rest come down with the last one.
+        private float Arrival(int stoneIndex) => stone != null && stone.sprite != null && isActiveAndEnabled ? seconds + Mathf.Min(stoneIndex, mostStones - 1) * apart : 0f;
 
         // The round starts here: the refill lands on the pile in the same moment.
         private void OnHour(HourReached e)
@@ -102,12 +114,7 @@ namespace Piglings.Presentation
             }
         }
 
-        private Vector3 PilePlace()
-        {
-            if (pile == null) return cam.transform.position;
-            var stones = pile.Stones;
-            return stones.Count > 0 && stones[stones.Count - 1] != null ? stones[stones.Count - 1].transform.position : pile.transform.position;
-        }
+        private Vector3 PilePlace() => pile != null ? pile.NextPlace : cam.transform.position;
 
         private Vector3 ShelfPlace()
         {

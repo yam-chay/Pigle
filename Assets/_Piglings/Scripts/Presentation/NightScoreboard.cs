@@ -12,6 +12,9 @@ namespace Piglings.Presentation
     ///  - The hours ahead show their target and multiplier; the ones passed are gold.
     ///  - Under the ladder: the best throw tonight.
     ///  - Dawn: the last bar fills up, then the sun has its moment (LadderSun) and the tall rung says dawn, with the night's score.
+    ///  - After the night the ladder is its result (#148): the score at the top, every hour with its best throw, the night's best throw and longest
+    ///    chain at the foot, and a ribbon if one of them is a record. A lost night's ladder says how much was missing.
+    ///  - All night the dawn rung shows what this dawn will open; after the dawn it flies out from there (DawnGiftView).
     /// Everything moves only when a chain closes (M11.T6), together with its popup: the number climbs, the bar glides (HourClock, which the
     /// moon follows too). The hour turns when the night turns it, inside the freeze.
     /// Piglings ▸ Night ▸ Set up the board and the stars builds the parts and wires them. Every field is optional. Reads only.
@@ -57,6 +60,33 @@ namespace Piglings.Presentation
         [SerializeField] private TMP_Text bestLabel;
         [SerializeField] private TMP_Text bestText;
 
+        [Header("The night's result (#148)")]
+        [Tooltip("The ladder's top in the result, down from the board's top (canvas units): over it stands the score.")]
+        [SerializeField] private float resultTop = 284f;
+        [SerializeField] private TMP_Text scoreLabel;
+        [SerializeField] private TMP_Text scoreText;
+        [SerializeField] private TMP_Text throwLabel;
+        [SerializeField] private TMP_Text throwText;
+        [SerializeField] private TMP_Text chainLabel;
+        [SerializeField] private TMP_Text chainText;
+        [Tooltip("The NEW BEST EVER ribbon, and its words.")]
+        [SerializeField] private CanvasGroup ribbon;
+        [SerializeField] private TMP_Text ribbonText;
+        [Tooltip("On the dawn rung: what this dawn opens.")]
+        [SerializeField] private UnityEngine.UI.Image dawnGift;
+        [Tooltip("The big words over the barn as the result comes: how the night ended. They pop in, stay for Shout Seconds and go.")]
+        [SerializeField] private TMP_Text shout;
+        [SerializeField, Min(0.1f)] private float shoutSeconds = 2.4f;
+        [SerializeField] private Color lostShout = new Color(1f, 0.53f, 0.45f);
+        [Tooltip("The ladder turning into the result; then the hours' throws come one after the other, this far apart; the score counts up for this long.")]
+        [SerializeField, Min(0.01f)] private float resultSeconds = 0.55f;
+        [SerializeField, Min(0f)] private float throwsApart = 0.12f;
+        [SerializeField, Min(0.01f)] private float countSeconds = 1f;
+        [Tooltip("When the ribbon comes, from the result's start.")]
+        [SerializeField, Min(0f)] private float ribbonAt = 1.9f;
+        [Tooltip("A lost night: the hour that wasn't reached.")]
+        [SerializeField] private Color lostHour = new Color(1f, 0.5f, 0.45f);
+
         [Header("Feel")]
         [Tooltip("How long the bar takes to glide to a new score (about; 0 = snap).")]
         [SerializeField, Min(0f)] private float barEaseSeconds = 0.35f;
@@ -83,7 +113,9 @@ namespace Piglings.Presentation
         private int _bestTotal, _bestHour;
         // What the texts say now: they are rebuilt only when something changed (TMP rebuilds are not free).
         private int _saidHour = -1, _saidLeft = -1;
-        private bool _saidDawn;
+        private bool _saidDawn, _saidResult;
+        private float _result, _resultSeconds;      // 0..1 into the result, and how long it has been one
+        private int _saidScore = -1, _bestOfNight;
 
         /// <summary>The hour the board shows, and how far through it. The moon follows it (HourStarsView).</summary>
         public HourClock Clock => _clock;
@@ -119,7 +151,9 @@ namespace Piglings.Presentation
             _rungs.Clear();
             _clock.Reset();
             _saidHour = _saidLeft = -1;
-            _saidDawn = false;
+            _saidDawn = _saidResult = false;
+            _result = _resultSeconds = 0f;
+            ShowDawnGift();
             if (topText != null) topText.text = session.Texts.ladderTop;
             if (giftStone != null && session.Weapon != null)
             {
@@ -173,16 +207,28 @@ namespace Piglings.Presentation
             _climbShown = Mathf.MoveTowards(_climbShown, _boardScore, _climbRate * dt);
             _flash = Mathf.MoveTowards(_flash, 0f, dt / flashSeconds);
 
+            // Tried again: the result goes as the moon rolls back.
+            bool over = flow != null && (FlowSteps.IsAfterNight(flow.State) || flow.State == FlowState.Descending || flow.State == FlowState.Leaving);
+            _result = flow != null && flow.Retrying ? 1f - flow.Rewind : Mathf.MoveTowards(_result, over ? 1f : 0f, dt / resultSeconds);
+            _resultSeconds = over ? _resultSeconds + dt : 0f;
+
             PlaceRungs(hours);
             SayNow(hours);
-            if (now != null) now.alpha = Mathf.MoveTowards(now.alpha, _clock.Turning ? 0f : 1f, dt / 0.15f);
-            if (sun != null) sun.Show(Mathf.Clamp01((_clock.Hour - 1 + _clock.Fill) / hours), _clock.Dawn ? _clock.DawnSeconds : -1f);
-            if (topText != null) topText.alpha = _clock.Dawn ? Mathf.Clamp01(1f - _clock.DawnSeconds * 4f) : 1f;
+            ShowResult();
+            if (now != null) now.alpha = Mathf.MoveTowards(now.alpha, _clock.Turning || _result > 0f ? 0f : 1f, dt / 0.15f);
+            if (sun != null) sun.Show(Mathf.Clamp01((_clock.Hour - 1 + _clock.Fill) / hours), _clock.Dawn ? _clock.DawnSeconds : -1f, _result);
+            // The word goes as the sun rises, and comes back as the won night's title.
+            if (topText != null)
+            {
+                topText.alpha = _clock.Dawn ? Mathf.Max(Mathf.Clamp01(1f - _clock.DawnSeconds * 4f), _result) : 1f;
+                if (_clock.Dawn && _result > 0f) topText.color = new Color(session.DawnColour.r, session.DawnColour.g, session.DawnColour.b, topText.alpha);
+            }
             // Its quality's colour can move (pulse, rainbow).
             if (_bestTotal > 0 && bestText != null) TextColouring.Apply(bestText, _styles.ForQuality(session.ThrowQuality(_bestTotal, _bestHour)), 0f, 0f, 1f);
         }
 
-        private float Foot(int i, int hours) => LadderLayout.Foot(i, hours, _clock.Hour, _clock.Turn, ladderTop, ladderFoot, tallRung, mostSmallRung);
+        private float Foot(int i, int hours) =>
+            LadderLayout.ResultFoot(LadderLayout.Foot(i, hours, _clock.Hour, _clock.Turn, ladderTop, ladderFoot, tallRung, mostSmallRung), i, hours, _result, resultTop, ladderFoot);
 
         private void PlaceRungs(int hours)
         {
@@ -194,8 +240,18 @@ namespace Piglings.Presentation
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, foot - top);
                 bool passed = i < _clock.Hour || _clock.Dawn, on = i == _clock.Hour && !passed;
                 var own = Lit(i);
+                var right = own;
+                if (_saidResult)
+                {
+                    // One after the other from the foot up, the night's best in gold.
+                    float come = Mathf.Clamp01((_resultSeconds - resultSeconds - (i - 1) * throwsApart) / 0.25f);
+                    right = i == _bestOfNight ? session.DawnColour : cream;
+                    right.a = come;
+                    if (on) own = lostHour;
+                }
+                _rungs[i - 1].Open(_saidResult ? 1f : 0f, on);
                 _rungs[i - 1].Paint(passed ? 1f : on ? _clock.Fill : 0f, passed ? session.DawnColour : Color.Lerp(own, Color.white, _flash * 0.6f),
-                                    passed ? passedText : aheadText, own, on ? cream : ruleFaint);
+                                    passed ? passedText : on && _saidResult ? cream : aheadText, right, on ? Color.Lerp(cream, ruleFaint, _result) : ruleFaint);
             }
             if (now == null) return;
             var at = (RectTransform)now.transform;
@@ -209,10 +265,12 @@ namespace Piglings.Presentation
             var texts = session.Texts;
             int hour = _clock.Hour, shown = Mathf.RoundToInt(_climbShown);
             int left = _clock.Dawn ? shown : Mathf.Max(0, session.ThresholdAt(hour) - shown);
-            if (hour != _saidHour || _clock.Dawn != _saidDawn)
+            bool result = _result > 0.4f && !(flow != null && flow.Retrying);
+            if (hour != _saidHour || _clock.Dawn != _saidDawn || result != _saidResult)
             {
-                _saidHour = hour; _saidDawn = _clock.Dawn; _saidLeft = -1;
-                for (int i = 1; i <= _rungs.Count; i++)
+                _saidHour = hour; _saidDawn = _clock.Dawn; _saidLeft = -1; _saidResult = result;
+                if (result) SayResult(hours);
+                for (int i = 1; i <= _rungs.Count && !result; i++)
                 {
                     bool on = i == hour, passed = i < hour;
                     _rungs[i - 1].SetTexts(on ? "" : passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.ThresholdAt(i)),
@@ -239,6 +297,96 @@ namespace Piglings.Presentation
                 : hour < hours ? UiText.Fill(texts.leftToHour, ("left", number), ("hour", (hour + 1).ToString()))
                 : UiText.Fill(texts.leftToDawn, ("left", number));
         }
+
+        // The rungs' words in the result: every hour its best throw; the one that wasn't reached, what was missing.
+        private void SayResult(int hours)
+        {
+            var texts = session.Texts;
+            _bestOfNight = NightRanking.BestHour(session.State.Hours);
+            for (int i = 1; i <= _rungs.Count; i++)
+            {
+                bool passed = i < _clock.Hour || _clock.Dawn;
+                if (!passed && i == _clock.Hour)
+                {
+                    string missing = Numbers.Thousands(NightRanking.Missing(session.ThresholdAt(i), session.State.Score));
+                    _rungs[i - 1].SetTexts(i < hours ? UiText.Fill(texts.resultLeftToHour, ("left", missing), ("hour", (i + 1).ToString()))
+                                                     : UiText.Fill(texts.resultLeftToDawn, ("left", missing)), "");
+                    continue;
+                }
+                int best = NightRanking.BestOf(session.State.Hours, i);
+                _rungs[i - 1].SetTexts(passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.ThresholdAt(i)),
+                                       !passed ? "" : best > 0 ? Numbers.Thousands(best) : texts.nothing);
+            }
+        }
+
+        // The score over the ladder and the two lines under it, in the place of the night's own best.
+        private void ShowResult()
+        {
+            float shown = _saidResult || (flow != null && flow.Retrying) ? Mathf.Clamp01(_result * 2f - 1f) : 0f;
+            foreach (var text in new[] { bestLabel, bestText }) if (text != null) text.alpha = 1f - Mathf.Clamp01(_result * 2f);
+            foreach (var text in new[] { scoreLabel, scoreText, throwLabel, throwText, chainLabel, chainText }) if (text != null) text.alpha = shown;
+            if (dawnGift != null && dawnGift.sprite != null) dawnGift.enabled = flow == null || !flow.Won || flow.State == FlowState.Settling || flow.State == FlowState.PostRun;
+            Shout();
+            if (_result <= 0f) { if (ribbon != null) ribbon.alpha = 0f; return; }
+
+            var texts = session.Texts;
+            var report = flow != null ? flow.Report : null;
+            bool won = _clock.Dawn;
+            float counted = Mathf.Clamp01((_resultSeconds - resultSeconds * 0.5f) / countSeconds);
+            int score = Mathf.RoundToInt(session.State.Score * counted * counted * (3f - 2f * counted));
+            if (scoreText != null)
+            {
+                if (score != _saidScore) { _saidScore = score; scoreText.text = Numbers.Thousands(score); }
+                scoreText.color = Fade(won ? session.DawnColour : cream, shown);
+                // It lands with a small jump.
+                float jump = Mathf.Clamp01((_resultSeconds - resultSeconds * 0.5f - countSeconds) / 0.3f);
+                scoreText.rectTransform.localScale = Vector3.one * (1f + 0.14f * Mathf.Sin(jump * Mathf.PI));
+            }
+            if (scoreLabel != null) scoreLabel.text = texts.resultScore;
+            if (throwLabel != null) throwLabel.text = texts.labelBestThrow;
+            if (chainLabel != null) chainLabel.text = texts.labelLongestChain;
+            var broken = report != null && report.Records != null ? report.Records.New : default;
+            if (throwText != null)
+            {
+                throwText.text = session.State.BestThrowPoints > 0 ? Numbers.Thousands(session.State.BestThrowPoints) : texts.nothing;
+                throwText.color = Fade(broken.BestThrow ? session.DawnColour : cream, shown);
+            }
+            if (chainText != null)
+            {
+                chainText.text = session.State.LongestChain > 0 ? Numbers.Thousands(session.State.LongestChain) : texts.nothing;
+                chainText.color = Fade(broken.LongestChain ? session.DawnColour : cream, shown);
+            }
+            if (ribbon == null) return;
+            // It's slapped on: big, then right.
+            float slap = NightRanking.IsBestEver(broken) ? Mathf.Clamp01((_resultSeconds - ribbonAt) / 0.22f) : 0f;
+            ribbon.alpha = slap * shown;
+            ribbon.transform.localScale = Vector3.one * Mathf.Lerp(1.9f, 1f, slap * slap);
+            if (ribbonText != null) ribbonText.text = texts.resultBestEver;
+        }
+
+        private void Shout()
+        {
+            if (shout == null) return;
+            bool on = flow != null && flow.State == FlowState.PostRun;
+            float t = on ? flow.StateSeconds : shoutSeconds;
+            shout.enabled = t < shoutSeconds;
+            if (!shout.enabled) return;
+            shout.text = flow.Won ? session.Texts.shoutDawn : session.Texts.shoutLost;
+            float up = Mathf.Clamp01(t / 0.35f);
+            shout.color = Fade(flow.Won ? session.DawnColour : lostShout, up * Mathf.Clamp01((shoutSeconds - t) / 0.3f));
+            shout.rectTransform.localScale = Vector3.one * (Mathf.Lerp(0.5f, 1f, up) + 0.18f * Mathf.Sin(up * Mathf.PI));
+        }
+
+        // What this dawn will open waits on its rung all night.
+        private void ShowDawnGift()
+        {
+            if (dawnGift == null) return;
+            var gifts = session.DawnGifts();
+            dawnGift.sprite = gifts.Count > 0 ? gifts[0].Picture : null;
+            dawnGift.enabled = dawnGift.sprite != null;
+        }
+
+        private static Color Fade(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
 
         private void ShowBest()
         {

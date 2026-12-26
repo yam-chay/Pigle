@@ -56,6 +56,7 @@ namespace Piglings.Simulation
             public string Id;
             public PegDefinition Def;
             public ItemPile<SpriteRenderer> Items;
+            public Vector3 Anchor;
         }
 
         private readonly List<Pile> _piles = new List<Pile>();
@@ -82,6 +83,20 @@ namespace Piglings.Simulation
                     foreach (var peg in pile.Items.Items)
                         if (peg != null) yield return peg;
             }
+        }
+
+        /// <summary>
+        /// After the night only (#148, RoofNews): a type's pile as the next night will start it. New pegs drop in. False = the type isn't on tonight's
+        /// shelf. <paramref name="place"/>: where its next peg would lie (world).
+        /// </summary>
+        public bool ShowForNextNight(string pegId, int count, out Vector3 place)
+        {
+            place = default;
+            var pile = _piles.Find(p => p.Id == pegId);
+            if (pile == null || session.State == null || !session.State.Ended) return false;
+            while (pile.Items.Count < count) pile.Items.Add(animate: true);
+            place = SlotPosition(pile.Anchor, pile.Items.Count);
+            return true;
         }
 
         // A round with throws left: the shelf is live.
@@ -119,10 +134,11 @@ namespace Piglings.Simulation
             int places = Mathf.Max(shelf.Count, session.ShelfPlaces);
             for (int i = 0; i < shelf.Count; i++)
             {
-                var pile = new Pile { Id = shelf[i].PegId, Def = session.FindPeg(shelf[i].PegId) };
-                var anchor = PileAnchor(i, places);
+                var pile = new Pile { Id = shelf[i].PegId, Def = session.FindPeg(shelf[i].PegId), Anchor = PileAnchor(i, places) };
+                var anchor = pile.Anchor;
                 var p = pile;   // captured by the callbacks below
-                pile.Items = new ItemPile<SpriteRenderer>(() => CreatePeg(p), s => Destroy(s.gameObject), slot => SlotPosition(anchor, slot));
+                pile.Items = new ItemPile<SpriteRenderer>(() => CreatePeg(p), s => Destroy(s.gameObject), slot => SlotPosition(anchor, slot))
+                { DropHeight = hopHeight, DropSeconds = hopSeconds };
                 _piles.Add(pile);
                 pile.Items.Reconcile(shelf[i].Count);
             }
@@ -243,6 +259,7 @@ namespace Piglings.Simulation
         private void Update()
         {
             _hops.Height = hopHeight;
+            foreach (var pile in _piles) pile.Items.UpdateDrops(Time.deltaTime);
             if (hand == null) return;
 
             if (Active && _held == null && !_inFlight)

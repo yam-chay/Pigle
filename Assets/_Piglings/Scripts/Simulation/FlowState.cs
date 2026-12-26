@@ -17,5 +17,9 @@ namespace Piglings.Simulation
         WeaponPicker, // the camera on the stone pile: the main-weapon picker
         NightMap,     // the whole tower under a night sky: the moon picks the night, and held until it's full starts it (#125, #148)
         ChangingNight,// another night was picked: the tower changes to that night's floors in view, then its barn room
+        // After a won night (#148): PostRun shows the result on the ladder, then these. A lost night stays in PostRun.
+        WhatOpened,   // what the dawn opened flies out of the ladder's dawn rung
+        RoofNews,     // the camera at the roof: tonight's stones and pegs land on the pile and the shelf
+        Home,         // the camera back at the whole barn at dawn, the doors open: touch the barn to go in
     }
 }

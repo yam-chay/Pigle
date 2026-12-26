@@ -17,6 +17,7 @@ namespace Piglings.Presentation
     }
 
     /// <summary>
+    /// NOT USED since #148 (the ladder is the result: NightScoreboard); NightLoopTool switches the old post-run off. Kept for the scene's old object.
     /// The post-run screen (M10.E, PROTOTYPE_V2.md ▸ PR E), over the Night frame: the scene dimmed (an overlay at Dim
     /// Alpha), THE NIGHT and ALL-TIME RECORDS on the left, PROGRESS on the right, two buttons (PostRunButtons). It fades in
     /// when the flow reaches PostRun — after the sweep has landed, and on a loss after the wolf's time — fills the panels

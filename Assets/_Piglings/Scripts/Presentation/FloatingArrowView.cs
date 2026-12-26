@@ -10,6 +10,8 @@ namespace Piglings.Presentation
     public sealed class FloatingArrowView : MonoBehaviour
     {
         [SerializeField] private WorldTouch touch;
+        [Tooltip("The small arrow (home, after a loss) instead of the main one.")]
+        [SerializeField] private bool small;
         [Tooltip("Sprite-Unlit-Default, so the night's lights never dim it. Empty = the default.")]
         [SerializeField] private Material material;
 
@@ -51,7 +53,7 @@ namespace Piglings.Presentation
         private void LateUpdate()
         {
             if (touch == null) return;
-            var way = touch.Arrow;
+            var way = small ? touch.SmallArrow : touch.Arrow;
             _shown = Mathf.MoveTowards(_shown, way.Shown ? 1f : 0f, Time.unscaledDeltaTime / fadeSeconds);
             if (_shown <= 0f) { if (_arrow != null) _arrow.enabled = _light.enabled = false; return; }
             if (_arrow == null)

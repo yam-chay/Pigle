@@ -21,6 +21,17 @@ namespace Piglings.Presentation
             return now + (then - now) * t * t * (3f - 2f * t);
         }
 
+        /// <summary>
+        /// The same rung while the ladder turns into the night's result (#148): every hour the same height, under the score, which takes the top.
+        /// <paramref name="result"/> 0 = the night's ladder, 1 = the result's.
+        /// </summary>
+        public static float ResultFoot(float foot, int rung, int hours, float result, float resultTop, float bottom)
+        {
+            float r = result < 0f ? 0f : result > 1f ? 1f : result;
+            float even = bottom - (rung - 1) * (bottom - resultTop) / Math.Max(1, hours);
+            return foot + (even - foot) * r * r * (3f - 2f * r);
+        }
+
         private static float FootAt(int rung, int tallRung, float bottom, float small, float big) =>
             bottom - (rung - 1) * small - (rung > tallRung ? big - small : 0f);
     }

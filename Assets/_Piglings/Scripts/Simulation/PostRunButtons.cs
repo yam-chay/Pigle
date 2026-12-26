@@ -4,6 +4,7 @@ using UnityEngine.UI;
 namespace Piglings.Simulation
 {
     /// <summary>
+    /// NOT USED since #148 (WorldTouch: the moon tries again, the barn is home); NightLoopTool switches the old post-run off. Kept for the scene's old object.
     /// The post-run's two buttons (M10.E): a primary and a secondary slot, laid out once (ui_button_primary / _secondary).
     /// What each does depends on the night (NightFlow.Primary / Secondary, from PostRunChoices): a loss → Retry night +
     /// To the barn; a dawn → Next night + Retry night (after the last night: To the barn + Retry night). The labels are

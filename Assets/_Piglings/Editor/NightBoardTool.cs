@@ -244,7 +244,7 @@ namespace Piglings.EditorTools
 
         // ---------- pieces ----------
 
-        private static RectTransform New(Transform parent, string name, params System.Type[] parts)
+        internal static RectTransform New(Transform parent, string name, params System.Type[] parts)
         {
             var go = new GameObject(name, new[] { typeof(RectTransform) }.Concat(parts).ToArray());
             Undo.RegisterCreatedObjectUndo(go, Step);
@@ -253,7 +253,7 @@ namespace Piglings.EditorTools
             return (RectTransform)go.transform;
         }
 
-        private static Image Paint(Transform parent, string name, Sprite sprite, Color colour)
+        internal static Image Paint(Transform parent, string name, Sprite sprite, Color colour)
         {
             var image = New(parent, name, typeof(Image)).GetComponent<Image>();
             image.sprite = sprite;
@@ -278,7 +278,7 @@ namespace Piglings.EditorTools
         }
 
         // The font is TextMesh Pro's default; the font tool dresses it after this.
-        private static TMP_Text Text(Transform parent, string name, string sample, float size, TextAlignmentOptions align, Color colour)
+        internal static TMP_Text Text(Transform parent, string name, string sample, float size, TextAlignmentOptions align, Color colour)
         {
             var text = New(parent, name, typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             text.text = sample;
@@ -292,7 +292,7 @@ namespace Piglings.EditorTools
         }
 
         // From the parent's top left corner, y down, like the sketch.
-        private static void Place(RectTransform rect, float x, float y, float width, float height)
+        internal static void Place(RectTransform rect, float x, float y, float width, float height)
         {
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(x, -y);
@@ -300,13 +300,13 @@ namespace Piglings.EditorTools
         }
 
         // The same place, but it grows and turns around its middle.
-        private static void Middle(RectTransform rect)
+        internal static void Middle(RectTransform rect)
         {
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition += new Vector2(rect.sizeDelta.x, -rect.sizeDelta.y) / 2f;
         }
 
-        private static void Stretch(RectTransform rect, float left, float bottom, float right, float top)
+        internal static void Stretch(RectTransform rect, float left, float bottom, float right, float top)
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;

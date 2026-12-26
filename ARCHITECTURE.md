@@ -321,7 +321,18 @@ Boot (Doors → Barn room) → BarnRoom ⇄ Tower → Rising (→ Night frame) �
 - **Buttons**: `FlowButtons` (Simulation — input) shows the barn room's Start night / Tower / Back only in their state, interactable when the flow allows; `PostRunButtons` (Simulation) is the post-run's primary and secondary slot — each press does `NightFlow.Choose(Primary / Secondary)`; the labels are `PostRunView`'s. Clicks wired in code.
 - **Post-run log**: entering PostRun logs the night, its result and reason, the dawns saved on it, the two buttons and why Next night is or isn't offered.
 
-## The post-run screen (M10.E, campaign scene)
+## The loop without buttons (#148)
+The moon is the night, the barn is home. `FlowSteps` (engine-free, CoreCheck) says what each `FlowState` allows; `NightFlow` moves; these are the hand:
+- **`BarnInteraction`**: the barn room's spots, and the **cord** (`BarnSpot.Cord`, `MoonCordView`) out to the night map. The pig only hops. The cord hangs left of the drum: the wall right of it is kept for a new weapon.
+- **`NightMoon`**: dragging the moon or touching a star chooses the night; **held** until it is full (`HoldFill`, seconds in `NightSkyDefinition`) it starts it, from the night map only. The barn is the way in. `NightFlow.SkyShown` crossfades the map's sky with the night's; the map's moon goes to its place there (`HourStarsView.TryMoon`), so there is one moon.
+- **`WorldTouch`** (Simulation): Esc / Enter / arrow keys, the floating arrow (`FloatingArrowView`; always there only in a close-up), the touches after the night.
+- **`NightSignBoard`**: the one sign, over the lintel by day, roped to the tower under the sky and at home.
+- **After the night**: PostRun is the result, on the hour ladder itself (`NightScoreboard`, `NightRanking`). After a dawn, by itself or skipped with a touch: `WhatOpened` (`DawnGiftView`) → `RoofNews` (`RoofNews` puts what was earned on the real pile and shelf, `RoofNewsView` the words) → `Home` (doors open, `WolfHeapView`), where the barn is touched. A step with nothing to show is passed over. A loss stays in PostRun: the moon tries again, the barn is home. `DawnSkyView` follows `NightFlow.Dawn`; `BoardInWorld` keeps the canvas board at its place in the world.
+- **Try again still reloads** (#121): the moon rolls back for `rewindSeconds`, then the scene loads into the night's frame.
+- **New stones**: `HourGifts` says when each one lands (`StonePile.Arrival`); until then it is counted but not on the pile.
+- `NightLoopTool` makes and wires all of it (Test build runs it) and switches the old buttons, night label and post-run off. `FlowButtons`, `PostRunButtons`, `NightSignView`, `PostRunView` and its panels are not used any more.
+
+## The post-run screen (M10.E, campaign scene; not used since #148)
 
 Over the Night frame, after the sweep has landed (and on a loss, the wolf's time). Screen-space UI laid out once by Yam; the code fills it.
 - **`PostRunView`** (Presentation): slides (M11): each listed panel arrives from its own offset after its own delay (`PostRunSlide`, ease-out over `slideSeconds`), from where it's laid out. Fades the whole screen in on PostRun (a CanvasGroup) with a dim overlay (`dimAlpha`), dims the live night HUD (`nightHud` CanvasGroups to `hudAlpha`, M10.S), fills the panels once — tonight is banked by then — sets the two buttons' labels from `NightFlow.Primary` / `Secondary`, and fades out when a button sends the camera down.

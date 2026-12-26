@@ -7,6 +7,7 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
+    /// NOT USED since #148 (the ladder is the result: NightScoreboard); NightLoopTool switches the old post-run off. Kept for the scene's old object.
     /// The post-run's THE NIGHT panel (M10.E, PROTOTYPE_V2.md ▸ PR E; mockup Docs/Mockups/post_run_v5.png): "NIGHT n"; the
     /// result (DAWN in the Visuals' gold, or OUT OF STONES); a dot per hour of the night in its colour, faded past what was
     /// reached; "6 / 6" (hours reached / hours, in the last reached hour's colour — gold on a dawn); the score

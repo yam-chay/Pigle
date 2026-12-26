@@ -20,7 +20,7 @@ namespace Piglings.Presentation
         [SerializeField] private NightFlow flow;
         [Tooltip("Fade in as the camera starts rising to the night (Start night). Off = only once the night begins.")]
         [SerializeField] private bool showDuringRise = true;
-        [Tooltip("Keep it during the post-run (under its dim). Off = it fades out as the post-run comes in.")]
+        [Tooltip("Keep it after the night: the board is the result (#148). Off = it fades out as the post-run comes in.")]
         [SerializeField] private bool showDuringPostRun;
         [Tooltip("Seconds to fade in or out. 0 = snap.")]
         [SerializeField, Min(0f)] private float fadeSeconds = 0.4f;
@@ -62,7 +62,8 @@ namespace Piglings.Presentation
                 case FlowState.Rising: return showDuringRise;
                 case FlowState.Night:
                 case FlowState.Settling: return true;
-                case FlowState.PostRun: return showDuringPostRun;
+                case FlowState.PostRun: case FlowState.WhatOpened: case FlowState.RoofNews: case FlowState.Home: return showDuringPostRun;
+                case FlowState.Leaving: return showDuringPostRun && flow.Retrying;    // the night starts again under it
                 default: return false;   // Boot, BarnRoom, Tower, Descending, Leaving
             }
         }

@@ -9,7 +9,8 @@ namespace Piglings.Presentation
     /// <summary>
     /// The night's sign (#148): one plank that says which night it is, with a star per hour (gold once that night was won). By day it hangs over
     /// the barn's lintel, with "7 hours till dawn" under the stars. Under the sky it is lifted onto the tower's wall, on ropes from the
-    /// roof's edge, turns over as the moon passes from night to night, swings with the tower, and shows what that night's dawn gives.
+    /// roof's edge, turns over as the moon passes from night to night, swings with the tower, and shows what that night's dawn gives. After a won
+    /// night it hangs there too, its stars gold, and turns to the next night on the way down to the doors.
     /// Reads only.
     /// </summary>
     public sealed class NightSignBoard : MonoBehaviour
@@ -69,9 +70,33 @@ namespace Piglings.Presentation
         private void OnDestroy() => _art?.Dispose();
 
         // What it shows, and whether it's in the picture at all.
-        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising;
-        private float Shown => flow.UnderNightSky ? (flow.State == FlowState.Rising ? flow.SkyShown : 1f) : flow.InDayPhase || flow.State == FlowState.Rising ? 1f : 0f;
-        private int Night => flow.UnderNightSky && moon != null && moon.Path != null ? moon.Night : session.NightIndex;
+        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising || flow.State == FlowState.Home;
+
+        private float Shown
+        {
+            get
+            {
+                switch (flow.State)
+                {
+                    case FlowState.Rising: return flow.UnderNightSky ? flow.SkyShown : 0f;
+                    case FlowState.Home: return Mathf.Clamp01(flow.StateSeconds / 0.4f);
+                    case FlowState.Descending: return 1f;
+                    case FlowState.Leaving: return flow.Retrying ? 0f : 1f;
+                    default: return flow.InDayPhase || flow.UnderNightSky ? 1f : 0f;
+                }
+            }
+        }
+
+        // On the way down to the doors it turns to the night the barn will be getting ready for.
+        private int Night
+        {
+            get
+            {
+                if (flow.UnderNightSky && moon != null && moon.Path != null) return moon.Night;
+                bool leaving = (flow.State == FlowState.Descending && flow.StateSeconds > 0.5f) || flow.State == FlowState.Leaving;
+                return leaving && !flow.Retrying ? flow.LeavingTo : session.NightIndex;
+            }
+        }
 
         private void LateUpdate()
         {

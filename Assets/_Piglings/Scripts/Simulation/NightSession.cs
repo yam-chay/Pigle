@@ -288,6 +288,23 @@ namespace Piglings.Simulation
         }
 
         /// <summary>
+        /// What tonight's dawn gives, if it hasn't given it before (#148): the peg type, then the walls. The ladder's dawn rung shows it all
+        /// night, and after the dawn it flies out. Empty on a night won before.
+        /// </summary>
+        public List<DawnGift> DawnGifts()
+        {
+            var gifts = new List<DawnGift>();
+            if (campaign == null || Plan == null || NightIndex < 0 || NightIndex >= campaign.Nights.Count) return gifts;
+            var night = campaign.Nights[NightIndex];
+            if (night == null) return gifts;
+            var peg = night.unlocksOnDawn;
+            if (peg != null && peg.Sprite != null && !Plan.IsUnlocked(ProfileBeforeTonight, peg.Id)) gifts.Add(new DawnGift(peg.Sprite, peg.DisplayName));
+            foreach (var slice in night.slicesOnDawn)
+                if (slice != null && slice.Sprite != null && !Plan.IsSliceUnlocked(ProfileBeforeTonight, slice.Id)) gifts.Add(new DawnGift(slice.Sprite, null));
+            return gifts;
+        }
+
+        /// <summary>
         /// A flying stone or a falling ball hit the peg in this socket (called by Hold). The Rules decide the effect and
         /// publish the facts; the result says what to do physically. <paramref name="y"/>: how high the hitter is (a gravity
         /// peg only lifts what is below the golden line).

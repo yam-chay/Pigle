@@ -96,6 +96,17 @@ namespace Piglings.Meta
         /// <summary>Tonight's wolves ÷ the most-wolves record before tonight (RecordsReport.VsRecord) — what colours the "+N".</summary>
         public float WolvesVsRecord;
         public RecordsReport Records;
+
+        /// <summary>A stone or a peg got somewhere tonight, even if nothing was earned yet: the roof has something to show.</summary>
+        public bool AnyProgress
+        {
+            get
+            {
+                if (Stone != null && (Stone.HitsGained > 0 || Stone.Bar.Gain > 0f)) return true;
+                foreach (var peg in Pegs) if (!peg.UnlockedTonight && (peg.CopiesAfter > peg.CopiesBefore || peg.Bar.Gain > 0f)) return true;
+                return false;
+            }
+        }
     }
 
     /// <summary>

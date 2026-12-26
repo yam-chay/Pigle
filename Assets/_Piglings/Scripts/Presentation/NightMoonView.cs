@@ -261,7 +261,7 @@ namespace Piglings.Presentation
             for (int i = 0; i < _rays.Count; i++)
             {
                 float a = Mathf.PI / 2f - i * 2f * Mathf.PI / _rays.Count, lit = Mathf.Clamp01(filled * _rays.Count - i);
-                float far = r * (1.32f + 0.08f * beat + 0.12f * lit);
+                float far = r * (1.25f + 0.06f * beat + 0.08f * lit);
                 Shape(_rays[i], at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * far, new Vector2(r * (0.17f + 0.10f * lit), r * 0.075f), a * Mathf.Rad2Deg);
                 float seen = moon.Moving || falling > 0f ? 0f : Mathf.Max(0.35f + 0.35f * beat, lit);
                 Recolour(_rays[i], Color.Lerp(new Color(pale.r, pale.g, pale.b, seen), new Color(full.r, full.g, full.b, seen), lit));

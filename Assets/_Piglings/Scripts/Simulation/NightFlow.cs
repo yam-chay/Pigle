@@ -7,8 +7,9 @@ namespace Piglings.Simulation
     /// The campaign scene's flow from load to reload (M10.C; the post-run moved to the Night frame in M10.E, PROTOTYPE_V2.md):
     ///
     ///   Boot (Doors → Barn room) → BarnRoom ⇄ Tower / PegPicker / WeaponPicker / NightMap; NightMap → Rising (→ Night frame) → Night → Settling → PostRun (Night frame)
-    ///   → To the barn / Next night: Descending (→ Doors, they open) → Leaving (save + reload)
-    ///   → Retry: Leaving at once (save + reload straight into the night — boot at the Night frame, no barn room)
+    ///   After a dawn, by itself or skipped with a touch (#148): PostRun (the result) → WhatOpened → RoofNews → Home. After a loss: PostRun stays.
+    ///   → the barn is touched: Descending (→ Doors, they open) → Leaving (save + reload), to the next night after a dawn
+    ///   → a loss, the moon is touched: Leaving at once: it rolls back along its way (Rewind), then save + reload straight into the night
     ///
     /// No buttons in the day (#148): the cord takes the player out to the sky, the barn (or Esc) back in, and the moon, held until it is full,
     /// starts the night. The rules are FlowSteps', the hand is WorldTouch's, BarnInteraction's and NightMoon's.
@@ -91,6 +92,22 @@ namespace Piglings.Simulation
         [Tooltip("Retry: the scene reloads this long after the press (real seconds), so the music can fade out instead of being cut " +
                  "(#123). Longer than the audio asset's Music Leave Seconds.")]
         [SerializeField, Min(0f)] private float retrySeconds = 0.15f;
+        [Tooltip("Retry (#148): the moon rolls back to the night's first star for this long (real seconds), then the scene reloads.")]
+        [SerializeField, Min(0f)] private float rewindSeconds = 0.7f;
+
+        [Header("A won night's end (#148; a touch skips to its last picture)")]
+        [Tooltip("The result on the ladder (seconds).")]
+        [SerializeField, Min(0f)] private float resultSeconds = 3.2f;
+        [Tooltip("Each thing the dawn opened (seconds).")]
+        [SerializeField, Min(0.1f)] private float openedSeconds = 2.2f;
+        [Tooltip("The camera's way to the roof, and how long it stays there with it.")]
+        [SerializeField, Min(0f)] private float toRoofSeconds = 0.75f;
+        [SerializeField, Min(0f)] private float roofSeconds = 3.1f;
+        [Tooltip("The camera's way back to the whole barn, and the same when it was skipped.")]
+        [SerializeField, Min(0f)] private float homeSeconds = 1.15f;
+        [SerializeField, Min(0f)] private float skipSeconds = 0.5f;
+        [Tooltip("The sky takes this long to turn to dawn.")]
+        [SerializeField, Min(0.01f)] private float dawnSkySeconds = 1.4f;
 
         [Tooltip("After a dawn the post-run waits for the sunrise on the board to play out, but never longer than this (seconds, #139).")]
         [SerializeField, Min(0f)] private float maxDawnSeconds = 8f;
@@ -106,6 +123,10 @@ namespace Piglings.Simulation
         private float _letGoAt;              // seconds into Settling: the robots let go (0 at dawn: they already fell)
         private bool _wolfStarted;           // Settling: WolfClimbStarts has fired (or there's no wolf: a dawn)
         private bool _letGo;                 // Settling: the swept robots have let go
+        private bool _skipped;               // the player touched: the won night's end goes to its last picture
+        private float _enteredAt;            // Time.time this state was entered
+        private float _dawnSince = -1f;      // Time.time the won night ended; -1 = no dawn
+        private float _rewoundFrom;
         private float _retryAt = -1f;        // Leaving by Retry: when it reloads (Time.unscaledTime); -1 = not a Retry
         private int _leaveTo;                // Descending: the night index the reload goes to
         private string _leaveWhy;
@@ -114,6 +135,36 @@ namespace Piglings.Simulation
         private float _changedAt;            // ChangingNight: when the new tower stood (-1 = not yet)
 
         public FlowState State { get; private set; } = FlowState.Boot;
+        /// <summary>Seconds in this state.</summary>
+        public float StateSeconds => Time.time - _enteredAt;
+
+        // ---------- after the night (#148) ----------
+
+        /// <summary>Tonight was won / lost, once it's over.</summary>
+        public bool Won => session.State != null && session.State.Ended && session.State.Result == NightResult.Won;
+        public bool Lost => session.State != null && session.State.Ended && session.State.Result == NightResult.Lost;
+        /// <summary>What tonight changed, built once as the post-run begins. Null before it.</summary>
+        public Meta.PostRunReport Report { get; private set; }
+        /// <summary>What tonight's dawn opened (empty after a loss, or a night won before).</summary>
+        public System.Collections.Generic.IReadOnlyList<DawnGift> Opened { get; private set; } = System.Array.Empty<DawnGift>();
+        /// <summary>How long each of them has.</summary>
+        public float OpenedSeconds => openedSeconds;
+        /// <summary>Going straight back into the same night, and 0..1 how far the moon has rolled back.</summary>
+        public bool Retrying => State == FlowState.Leaving && !_leavingToDay;
+        public float Rewind => !Retrying ? 0f : rewindSeconds > 0f ? Mathf.Clamp01((Time.unscaledTime - _rewoundFrom) / rewindSeconds) : 1f;
+        /// <summary>The night index the barn will be getting ready for (Descending, Leaving).</summary>
+        public int LeavingTo => _leaveTo;
+        /// <summary>0..1: the dawn's sky, from the won night's end until the camera is down at the doors.</summary>
+        public float Dawn
+        {
+            get
+            {
+                if (_dawnSince < 0f) return 0f;
+                float up = Mathf.Clamp01((Time.time - _dawnSince) / dawnSkySeconds);
+                if (State == FlowState.Descending) return up * (1f - (director != null ? director.Progress : 1f));
+                return State == FlowState.Leaving ? 0f : up;
+            }
+        }
 
         /// <summary>The barn's doors: open from the camera's arrival at them until the night begins (the bottom is out of view by then).</summary>
         public bool DoorsOpen { get; private set; } = true;
@@ -204,8 +255,8 @@ namespace Piglings.Simulation
         public bool CanBackToBarn => !CameraMoving && !TowerChanging && FlowSteps.CanGoToBarn(State);
         /// <summary>The night map can send the player to a night: it's open and the camera is still.</summary>
         public bool CanPlayNight => !CameraMoving && State == FlowState.NightMap;
-        /// <summary>The post-run's buttons can be pressed: it's showing, and the camera is still.</summary>
-        public bool CanChoose => !CameraMoving && State == FlowState.PostRun;
+        /// <summary>The player can go on after the night: a lost one is showing, or a won one's end has played out.</summary>
+        public bool CanChoose => !CameraMoving && (State == FlowState.Home || (State == FlowState.PostRun && Lost));
         /// <summary>A dawn on this night, and a night after it: Next night is a choice (CampaignPlan.CanGoNext).</summary>
         public bool NextEarned => session.Plan != null && session.Plan.CanGoNext(session.Profile, session.NightIndex);
 
@@ -292,7 +343,8 @@ namespace Piglings.Simulation
                 case PostRunAction.Retry:
                     // Fast: straight back into the night. The reload boots at the Night frame — the view the post-run is on.
                     Debug.Log($"NightFlow: Retry pressed — night {session.NightIndex + 1} again, straight into the night.", this);
-                    _retryAt = Time.unscaledTime + retrySeconds;
+                    _rewoundFrom = Time.unscaledTime;
+                    _retryAt = Time.unscaledTime + Mathf.Max(retrySeconds, rewindSeconds);
                     SetState(FlowState.Leaving);
                     break;
                 case PostRunAction.ToBarn:
@@ -304,9 +356,20 @@ namespace Piglings.Simulation
             }
         }
 
-        public void Retry() => Choose(PostRunAction.Retry);
-        public void ToBarn() => Choose(PostRunAction.ToBarn);
-        public void NextNight() => Choose(PostRunAction.NextNight);
+        /// <summary>After a loss the moon was touched: the same night again.</summary>
+        public void TryAgain() { if (Lost) Choose(PostRunAction.Retry); }
+
+        /// <summary>After the night the barn was touched: into the next night's barn after a dawn, tonight's after a loss.</summary>
+        public void GoHome() { if (CanChoose) Choose(Won && NextEarned ? PostRunAction.NextNight : PostRunAction.ToBarn); }
+
+        /// <summary>A touch during a won night's end: straight to its last picture.</summary>
+        public void Skip()
+        {
+            // Not while it's still settling: those touches were throws.
+            if (!Won || FlowSteps.Forward(State, Lost) != ForwardStep.Skip) return;
+            _skipped = true;
+            SetState(FlowState.Home);
+        }
 
         // To the barn / Next night: down to the doors first (the reload boots there), then save + reload.
         private void Leave(int index, string why)
@@ -356,6 +419,7 @@ namespace Piglings.Simulation
             if (State == next) return;
             _underSky = State == FlowState.NightMap || State == FlowState.ChangingNight;
             State = next;
+            _enteredAt = Time.time;
             EnterState(next);
         }
 
@@ -409,6 +473,7 @@ namespace Piglings.Simulation
                 case FlowState.Settling:
                     _settlingSince = Time.time;
                     _settledSince = -1f;
+                    if (Won) _dawnSince = Time.time;
                     // Out of stones: the beat, the wolf, then the robots let go (UpdateSettling). A dawn: they already fell.
                     bool lost = session.State.Result == NightResult.Lost;
                     _wolfStarted = !lost;
@@ -416,8 +481,17 @@ namespace Piglings.Simulation
                     _letGoAt = lost ? lossBeatSeconds + wolfSeconds : 0f;
                     break;
                 case FlowState.PostRun:
-                    // Over the Night frame: the camera doesn't move until a button says where to go.
+                    // Over the Night frame: the result is on the ladder. Tonight is banked by now.
+                    Report = session.BuildPostRunReport();
+                    if (Won) Opened = session.DawnGifts();
                     LogPostRun();
+                    break;
+                case FlowState.WhatOpened: break;      // the view plays it, Update counts
+                case FlowState.RoofNews:
+                    if (director != null) director.MoveTo(CameraFrame.Roof, toRoofSeconds);
+                    break;
+                case FlowState.Home:
+                    if (director != null) director.MoveTo(CameraFrame.Home, _skipped ? skipSeconds : homeSeconds);
                     break;
                 case FlowState.Descending:
                     // The first half of one continuous move: speeding up into the doors (the boot after the reload carries
@@ -482,6 +556,19 @@ namespace Piglings.Simulation
                 case FlowState.ChangingNight:
                     UpdateChangingNight();
                     break;
+                case FlowState.PostRun:
+                    if (Won && StateSeconds >= resultSeconds) NextOfTheEnd();
+                    break;
+                case FlowState.WhatOpened:
+                    if (StateSeconds >= openedSeconds * Opened.Count) NextOfTheEnd();
+                    break;
+                case FlowState.RoofNews:
+                    if (StateSeconds >= toRoofSeconds + roofSeconds) NextOfTheEnd();
+                    break;
+                case FlowState.Home:
+                    // The doors come into the picture as the camera pulls back: they open as they're seen.
+                    if (!DoorsOpen && (director == null || director.Progress > 0.6f)) DoorsOpen = true;
+                    break;
                 case FlowState.NightMap:
                     // Shut while the tower is in the hand, open on the night it stands for: the way in.
                     DoorsOpen = !TowerChanging;
@@ -496,6 +583,9 @@ namespace Piglings.Simulation
                     break;
             }
         }
+
+        private void NextOfTheEnd() =>
+            SetState(FlowSteps.AfterNight(State, Lost, Opened.Count > 0, Report != null && Report.AnyProgress));
 
         // The pull-back is far enough: the tower changes (the night with it, at the moment the tower is rebuilt); once it
         // stands and the camera is still, into the barn room.
@@ -553,7 +643,7 @@ namespace Piglings.Simulation
                 : index + 1 >= plan.NightCount ? "no Next night: this is the last night"
                 : "no Next night: no dawn saved on this night yet";
             Debug.Log($"NightFlow: post-run — night {index + 1}/{plan.NightCount} ({id}), {session.State.Result} " +
-                      $"({session.State.EndReason}), dawns saved on it: {dawns}. Buttons: {Primary} / {Secondary}; {next}.", this);
+                      $"({session.State.EndReason}), dawns saved on it: {dawns}. On offer: {Primary} / {Secondary}; {next}.", this);
         }
 
         // A loss: the beat, the wolf, then the robots let go. Both outcomes: once the sweep has landed (no robot off the wall,
@@ -573,7 +663,7 @@ namespace Piglings.Simulation
                 if (spawner != null) spawner.LetGoSwept();
             }
             // A dawn is the night's prize: it is seen to its end, however fast the wall settles.
-            if (session.State.Result == NightResult.Won && since < maxDawnSeconds && DawnPlaying != null && DawnPlaying()) return;
+            if (Won && since < maxDawnSeconds && DawnPlaying != null && DawnPlaying()) return;
             if (session.WallSettled)
             {
                 if (_settledSince < 0f) _settledSince = Time.time;

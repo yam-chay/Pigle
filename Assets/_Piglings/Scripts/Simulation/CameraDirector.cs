@@ -13,6 +13,8 @@ namespace Piglings.Simulation
         PegShelf,   // the pegboard: the peg picker
         Stones,     // the stone pile on the rug: the main-weapon picker
         Pig,        // the pig: the night map (#108)
+        Roof,       // the roof, close: tonight's stones and pegs land there (#148)
+        Home,       // the whole barn from the ground up, with sky over it: the end of a won night (#148)
     }
 
     /// <summary>
@@ -83,6 +85,14 @@ namespace Piglings.Simulation
         [Tooltip("The night map: ground kept free under the barn (world units).")]
         [SerializeField, Min(0f)] private float groundUnderSky = 0.45f;
 
+        [Header("After a won night (#148)")]
+        [Tooltip("The roof close-up: its middle above the tower's top, and its size.")]
+        [SerializeField] private float roofAboveTop = 1.6f;
+        [SerializeField, Min(0.1f)] private float roofSize = 2.2f;
+        [Tooltip("The whole barn at dawn: the bottom of the picture (world y), and the share kept free over the roof.")]
+        [SerializeField] private float homeBottomY = -0.7f;
+        [SerializeField, Range(0f, 0.5f)] private float homeSkyShare = 0.2f;
+
         [Header("Picker spots in the barn (#107)")]
         [SerializeField] private SpotFrame pegShelfSpot = new SpotFrame();
         [SerializeField] private SpotFrame stonesSpot = new SpotFrame();
@@ -138,6 +148,8 @@ namespace Piglings.Simulation
                 case CameraFrame.PegShelf: return SpotPose(pegShelfSpot);
                 case CameraFrame.Stones: return SpotPose(stonesSpot);
                 case CameraFrame.Pig: return SpotPose(pigSpot);
+                case CameraFrame.Roof: return tower != null && tower.SliceCount > 0 ? new CameraPose(tower.TopY + roofAboveTop, roofSize) : NightPose();
+                case CameraFrame.Home: return tower != null && tower.SliceCount > 0 ? CameraFraming.Night(homeBottomY, tower.TopY + towerAboveTop, homeSkyShare) : NightPose();
                 default: return NightPose();
             }
         }
@@ -292,6 +304,8 @@ namespace Piglings.Simulation
         [ContextMenu("Show frame/Tower")] private void ShowTower() => DebugShow(CameraFrame.Tower);
         [ContextMenu("Show frame/Peg shelf")] private void ShowPegShelf() => DebugShow(CameraFrame.PegShelf);
         [ContextMenu("Show frame/Stones")] private void ShowStones() => DebugShow(CameraFrame.Stones);
+        [ContextMenu("Show frame/Roof")] private void ShowRoof() => DebugShow(CameraFrame.Roof);
+        [ContextMenu("Show frame/Home")] private void ShowHome() => DebugShow(CameraFrame.Home);
         [ContextMenu("Show frame/Pig")] private void ShowPig() => DebugShow(CameraFrame.Pig);
 
         private void DebugShow(CameraFrame frame)

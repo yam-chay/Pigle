@@ -369,6 +369,7 @@ namespace Piglings.Presentation
             switch (state)
             {
                 case FlowState.Rising: case FlowState.Night: case FlowState.Settling: case FlowState.PostRun:
+                case FlowState.WhatOpened: case FlowState.RoofNews: case FlowState.Home:
                 case FlowState.Descending: return MusicMood.Night;
                 case FlowState.Leaving: return MusicMood.None;
                 default: return MusicMood.Day;

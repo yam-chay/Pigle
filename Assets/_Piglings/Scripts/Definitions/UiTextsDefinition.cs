@@ -67,6 +67,28 @@ namespace Piglings.Definitions
         [Tooltip("Under it, over the door only: {hours}")]
         public string signHours = "{hours} hours till dawn";
 
+        [Header("After the night (#148): the ladder is the result")]
+        public string resultScore = "Score";
+        [Tooltip("The big words as a night ends: won, and lost.")]
+        public string shoutDawn = "I SEE DAWN!";
+        public string shoutLost = "OUT OF STONES?!";
+        [Tooltip("The hour a lost night didn't finish: {left} (what was missing) {hour} (the next one)")]
+        public string resultLeftToHour = "{left} <size=75%><color=#b9c4b8>to hour {hour}</color></size>";
+        [Tooltip("The same in the last hour: {left}")]
+        public string resultLeftToDawn = "{left} <size=75%><color=#b9c4b8>to dawn</color></size>";
+        [Tooltip("The ribbon when the score, the best throw or the longest chain is a record.")]
+        public string resultBestEver = "NEW BEST EVER!";
+        [Tooltip("The tag on what a dawn has just opened.")]
+        public string openedNew = "NEW";
+        [Tooltip("What a dawn opened, when it's a wall (walls have no names).")]
+        public string openedWall = "NEW WALL";
+        [Tooltip("On the roof's pile: {count} = 1.")]
+        public string roofStone = "+1 stone";
+        [Tooltip("{count}")]
+        public string roofStones = "+{count} stones";
+        [Tooltip("The sign by the wolfbots' heap, under tonight's number: {count} (all time)")]
+        public string heapTotal = "{count} in all";
+
         [Header("Post-run ▸ the night")]
         [Tooltip("{night}")]
         public string nightTitle = "NIGHT {night}";

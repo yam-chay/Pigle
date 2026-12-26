@@ -5,6 +5,7 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
+    /// NOT USED since #148 (the ladder is the result: NightScoreboard); NightLoopTool switches the old post-run off. Kept for the scene's old object.
     /// The post-run's ALL-TIME RECORDS panel (M10.E; rows reshaped in M10.S): best throw, longest chain (wolves), deepest
     /// chain, best night score. Each row = label · bar · value: the value is the record as it stands now (tonight
     /// included); the bar shows how close TONIGHT came to it (tonight ÷ the record). One broken tonight: the bar full and

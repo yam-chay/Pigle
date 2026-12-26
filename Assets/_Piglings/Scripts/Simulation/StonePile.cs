@@ -20,7 +20,9 @@ namespace Piglings.Simulation
     ///   hop to the hand), timed to land at BreachTiming.StoneLands of the robot's BreachSeconds, so the robot
     ///   always visibly holds it before it jumps off. Then it's parented to the robot, stays parked (never a
     ///   weapon) and leaves with it.
-    /// - Added stones drop onto the next free slots.
+    /// - Added stones drop onto the next free slots. When a view flies them there (HourGifts sets Arrival), each one is on the pile only from the
+    ///   moment its flight lands; until then it's on its way, and counts.
+    /// - The night is over (#148, RoofNews): the pile fills up to what the next night starts with. Nothing can be thrown any more.
     /// - Mastery level: every stone looks and is sized for the night's level (NightSession.WeaponLevel), and the slots
     ///   spread by that level's Radius Scale so bigger stones don't overlap. When the night ends (banked), the pile
     ///   switches to the level the next night will play at — a level earned tonight shows here, never mid-night.
@@ -60,11 +62,35 @@ namespace Piglings.Simulation
         private HopMover _hops;
         private readonly Dictionary<GameId, RobotController> _robots = new Dictionary<GameId, RobotController>();
 
+        private readonly List<float> _coming = new List<float>();   // stones on their way: when each one lands (Time.time)
         private Throwable _held;          // in the hand, or hopping there
         private int _shownLevel = 1;      // the mastery level the stones look like (the night's; the next night's once banked)
 
         /// <summary>The stones sitting on the pile (bottom row first), for views (glints, the gold pulse). Read only.</summary>
         public IReadOnlyList<Throwable> Stones => _pile.Items;
+
+        /// <summary>
+        /// Set by the view that flies new stones here: how long after they're added the n-th one (from 0) lands, in seconds. Nobody set it = they
+        /// drop from above at once. Simulation can't read Presentation, so the view answers.
+        /// </summary>
+        public System.Func<int, float> Arrival { get; set; }
+
+        /// <summary>Where the next stone will lie (world).</summary>
+        public Vector3 NextPlace => SlotPosition(_pile.Count);
+
+        /// <summary>
+        /// After the night only: the pile as the next night will start it (or on its way there, one more at a time). New stones drop in.
+        /// Returns how many were added.
+        /// </summary>
+        public int ShowForNextNight(int count)
+        {
+            if (session.State == null || !session.State.Ended) return 0;
+            _coming.Clear();
+            while (Total > count && _pile.Count > 0) Destroy(_pile.TakeTop().gameObject);
+            int added = 0;
+            for (; Total < count; added++) _pile.Add(animate: true);
+            return added;
+        }
 
         /// <summary>The stone in the hand or hopping there; null when none.</summary>
         public Throwable Held => _held;
@@ -114,7 +140,7 @@ namespace Piglings.Simulation
             return stone;
         }
 
-        private int Total => _pile.Count + (_held != null ? 1 : 0);
+        private int Total => _pile.Count + _coming.Count + (_held != null ? 1 : 0);
 
         private void OnStonesChanged(StonesChanged e)
         {
@@ -124,7 +150,12 @@ namespace Piglings.Simulation
                     GiveTopStoneTo(e.Robot);
                     break;
                 case StoneChange.Added:
-                    for (int i = 0; i < e.Delta; i++) _pile.Add(animate: true);
+                    for (int i = 0; i < e.Delta; i++)
+                    {
+                        float wait = Arrival != null ? Arrival(i) : 0f;
+                        if (wait > 0f) _coming.Add(Time.time + wait);
+                        else _pile.Add(animate: true);
+                    }
                     break;
                 // Thrown: ThrowController already took the stone out of the hand (ReleaseHeld).
             }
@@ -135,7 +166,11 @@ namespace Piglings.Simulation
         // the stone in the hand counts too, and goes last (only once the pile itself is empty).
         private void Reconcile(int count)
         {
-            while (Total > count) Destroy(TakeTop().gameObject);
+            while (Total > count)
+            {
+                if (_coming.Count > 0) _coming.RemoveAt(_coming.Count - 1);
+                else Destroy(TakeTop().gameObject);
+            }
             while (Total < count) _pile.Add(animate: false);
         }
 
@@ -155,11 +190,29 @@ namespace Piglings.Simulation
         // The top of the pile; the stone in the hand only when the pile itself is empty.
         private Throwable TakeTop()
         {
+            if (_pile.Count == 0 && _held == null) LandAll();   // a thief is faster than the flight: it takes one all the same
             if (_pile.Count > 0) return _pile.TakeTop();
             var held = _held;
             _held = null;
             _hops.Cancel(held.transform);
             return held;
+        }
+
+        private void LandAll()
+        {
+            for (int i = 0; i < _coming.Count; i++) _pile.Add(animate: false);
+            _coming.Clear();
+        }
+
+        // The ones whose flight is over lie where it ended.
+        private void Land()
+        {
+            for (int i = 0; i < _coming.Count;)
+            {
+                if (Time.time < _coming[i]) { i++; continue; }
+                _coming.RemoveAt(i);
+                _pile.Add(animate: false);
+            }
         }
 
         private Throwable CreateStone()
@@ -204,6 +257,7 @@ namespace Piglings.Simulation
         private void Update()
         {
             ApplyTuning();
+            Land();
 
             // An empty hand and the pig allowed to throw: the next stone comes up.
             if (_held == null && _pile.Count > 0 && session.State.CanThrow && hand != null)
