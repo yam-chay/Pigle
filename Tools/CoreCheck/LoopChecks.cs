@@ -25,7 +25,7 @@ static void LoopChecks(){
  { var all=(FlowState[])Enum.GetValues(typeof(FlowState));
    Check(all.Where(FlowSteps.CanStartNight).SequenceEqual(new[]{FlowState.NightMap}),"flow: a night starts from the sky only");
    Check(FlowSteps.Forward(FlowState.BarnRoom)==ForwardStep.ToTheSky&&FlowSteps.Forward(FlowState.NightMap)==ForwardStep.HoldTheMoon,"flow: Enter pulls the cord in the barn and holds the moon in the sky");
-   Check(all.Where(FlowSteps.CanGoToBarn).OrderBy(s=>s).SequenceEqual(new[]{FlowState.Tower,FlowState.PegPicker,FlowState.WeaponPicker,FlowState.NightMap,FlowState.Oak}.OrderBy(s=>s)),"flow: Esc and the barn lead back from every close-up and from the sky");
+   Check(all.Where(FlowSteps.CanGoToBarn).OrderBy(s=>s).SequenceEqual(new[]{FlowState.Tower,FlowState.PegPicker,FlowState.WeaponPicker,FlowState.NightMap,FlowState.Oak,FlowState.WolfTree}.OrderBy(s=>s)),"flow: Esc and the barn lead back from every close-up and from the sky");
    Check(all.All(s=>(FlowSteps.Arrow(s)==ArrowWhen.Always)==FlowSteps.IsCloseUp(s)),"arrow: it's always there in the close-ups, and only there");
    Check(FlowSteps.Arrow(FlowState.Night)==ArrowWhen.Never&&!FlowSteps.ArrowShows(ArrowWhen.Never,99f,5f)&&!FlowSteps.ArrowShows(ArrowWhen.AfterWait,4.9f,5f)&&FlowSteps.ArrowShows(ArrowWhen.AfterWait,5f,5f)&&FlowSteps.ArrowShows(ArrowWhen.Always,0f,5f),"arrow: elsewhere it waits for a quiet hand, and never comes in the night"); }
  // --- After the night ---

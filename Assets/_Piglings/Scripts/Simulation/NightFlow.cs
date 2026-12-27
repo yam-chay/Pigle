@@ -55,13 +55,15 @@ namespace Piglings.Simulation
         [SerializeField] private BarnPicker nightMap;
         [Tooltip("The oak on the night map (#164). Empty = it can't be touched.")]
         [SerializeField] private OakGarden oak;
+        [Tooltip("The wolf's tree on the night map, right of the barn (#164). Empty = it can't be touched.")]
+        [SerializeField] private WolfGarden wolfTree;
 
         [Header("Camera moves")]
         [Tooltip("Barn room ⇄ Tower (seconds).")]
         [SerializeField, Min(0f)] private float towerSeconds = 1f;
         [Tooltip("Barn room ⇄ a picker spot: the peg shelf, the stones, the pig (seconds).")]
         [SerializeField, Min(0f)] private float pickerSeconds = 0.8f;
-        [Tooltip("Night map ⇄ the oak (seconds).")]
+        [Tooltip("Night map ⇄ the oak, or the wolf's tree (seconds).")]
         [SerializeField, Min(0f)] private float oakSeconds = 1.1f;
         [Tooltip("The pig took another kind of stone (#159): from the piles out to the doors (seconds). The scene reloads there, and comes back in.")]
         [SerializeField, Min(0f)] private float newStonesSeconds = 1f;
@@ -227,8 +229,8 @@ namespace Piglings.Simulation
                 switch (State)
                 {
                     // The night map is under a night sky (#125): it gets dark as the camera pulls out, and light on the way back in.
-                    case FlowState.NightMap: return _fromOak ? 0f : 1f - moved;
-                    case FlowState.ChangingNight: case FlowState.Oak: return 0f;
+                    case FlowState.NightMap: return FromTree ? 0f : 1f - moved;
+                    case FlowState.ChangingNight: case FlowState.Oak: case FlowState.WolfTree: return 0f;
                     case FlowState.BarnRoom: return _fromSky ? moved : 1f;
                     case FlowState.Boot: case FlowState.Tower:
                     case FlowState.PegPicker: case FlowState.WeaponPicker: case FlowState.NewStones: return 1f;
@@ -242,6 +244,8 @@ namespace Piglings.Simulation
 
         private bool _fromSky;         // BarnRoom, Rising: entered from under the night map's sky (it goes with the camera's move)
         private bool _fromOak;         // NightMap: the camera comes from the oak, the sky was there all along
+        private bool _fromWolfTree;    // NightMap: the same, from the wolf's tree
+        private bool FromTree => _fromOak || _fromWolfTree;
         private bool _riseStarted;     // Rising: the doors' beat is over, the camera is moving
         private bool _underSky;        // the state just left was under the night map's sky
         private float _risingSince;
@@ -264,8 +268,8 @@ namespace Piglings.Simulation
                 float moved = director != null ? director.Progress : 1f;
                 switch (State)
                 {
-                    case FlowState.NightMap: return _fromOak ? 1f : moved;
-                    case FlowState.ChangingNight: case FlowState.Oak: return 1f;
+                    case FlowState.NightMap: return FromTree ? 1f : moved;
+                    case FlowState.ChangingNight: case FlowState.Oak: case FlowState.WolfTree: return 1f;
                     case FlowState.BarnRoom: return _fromSky ? 1f - moved : 0f;
                     case FlowState.Rising: return !_fromSky ? 0f : _riseStarted ? 1f - moved : 1f;
                     default: return 0f;
@@ -283,6 +287,16 @@ namespace Piglings.Simulation
             }
         }
 
+        /// <summary>0..1: how far the camera is at the wolf's tree (0 = the night map).</summary>
+        public float WolfTreeShown
+        {
+            get
+            {
+                float moved = director != null ? director.Progress : 1f;
+                return State == FlowState.WolfTree ? moved : State == FlowState.NightMap && _fromWolfTree ? 1f - moved : 0f;
+            }
+        }
+
         /// <summary>The night map's sky is in the picture, or on its way in or out.</summary>
         public bool UnderNightSky => State == FlowState.NightMap || SkyShown > 0f;
         /// <summary>The tower isn't standing (held under the moon, or its roof still falling): nothing leaves until it does.</summary>
@@ -296,7 +310,7 @@ namespace Piglings.Simulation
 
         /// <summary>The day phase: from the boot into the barn room until Start night (the barn room, the Tower, the pickers, a night change).</summary>
         public bool InDayPhase => State == FlowState.Boot || State == FlowState.BarnRoom || State == FlowState.Tower || InPicker
-                                  || State == FlowState.ChangingNight || State == FlowState.NewStones || State == FlowState.Oak;
+                                  || State == FlowState.ChangingNight || State == FlowState.NewStones || State == FlowState.Oak || State == FlowState.WolfTree;
         /// <summary>One of the barn's other pickers (#107): the peg shelf, the stones, the night map.</summary>
         public bool InPicker => State == FlowState.PegPicker || State == FlowState.WeaponPicker || State == FlowState.NightMap;
         /// <summary>The F2 debug panel is open: the barn's clicks and Esc stand down, like every other gameplay input.</summary>
@@ -309,6 +323,8 @@ namespace Piglings.Simulation
         public bool CanPlayNight => !CameraMoving && State == FlowState.NightMap;
         /// <summary>The oak can be touched: the map is open, the camera still, the tower standing.</summary>
         public bool CanOpenOak => CanPlayNight && !TowerChanging && oak != null && oak.Stands;
+        /// <summary>The wolf's tree can be touched: the same.</summary>
+        public bool CanOpenWolfTree => CanPlayNight && !TowerChanging && wolfTree != null && wolfTree.Stands;
         /// <summary>The player can go on after the night: the summary is there, or a lost night's result is.</summary>
         public bool CanChoose => !CameraMoving && (State == FlowState.Summary || (State == FlowState.PostRun && Lost));
         /// <summary>The barn is the way in: the summary has been written.</summary>
@@ -334,16 +350,18 @@ namespace Piglings.Simulation
         public void OpenSky() { if (CanOpenSky) SetState(FlowState.NightMap); }
         /// <summary>The oak was touched on the night map: the camera goes to it.</summary>
         public void OpenOak() { if (CanOpenOak) SetState(FlowState.Oak); }
+        /// <summary>The wolf's tree, or the wolfbots before it, was touched on the night map.</summary>
+        public void OpenWolfTree() { if (CanOpenWolfTree) SetState(FlowState.WolfTree); }
         public void OpenTower() { if (CanOpenTower) SetState(FlowState.Tower); }
         public void LeaveTower() { if (CanLeaveTower) SetState(FlowState.BarnRoom); }
         /// <summary>
         /// Back into the room. With another kind of stone in his hand it goes past it, out to the doors: the night is set up again there with a
-        /// reload (NightSession.PickWeapon), and the boot starts at that same view, so the cut isn't seen. From the oak it is one step back, to the night map.
+        /// reload (NightSession.PickWeapon), and the boot starts at that same view, so the cut isn't seen. From the oak or the wolf's tree it is one step back, to the night map.
         /// </summary>
         public void BackToBarn()
         {
             if (!CanBackToBarn) return;
-            if (State == FlowState.Oak) { SetState(FlowState.NightMap); return; }
+            if (State == FlowState.Oak || State == FlowState.WolfTree) { SetState(FlowState.NightMap); return; }
             bool newStones = State == FlowState.WeaponPicker && weaponPicker is WeaponPicker stones && stones.HasNewWeapon;
             SetState(newStones ? FlowState.NewStones : FlowState.BarnRoom);
         }
@@ -498,6 +516,7 @@ namespace Piglings.Simulation
             _fromSummary = State == FlowState.Summary || (_fromSummary && next == FlowState.Leaving);
             _underSky = State == FlowState.NightMap || State == FlowState.ChangingNight;
             _fromOak = State == FlowState.Oak;
+            _fromWolfTree = State == FlowState.WolfTree;
             State = next;
             _enteredAt = Time.time;
             EnterState(next);
@@ -539,10 +558,13 @@ namespace Piglings.Simulation
                 case FlowState.NightMap:
                     // Out of the barn, back to the whole tower with sky over it, fitted to the tallest tower the moon can reach.
                     if (director != null)
-                        director.MoveToSky(session.Tower != null ? session.Tower.TopFor(TallestOpenTower()) : 0f, _fromOak ? oakSeconds : towerSeconds);
+                        director.MoveToSky(session.Tower != null ? session.Tower.TopFor(TallestOpenTower()) : 0f, FromTree ? oakSeconds : towerSeconds);
                     break;
                 case FlowState.Oak:
                     if (director != null) director.MoveTo(CameraFrame.Oak, oakSeconds);
+                    break;
+                case FlowState.WolfTree:
+                    if (director != null) director.MoveTo(CameraFrame.WolfTree, oakSeconds);
                     break;
                 case FlowState.Rising:
                     _fromSky = _underSky;

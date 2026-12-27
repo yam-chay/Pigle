@@ -17,6 +17,7 @@ namespace Piglings.Simulation
         Home,       // the whole barn from the ground up, with sky over it: the end of a won night (#148)
         Summary,    // the whole barn, small under a big sky: the night's summary is written there (#154)
         Oak,        // the oak left of the barn, from the night map (#164)
+        WolfTree,   // the wolf's tree right of the barn, from the night map (#164)
     }
 
     /// <summary>
@@ -120,6 +121,8 @@ namespace Piglings.Simulation
         [SerializeField] private StoneChoice stoneChoice;
         [Tooltip("The oak (#164): it knows its own frame. Empty = the Tower frame.")]
         [SerializeField] private OakGarden oak;
+        [Tooltip("The wolf's tree (#164): it knows its own frame. Empty = the Tower frame.")]
+        [SerializeField] private WolfGarden wolfTree;
 
         [Header("Nudge (hovering something in the barn)")]
         [Tooltip("Seconds to ease into a nudge and back out of it.")]
@@ -135,7 +138,7 @@ namespace Piglings.Simulation
         private CameraPose _from, _to;
         private float _seconds, _elapsed;
         private CameraEase _ease;
-        private bool _dive;              // into the stone choice or to the oak, or back out (CameraFraming.Dive)
+        private bool _dive;              // into the stone choice or to a tree, or back out (CameraFraming.Dive)
         private bool _warnedNoTower;
         private bool _warnedNoSpot;
 
@@ -186,6 +189,7 @@ namespace Piglings.Simulation
                 case CameraFrame.Stones: return stoneChoice != null ? stoneChoice.Frame(cam != null ? cam.aspect : PanelAspect, _x) : SpotPose(stonesSpot);
                 case CameraFrame.Pig: return SpotPose(pigSpot);
                 case CameraFrame.Oak: return oak != null ? oak.Frame(Aspect, _x) : TowerPose();
+                case CameraFrame.WolfTree: return wolfTree != null ? wolfTree.Frame(Aspect, _x) : TowerPose();
                 case CameraFrame.Roof: return tower != null && tower.SliceCount > 0 ? new CameraPose(tower.TopY + roofAboveTop, roofSize) : NightPose();
                 case CameraFrame.Home: return tower != null && tower.SliceCount > 0 ? CameraFraming.Night(homeBottomY, tower.TopY + towerAboveTop, homeSkyShare) : NightPose();
                 case CameraFrame.Summary: return tower != null && tower.SliceCount > 0 ? CameraFraming.Summary(tower.TopY + towerAboveTop, summarySkyShare, summaryGroundShare) : NightPose();
@@ -262,7 +266,8 @@ namespace Piglings.Simulation
         private void MoveTo(CameraFrame frame, CameraPose pose, float seconds, CameraEase ease)
         {
             _ease = ease;
-            _dive = (stoneChoice != null && (frame == CameraFrame.Stones || Target == CameraFrame.Stones)) || frame == CameraFrame.Oak || Target == CameraFrame.Oak;
+            _dive = (stoneChoice != null && (frame == CameraFrame.Stones || Target == CameraFrame.Stones)) || frame == CameraFrame.Oak || Target == CameraFrame.Oak
+                    || frame == CameraFrame.WolfTree || Target == CameraFrame.WolfTree;
             if (seconds <= 0f || cam == null) { SnapTo(frame); return; }
             _placed = true;
             Target = frame;

@@ -19,9 +19,9 @@ function pieces() {
   piece('Tyre_front', 60, 2.4, () => { c.beginPath(); c.rect(-50, 13, 100, 40); c.clip(); ring(.3, 2.84, INK); });
   piece('Tyre_dash', 60, 2, () => { c.setLineDash([7, 6]); c.beginPath(); c.arc(0, 0, 47, 0, 7); c.strokeStyle = GOLD; c.lineWidth = 3.5; c.stroke(); });
   piece('Flag', 70, 2.4, () => flag(0, 0));
-  for (const k of KINDS) { const id = Object.keys(PLACE).find(q => q.endsWith('_' + k)), bot = eyes => drawBot(c, { x: 0, y: 0, s: BS_, kind: KID[id].rig, t: .4, still: 1, flat: 1, side: 1, eyes });
-    piece('Bot_' + k, 90, 2.6, () => bot('')); piece('Lead_' + k, 90, 2.6, () => bot('red'));
+  for (const k of KINDS) { const id = 'wolfbot_' + k, name = k == 'path' ? 'pathfinder' : k, bot = eyes => drawBot(c, { x: 0, y: 0, s: BS_, kind: KID[id].rig, t: .4, still: 1, flat: 1, side: 1, eyes });
+    piece('Bot_' + name, 90, 2.6, () => bot('')); piece('Lead_' + name, 90, 2.6, () => bot('red'));
     // His shape a little bigger, white: gold round who is looked at, and dark for who wasn't met.
-    piece('Rim_' + k, 90, 1.6, () => { const o = document.createElement('canvas'); o.width = o.height = 600; const q = o.getContext('2d'); drawBot(q, { x: 300, y: 300, s: BS_ * 3, kind: KID[id].rig, t: .4, still: 1, flat: 1, side: 1, eyes: '' }); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, 600, 600); for (let i = 0; i < 24; i++) c.drawImage(o, -100 + Math.cos(i * .2618) * 3.5, -100 + Math.sin(i * .2618) * 3.5, 200, 200); }); }
+    piece('Rim_' + name, 90, 1.6, () => { const o = document.createElement('canvas'); o.width = o.height = 600; const q = o.getContext('2d'); drawBot(q, { x: 300, y: 300, s: BS_ * 3, kind: KID[id].rig, t: .4, still: 1, flat: 1, side: 1, eyes: '' }); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, 600, 600); for (let i = 0; i < 24; i++) c.drawImage(o, -100 + Math.cos(i * .2618) * 3.5, -100 + Math.sin(i * .2618) * 3.5, 200, 200); }); }
 }
 load().then(() => { pieces(); window.DONE = OUT; });

@@ -48,7 +48,7 @@ rows = '\n'.join(f'            {at[n][0]}f, {at[n][1]}f, {im.width}f, {im.height
 code = f'''namespace Piglings.Presentation
 {{
     /// <summary>A piece of the wolf's tree's sheet.</summary>
-    public enum WolfPiece {{ {', '.join(n for n, _, _ in looks)} }}
+    public enum TowerPiece {{ {', '.join(n for n, _, _ in looks)} }}
 
     /// <summary>
     /// Where each piece is in wolftree_sheet.png (#164). Written by Tools/Art/wolftree_sheet.py together with the picture, never by hand. Pixels from the top
@@ -65,17 +65,17 @@ code = f'''namespace Piglings.Presentation
         }};
 
         public static int Count => Rects.Length / 7;
-        public static (float x, float y, float wide, float high) RectOf(WolfPiece piece)
+        public static (float x, float y, float wide, float high) RectOf(TowerPiece piece)
         {{
             int i = (int)piece * 7;
             return (Rects[i], Rects[i + 1], Rects[i + 2], Rects[i + 3]);
         }}
         /// <summary>A piece's own size, in the stage's units.</summary>
-        public static float WideOf(WolfPiece piece) => Rects[(int)piece * 7 + 2] / Rects[(int)piece * 7 + 4];
-        public static float HighOf(WolfPiece piece) => Rects[(int)piece * 7 + 3] / Rects[(int)piece * 7 + 4];
+        public static float WideOf(TowerPiece piece) => Rects[(int)piece * 7 + 2] / Rects[(int)piece * 7 + 4];
+        public static float HighOf(TowerPiece piece) => Rects[(int)piece * 7 + 3] / Rects[(int)piece * 7 + 4];
         /// <summary>From the point it is put by to its middle (units).</summary>
-        public static float MiddleX(WolfPiece piece) => Rects[(int)piece * 7 + 5];
-        public static float MiddleY(WolfPiece piece) => Rects[(int)piece * 7 + 6];
+        public static float MiddleX(TowerPiece piece) => Rects[(int)piece * 7 + 5];
+        public static float MiddleY(TowerPiece piece) => Rects[(int)piece * 7 + 6];
     }}
 }}
 '''

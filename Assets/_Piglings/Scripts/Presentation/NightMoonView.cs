@@ -43,6 +43,8 @@ namespace Piglings.Presentation
         [SerializeField] private HourStarsView stars;
         [Tooltip("The oak left of the barn (#164): with it there the wolfbots all wait on the right. Empty = on both sides.")]
         [SerializeField] private OakGarden oak;
+        [Tooltip("The wolf's tree right of the barn (#164): the wolfbots duck while the camera is there. Empty = they stay.")]
+        [SerializeField] private WolfGarden wolfTree;
         [Tooltip("The sky's colours, the hills, the halo. Empty = the code's own defaults.")]
         [SerializeField] private NightSkyDefinition sky;
         [Tooltip("Not drawn on the night map: the danger line and its sign.")]
@@ -295,7 +297,7 @@ namespace Piglings.Presentation
 
         private void DrawWolves()
         {
-            _up = Mathf.Lerp(_up, moon.Moving ? 0f : 1f, 1f - Mathf.Exp(-Time.deltaTime / 0.09f));     // they duck while the tower moves
+            _up = Mathf.Lerp(_up, moon.Moving || (wolfTree != null && wolfTree.Near) ? 0f : 1f, 1f - Mathf.Exp(-Time.deltaTime / 0.09f));     // they duck while the tower moves
             var night = moon.Nights[Mathf.Clamp(moon.Night, 0, moon.Nights.Count - 1)].Night;
             int count = night != null && night.SpawnInterval > 0f ? Mathf.Clamp(Mathf.CeilToInt(wolvesPerRate / session.Campaign.SpawnIntervalOf(night) - 0.01f), 1, _wolves.Count) : 0;
             float centre = session.Tower.CentreX, from = wolfFrom + session.Tower.WidthDrawn.Grow;   // beside the barn, however wide

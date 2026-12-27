@@ -24,5 +24,6 @@ namespace Piglings.Simulation
         Summary,      // the camera further back: the night's summary in the sky over the barn (#154), after a dawn and after a loss. The barn is the way in
         NewStones,    // the pig took another kind (#159): the camera steps back out to the doors, where the scene starts again with it
         Oak,          // the camera at the oak left of the barn, still under the night map's sky (#164): apples are hung and taken back
+        WolfTree,     // its mirror: the camera at the wolf's tree right of the barn (#164): who he is, and tonight's guest
     }
 }

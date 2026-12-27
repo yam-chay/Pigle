@@ -255,7 +255,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] #164 The goals of the later nights, from playtests with builds (`oak`, `falls` in the balance log).
 - [x] ☁ #164 The wolf's tree, rules half: `WolfTreePlan`, `WolfTree`, `KindPowers`, `KindGifts`, guests in `NightMix`, the lent peg, the old save's gentle start, `WolfTreeTool`, F2 ▸ THE WOLF'S TREE, `invited` and `levels` in the balance log. CoreCheck.
   - [ ] 🖥 #164 Run Test build ▸ Set up open scene, try each kind's levels 2 and 3 and a guest from F2 (the PR has the list), commit `WolfTree`, `Campaign` and `.meta`.
-  - [ ] ☁ #164 The wolf's tree's screen on `NightSession.WolfTree`: the tower, the tyre, the drag.
+  - [x] ☁ #164 The wolf's tree's screen, on the night map right of the barn: `WolfGarden`, `WolfPlay`, `WolfTreeView`, `WolfTreeScreenTool`, the tower, the tyre, the drag, a demo for each kind, art round 17. CoreCheck.
+  - [ ] 🖥 #164 Copy art round 17 in, run Test build ▸ Set up open scene, play the screen (the PR has the list), commit the scene, `wolftree_sheet.png` and `.meta`.
   - [ ] #164 The falls each level takes, from the balance log (`levels`, `falls`).
 - [x] ☁ #185 A big chain is big for this night: `ChainSizes`, `ChainSize`, `ChainStepReached`, every effect reads it; the chain's end prints the hour's multiplier. CoreCheck.
   - [ ] 🖥 #185 Run Test build ▸ Set up open scene (the chain's text), play nights 1, 6 and 15 with F2 ▸ CHAIN END, commit `UiTexts` and `.meta`.

@@ -157,6 +157,22 @@ namespace Piglings.Definitions
         public string oakFirstOne = "TAKE BACK 1 APPLE FIRST";
         public string oakFirstMany = "TAKE BACK {count} APPLES FIRST";
 
+        [Header("The wolf's tree (#164)")]
+        [Tooltip("Under the tower: a tyre hangs and nobody is in it, and any other time.")]
+        public string wolfHintDrag = "DRAG ONE INTO THE TYRE";
+        public string wolfHintLook = "TOUCH A WOLFBOT";
+        [Tooltip("One is in the hand, over a tyre; and a guest who is out of his.")]
+        public string wolfLetGo = "LET GO";
+        public string wolfLetGoHome = "LET GO TO SEND HIM HOME";
+        [Tooltip("Under a kind's demo, the one thing to do, or why not.")]
+        public string wolfInvite = "INVITE HIM";
+        public string wolfSendHome = "SEND HIM HOME";
+        public string wolfLeads = "HE LEADS TONIGHT";
+        public string wolfNoGuests = "NO GUESTS TONIGHT";
+        [Tooltip("Over the demo: what he gives, and what he does if he is left alone.")]
+        public string wolfKnockHimOff = "KNOCK HIM OFF";
+        public string wolfLetHimClimb = "LET HIM CLIMB";
+
         [Header("Post-run ▸ the night")]
         [Tooltip("{night}")]
         public string nightTitle = "NIGHT {night}";

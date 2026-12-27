@@ -88,6 +88,11 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakBrush.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakDemo.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakPicture.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/WolfStage.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/WolfPlay.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfTreeSheet.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfDemo.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfPicture.cs" />
     <Compile Include="../../Assets/_Piglings/Editor/BaselineTable.cs" /><!-- the balance baseline's numbers (#160) -->
     <!-- And the peg drum and the moon (#125): who hangs where, the roll, the shelf's places, the moon's way. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumLayout.cs" />

@@ -59,6 +59,8 @@ namespace Piglings.Presentation
         [SerializeField] private SlicePicker slicePicker;
         [Tooltip("Optional: the oak's apples (#164). Wired by its own tool.")]
         [SerializeField] private OakGarden oak;
+        [Tooltip("Optional: the wolf's tree (#164). Wired by its own tool.")]
+        [SerializeField] private WolfGarden wolfTree;
         [Tooltip("Optional: the wolf on the hill and his tree (#182).")]
         [SerializeField] private WolfHillView hill;
         [Tooltip("Optional: the pegs' shelf in the barn (#182).")]
@@ -216,6 +218,7 @@ namespace Piglings.Presentation
             if (barn != null) { if (on) { barn.HoverStarted += OnBarnHover; barn.Touched += OnBarnTouched; } else { barn.HoverStarted -= OnBarnHover; barn.Touched -= OnBarnTouched; } }
             if (pegThrower != null) { if (on) pegThrower.Thrown += OnPegThrown; else pegThrower.Thrown -= OnPegThrown; }
             if (oak != null) { if (on) oak.Beat += OnOak; else oak.Beat -= OnOak; }
+            if (wolfTree != null) { if (on) wolfTree.Beat += OnWolfTree; else wolfTree.Beat -= OnWolfTree; }
             if (hill != null) { if (on) hill.Beat += OnHill; else hill.Beat -= OnHill; }
             if (pegPicker != null)
             {
@@ -232,6 +235,18 @@ namespace Piglings.Presentation
         {
             if (on) { _hooks[typeof(T)] = handler; bus.Subscribe(handler); }
             else if (_hooks.TryGetValue(typeof(T), out var h)) bus.Unsubscribe((System.Action<T>)h);
+        }
+
+        // The wolf's tree (#164) has the oak's sounds: the same moves, on the other side.
+        private void OnWolfTree(WolfTreeBeat beat)
+        {
+            switch (beat)
+            {
+                case WolfTreeBeat.Looked: case WolfTreeBeat.Taken: OnOak(OakBeat.Looked); break;
+                case WolfTreeBeat.Invited: OnOak(OakBeat.Hung); break;
+                case WolfTreeBeat.SentHome: OnOak(OakBeat.TakenBack); break;
+                case WolfTreeBeat.Refused: OnOak(OakBeat.Refused); break;
+            }
         }
 
         // Until each has its own, the oak (#164) speaks with sounds the game has: an apple lands like a peg.
@@ -475,8 +490,8 @@ namespace Piglings.Presentation
                 if (_lastFlow == FlowState.PostRun) Queue(SoundId.PostRunAppear);
                 // To a corner of the barn (the tower, a picker) and back.
                 else if (from == FlowState.BarnRoom && MoodOf(_lastFlow) == MusicMood.Day) Queue(SoundId.UiOpen);
-                else if (_lastFlow == FlowState.Oak) Queue(SoundId.UiOpen);
-                else if (from == FlowState.Oak) Queue(SoundId.UiBack);
+                else if (_lastFlow == FlowState.Oak || _lastFlow == FlowState.WolfTree) Queue(SoundId.UiOpen);
+                else if (from == FlowState.Oak || from == FlowState.WolfTree) Queue(SoundId.UiBack);
                 else if ((_lastFlow == FlowState.BarnRoom && from != FlowState.Boot) || _lastFlow == FlowState.NewStones) Queue(SoundId.UiBack);
             }
 

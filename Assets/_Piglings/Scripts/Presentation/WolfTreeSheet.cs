@@ -1,7 +1,7 @@
 namespace Piglings.Presentation
 {
     /// <summary>A piece of the wolf's tree's sheet.</summary>
-    public enum WolfPiece { Tower, Head, Arm_low_left, Arm_palm, Arm_high_right, Arm_high_left, Gear_brass, Gear_steel, Gear_rust, Cage_back, Cage_front, Seat_side, Seat_top, Tyre, Tyre_gold, Tyre_front, Tyre_dash, Flag, Bot_basic, Lead_basic, Rim_basic, Bot_jumper, Lead_jumper, Rim_jumper, Bot_dodger, Lead_dodger, Rim_dodger, Bot_plungers, Lead_plungers, Rim_plungers, Bot_path, Lead_path, Rim_path }
+    public enum TowerPiece { Tower, Head, Arm_low_left, Arm_palm, Arm_high_right, Arm_high_left, Gear_brass, Gear_steel, Gear_rust, Cage_back, Cage_front, Seat_side, Seat_top, Tyre, Tyre_gold, Tyre_front, Tyre_dash, Flag, Bot_basic, Lead_basic, Rim_basic, Bot_jumper, Lead_jumper, Rim_jumper, Bot_dodger, Lead_dodger, Rim_dodger, Bot_plungers, Lead_plungers, Rim_plungers, Bot_pathfinder, Lead_pathfinder, Rim_pathfinder }
 
     /// <summary>
     /// Where each piece is in wolftree_sheet.png (#164). Written by Tools/Art/wolftree_sheet.py together with the picture, never by hand. Pixels from the top
@@ -44,22 +44,22 @@ namespace Piglings.Presentation
             958f, 232f, 148f, 168f, 2.6f, 0.00f, -0.77f,   // Bot_plungers
             1118f, 232f, 148f, 168f, 2.6f, 0.00f, -0.77f,   // Lead_plungers
             958f, 410f, 104f, 116f, 1.6f, 0.00f, -0.62f,   // Rim_plungers
-            1722f, 216f, 132f, 176f, 2.6f, 0.00f, -1.15f,   // Bot_path
-            1866f, 216f, 132f, 176f, 2.6f, 0.00f, -1.15f,   // Lead_path
-            1886f, 402f, 96f, 120f, 1.6f, 0.62f, -1.88f,   // Rim_path
+            1722f, 216f, 132f, 176f, 2.6f, 0.00f, -1.15f,   // Bot_pathfinder
+            1866f, 216f, 132f, 176f, 2.6f, 0.00f, -1.15f,   // Lead_pathfinder
+            1886f, 402f, 96f, 120f, 1.6f, 0.62f, -1.88f,   // Rim_pathfinder
         };
 
         public static int Count => Rects.Length / 7;
-        public static (float x, float y, float wide, float high) RectOf(WolfPiece piece)
+        public static (float x, float y, float wide, float high) RectOf(TowerPiece piece)
         {
             int i = (int)piece * 7;
             return (Rects[i], Rects[i + 1], Rects[i + 2], Rects[i + 3]);
         }
         /// <summary>A piece's own size, in the stage's units.</summary>
-        public static float WideOf(WolfPiece piece) => Rects[(int)piece * 7 + 2] / Rects[(int)piece * 7 + 4];
-        public static float HighOf(WolfPiece piece) => Rects[(int)piece * 7 + 3] / Rects[(int)piece * 7 + 4];
+        public static float WideOf(TowerPiece piece) => Rects[(int)piece * 7 + 2] / Rects[(int)piece * 7 + 4];
+        public static float HighOf(TowerPiece piece) => Rects[(int)piece * 7 + 3] / Rects[(int)piece * 7 + 4];
         /// <summary>From the point it is put by to its middle (units).</summary>
-        public static float MiddleX(WolfPiece piece) => Rects[(int)piece * 7 + 5];
-        public static float MiddleY(WolfPiece piece) => Rects[(int)piece * 7 + 6];
+        public static float MiddleX(TowerPiece piece) => Rects[(int)piece * 7 + 5];
+        public static float MiddleY(TowerPiece piece) => Rects[(int)piece * 7 + 6];
     }
 }
