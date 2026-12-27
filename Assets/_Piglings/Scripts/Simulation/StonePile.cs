@@ -64,6 +64,7 @@ namespace Piglings.Simulation
         private HopMover _hops;
         private readonly Dictionary<GameId, RobotController> _robots = new Dictionary<GameId, RobotController>();
 
+        private readonly Dictionary<GameId, Throwable> _stolen = new Dictionary<GameId, Throwable>();   // thief → the stone he has, or that hops to him
         private readonly List<float> _coming = new List<float>();   // stones on their way: when each one lands (Time.time)
         private Throwable _held;          // in the hand, or hopping there
         private int _row = 1;             // the bottom row now: only ever grows during a night
@@ -135,6 +136,15 @@ namespace Piglings.Simulation
             session.Bus.Unsubscribe<NightEnded>(OnNightEnded);
         }
 
+        /// <summary>
+        /// The stone in the hand × this size (the oak's WIND-UP, #164: it grows while the aim is held). A look: the throw sizes it again. Nothing
+        /// while the hand is empty.
+        /// </summary>
+        public void SwellHeld(float size)
+        {
+            if (HasStoneInHand) _held.ApplyLevel(session.Weapon, _shownLevel, size);
+        }
+
         /// <summary>Hands the stone in the hand to ThrowController, which launches it. Null if none is ready.</summary>
         public Throwable ReleaseHeld(Transform newParent)
         {
@@ -164,6 +174,9 @@ namespace Piglings.Simulation
                         if (wait > 0f) _coming.Add(Time.time + wait);
                         else _pile.Add(animate: true);
                     }
+                    break;
+                case StoneChange.Returned:
+                    TakeBackFrom(e.Robot);
                     break;
                 // Thrown: ThrowController already took the stone out of the hand (ReleaseHeld).
             }
@@ -199,9 +212,25 @@ namespace Piglings.Simulation
             // BreachTiming.StoneLands of the thief's breach, then rides on it: parented, so it follows the jump off.
             // worldPositionStays keeps the stone's own size — the robot is scaled 0.3.
             if (_robots.TryGetValue(robot, out var thief) && thief != null)
+            {
+                _stolen[robot] = stone;
                 _hops.Start(stone.transform, thief.transform, stolenOffset, BreachTiming.StoneHopSeconds(thief.BreachSeconds),
                             landed => landed.SetParent(thief.transform, worldPositionStays: true));
+            }
             else Destroy(stone.gameObject);
+        }
+
+        // STOP THIEF (#164): the same stone he took hops back, from him or from the middle of its way to him.
+        private void TakeBackFrom(GameId robot)
+        {
+            MakeRoom(_pile.Count + _coming.Count + 1);
+            if (_stolen.TryGetValue(robot, out var stone) && stone != null)
+            {
+                stone.transform.SetParent(transform, worldPositionStays: true);
+                _hops.StartTo(stone.transform, _pile.PutBack(stone), hopSeconds);
+            }
+            else _pile.Add(animate: true);
+            _stolen.Remove(robot);
         }
 
         // The top of the pile; the stone in the hand only when the pile itself is empty.
@@ -334,6 +363,7 @@ namespace Piglings.Simulation
         {
             if (_robots.TryGetValue(e.Robot, out var robot) && robot != null) _hops.LoseTarget(robot.transform);
             _robots.Remove(e.Robot);
+            _stolen.Remove(e.Robot);
         }
     }
 }

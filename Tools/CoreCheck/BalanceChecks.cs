@@ -38,7 +38,7 @@ static void BalanceChecks(){
      $"two misses (base 10 each) and a hit: miss share = 20 / {hour.Total}");
    tally.Dispose(); }
  // --- The CSV ---
- { var ctx=new BalanceContext{When="2026-10-07 14:03:22",Run="r1-n2",Scenario="scenario A, hard",Profile="campaign",Night=2,NightId="night_02",ClimbMult=1.5f,SpawnMult=1f};
+ { var ctx=new BalanceContext{When="2026-10-07 14:03:22",Run="r1-n2",Scenario="scenario A, hard",Profile="campaign",Night=2,NightId="night_02",ClimbMult=1.5f,SpawnMult=1f,Oak="goggles+wind"};
    var cols=BalanceCsv.Columns.Length;
    var chain=BalanceCsv.ChainRow(ctx,new ChainRecord{Index=3,Hour=2,ThrownAt=12.25f,Score=84,Mult=2.5f,HourMultiplier=1.5f,Total=315,Wolves=4,Depth=2,Wall=7,StonesLeft=5});
    Check(chain.Contains(",chain,2,3,12.25,84,2.5,1.5,315,4,2,0,7,5,") && chain.Contains("\"scenario A, hard\""),
@@ -46,8 +46,8 @@ static void BalanceChecks(){
    Check(Split(chain).Count==cols,$"every row has every column ({cols})");
    var hourRow=BalanceCsv.HourRow(ctx,new HourRecord{Hour=1,Seconds=40f,Chains=5,Wolves=9,Total=200,MissTotal=50,Breaches=1});
    Check(hourRow.Contains(",hour,1,") && hourRow.Contains(",40,5,50,0.25,1,") && Split(hourRow).Count==cols,"an hour row: seconds, chains, miss total, miss share 0.25, breaches");
-   var night=BalanceCsv.NightRow(ctx,new BalanceNightSummary{Result="Lost",Reason="OutOfStones",Seconds=95.5f,Score=900,Banked=600,Throws=14,Stolen=2,HoursReached=1,AverageWall=4.25f});
-   Check(night.EndsWith(",Lost,OutOfStones,900,600,14,2,1,0,4.25") && Split(night).Count==cols,"the night row ends with its summary");
+   var night=BalanceCsv.NightRow(ctx,new BalanceNightSummary{Result="Lost",Reason="OutOfStones",Seconds=95.5f,Score=900,Banked=600,Throws=14,Stolen=2,HoursReached=1,AverageWall=4.25f,Falls="wolfbot_basic:34 wolfbot_jumper:12",Swept="wolfbot_basic:5"});
+   Check(night.EndsWith(",Lost,OutOfStones,900,600,14,2,1,0,4.25,wolfbot_basic:34 wolfbot_jumper:12,wolfbot_basic:5") && night.Contains(",1.5,1,goggles+wind,night,") && Split(night).Count==cols,"the night row ends with its summary, the falls by kind last (in play, then the sweep), and every row says the oak it was played with");
    Check(BalanceCsv.HeaderMatches(BalanceCsv.Header+"\r") && !BalanceCsv.HeaderMatches("when,run") && !BalanceCsv.HeaderMatches(null),
      "an old file with other columns is recognised (then moved aside)");
    Check(BalanceCsv.Escape("say \"hi\"")=="\"say \"\"hi\"\"\"" && BalanceCsv.Escape("plain")=="plain","quotes are doubled inside a quoted cell"); }

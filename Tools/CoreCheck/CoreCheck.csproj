@@ -76,6 +76,7 @@
     <!-- And the wide barn (#129): how wide, and where its holds and roof go. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/BarnWidth.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/ClimbByFloors.cs" /><!-- the climb by the barn's floors (#167) -->
+    <Compile Include="../../Assets/_Piglings/Editor/OakTable.cs" /><!-- the oak's starting tree (#164) -->
     <Compile Include="../../Assets/_Piglings/Editor/BaselineTable.cs" /><!-- the balance baseline's numbers (#160) -->
     <!-- And the peg drum and the moon (#125): who hangs where, the roll, the shelf's places, the moon's way. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumLayout.cs" />

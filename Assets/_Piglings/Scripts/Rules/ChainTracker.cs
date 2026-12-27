@@ -27,6 +27,10 @@ namespace Piglings.Rules
             // The thrown stones of this chain still flying: the original and any Splitter pieces (InPlay holds robots too).
             public readonly HashSet<GameId> Stones = new HashSet<GameId>();
 
+            // ONE MORE (#164): the stones that joined it later and how deep their own hits are; when it was thrown, to find the newest.
+            public readonly Dictionary<GameId, int> JoinedAt = new Dictionary<GameId, int>();
+            public int Joined, Order;
+
             // How deep each robot of this chain is (a Bomb set off by its ball knocks robots one deeper).
             public readonly Dictionary<GameId, int> Depths = new Dictionary<GameId, int>();
 
@@ -41,6 +45,7 @@ namespace Piglings.Rules
         private readonly NightState _state;
         private ScoreCurve _curve;   // replaced only before the night begins (Prepare)
         private readonly Dictionary<GameId, Open> _open = new Dictionary<GameId, Open>();
+        private int _joinsPerChain;  // ONE MORE: stones that may join a chain; 0 = every throw starts its own
 
         public int OpenChainCount => _open.Count;
         /// <summary>The chains still in play right now (ids).</summary>
@@ -51,6 +56,7 @@ namespace Piglings.Rules
         {
             _bus = bus; _state = state; _curve = curve ?? new ScoreCurve();
             _bus.Subscribe<ThrowReleased>(OnThrow);
+            _bus.Subscribe<StoneJoinedChain>(OnJoined);
             _bus.Subscribe<RobotLostGrip>(OnLostGrip);
             _bus.Subscribe<RobotHitPastLine>(OnHitPastLine);
             _bus.Subscribe<RobotRemoved>(OnRobotRemoved);
@@ -63,6 +69,7 @@ namespace Piglings.Rules
         public void Dispose()
         {
             _bus.Unsubscribe<ThrowReleased>(OnThrow);
+            _bus.Unsubscribe<StoneJoinedChain>(OnJoined);
             _bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
             _bus.Unsubscribe<RobotHitPastLine>(OnHitPastLine);
             _bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
@@ -76,15 +83,48 @@ namespace Piglings.Rules
         /// The day phase picked another night: score with that night's curve from now on. Refused (false) while a chain is open —
         /// a chain is scored with one curve from throw to close.
         /// </summary>
-        public bool Prepare(ScoreCurve curve)
+        /// <param name="joinsPerChain">ONE MORE (#164): how many later stones may join a chain that is still falling. 0 = none.</param>
+        public bool Prepare(ScoreCurve curve, int joinsPerChain = 0)
         {
             if (_open.Count > 0) return false;
+            _joinsPerChain = joinsPerChain;
             _curve = curve ?? new ScoreCurve();
             return true;
         }
 
         /// <summary>Is this chain still in play? (A swept robot falls with ChainId.None, which never is.)</summary>
         public bool IsOpen(ChainId chain) => !chain.IsNone && _open.ContainsKey(chain.Id);
+
+        /// <summary>
+        /// ONE MORE (#164): the chain a stone thrown now would join: the newest one with a wolfbot still falling and room for another stone.
+        /// <paramref name="depth"/>: how deep the stone's own hits will be. False = it starts a chain of its own.
+        /// </summary>
+        public bool CanJoin(out ChainId chain, out int depth)
+        {
+            chain = ChainId.None;
+            depth = 0;
+            int newest = -1;
+            if (_joinsPerChain <= 0) return false;
+            foreach (var entry in _open)
+            {
+                var c = entry.Value;
+                if (c.Joined >= _joinsPerChain || c.Order <= newest || !AnyFalling(c)) continue;
+                newest = c.Order;
+                chain = new ChainId(entry.Key);
+                depth = c.MaxDepth;
+            }
+            return newest >= 0;
+        }
+
+        private static bool AnyFalling(Open c)
+        {
+            foreach (var body in c.InPlay) if (c.Depths.ContainsKey(body)) return true;
+            return false;
+        }
+
+        /// <summary>How deep this stone's own hits are: 0, or more for one that joined its chain later (and its pieces).</summary>
+        public int StoneDepth(ChainId chain, GameId stone) =>
+            !chain.IsNone && _open.TryGetValue(chain.Id, out var c) && c.JoinedAt.TryGetValue(stone, out int d) ? d : 0;
 
         /// <summary>How many stones of this chain are flying right now (the original and any pieces). 0 if it isn't open.</summary>
         public int StonesInFlight(ChainId chain) =>
@@ -126,7 +166,7 @@ namespace Piglings.Rules
         }
 
         // A ball's depth in its chain; a stone (or piece, or anything unknown) is 0.
-        private static int DepthOfHitter(Open c, GameId hitter) => c.Depths.TryGetValue(hitter, out int d) ? d : 0;
+        private static int DepthOfHitter(Open c, GameId hitter) => c.Depths.TryGetValue(hitter, out int d) || c.JoinedAt.TryGetValue(hitter, out d) ? d : 0;
 
         // A piece joins its parent's chain: the chain now waits for it too. It's not a throw: no stone base.
         private void OnPieceLaunched(StonePieceLaunched e)
@@ -134,6 +174,7 @@ namespace Piglings.Rules
             if (!_open.TryGetValue(e.Chain.Id, out var c)) return;
             c.InPlay.Add(e.Piece);
             c.Stones.Add(e.Piece);
+            if (c.JoinedAt.TryGetValue(e.Parent, out int depth)) c.JoinedAt[e.Piece] = depth;
         }
 
         // A splinter or a brick (#149) still flying can knock robots loose, so the chain waits for it. Not a stone: it doesn't
@@ -154,9 +195,22 @@ namespace Piglings.Rules
             // placement round) while it's still falling.
             c.Hour = _state.Hour;
             c.HourMultiplier = _curve.HourMultiplier(_state.Hour - 1);
+            c.Order = _state.ThrowsUsed;
             _open[e.Chain.Id] = c;
             _state.ThrowsUsed++;
             Gain(e.Chain, c, ChainGainCause.Stone, e.Throwable, -1, _curve.StoneBase, 0f);
+        }
+
+        // Another stone in the same chain: its base adds to the SCORE, so the chain's mult and hour count for it too.
+        private void OnJoined(StoneJoinedChain e)
+        {
+            _state.ThrowsUsed++;
+            if (!_open.TryGetValue(e.Chain.Id, out var c)) return;
+            c.InPlay.Add(e.Throwable);
+            c.Stones.Add(e.Throwable);
+            c.JoinedAt[e.Throwable] = e.Depth;
+            c.Joined++;
+            Gain(e.Chain, c, ChainGainCause.Stone, e.Throwable, -1, _curve.StoneBase, 0f, e.Depth);
         }
 
         private void OnLostGrip(RobotLostGrip e)

@@ -74,6 +74,7 @@ namespace Piglings.Rules
             _bus.Subscribe<RobotSwept>(OnSwept);
             _bus.Subscribe<RobotRemoved>(OnRemoved);
             _bus.Subscribe<ThrowReleased>(OnThrow);
+            _bus.Subscribe<StoneJoinedChain>(OnJoined);
             _bus.Subscribe<ChainScored>(OnChainScored);
             _bus.Subscribe<HourReached>(OnHourReached);
             _bus.Subscribe<NightEnded>(OnNightEnded);
@@ -88,6 +89,7 @@ namespace Piglings.Rules
             _bus.Unsubscribe<RobotSwept>(OnSwept);
             _bus.Unsubscribe<RobotRemoved>(OnRemoved);
             _bus.Unsubscribe<ThrowReleased>(OnThrow);
+            _bus.Unsubscribe<StoneJoinedChain>(OnJoined);
             _bus.Unsubscribe<ChainScored>(OnChainScored);
             _bus.Unsubscribe<HourReached>(OnHourReached);
             _bus.Unsubscribe<NightEnded>(OnNightEnded);
@@ -127,6 +129,22 @@ namespace Piglings.Rules
             if (e.From == NightPhase.Dusk) _hourStarts[0] = _clock();
         }
 
+        /// <summary>
+        /// What fell tonight, by kind: "wolfbot_basic:34 wolfbot_jumper:12". <paramref name="swept"/>: only what the end of the night took;
+        /// otherwise only what play knocked off. Kinds with none are left out.
+        /// </summary>
+        public static string Falls(NightState state, bool swept)
+        {
+            var parts = new List<string>();
+            foreach (var kind in state.Dropped)
+            {
+                state.Swept.TryGetValue(kind.Key, out int end);
+                int n = swept ? end : kind.Value - end;
+                if (n > 0) parts.Add($"{kind.Key}:{n}");
+            }
+            return string.Join(" ", parts);
+        }
+
         private void OnSpawned(RobotSpawned e) => _climbing.Add(e.Robot);
         private void OnLostGrip(RobotLostGrip e) => _climbing.Remove(e.Robot);
         private void OnBreached(RobotBreached e) => _climbing.Remove(e.Robot);
@@ -136,6 +154,14 @@ namespace Piglings.Rules
         private void OnThrow(ThrowReleased e)
         {
             _thrown[e.Chain.Id] = new Thrown { At = _clock() - BeganAt, Hour = _state.Hour, Wall = _climbing.Count, StonesLeft = _state.StonesLeft };
+            Count();
+        }
+
+        // Its chain's row keeps the time and the wall of the first throw.
+        private void OnJoined(StoneJoinedChain e) => Count();
+
+        private void Count()
+        {
             _wallSum += _climbing.Count;
             _throws++;
         }

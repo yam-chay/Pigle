@@ -29,6 +29,9 @@ namespace Piglings.Simulation
         /// <summary>Which of its level's drawings it wears (ThrowableDefinition.SpriteFor). Looks only; set it before ApplyLevel.</summary>
         public int Variant { get; set; }
 
+        /// <summary>How deep its own hits are in the chain: 0, or more when it joined one that was already falling (ONE MORE, #164).</summary>
+        public int Depth { get; private set; }
+
         /// <summary>The definition its level came from (null until ApplyLevel). Views read the trail colour from it.</summary>
         public ThrowableDefinition Definition { get; private set; }
 
@@ -96,7 +99,10 @@ namespace Piglings.Simulation
             circle.enabled = false;
         }
 
-        public void Launch(NightSession session, ThrowableDefinition def, Vector2 velocity)
+        /// <param name="size">× its radius, and <paramref name="mass"/> × its mass: a stone wound up (the oak's WIND-UP, #164).</param>
+        /// <param name="joins">The chain it goes into instead of starting one (ONE MORE); None = its own. <paramref name="depth"/>: how deep its hits are there.</param>
+        public void Launch(NightSession session, ThrowableDefinition def, Vector2 velocity, float size = 1f, float mass = 1f,
+                           ChainId joins = default, int depth = 0)
         {
             _session = session;
             _launched = true;
@@ -104,17 +110,19 @@ namespace Piglings.Simulation
             body.simulated = true;
             circle.enabled = true;
             Id = session.Ids.Next();
-            Chain = new ChainId(session.Ids.Next());
+            Chain = joins.IsNone ? new ChainId(session.Ids.Next()) : joins;
+            Depth = joins.IsNone ? 0 : depth;
             _life = def.Lifetime;
             gameObject.layer = LayerMask.NameToLayer(PhysicsLayers.Throwable);
             body.bodyType = RigidbodyType2D.Dynamic;
-            body.mass = def.Mass;
+            body.mass = def.Mass * mass;
             // The level was fixed when the night started (a level earned tonight applies next night), whatever the pile shows.
-            ApplyLevel(def, session.WeaponLevel);
+            ApplyLevel(def, session.WeaponLevel, size);
             if (def.Material != null) circle.sharedMaterial = def.Material;
             body.linearVelocity = velocity;
             _lift = new BodyLift(body);
-            session.Bus.Publish(new ThrowReleased(Chain, Id, def.Id));
+            if (joins.IsNone) session.Bus.Publish(new ThrowReleased(Chain, Id, def.Id));
+            else session.Bus.Publish(new StoneJoinedChain(Chain, Id, def.Id, Depth));
             session.AnnounceStone(this);
         }
 
@@ -172,6 +180,7 @@ namespace Piglings.Simulation
             circle.enabled = true;
             Id = _session.Ids.Next();
             Chain = parent.Chain;
+            Depth = parent.Depth;
             _life = parent._life;
             gameObject.layer = parent.gameObject.layer;
             body.bodyType = RigidbodyType2D.Dynamic;
@@ -210,8 +219,9 @@ namespace Piglings.Simulation
             // The sound of the hit (#109) is reported first, so it's on the bus before any knock it causes.
             ImpactReport.Publish(_session, c, Id, Chain, ImpactBody.Stone, body.mass);
             // The impact is physics only (#83): where and how hard this hit decides the robot's push, spin and hit-stop.
-            if (c.collider.TryGetComponent(out RobotController robot) && robot.CanLoseGrip)
-                robot.LoseGrip(Chain, Attribution.FromThrowable(Id), RobotImpact.FromCollision(c, body.position, body.mass));
+            if (!c.collider.TryGetComponent(out RobotController robot)) return;
+            if (robot.CanLoseGrip) robot.LoseGrip(Chain, Attribution.FromThrowable(Id, Depth), RobotImpact.FromCollision(c, body.position, body.mass));
+            else if (robot.CanBeCaught) robot.Catch(Chain, Attribution.FromThrowable(Id, Depth), RobotImpact.FromCollision(c, body.position, body.mass));
         }
 
         private void OnTriggerEnter2D(Collider2D other)

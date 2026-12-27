@@ -89,9 +89,15 @@ namespace Piglings.Rules
         private readonly HashSet<(int socket, GameId hitter)> _answered = new HashSet<(int, GameId)>();
         private readonly Dictionary<(int socket, GameId chain), int> _answers = new Dictionary<(int, GameId), int>();
 
-        public PegEffects(EventBus bus, NightState state, ChainTracker chains, PegSetup pegs, IdAllocator ids)
+        // SECOND WIND (#164): a chain of this many wolfbots makes every used peg ready again, once a chain. 0 = never.
+        private int _readyAgainAt;
+        private readonly HashSet<GameId> _readied = new HashSet<GameId>();
+
+        public PegEffects(EventBus bus, NightState state, ChainTracker chains, PegSetup pegs, IdAllocator ids, int readyAgainAt = 0)
         {
+            _readyAgainAt = readyAgainAt;
             _bus = bus; _state = state; _chains = chains; _pegs = pegs ?? new PegSetup(); _ids = ids;
+            _bus.Subscribe<RobotLostGrip>(OnLostGrip);
             _bus.Subscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Subscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Subscribe<ThrowableRemoved>(OnThrowableRemoved);
@@ -101,6 +107,7 @@ namespace Piglings.Rules
 
         public void Dispose()
         {
+            _bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
             _bus.Unsubscribe<RobotRemoved>(OnRobotRemoved);
             _bus.Unsubscribe<StonePieceLaunched>(OnPieceLaunched);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
@@ -109,9 +116,11 @@ namespace Piglings.Rules
         }
 
         /// <summary>The day phase changed the shelf or the night: the same setup NightReferee.Prepare got. Before the night only.</summary>
-        public void Prepare(PegSetup pegs)
+        public void Prepare(PegSetup pegs, int readyAgainAt = 0)
         {
-            if (_state.Phase == NightPhase.Dusk) _pegs = pegs ?? new PegSetup();
+            if (_state.Phase != NightPhase.Dusk) return;
+            _pegs = pegs ?? new PegSetup();
+            _readyAgainAt = readyAgainAt;
         }
 
         /// <summary>
@@ -151,11 +160,11 @@ namespace Piglings.Rules
             return result.With(new WallAnswer(wall.Reaction, wall.Pieces, source, depth));
         }
 
-        // The stone's own victims are 0 deep; what a peg it set off knocks loose is one link further. A ball passes its own depth
+        // The stone's own victims are 0 deep (deeper if it joined the chain later); what a peg it set off knocks loose is one link further. A ball passes its own depth
         // + 1. -1 = a ball that isn't one of this chain's robots: nothing to score into.
         private int VictimDepth(PegHitter hitter, GameId hitterId, ChainId chain)
         {
-            if (hitter == PegHitter.Stone) return 1;
+            if (hitter == PegHitter.Stone) return _chains.StoneDepth(chain, hitterId) + 1;
             int ball = _chains.DepthOf(chain, hitterId);
             return ball < 0 ? -1 : ball + 1;
         }
@@ -259,10 +268,33 @@ namespace Piglings.Rules
             return new PegHitResult(PegOutcome.Flipped);
         }
 
+        // ChainTracker heard this first, so the count has this wolfbot in it. Ready again means everything a peg can use up: a bomb's charge, a
+        // Bouncy's one bonus and a needle's one split per body, a gravity peg's lifts. Spent only when there was something to give back.
+        private void OnLostGrip(RobotLostGrip e)
+        {
+            if (_readyAgainAt <= 0 || _state.Ended || _readied.Contains(e.Chain.Id) || _chains.DroppedIn(e.Chain) < _readyAgainAt) return;
+            bool any = _bounced.Count > 0 || _split.Count > 0 || _flipped.Count > 0 || _lifts.Count > 0;
+            foreach (var s in _state.Sockets) any |= s.IsSpent;
+            if (!any) return;
+            _readied.Add(e.Chain.Id);
+            _bounced.Clear();
+            _split.Clear();
+            _flipped.Clear();
+            _lifts.Clear();
+            for (int i = 0; i < _state.Sockets.Length; i++)
+            {
+                if (!_state.Sockets[i].IsSpent) continue;
+                _state.Sockets[i].Recharge = 0f;
+                _bus.Publish(new PegRecharged(i));
+            }
+            _bus.Publish(new PegsReadyAgain(e.Chain));
+        }
+
         private void OnGravityRestored(GravityRestored e) => _goingUp.Remove(e.HitterId);
 
         private void OnChainClosed(ChainClosed e)
         {
+            _readied.Remove(e.Chain.Id);
             for (int i = 0; i < _state.Sockets.Length; i++) { _lifts.Remove((i, e.Chain.Id)); _answers.Remove((i, e.Chain.Id)); }
         }
 

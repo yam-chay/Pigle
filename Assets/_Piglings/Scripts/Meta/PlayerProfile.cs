@@ -41,6 +41,12 @@ namespace Piglings.Meta
         // Dawns (which types are new is derived, CampaignPlan.NewPegs).
         public readonly List<string> SeenPegs = new List<string>();
 
+        // The oak (#164): the abilities hung, by id, in the order they were hung. A choice, like Tower; it may hold ids this build doesn't know.
+        // Read it through OakTree.Hung, never raw. The apples aren't here: they are counted from Dawns.
+        public readonly List<string> Oak = new List<string>();
+        // Apples from the debug panel, on top of the earned ones. Saved in the debug section. The game never writes it.
+        public int GiftApples;
+
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
         public bool StartInNight;
@@ -71,7 +77,7 @@ namespace Piglings.Meta
         /// </summary>
         public bool HasProgress =>
             Weapons.Count > 0 || Robots.Count > 0 || Pegs.Count > 0 || CurrentNight > 0 || Dawns.Count > 0 || Tower.Count > 0 ||
-            Shelf.Count > 0 || !string.IsNullOrEmpty(EquippedWeapon) ||
+            Shelf.Count > 0 || Oak.Count > 0 || !string.IsNullOrEmpty(EquippedWeapon) ||
             Records.Any;
 
         /// <summary>How many times this night was won (reached dawn). 0 = never.</summary>
@@ -113,6 +119,7 @@ namespace Piglings.Meta
                 parts.Add($"campaign night {CurrentNight + 1}, dawns {(dawns.Count == 0 ? "none" : string.Join(" ", dawns))}");
             }
             if (Shelf.Count > 0) parts.Add($"shelf {string.Join(" ", Shelf)}");
+            if (Oak.Count > 0) parts.Add($"oak {string.Join(" ", Oak)}");
             if (!string.IsNullOrEmpty(Origin)) parts.Add($"origin: {Origin}");
             if (Records.Any) parts.Add($"records: throw {Records.BestThrow}, chain {Records.LongestChain} wolves, depth {Records.DeepestChain}, night {Records.BestNightScore}");
             return parts.Count == 0 ? "empty (no banked nights)" : string.Join(" · ", parts);

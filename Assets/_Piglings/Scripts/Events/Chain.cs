@@ -36,7 +36,8 @@ namespace Piglings.Events
             Kind = kind; Source = source; Depth = depth;
         }
 
-        public static Attribution FromThrowable(GameId throwable) => new Attribution(CauseKind.Throwable, throwable, 0);
+        /// <summary>The stone itself. Deeper than 0 only for a stone that joined a chain already falling (StoneJoinedChain).</summary>
+        public static Attribution FromThrowable(GameId throwable, int depth = 0) => new Attribution(CauseKind.Throwable, throwable, depth);
 
         /// <summary>A falling robot passes its own depth + 1 to the robot it knocks off.</summary>
         public static Attribution FromRobotBall(GameId robot, int robotDepth) => new Attribution(CauseKind.RobotBall, robot, robotDepth + 1);
