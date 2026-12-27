@@ -103,6 +103,7 @@ namespace Piglings.Simulation
             session.Bus.Subscribe<NightPhaseChanged>(OnPhaseChanged);
             session.Bus.Subscribe<PegPlaced>(OnPegPlaced);
             session.Bus.Subscribe<PegSocketSet>(OnPegSet);
+            session.Bus.Subscribe<LandslideStarted>(OnLandslide);
             session.StoneLaunched += OnStone;
         }
 
@@ -113,11 +114,30 @@ namespace Piglings.Simulation
             session.Bus.Unsubscribe<NightPhaseChanged>(OnPhaseChanged);
             session.Bus.Unsubscribe<PegPlaced>(OnPegPlaced);
             session.Bus.Unsubscribe<PegSocketSet>(OnPegSet);
+            session.Bus.Unsubscribe<LandslideStarted>(OnLandslide);
         }
 
         // The pathfinders' map (#173). The tower itself only changes before the night runs (OnPhaseChanged, Spawn).
         private void OnPegPlaced(PegPlaced e) => _wall.ReadPegs(session);
         private void OnPegSet(PegSocketSet e) => _wall.ReadPegs(session);
+
+        // The oak's LANDSLIDE (#164): the Rules decided it, this knows who is near. Pushed away from him like by a small blast, with no more than
+        // their own Knock Min Speed; a blast also takes one with plungers at once.
+        private void OnLandslide(LandslideStarted e)
+        {
+            var from = new Vector2(e.X, e.Y);
+            var near = new List<RobotController>();
+            foreach (var robot in _wall.Others)
+                if (robot != null && robot.Id != e.Robot && robot.CanLoseGrip && ((Vector2)robot.transform.position - from).sqrMagnitude <= e.Reach * e.Reach)
+                    near.Add(robot);
+            near.Sort((a, b) => ((Vector2)a.transform.position - from).sqrMagnitude.CompareTo(((Vector2)b.transform.position - from).sqrMagnitude));
+            for (int i = 0; i < near.Count && i < e.Count; i++)
+            {
+                Vector2 away = (Vector2)near[i].transform.position - from;
+                near[i].LoseGrip(e.Chain, Attribution.FromRobotBall(e.Robot, e.Depth),
+                                 RobotImpact.Blast(away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.down, 0f));
+            }
+        }
 
         private void OnStone(Throwable stone)
         {

@@ -30,7 +30,7 @@ namespace Piglings.EditorTools
         private static readonly (string file, float pixels, float x, float y)[] Pictures =
         {
             ("hill_land", 1.5f, 524f / 584f, 40f / 376f), ("hill_far", 0.8f, 0.5f, 196f / 280f), ("hill_cloud", 1f, 0.5f, 0.5f),
-            ("hill_tree", 1.5f, 108f / 232f, 20f / 272f), ("hill_tree_lamp", 1.5f, 0.5f, 0.5f),
+            ("hill_tree", 1.5f, 0.5f, 20f / 336f), ("hill_tree_arm", 1.5f, 14f / 112f, 18f / 56f), ("hill_tree_gear", 1.5f, 0.5f, 0.5f), ("hill_tree_lamp", 1.5f, 0.5f, 0.5f),
             ("hill_bot_basic", 2.16f, 0.5f, 0.95f), ("hill_bot_jumper", 2.16f, 0.5f, 0.95f), ("hill_bot_plungers", 2.16f, 0.5f, 0.95f), ("hill_bot_dish", 2.16f, 0.5f, 0.95f),
             ("hill_bot_pathfinder", 2.16f, 0.5f, 0.95f), ("hill_bot_dodger", 2.16f, 0.5f, 0.95f),
         };
@@ -64,7 +64,7 @@ namespace Piglings.EditorTools
             foreach (var (file, pixels, x, y) in Pictures) problems += Import(Art + file + ".png", pixels, new Vector2(x, y), true);
             problems += Import(Art + "wolf_sheet.png", 100f, new Vector2(0.5f, 0.5f), false);
             problems += Import(Art + "hill_walkers.png", 100f, new Vector2(0.5f, 0.5f), false);
-            problems += RightWalkers();
+            problems += RightWalkers() + RightTree();
             var definition = Definition(ref problems);
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
             if (unlit == null) problems += Missing(UnlitMaterial);
@@ -174,11 +174,14 @@ namespace Piglings.EditorTools
             }
             Fill(asset, ("wolfSheet", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "wolf_sheet.png")),
                  ("walkerSheet", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "hill_walkers.png")), ("hill", Picture("hill_land")), ("farLand", Picture("hill_far")),
-                 ("cloud", Picture("hill_cloud")), ("tree", Picture("hill_tree")), ("lamp", Picture("hill_tree_lamp")), ("glow", AssetDatabase.LoadAssetAtPath<Sprite>(Glow)));
+                 ("cloud", Picture("hill_cloud")), ("tree", Picture("hill_tree")), ("treeArm", Picture("hill_tree_arm")), ("treeGear", Picture("hill_tree_gear")), ("lamp", Picture("hill_tree_lamp")), ("glow", AssetDatabase.LoadAssetAtPath<Sprite>(Glow)));
             if (AssetDatabase.LoadAssetAtPath<Sprite>(Glow) == null) problems += Missing(Glow);
 
             // A kind that is missing is added; one that is there keeps its picture.
             var so = new SerializedObject(asset);
+            // The stand-in tree's places move on to the robotic one's; a place that was moved by hand stays, and so does all the rest of that list.
+            Places(so.FindProperty("hooks"), 3, HillPlaces.HooksBefore, HillPlaces.Hooks);
+            Places(so.FindProperty("lamps"), 2, HillPlaces.LampsBefore, HillPlaces.EarLamps);
             var list = so.FindProperty("wolfbots");
             foreach (var (kind, file) in Kinds)
             {
@@ -198,6 +201,44 @@ namespace Piglings.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
             return asset;
+        }
+
+        // Points of so many numbers each: only if they are exactly the ones from before.
+        private static void Places(SerializedProperty list, int each, float[] before, float[] now)
+        {
+            if (Same(list, each, now)) return;
+            if (!Same(list, each, before))
+            {
+                Debug.LogWarning($"wolf's hill: WolfHill.asset ▸ {list.displayName} were moved by hand. Left as they are; the robotic tree's own are in HillPlaces.");
+                return;
+            }
+            list.arraySize = now.Length / each;
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                var at = list.GetArrayElementAtIndex(i);
+                if (each == 2) at.vector2Value = new Vector2(now[i * 2], now[i * 2 + 1]);
+                else at.vector3Value = new Vector3(now[i * 3], now[i * 3 + 1], now[i * 3 + 2]);
+            }
+        }
+
+        private static bool Same(SerializedProperty list, int each, float[] numbers)
+        {
+            if (list.arraySize * each != numbers.Length) return false;
+            for (int i = 0; i < numbers.Length; i++)
+            {
+                var at = list.GetArrayElementAtIndex(i / each);
+                float value = each == 2 ? at.vector2Value[i % 2] : at.vector3Value[i % 3];
+                if (Mathf.Abs(value - numbers[i]) > 0.001f) return false;
+            }
+            return true;
+        }
+
+        // The stand-in tree has the same name, and another shape.
+        private static int RightTree()
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "hill_tree.png");
+            if (tree == null) return 0;   // said already
+            return Mathf.Abs(tree.height / (float)tree.width - 336f / 136f) < 0.02f ? 0 : Missing("the newest hill_tree.png: this one is the stand-in (art round 12)");
         }
 
         // A sheet from before a kind was added has fewer rows, and would be cut in the wrong places.

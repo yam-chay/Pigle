@@ -27,6 +27,9 @@ namespace Piglings.Presentation
         [Tooltip("Line colour when a peg throw is refused (no valid socket in reach). The stone never uses it.")]
         [SerializeField] private Color outOfRangeColor = new Color(1f, 0.35f, 0.3f, 0.55f);
 
+        [Tooltip("Line colour while the stone would join the chain that is falling (the oak's ONE MORE, #164).")]
+        [SerializeField] private Color joinsColor = new Color(1f, 0.82f, 0.3f, 0.8f);
+
         private Vector3[] _points;
 
         private void Reset() => line = GetComponent<LineRenderer>();
@@ -53,11 +56,16 @@ namespace Piglings.Presentation
             // _points.Length, not sampleCount: the array was sized in Awake, and the Inspector
             // value can change during play.
             int n = _points.Length;
-            float step = aim.Duration / (n - 1);
+            // Without GOGGLES (#164) it is one arc, as always. With them the points are shared out by time, and one lies exactly on the bounce.
+            float all = aim.HasBounce ? aim.Duration + aim.BounceDuration : aim.Duration;
+            int corner = aim.HasBounce ? Mathf.Clamp(Mathf.RoundToInt((n - 1) * aim.Duration / Mathf.Max(0.0001f, all)), 1, n - 1) : n - 1;
             for (int i = 0; i < n; i++)
             {
-                ThrowSolver.OffsetAt(aim.Velocity.x, aim.Velocity.y, aim.Gravity, step * i, out float x, out float y);
-                _points[i] = new Vector3(aim.From.x + x, aim.From.y + y, 0f);
+                bool first = i <= corner;
+                float t = first ? aim.Duration * i / corner : aim.BounceDuration * (i - corner) / (n - 1 - corner);
+                Vector2 from = first ? aim.From : aim.BounceFrom, velocity = first ? aim.Velocity : aim.BounceVelocity;
+                ThrowSolver.OffsetAt(velocity.x, velocity.y, aim.Gravity, t, out float x, out float y);
+                _points[i] = new Vector3(from.x + x, from.y + y, 0f);
             }
 
             line.positionCount = n;
@@ -65,7 +73,7 @@ namespace Piglings.Presentation
 
             // Refused only changes the colour (the peg thrower: no valid socket there, releasing won't throw); the line is
             // still drawn. The stone is never refused. The tail fades so the end doesn't read as a wall.
-            Color c = aim.InRange ? inRangeColor : outOfRangeColor;
+            Color c = !aim.InRange ? outOfRangeColor : aim.Joins ? joinsColor : inRangeColor;
             line.startColor = c;
             line.endColor = new Color(c.r, c.g, c.b, c.a * 0.25f);
         }

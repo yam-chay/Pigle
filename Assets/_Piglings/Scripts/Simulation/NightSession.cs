@@ -152,6 +152,7 @@ namespace Piglings.Simulation
         public IdAllocator Ids { get; private set; }
 
         private ChainTracker _chains;
+        private Landslide _landslide;
         private NightReferee _referee;
         private MasteryTally _tally;
         private PointsTally _points;
@@ -172,6 +173,43 @@ namespace Piglings.Simulation
 
         /// <summary>Robots climb and spawn only while the night is Running: frozen for a placement round, stopped once over.</summary>
         public bool WallMoving => State.WallMoving;
+
+        // ---------- the oak (#164) ----------
+
+        /// <summary>The pig's skill tree: what hangs, what is open, Hang and TakeBack. For the oak's screen and the debug panel. Never null.</summary>
+        public OakTree Oak { get; private set; }
+
+        /// <summary>What the hung abilities change tonight. Fixed once the night begins. Without any, nothing. Never null.</summary>
+        public NightAbilities Abilities { get; private set; } = new NightAbilities();
+
+        /// <summary>ONE MORE: the chain a stone thrown now goes into. False = it starts its own.</summary>
+        public bool ChainToJoin(out ChainId chain, out int depth) => _chains.CanJoin(out chain, out depth);
+
+        private bool OakCanChange => State.Phase == NightPhase.Dusk || State.Phase == NightPhase.Ended;
+
+        private void ReadOak()
+        {
+            Oak = new OakTree(OakAbilities.PlanOf(campaign.Oak), () => _progression.Profile, () => Plan, () => OakCanChange);
+            foreach (var problem in Oak.Plan.Problems()) Debug.LogWarning($"{campaign.Oak.name}: {problem}.", campaign.Oak);
+            Oak.Changed += OnOakChanged;
+            ReadAbilities();
+            if (Oak.Hung.Count < Profile.Oak.Count)
+                Debug.LogWarning($"Piglings oak: the save hangs {string.Join(" ", Profile.Oak)}, but only {Abilities.Build} can hang here " +
+                                 $"({Oak.ApplesEarned} apples). The rest is left out.", this);
+        }
+
+        private void ReadAbilities() => Abilities = OakAbilities.For(campaign.Oak, Oak.Hung);
+
+        // Before the night: tonight already plays with it. After it, only the save changes; the next scene reads it.
+        private void OnOakChanged()
+        {
+            if (State.Phase == NightPhase.Dusk)
+            {
+                ReadAbilities();
+                PrepareRules();
+            }
+            Save($"oak ({(Oak.Hung.Count == 0 ? "nothing hangs" : string.Join(" ", Oak.Hung))}, {Oak.ApplesFree} apples left)");
+        }
 
         // For views (Presentation can't reference Rules): the hours as plain numbers.
         public int NextThreshold => _referee.NextThreshold;
@@ -367,14 +405,17 @@ namespace Piglings.Simulation
             ProfileBeforeTonight = ProfileJson.Copy(_progression.Profile);
             ChooseNight();
             _weapon = campaign.FindWeapon(_progression.Profile.EquippedWeapon);
+            ReadOak();   // after the plan (the apples), before the Rules (the abilities)
             FixStone();
             UseStartInNight();
             // The tower before anything counts the sockets (BuildPegs, the board's Bind).
             BuildTower();
             _chains = new ChainTracker(Bus, State, BuildCurve());
+            _chains.Prepare(_chains.Curve, Abilities.JoinsPerChain);
             // After ChainTracker: the referee reads its open-chain count.
             _referee = new NightReferee(Bus, State, _chains, BuildGoal(), BuildPegs(board != null ? board.SocketCount : 0), startImmediately);
-            _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids);
+            _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids, Abilities.PegsReadyAt);
+            _landslide = new Landslide(Bus, State, _chains, Abilities.SlideRobots, Abilities.SlideReach);
             if (board != null) board.Bind(this);
             _tally = new MasteryTally(Bus, State);
             _points = new PointsTally(Bus, State);
@@ -523,9 +564,10 @@ namespace Piglings.Simulation
                 var width = campaign.WidthOf(_night);
                 foreach (var slice in slices) sockets += slice.HoldsFor(width).Length;
             }
-            _chains.Prepare(BuildCurve());
+            _chains.Prepare(BuildCurve(), Abilities.JoinsPerChain);
             _referee.Prepare(BuildGoal(), BuildPegs(sockets));
-            _pegEffects.Prepare(_referee.Pegs);
+            _pegEffects.Prepare(_referee.Pegs, Abilities.PegsReadyAt);
+            _landslide.Prepare(Abilities.SlideRobots, Abilities.SlideReach);
         }
 
         // ---------- tonight: which night, its tower, its stones ----------
@@ -887,6 +929,28 @@ namespace Piglings.Simulation
             ReloadScene();
         }
 
+        /// <summary>
+        /// Debug: change the oak from the F2 panel. Between nights at once. In the middle of one the save changes and the night starts over with
+        /// it: abilities never change while it runs. <paramref name="hung"/> null = only the apples.
+        /// </summary>
+        public void DebugOak(IReadOnlyList<string> hung, int giftApples, string why)
+        {
+            if (_progression == null) return;
+            if (OakCanChange)
+            {
+                Edit(Profile);
+                Oak.Refresh();
+            }
+            else DebugEditSave(Edit, true, why);
+
+            void Edit(PlayerProfile profile)
+            {
+                profile.GiftApples = giftApples;
+                profile.Origin = ProfileEdits.EditedOrigin(profile.Origin);
+                if (hung != null) OakTree.Set(profile, hung);
+            }
+        }
+
         /// <summary>A debug scenario: the save replaced by its state (records too), then saved and reloaded.</summary>
         public void DebugLoadScenario(DebugScenarioDefinition scenario)
         {
@@ -942,9 +1006,10 @@ namespace Piglings.Simulation
                 if (status.FollowUps > 0) followUps.Add($"{peg.Id} +{status.FollowUps}");
                 if (status.Copies > 0) loadout.Add((ToPegType(peg, status.FollowUps), status.Copies));
             }
-            Debug.Log($"Piglings campaign: {campaign.PegThrowsPerRound} peg throw(s) per round; same-type follow-ups: " +
+            int pegsAnHour = campaign.PegThrowsPerRound + Abilities.MorePegs;
+            Debug.Log($"Piglings campaign: {pegsAnHour} peg throw(s) per round; same-type follow-ups: " +
                       (followUps.Count == 0 ? "none yet" : string.Join(", ", followUps)), this);
-            var pegs = new PegSetup(loadout, campaign.PegThrowsPerRound, sockets);
+            var pegs = new PegSetup(loadout, pegsAnHour, sockets, Abilities.OpeningPegs);
             if (pegs.DroppedTypes > 0)
                 Debug.LogWarning($"NightSession: the shelf got more than {PegSetup.ShelfCapacity} peg types; " +
                                  $"{pegs.DroppedTypes} ignored (the shelf holds {PegSetup.ShelfCapacity}).", campaign);
@@ -1046,6 +1111,7 @@ namespace Piglings.Simulation
             _settle?.Dispose();
             _progression?.Dispose();
             _pegEffects?.Dispose();
+            _landslide?.Dispose();
             _tally?.Dispose();
             _points?.Dispose();
             _referee?.Dispose();

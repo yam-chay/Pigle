@@ -12,7 +12,7 @@ namespace Piglings.EditorTools
     /// Everything the second test build needs in the editor, in one click, so nothing is set by hand:
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
-    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), runs the
+    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), makes the oak's assets (#164), runs the
     /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
@@ -35,6 +35,7 @@ namespace Piglings.EditorTools
             problems += BaselineTool.SetUp();    // the nights' goals and a slower pile (#160); numbers tuned by hand stay
             problems += WolfbotKindsTool.SetUp();   // the special kinds, and who leads which night (#163, #173)
             problems += WaveNightTool.SetUp();      // night 9 one by one again, and a faster climb on tall barns (#167); after the goals and the kinds
+            problems += OakTool.SetUp();            // the oak: its tree and its abilities' numbers (#164); what is there stays
             AssetDatabase.SaveAssets();
 
             // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.

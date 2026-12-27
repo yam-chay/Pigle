@@ -94,6 +94,18 @@ namespace Piglings.Simulation
             return vy + 0.5f * gravity * fixedDeltaTime;
         }
 
+        /// <summary>
+        /// The velocity after bouncing off a surface with this normal (length 1), as the engine does it without friction: the part into the
+        /// surface comes back × <paramref name="bounciness"/>, the part along it stays. Moving away from it already = unchanged.
+        /// </summary>
+        public static void Bounce(float vx, float vy, float normalX, float normalY, float bounciness, out float outX, out float outY)
+        {
+            float into = vx * normalX + vy * normalY;
+            float push = into < 0f ? -(1f + bounciness) * into : 0f;
+            outX = vx + push * normalX;
+            outY = vy + push * normalY;
+        }
+
         // Straight up needs v² ≥ 2·g·h to get there; straight down always arrives.
         private static bool ReachesVertically(float dy, float speed, float gravity)
         {
