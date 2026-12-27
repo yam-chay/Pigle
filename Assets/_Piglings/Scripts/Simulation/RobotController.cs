@@ -93,6 +93,10 @@ namespace Piglings.Simulation
         public PlungerGrip Grip { get; private set; }
         /// <summary>The dish's ear. Null = no dish, or it climbs in a group, which hears for all of them.</summary>
         public DishEar Ear { get; private set; }
+        /// <summary>The pathfinder's way up (#173). Null = not a pathfinder.</summary>
+        public PathClimb Way { get; private set; }
+        /// <summary>The dodger's hop. Null = not a dodger.</summary>
+        public HopDodge Dodge { get; private set; }
         /// <summary>The side a dish turns to: -1 left, 1 right, 0 = it hears nothing.</summary>
         public int HeardSide => Ear != null ? Ear.Side : _group != null && _group.Fan != null ? _group.Fan.Side : 0;
         /// <summary>The hand the first hit pulled off the wall: -1 left, 1 right, 0 = both hold.</summary>
@@ -113,8 +117,8 @@ namespace Piglings.Simulation
         private WolfbotGroup _group;   // the ones it climbs with (#167); null = it came alone
         private float _groupSide;      // its place in the group, to the side of the middle
         private float _startY;         // where it came in: a slide never takes it lower
-        private IReadOnlyList<RobotController> _others;   // the spawner's own list, for the dish
-        private float _minX, _maxX;    // how far to the sides the dish may take it: where wolfbots come in
+        private WallAround _wall;      // the others, the stones and the pegs, and how far to the sides it may go: where wolfbots come in
+        private float _targetSize = 1f;   // × its ball, for what hits it: a dodger off balance is easier to hit
         private float _breakTimer;
         private float _fallTimer;
         private float _stuckTimer;     // how long a falling ball has been (nearly) still
@@ -133,19 +137,23 @@ namespace Piglings.Simulation
         }
 
         public void Initialize(NightSession session, RobotDefinition def, float climbSpeedMultiplier,
-                               IReadOnlyList<RobotController> others, float minX, float maxX, WolfbotGroup group = null, float groupSide = 0f)
+                               WallAround wall, WolfbotGroup group = null, float groupSide = 0f)
         {
             _group = group; _groupSide = groupSide;
             _session = session; _def = def;
-            _others = others; _minX = minX; _maxX = maxX;
+            _wall = wall;
             _startY = transform.position.y;
             HandLost = 0;
             Jump = group != null ? group.Jump : def.Trick is JumperTrick j ? new JumpClock(j.climbSeconds, j.climbShare, j.crouchSeconds, j.leapSeconds, j.leapShare) : null;
             Grip = def.Trick is PlungerTrick p ? new PlungerGrip(p.slipDistance, p.slipSeconds, p.safeSeconds) : null;
             Ear = group == null && def.Trick is DishTrick d ? new DishEar(d.listenSeconds) : null;
+            Way = def.Trick is PathfinderTrick w ? new PathClimb(w.runSpeed, w.restSeconds, w.restsUnder, w.keepsAway) : null;
+            Dodge = def.Trick is DodgerTrick h
+                ? new HopDodge(UnityEngine.Random.value < 0.5f ? -1 : 1, transform.position.x, h.hop, h.hopSeconds, h.offBalanceSeconds, wall.Left, wall.Right) : null;
             _climbSpeed = def.ClimbSpeed * climbSpeedMultiplier;
             Id = session.Ids.Next();
-            ballCollider.radius = def.BallRadius / Mathf.Max(0.0001f, transform.lossyScale.x);
+            _targetSize = 0f;   // whatever the prefab has
+            BeTarget(1f);
             body.mass = def.BallMass;
             _lift = new BodyLift(body);
             if (def.BallMaterial != null) ballCollider.sharedMaterial = def.BallMaterial;
@@ -289,8 +297,17 @@ namespace Piglings.Simulation
             StateChanged?.Invoke(this, next);
         }
 
+        // × its own ball, for what hits it while it climbs. A ball that falls always has its own size.
+        private void BeTarget(float size)
+        {
+            if (size == _targetSize) return;
+            _targetSize = size;
+            ballCollider.radius = _def.BallRadius * size / Mathf.Max(0.0001f, transform.lossyScale.x);
+        }
+
         private void EnterState(RobotState s)
         {
+            if (s != RobotState.Climbing) BeTarget(1f);
             switch (s)
             {
                 case RobotState.Climbing:
@@ -386,12 +403,28 @@ namespace Piglings.Simulation
             {
                 if (_group != null) _group.Step();
                 float share = _group != null ? _group.ClimbShare : Jump != null ? Jump.Step(Time.fixedDeltaTime) : 1f;
-                to.y += _climbSpeed * _session.ClimbSpeedMultiplier * share * Time.fixedDeltaTime;
+                float climb = _climbSpeed * _session.ClimbSpeedMultiplier;
+                if (Dodge != null)
+                {
+                    // Hopping and off balance it doesn't climb.
+                    var trick = (DodgerTrick)_def.Trick;
+                    bool comes = Dodge.Part == DodgePart.Leans && _wall.StoneComesAt(at, trick);
+                    to.x += Dodge.Step(Time.fixedDeltaTime, at.x, comes);
+                    if (comes || Dodge.Part != DodgePart.Leans) share = 0f;
+                    BeTarget(Dodge.Part == DodgePart.OffBalance ? trick.offBalanceTarget : 1f);
+                }
+                if (Way != null)
+                {
+                    Way.Step(Time.fixedDeltaTime, at.x, at.y, climb, _wall.Pegs, out float moveX, out float moveY);
+                    to.x += moveX;
+                    to.y += moveY;
+                }
+                else to.y += climb * share * Time.fixedDeltaTime;
                 if (_group != null && _group.Fan != null) to.x = _group.XFor(_groupSide);
                 if (Ear != null && _def.Trick is DishTrick dish)
                 {
                     int way = Ear.Step(Time.fixedDeltaTime, NearestSide(dish.hears));
-                    if (way != 0) to.x = Mathf.Clamp(at.x + way * dish.sideSpeed * Time.fixedDeltaTime, _minX, _maxX);
+                    if (way != 0) to.x = Mathf.Clamp(at.x + way * dish.sideSpeed * Time.fixedDeltaTime, _wall.Left, _wall.Right);
                 }
             }
             if (to.x != at.x || to.y != at.y) body.MovePosition(to);
@@ -401,11 +434,10 @@ namespace Piglings.Simulation
         // dozen or two, and only for a wolfbot with a dish.
         private int NearestSide(float reach)
         {
-            if (_others == null) return 0;
             float best = reach * reach;
             int side = 0;
             Vector2 at = body.position;
-            foreach (var other in _others)
+            foreach (var other in _wall.Others)
             {
                 if (other == null || other == this || !other.CanLoseGrip) continue;
                 Vector2 to = (Vector2)other.transform.position - at;

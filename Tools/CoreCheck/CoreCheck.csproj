@@ -14,6 +14,7 @@
     <!-- One engine-free file from Simulation: the throw math. Compiling it here also guards that it stays free of UnityEngine. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ThrowSolver.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/WolfbotMoves.cs" /><!-- how the special wolfbots move (#163) -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/SmartClimb.cs" /><!-- and those that choose their way up (#173) -->
     <!-- And the breach sequence's timeline (M7.3): checks that its parts always happen in order. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/BreachTiming.cs" />
     <!-- And the knock-loose reaction (#83): push and spin from the contact point and the hit's strength; no push by default. -->

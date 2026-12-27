@@ -632,6 +632,8 @@ namespace Piglings.Simulation
         public IReadOnlyList<WallSliceDefinition> TowerSlices => _tower;
         /// <summary>The tower builder (the slice picker asks it where the slices are). Null in a scene without one.</summary>
         public TowerBuilder Tower => tower;
+        /// <summary>The wall's holds: socket i is its i-th. Null = no sockets.</summary>
+        public PegBoard Board => board;
 
         /// <summary>Slices can be swapped: a built tower, and the night not begun.</summary>
         public bool CanEditTower => tower != null && _tower.Count > 0 && State.Phase == NightPhase.Dusk;

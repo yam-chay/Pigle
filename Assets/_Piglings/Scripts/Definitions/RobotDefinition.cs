@@ -72,7 +72,7 @@ namespace Piglings.Definitions
 
         [Header("What it does (#163)")]
         [Tooltip("What only this kind does, with its own numbers and pictures. None = a plain wolfbot. Set by Piglings ▸ Wolfbots ▸ " +
-                 "Set up the first three.")]
+                 "Set up the kinds.")]
         [SerializeReference] private RobotTrick trick;
 
         [Header("Its face (#128, Yam 2026-12-25: cute while climbing, angry as it gets close to the roof)")]

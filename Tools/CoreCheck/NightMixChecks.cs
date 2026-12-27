@@ -41,7 +41,7 @@ static void NightMixChecks(){
    Check(new NightMix(jump,new[]{plain,dish},1f,2,3,1).Guests.Count==0 && new NightMix(jump,new[]{plain,dish},0.8f,0,0,1).Guests.Count==0
       && new NightMix(jump,null,0.8f,2,3,1).Next()==jump && new NightMix(null,new[]{plain},0.8f,3,1,1).Guests.Count==1,"night mix: no guests, no list, no lead and a wrong range all still give a night"); }
 
- // --- The nights the editor tool sets ---
+ // --- The nights the editor tool sets (#173: the dish rests) ---
  { var dir=new DirectoryInfo(AppContext.BaseDirectory);
    while(dir!=null && !Directory.Exists(Path.Combine(dir.FullName,"Assets","_Piglings"))) dir=dir.Parent;
    string Read(string f)=>File.ReadAllText(Path.Combine(dir.FullName,"Assets","_Piglings","Editor",f));
@@ -49,7 +49,7 @@ static void NightMixChecks(){
    var leads=Regex.Matches(Read("WolfbotKindsTool.cs"),"\\(\"(Night_\\w+)\", \"(Robot_\\w+)\"\\)").Select(m=>(at:nights.IndexOf(m.Groups[1].Value)+1,kind:m.Groups[2].Value)).ToList();
    int First(string k)=>leads.Where(l=>l.kind==k).Select(l=>l.at).DefaultIfEmpty(0).Min();
    Check(leads.Count>0 && leads.All(l=>l.at>=6) && leads.Select(l=>l.at).Distinct().Count()==leads.Count,"wolfbot nights: only plain ones before night 6, and one lead a night");
-   Check(First("Robot_Jumper")==6 && First("Robot_Dish")==9 && First("Robot_Plungers")==12,"wolfbot nights: springs from 6, dish from 9, plungers from 12"); }
+   Check(First("Robot_Jumper")==6 && First("Robot_Dodger")==9 && First("Robot_Plungers")==12 && First("Robot_Pathfinder")==14 && First("Robot_Dish")==0,"wolfbot nights: springs from 6, dodgers from 9, plungers from 12, pathfinders on 14, and the dish leads none"); }
 
  // --- The jumper ---
  { const float dt=0.02f; var c=new JumpClock(1.9f,0.7f,0.5f,0.35f,5f); float height=0f,t=0f; bool tell=true,still=true; var was=c.Part; float crouched=0f; int leaps=0;

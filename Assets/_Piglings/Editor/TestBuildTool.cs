@@ -33,7 +33,7 @@ namespace Piglings.EditorTools
             problems += Trails();
             problems += WallComboTool.SetUp();   // straw, wood and brick answer their pegs (#149)
             problems += BaselineTool.SetUp();    // the nights' goals and a slower pile (#160); numbers tuned by hand stay
-            problems += WolfbotKindsTool.SetUp();   // the jumper, the plungers, the dish, and who leads which night (#163)
+            problems += WolfbotKindsTool.SetUp();   // the special kinds, and who leads which night (#163, #173)
             problems += WaveNightTool.SetUp();      // night 9 one by one again, and a faster climb on tall barns (#167); after the goals and the kinds
             AssetDatabase.SaveAssets();
 

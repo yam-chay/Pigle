@@ -26,9 +26,8 @@ namespace Piglings.Simulation
         private WolfbotGroup _coming;            // the group that is coming in, one wolfbot a frame; null = all of it came
         private bool _announced;                 // the wolf pressed for the next group (WolfSends)
         private GroupPlaces _places;
-        private readonly List<Throwable> _stones = new List<Throwable>();   // in the air, for the dishes in a group
         private readonly List<RobotDefinition> _kinds = new List<RobotDefinition>();   // the mix's kinds, by id
-        private readonly List<RobotController> _spawned = new List<RobotController>();
+        private readonly WallAround _wall = new WallAround();   // what the wolfbots know of the wall
         private readonly List<RobotController> _holding = new List<RobotController>();   // swept on a loss, not let go yet
 
         /// <summary>
@@ -68,7 +67,7 @@ namespace Piglings.Simulation
             get
             {
                 float top = float.NegativeInfinity;
-                foreach (var robot in _spawned)
+                foreach (var robot in _wall.Others)
                     if (robot != null && robot.CanLoseGrip && robot.transform.position.y > top) top = robot.transform.position.y;
                 return top;
             }
@@ -82,7 +81,7 @@ namespace Piglings.Simulation
         {
             get
             {
-                foreach (var robot in _spawned) if (robot != null && robot.CanLoseGrip && robot.PastLine) return true;
+                foreach (var robot in _wall.Others) if (robot != null && robot.CanLoseGrip && robot.PastLine) return true;
                 return false;
             }
         }
@@ -94,7 +93,7 @@ namespace Piglings.Simulation
         public void ClimbingHeights(List<float> heights)
         {
             heights.Clear();
-            foreach (var robot in _spawned)
+            foreach (var robot in _wall.Others)
                 if (robot != null && robot.CanLoseGrip) heights.Add(robot.transform.position.y);
         }
 
@@ -102,19 +101,28 @@ namespace Piglings.Simulation
         private void Start()
         {
             session.Bus.Subscribe<NightPhaseChanged>(OnPhaseChanged);
+            session.Bus.Subscribe<PegPlaced>(OnPegPlaced);
+            session.Bus.Subscribe<PegSocketSet>(OnPegSet);
             session.StoneLaunched += OnStone;
         }
 
         private void OnDestroy()
         {
             if (session != null) session.StoneLaunched -= OnStone;
-            if (session != null && session.Bus != null) session.Bus.Unsubscribe<NightPhaseChanged>(OnPhaseChanged);
+            if (session == null || session.Bus == null) return;
+            session.Bus.Unsubscribe<NightPhaseChanged>(OnPhaseChanged);
+            session.Bus.Unsubscribe<PegPlaced>(OnPegPlaced);
+            session.Bus.Unsubscribe<PegSocketSet>(OnPegSet);
         }
+
+        // The pathfinders' map (#173). The tower itself only changes before the night runs (OnPhaseChanged, Spawn).
+        private void OnPegPlaced(PegPlaced e) => _wall.ReadPegs(session);
+        private void OnPegSet(PegSocketSet e) => _wall.ReadPegs(session);
 
         private void OnStone(Throwable stone)
         {
-            _stones.RemoveAll(s => s == null || !s.InFlight);
-            _stones.Add(stone);
+            _wall.Stones.RemoveAll(s => s == null || !s.InFlight);
+            _wall.Stones.Add(stone);
         }
 
         // Runs inside the referee's phase change (the bus is synchronous): every RobotSwept is scored
@@ -122,13 +130,14 @@ namespace Piglings.Simulation
         // not what's counted — so the Rules see the same sweep either way.
         private void OnPhaseChanged(NightPhaseChanged e)
         {
+            if (e.To == NightPhase.Running) _wall.ReadPegs(session);
             if (e.To != NightPhase.Ended) return;
             _coming = null;
             bool hold = HoldSweepOnLoss && session.State.Result == NightResult.Lost;
-            foreach (var robot in _spawned)
+            foreach (var robot in _wall.Others)
                 // destroyed robots compare equal to null; Sweep skips non-climbers
                 if (robot != null && robot.Sweep(!hold) && hold) _holding.Add(robot);
-            _spawned.Clear();
+            _wall.Others.Clear();
         }
 
         /// <summary>The swept robots still holding on let go (NightFlow, after the wolf's beat). Nothing if none are.</summary>
@@ -167,7 +176,7 @@ namespace Piglings.Simulation
                     int size = GroupSchedule.Size(groups.Seconds, interval, groups.size);
                     if (_places == null) _places = new GroupPlaces(Random.Range(0, int.MaxValue));
                     float x = _places.Next(left, right, GroupShape.HalfWidth(size));
-                    _coming = new WolfbotGroup(NextKind(night), size, x, transform.position.y, left, right, groups, _stones);
+                    _coming = new WolfbotGroup(NextKind(night), size, x, transform.position.y, left, right, groups, _wall.Stones);
                 }
             }
             if (_coming == null) Spawn(night, NextKind(night), new Vector2(Random.Range(left, right), transform.position.y), left, right, null, 0f);
@@ -184,10 +193,13 @@ namespace Piglings.Simulation
             var robot = Instantiate(robotPrefab, new Vector3(at.x, at.y, 0f), Quaternion.identity, container);
             // The session's own multiplier isn't in here: the robot asks for it as it climbs.
             float climb = (night.Wall != null ? night.Wall.ClimbSpeedMultiplier : 1f) * session.Campaign.ClimbSpeedOf(night);
-            robot.Initialize(session, kind, climb, _spawned, left, right, group, side);
+            // Running from the start (no day phase): nobody has read the wall yet.
+            if (_wall.Pegs.Count == 0) _wall.ReadPegs(session);
+            _wall.Left = left; _wall.Right = right;
+            robot.Initialize(session, kind, climb, _wall, group, side);
             if (group != null) group.Add(robot);
-            _spawned.RemoveAll(r => r == null);   // forget destroyed robots so the list stays small
-            _spawned.Add(robot);
+            _wall.Others.RemoveAll(r => r == null);   // forget destroyed robots so the list stays small
+            _wall.Others.Add(robot);
             Came++;
             Spawned?.Invoke(robot);
         }
