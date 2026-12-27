@@ -58,7 +58,7 @@ namespace Piglings.Definitions
         [Tooltip("At a plain hold: {score}")]
         public string popupPlainHold = "+{score}";
         [Tooltip("The chain's close, above the pig: {score} {mult} {hour} {hourMult} {total}")]
-        public string popupChain = "{score} ×{mult} ×H{hour} = {total}";
+        public string popupChain = "{score} ×{mult} ×{hourMult} = {total}";
 
         [Header("Night sign (barn room)")]
         [Tooltip("{night} {hours}")]

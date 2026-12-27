@@ -253,6 +253,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [x] ☁ #164 The oak's screen, on the night map left of the barn: `OakGarden`, `OakView`, `OakScreenTool`, ten demos, art round 13. CoreCheck.
   - [ ] 🖥 #164 Copy art round 13 in, run Test build ▸ Set up open scene, play the screen (the PR has the list), commit the scene, `oak_sheet.png` and `.meta`.
   - [ ] #164 The goals of the later nights, from playtests with builds (`oak`, `falls` in the balance log).
+- [x] ☁ #185 A big chain is big for this night: `ChainSizes`, `ChainSize`, `ChainStepReached`, every effect reads it; the chain's end prints the hour's multiplier. CoreCheck.
+  - [ ] 🖥 #185 Run Test build ▸ Set up open scene (the chain's text), play nights 1, 6 and 15 with F2 ▸ CHAIN END, commit `UiTexts` and `.meta`.
 - [x] ☁ #163 The first three special wolfbots and nights with a lead and guests, cloud half (Yam, 2026-12-26): `RobotTrick`, `WolfbotMoves`, `RobotGear`, `NightMix`, `WolfbotKindsTool`, WOLFBOTS in the F2 panel. CoreCheck.
   - [ ] 🖥 #163 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, play each kind (F2 ▸ WOLFBOTS), tune the `Robot_*` assets, commit them, the nights, the pictures and `.meta`, capture.
   - [ ] #163 The goals of the nights with a special lead, again (night 12 above all): simulated far too hard with today's.

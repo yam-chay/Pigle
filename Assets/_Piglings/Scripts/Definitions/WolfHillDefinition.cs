@@ -134,10 +134,6 @@ namespace Piglings.Definitions
         [Tooltip("About how long between two presses (seconds): he sends as many as come up the wall in that time, up to Most In Batch. Not on a " +
                  "night whose wolfbots come in groups: there he presses for each group.")]
         [SerializeField, Min(2f)] private float pressEvery = 10f;
-        [Tooltip("Wolfbots down in one chain: he winces at its end, he worries while it still falls, he throws the remote at its end.")]
-        [SerializeField, Min(1)] private int winceAt = 3;
-        [SerializeField, Min(1)] private int worryAt = 5;
-        [SerializeField, Min(1)] private int rageAt = 7;
         [Tooltip("At least this long between two thrown remotes (seconds). In between he only winces.")]
         [SerializeField, Min(0f)] private float rageGap = 12f;
         [Tooltip("At least this long between two hops for the golden line (seconds).")]
@@ -189,9 +185,6 @@ namespace Piglings.Definitions
         public float SkyStrength => skyStrength;
         public Color DawnLight => dawnLight;
         public float PressEvery => pressEvery;
-        public int WinceAt => winceAt;
-        public int WorryAt => worryAt;
-        public int RageAt => rageAt;
         public float RageGap => rageGap;
         public float GleeGap => gleeGap;
 

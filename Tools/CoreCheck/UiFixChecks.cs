@@ -25,8 +25,9 @@ static void UiFixChecks(){
  var wrong=new List<string>();
  foreach(var (field,now,was) in UiFixTable.Texts){
   if(!code.TryGetValue(field,out var says)) wrong.Add(field+" isn't a text"); else if(says!=now) wrong.Add($"{field}: the code says \"{says}\"");
+  // popupChain is the one that changes what it says: the hour's multiplier for the hour's number (#185).
   if(was.Length==0||was.Contains(now)) wrong.Add(field+": nothing to correct"); if(UiWording.Fix(now)!=now) wrong.Add(field+": capitals");
-  var names=Regex.Matches(now,"\\{\\w+\\}").Select(m=>m.Value).OrderBy(n=>n); foreach(var w in was) if(!Regex.Matches(w,"\\{\\w+\\}").Select(m=>m.Value).OrderBy(n=>n).SequenceEqual(names)) wrong.Add(field+": other {names} than before"); }
+  var names=Regex.Matches(now,"\\{\\w+\\}").Select(m=>m.Value).OrderBy(n=>n); if(field!="popupChain") foreach(var w in was) if(!Regex.Matches(w,"\\{\\w+\\}").Select(m=>m.Value).OrderBy(n=>n).SequenceEqual(names)) wrong.Add(field+": other {names} than before"); }
  foreach(var (id,title,line) in UiFixTable.TipsWere) if(!TipTable.All.Any(t=>t.id==id && (t.title!=title||t.line!=line))) wrong.Add("tag "+id);
  Check(wrong.Count==0,$"texts: the {UiFixTable.Texts.Length} corrected ones say the same in the asset and in the code"+(wrong.Count>0?": "+string.Join("; ",wrong):""));
 

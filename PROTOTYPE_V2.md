@@ -89,7 +89,7 @@ Camera moves **only between phases**; input locked while moving; ease in-out. Ca
   9-slice 12). Contents: "HOUR n · ×m" in the hour's palette colour; score / next threshold + fill (pill) in the hour
   colour; "hour n gap: a → b"; LAST THROWS (the last 3 closed chains, newest on top and brighter, marker pill;
   "9 wolves · depth 2   +620"; depth text only when depth ≥ 1; misses not listed); BEST TONIGHT.
-- **Throw quality colour** = points ÷ the gap of the hour it was thrown in (`NightGoal.ThrowQuality`): < 5% cream,
+- **Throw quality colour** = points ÷ a big chain of the hour it was thrown in (`NightSession.ThrowQuality`; the hour's gap until #185): < 5% cream,
   5–15% amber, 15–30% orange, 30–50% red, 50–100% magenta (pulsing), ≥ 100% animated rainbow. Inspector values.
 - **Popups:** points only ("+60"), coloured by DEPTH (0 cream, 1 amber, 2 orange, 3 red, 4+ magenta…). The chain-close
   popup keeps the total, quality-coloured. No depth/multiplier tags. The display term is "depth" everywhere.

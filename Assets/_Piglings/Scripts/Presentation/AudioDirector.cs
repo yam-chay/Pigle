@@ -411,14 +411,15 @@ namespace Piglings.Presentation
         private void OnChainClosed(ChainClosed e)
         {
             var milestones = comboDefinition != null ? comboDefinition.ComboMilestones : definition.FallbackMilestones;
-            int tier = AudioMath.ChainEndTier(e.RobotsDropped, milestones);
+            int size = ComboMilestones.For(session.ChainSizeOf(e.Chain), milestones, definition.ChainEndCapRobots);   // how big for this night (#185)
+            int tier = AudioMath.ChainEndTier(size, milestones);
             if (tier < 0) return;
             if (tier < milestones.Length - 1)
             {
                 Queue(SoundId.ComboMilestone, level: tier + 1);
                 return;
             }
-            float intensity = AudioMath.ChainEndIntensity(e.RobotsDropped, milestones[milestones.Length - 1], definition.ChainEndCapRobots);
+            float intensity = AudioMath.ChainEndIntensity(size, milestones[milestones.Length - 1], definition.ChainEndCapRobots);
             // The boom lands with the burst, not with the swallow glow before it.
             float due = Time.unscaledTime + BurstDelay;
             _delayed.Add(new Pending { Id = SoundId.BigComboBoom, Level = 1, Share = 1f, Due = due,

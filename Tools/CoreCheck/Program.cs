@@ -43,7 +43,7 @@ static void Main(){
  HoistChecks();
  NightMixChecks(); WaveChecks(); WolfHillChecks(); SmartClimbChecks();
  StoneChoiceChecks();
- TipChecks(); UiFixChecks();
+ TipChecks(); UiFixChecks(); ChainSizeChecks();
  LightingChecks();
  BarnHubChecks();
  DrumAndMoonChecks();
