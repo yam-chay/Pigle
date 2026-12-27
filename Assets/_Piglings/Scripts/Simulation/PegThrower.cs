@@ -57,6 +57,8 @@ namespace Piglings.Simulation
         private Vector2 _flyFrom, _flyVelocity;
         private float _flyGravity, _flyTime, _flyDuration;
 
+        private void Awake() { if (session != null) session.SetPicture(director); }
+
         private void Update()
         {
             CurrentAim = default;

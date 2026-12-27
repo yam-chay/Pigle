@@ -17,6 +17,7 @@ namespace Piglings.Simulation
         public int Count { get; private set; }
         public float X(int i) => _x[i];
         public float Y(int i) => _y[i];
+        public bool IsSpecial(int i) => _special[i];
 
         /// <summary>A new wall with this many holds. Set every one of them after it.</summary>
         public void Resize(int count)
@@ -222,15 +223,19 @@ namespace Piglings.Simulation
         private const float Apart = 0.2f;   // he looks at places this far apart
 
         private readonly float _nearest, _farthest, _crouch, _leap, _offBalance, _left, _right;
+        private readonly int _leaps;
+        private int _leapt;   // since he was off balance
         private float _at;    // seconds into the part
         private float _far;   // how far this leap goes
 
         /// <param name="side">The side he leans to first: -1 left, 1 right.</param>
         /// <param name="nearest">A leap is at least this far, and at most <paramref name="farthest"/>.</param>
         /// <param name="left">He never leaps past these two.</param>
+        /// <param name="leaps">How many leaps he has in him before he is off balance (his level on the wolf's tree, #164).</param>
         public HopDodge(int side, float x, float nearest, float farthest, float crouchSeconds, float leapSeconds, float offBalanceSeconds,
-                        float left, float right)
+                        float left, float right, int leaps = 1)
         {
+            _leaps = Math.Max(1, leaps);
             // Wherever he stands there must be room for the shortest leap on one side.
             _nearest = Math.Max(0f, Math.Min(nearest, (right - left) / 2f));
             _farthest = Math.Max(_nearest, farthest);
@@ -283,7 +288,10 @@ namespace Piglings.Simulation
                 case DodgePart.Leaps:
                     if (_at > _leap - 0.001f) _at = _leap;   // no last step of nothing
                     float move = Side * _far * (_at - from) / _leap;
-                    if (_at >= _leap) { Part = DodgePart.OffBalance; _at = 0f; }
+                    if (_at < _leap) return move;
+                    _at = 0f;
+                    if (++_leapt < _leaps) { Part = DodgePart.Leans; MindTheWall(x + move); }   // on his feet at once, ready for the next
+                    else { _leapt = 0; Part = DodgePart.OffBalance; }
                     return move;
                 default:
                     if (_at >= _offBalance) { Part = DodgePart.Leans; Side = -Side; MindTheWall(x); }

@@ -34,6 +34,9 @@ namespace Piglings.Meta
     /// ("oak" — #164, the abilities hung, in order — is written once something hangs; the apples are counted from the dawns, so a save without it
     /// has them all to spend. The one part that is read kindly: a broken list is an empty oak, never a lost save. "debug" may hold "apples".
     /// "seenApples": how many of them the player has seen come to the basket.)
+    /// ("wolfTree" — #164: { "before": { "wolfbot_basic": 900 }, "guests": { "night_splitter": ["wolfbot_basic"] } } — which of the counted falls don't
+    /// count for the tree, and who was invited to which night. Written once a save has met the tree; one without it gets its start then
+    /// (WolfTree.Begin). Read as kindly as the oak.)
     /// ("tipsOff" — #162, true once the TIPS sign was turned off; without it they are on.)
     /// ("sound" — #182, how loud, 0..100: { "all": 80, "music": 50 }, only when one isn't full; "musicAt": where the night's music goes on after a
     /// fast Retry, gone once it is used. Both read kindly, like the oak.)
@@ -107,6 +110,14 @@ namespace Piglings.Meta
             if (!string.IsNullOrEmpty(profile.EquippedWeapon)) root["weapon"] = profile.EquippedWeapon;
             if (profile.SeenApples > 0) root["seenApples"] = profile.SeenApples;
             if (profile.Oak.Count > 0) root["oak"] = new JArray(profile.Oak);
+            if (profile.Wolf.Begun)
+            {
+                var before = new JObject();
+                foreach (var b in profile.Wolf.Before) before[b.Key] = b.Value;
+                var guests = new JObject();
+                foreach (var g in profile.Wolf.Guests) guests[g.Key] = new JArray(g.Value);
+                root["wolfTree"] = new JObject { ["before"] = before, ["guests"] = guests };
+            }
             if (profile.TipsOff) root["tipsOff"] = true;
             if (profile.SoundLevel != 100 || profile.MusicLevel != 100)
                 root["sound"] = new JObject { ["all"] = profile.SoundLevel, ["music"] = profile.MusicLevel };
@@ -207,6 +218,23 @@ namespace Piglings.Meta
 
             // Only which apples come down again: read as kindly as the oak.
             if (root["seenApples"] != null && TryCount(root["seenApples"], out int seenApples)) result.SeenApples = seenApples;
+            // #164: never worth a lost save either. Not there or not an object = a save from before the tree: it gets its start again.
+            if (root["wolfTree"] is JObject wolf)
+            {
+                result.Wolf.Begun = true;
+                if (wolf["before"] is JObject before)
+                    foreach (var entry in before.Properties())
+                        if (entry.Name.Length > 0 && TryCount(entry.Value, out int n) && n > 0) result.Wolf.Before[entry.Name] = n;
+                if (wolf["guests"] is JObject guests)
+                    foreach (var entry in guests.Properties())
+                    {
+                        if (entry.Name.Length == 0 || !(entry.Value is JArray list)) continue;
+                        var ids = new System.Collections.Generic.List<string>();
+                        foreach (var item in list)
+                            if (item.Type == JTokenType.String && ((string)item).Length > 0 && !ids.Contains((string)item)) ids.Add((string)item);
+                        if (ids.Count > 0) result.Wolf.Guests[entry.Name] = ids;
+                    }
+            }
             // #162: a switch, never worth a lost save. Anything but true = the tags are on.
             result.TipsOff = root["tipsOff"] is JValue tips && tips.Type == JTokenType.Boolean && (bool)tips;
             // #181: the worst a broken list does is show a small tag once more.

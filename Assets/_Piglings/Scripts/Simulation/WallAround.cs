@@ -17,6 +17,15 @@ namespace Piglings.Simulation
         public float Left, Right;
         private readonly Crowd _crowd = new Crowd();
 
+        // A springy ball's material (#164), one for each bounciness, with the plain ball's friction. As PegBoard does for a Bouncy peg.
+        private readonly Dictionary<float, PhysicsMaterial2D> _bouncy = new Dictionary<float, PhysicsMaterial2D>();
+        public PhysicsMaterial2D Bouncy(PhysicsMaterial2D plain, float bounciness)
+        {
+            if (_bouncy.TryGetValue(bounciness, out var made) && made != null) return made;
+            made = new PhysicsMaterial2D($"BallBouncy {bounciness:0.##}") { bounciness = bounciness, friction = plain != null ? plain.friction : 0.4f };
+            return _bouncy[bounciness] = made;
+        }
+
         /// <summary>Reads the holds and their pegs again: another tower, or a peg went on or off. Every type but Plain is special.</summary>
         public void ReadPegs(NightSession session)
         {

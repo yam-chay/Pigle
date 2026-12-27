@@ -12,10 +12,11 @@ namespace Piglings.Simulation
     /// </summary>
     public static class FlowSteps
     {
-        /// <summary>A close-up, inside the barn or at the oak: the camera is on one thing and home is out of the picture.</summary>
-        public static bool IsCloseUp(FlowState s) => s == FlowState.Tower || s == FlowState.PegPicker || s == FlowState.WeaponPicker || s == FlowState.Oak;
+        /// <summary>A close-up, inside the barn, at the oak or at the wolf's tree: the camera is on one thing and home is out of the picture.</summary>
+        public static bool IsCloseUp(FlowState s) => s == FlowState.Tower || s == FlowState.PegPicker || s == FlowState.WeaponPicker || s == FlowState.Oak
+                                                  || s == FlowState.WolfTree;
 
-        /// <summary>Esc, the arrow or the barn itself lead back from here: into the barn room, from the oak to the night map.</summary>
+        /// <summary>Esc, the arrow or the barn itself lead back from here: into the barn room, from the two trees to the night map.</summary>
         public static bool CanGoToBarn(FlowState s) => IsCloseUp(s) || s == FlowState.NightMap;
 
         /// <summary>The night starts from the sky only, so nobody starts one without seeing which night it is.</summary>

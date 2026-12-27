@@ -50,6 +50,9 @@ namespace Piglings.Meta
         // Apples from the debug panel, on top of the earned ones. Saved in the debug section. The game never writes it.
         public int GiftApples;
 
+        // The wolf's tree (#164). Read it through WolfTree, never raw.
+        public readonly WolfTreeSave Wolf = new WolfTreeSave();
+
         // The little wooden tags (#162) are switched off, by the TIPS sign in the barn. A setting; a new save starts with them on.
         public bool TipsOff;
 
@@ -159,7 +162,18 @@ namespace Piglings.Meta
         public int TriggersAt(int level) => level >= 1 && level <= Triggers.Count ? Triggers[level - 1] : 0;
     }
 
-    /// <summary>One robot type's saved ball stats. Recorded for future wolf-lineage mastery; nothing reads them yet.</summary>
+    /// <summary>What the wolf's tree saves (#164). The falls themselves are RobotRecord's; no level is saved.</summary>
+    public sealed class WolfTreeSave
+    {
+        /// <summary>This save has had its start (WolfTree.Begin). False = from before the tree, or brand new.</summary>
+        public bool Begun;
+        /// <summary>Kind → falls that don't count for the tree: most of the ones from before there was one.</summary>
+        public readonly SortedDictionary<string, int> Before = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>Night id → who was invited to it. A choice; it may hold what isn't allowed any more.</summary>
+        public readonly SortedDictionary<string, List<string>> Guests = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+    }
+
+    /// <summary>One robot type's saved ball stats. What was knocked off in play is what the wolf's tree grows from (#164).</summary>
     public sealed class RobotRecord
     {
         public int BallKnocks;      // robots this type's ball knocked loose

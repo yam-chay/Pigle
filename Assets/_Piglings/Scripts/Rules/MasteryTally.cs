@@ -100,7 +100,7 @@ namespace Piglings.Rules
         // Splitter, Bouncy and Gravity events carry the socket: the peg there now (written by the referee) is the one that fired.
         private void TriggerAt(int socket)
         {
-            if (socket < 0 || socket >= _state.Sockets.Length || _state.Sockets[socket].IsEmpty) return;
+            if (socket < 0 || socket >= _state.Sockets.Length || _state.Sockets[socket].IsEmpty || _state.Sockets[socket].Lent) return;
             Trigger(_state.Sockets[socket].PegId, _state.Sockets[socket].Level);
         }
 

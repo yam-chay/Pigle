@@ -32,6 +32,8 @@ namespace Piglings.Simulation
         [SerializeField] private StoneChoice stones;
         [Tooltip("The oak (#164): Esc puts away what is looked at first. Empty = Esc goes back at once.")]
         [SerializeField] private OakGarden oak;
+        [Tooltip("The wolf's tree (#164): the same.")]
+        [SerializeField] private WolfGarden wolfTree;
 
         [Header("The arrow")]
         [Tooltip("Where nothing was touched for this long (seconds), the arrow comes. In a close-up it's always there.")]
@@ -43,6 +45,8 @@ namespace Piglings.Simulation
         [SerializeField] private Vector2 atTower = new Vector2(0.5f, 0.085f);
         [Tooltip("The same at the oak, on the barn's side: back to the night map.")]
         [SerializeField] private Vector2 atOak = new Vector2(0.95f, 0.085f);
+        [Tooltip("The same at the wolf's tree, on the barn's side.")]
+        [SerializeField] private Vector2 atWolfTree = new Vector2(0.05f, 0.085f);
 
         [Header("After the night (#148)")]
         [Tooltip("A lost night's small arrow over the barn's doors: its size × the other's.")]
@@ -163,7 +167,7 @@ namespace Piglings.Simulation
             bool after = FlowSteps.IsAfterNight(flow.State);
             if (keys.escapeKey.wasPressedThisFrame)
             {
-                if (!after) { if ((stones == null || !stones.Back()) && (oak == null || !oak.Back())) flow.BackToBarn(); }
+                if (!after) { if ((stones == null || !stones.Back()) && (oak == null || !oak.Back()) && (wolfTree == null || !wolfTree.Back())) flow.BackToBarn(); }
                 else if (flow.CanGoIn) flow.GoHome();
                 else if (flow.StateSeconds >= lateTouchSeconds) flow.Skip();
                 return;
@@ -208,6 +212,7 @@ namespace Piglings.Simulation
                 case FlowState.WeaponPicker: _arrow.Shown = false; break;      // StoneChoice hangs its own
                 case FlowState.Tower: _arrow.At = InPicture(atTower); break;
                 case FlowState.Oak: _arrow.At = InPicture(atOak); break;
+                case FlowState.WolfTree: _arrow.At = InPicture(atWolfTree); break;
                 case FlowState.BarnRoom:
                     // Over the cord's moon, pointing down at it.
                     if (interaction != null && interaction.TryBoundsOf(BarnSpot.Cord, out var cord))

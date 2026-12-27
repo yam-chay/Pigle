@@ -402,6 +402,7 @@ namespace Piglings.Events
     /// <summary>
     /// Debug (M11.T2, the F2 panel's board edit): a socket was set directly — this peg type at this level, or emptied
     /// (PegId null, Level 0). Not a placement: no shelf, no throw, no follow-up. Views redraw the socket.
+    /// Also a peg a wolfbot leaves on the wall, and when it goes again (#164; NightState.Sockets[i].Lent).
     /// </summary>
     public readonly struct PegSocketSet
     {
