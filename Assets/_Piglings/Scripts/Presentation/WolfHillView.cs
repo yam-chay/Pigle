@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
 using Piglings.Simulation;
@@ -7,8 +6,8 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// The right side of the night (#170, Yam): the land around the barn, the hill, the wolf on it with his remote, and the tree his wolfbots hang on.
-    /// It hears the game's events and shows them; it never changes a thing. He presses when he sends some: they drop from the tree, walk down the path
+    /// The right side of the night (#170, Yam): the land around the barn, the hill, the wolf on it with his remote, and the robotic
+    /// tree his wolfbots hang on (HillTree). It hears the game's events and shows them; it never changes a thing. He presses when he sends some: they drop from the tree, walk down the path
     /// and go behind the barn, each as a real one of its kind comes up the wall (WolfbotWalk, from RobotSpawner's look at who comes next). On a night
     /// whose wolfbots come in groups nobody walks: there WolfSends says when he presses.
     /// Painted to the Night frame, behind the barn, like HourStarsView: it stays in the world while the camera comes and goes, and fades with its way.
@@ -28,9 +27,9 @@ namespace Piglings.Presentation
         [SerializeField] private Material material;
 
         // The default layer. In front of the game's background (-99) and the night map's sky (-98 to -93): the night's own sky, the dawn's sky (-92), this
-        // land, the stars and the moon (-90 to -86), the dawn's hills (-85 to -83), then the hill and all on it, the sun (-60), the barn (-50 and up).
-        private const int SkyOrder = -93, LandOrder = -91, GlowOrder = -84, WolfBehindOrder = -83, HillOrder = -82, TreeOrder = -80, WolfOrder = -74, WalkOrder = -72, LightOrder = -62;
-        private const int MostHooks = 5;
+        // land, the stars and the moon (-90 to -86), the dawn's hills (-85 to -83), then the hill, his tree
+        // (HillTree, -81 to -76) and all on it, the sun (-60), the barn (-50 and up).
+        private const int SkyOrder = -93, LandOrder = -91, GlowOrder = -84, WolfBehindOrder = -83, HillOrder = -82, WolfOrder = -74, WalkOrder = -72, LightOrder = -62;
         private const float RiseSeconds = 0.9f, RiseFrom = 345f;     // he comes up from behind the hill (his units)
 
         // Clouds behind the roof: x, y and width in points, and points a second. The first two from 3 floors up, all of them from 5.
@@ -38,15 +37,14 @@ namespace Piglings.Presentation
 
         private ShapeArt _art;
         private Transform _root;
-        private SpriteRenderer _sky, _far, _dawn, _hill, _tree, _light;
+        private SpriteRenderer _sky, _far, _dawn, _hill, _light;
         private readonly SpriteRenderer[] _clouds = new SpriteRenderer[4];
-        private readonly List<SpriteRenderer> _lamps = new List<SpriteRenderer>(), _glows = new List<SpriteRenderer>();
-        private readonly SpriteRenderer[] _bots = new SpriteRenderer[MostHooks], _cables = new SpriteRenderer[MostHooks];
+        private HillTree _tree;
         private WolfView _wolf;
         private WolfMind _mind;
         private readonly WolfbotWalk _walk = new WolfbotWalk();
         private HillWalkers _walkers;
-        private readonly float[] _dropped = new float[MostHooks];     // seconds since one let go of this hook
+        private readonly float[] _dropped = new float[HillTree.Most];     // seconds since one let go of this hook
         private float _shown, _up, _lit, _red, _byHand;
         private CameraPose _frame;
         private HillLayout _place;
@@ -215,7 +213,7 @@ namespace Piglings.Presentation
 
         private void DrawWalkers(float dawn)
         {
-            for (int i = 0; i < MostHooks; i++) _dropped[i] = 99f;
+            for (int i = 0; i < HillTree.Most; i++) _dropped[i] = 99f;
             bool there = !session.DebugHideWalkers && definition.WalkerSheet != null && spawner != null && session.Campaign != null;
             if (_walkers == null && there) _walkers = new HillWalkers(_root, definition.WalkerSheet, material, WalkOrder);
             _walkers?.Show(there);
@@ -229,13 +227,13 @@ namespace Piglings.Presentation
                 var kind = i < _walk.Count ? spawner.Coming(Mathf.Max(0, _walk.Number(i) - spawner.Came)) : null;
                 if (kind == null) { _walkers.Hide(i); continue; }
                 int hook = 0;
-                for (int k = 1; k < kinds.Count && k < definition.Hooks.Count && k < MostHooks; k++) if (kinds[k] == kind) hook = k;
+                for (int k = 1; k < kinds.Count && k < definition.Hooks.Count && k < HillTree.Most; k++) if (kinds[k] == kind) hook = k;
                 float size = 0f;
                 var feet = Vector2.zero;
                 if (hook < definition.Hooks.Count)
                 {
                     var at = definition.Hooks[hook];
-                    size = HangsAt(hook);
+                    size = HillTree.SizeAt(definition, hook);
                     feet = TreeFoot + new Vector2(at.x, -at.y + at.z) * definition.TreeScale + new Vector2(0f, HangFeet * size);
                     size *= HangUnit;
                 }
@@ -247,7 +245,6 @@ namespace Piglings.Presentation
 
         // The pictures on the tree (hill_bot): a unit of the wolfbot's drawing in points at size 1, and from the cable's end down to the feet.
         private const float HangUnit = 0.1389f, HangFeet = 90f;
-        private float HangsAt(int hook) => hook == 0 ? definition.LeadSize : definition.GuestSize;
         private Vector2 TreeFoot => new Vector2(_place.X(definition.TreeFromRight), _place.Ground(definition.TreeFromRight) + 8f);
 
         private void DrawLand(int floors, float dawn)
@@ -275,45 +272,8 @@ namespace Piglings.Presentation
             Put(_light, new Vector2(960f, 540f), new Vector2(tall * cam.aspect, tall), 0f, new Color(warm.r, warm.g, warm.b, warm.a * dawn));
         }
 
-        private void DrawTree(float dawn)
-        {
-            float scale = definition.TreeScale, units = scale * Unit;
-            var foot = TreeFoot;
-            float lit = Mathf.Clamp01(Mathf.Max(_lit, _red) / 0.4f);
-            var light = Color.Lerp(definition.TreeAtRest, Color.white, Mathf.Max(0.35f * lit, dawn));
-            Put(_tree, foot, Vector2.one * units, 0f, light);
-
-            var on = _red > 0f ? definition.LampLine : definition.LampSent;
-            for (int i = 0; i < _lamps.Count; i++)
-            {
-                bool there = i < definition.Lamps.Count;
-                _lamps[i].enabled = _glows[i].enabled = there;
-                if (!there) continue;
-                var at = foot + new Vector2(definition.Lamps[i].x, -definition.Lamps[i].y) * scale;
-                Put(_lamps[i], at, Vector2.one * units, 0f, Color.Lerp(definition.LampOff, on, Mathf.Max(0.12f, lit)));
-                Put(_glows[i], at, Vector2.one * (Unit * 130f * scale / Wide(definition.Glow)), 0f, new Color(on.r, on.g, on.b, 0.75f * lit));
-            }
-
-            var kinds = spawner != null ? spawner.KindsTonight : null;
-            for (int i = 0; i < MostHooks; i++)
-            {
-                bool there = kinds != null && i < kinds.Count && i < definition.Hooks.Count;
-                var picture = there ? definition.PictureOf(kinds[i].Id) : null;
-                _bots[i].enabled = _cables[i].enabled = picture != null;
-                if (picture == null) continue;
-                var hook = definition.Hooks[i];
-                var top = foot + new Vector2(hook.x, -hook.y) * scale;
-                // They hang and sway a little, each in its own time; when he presses, a shiver.
-                float turn = (Mathf.Sin(Time.time * 0.9f + i * 1.9f) * 2.2f + Mathf.Sin(Time.time * 21f + i) * 4f * Mathf.Clamp01(_lit - definition.LampSeconds + 0.6f)) * Mathf.Deg2Rad;
-                float cable = hook.z * scale;
-                var end = top + new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) * cable;
-                Put(_cables[i], (top + end) / 2f, new Vector2(3f, cable + 6f) * Unit, turn * Mathf.Rad2Deg, new Color(0.16f, 0.13f, 0.2f));
-                if (_bots[i].sprite != picture) _bots[i].sprite = picture;
-                // One just dropped from here: the tree has the next one ready in a moment.
-                float size = HangsAt(i) * Mathf.SmoothStep(0f, 1f, (_dropped[i] - 0.1f) / 0.25f);
-                Put(_bots[i], end, Vector2.one * (Unit * size), turn * Mathf.Rad2Deg, Color.Lerp(light, Color.white, 0.3f));
-            }
-        }
+        private void DrawTree(float dawn) =>
+            _tree.Draw(World(TreeFoot), definition.TreeScale * Unit, spawner != null ? spawner.KindsTonight : null, _dropped, _lit, _red, dawn, _shown);
 
         private void DrawWolf(int floors, float dawn, float dt)
         {
@@ -344,17 +304,7 @@ namespace Piglings.Presentation
             _far = Piece("Far land", definition.FarLand, LandOrder, 0f);      // the nearer to the camera, in front of the clouds
             _dawn = Piece("Dawn", definition.Glow, GlowOrder, 0f);
             _hill = Piece("Hill", definition.Hill, HillOrder, 0f);
-            _tree = Piece("Tree", definition.Tree, TreeOrder, 0f);
-            for (int i = 0; i < definition.Lamps.Count; i++)
-            {
-                _glows.Add(Piece("Lamp's light", definition.Glow, TreeOrder + 1, 0f));
-                _lamps.Add(Piece("Lamp", definition.Lamp, TreeOrder + 2, 0f));
-            }
-            for (int i = 0; i < MostHooks; i++)
-            {
-                _cables[i] = Piece("Cable", _art.Square, TreeOrder + 3, 0f);
-                _bots[i] = Piece("Wolfbot", null, TreeOrder + 4, -0.01f * i);
-            }
+            _tree = new HillTree(_root, definition, _art, material);
             _light = Piece("Dawn's light", _art.Square, LightOrder, 0f);
         }
 
