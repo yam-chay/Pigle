@@ -45,16 +45,22 @@ MonoBehaviour:
     - rid: 7878358704828449047
       type: {class: DodgerTrick, ns: Piglings.Definitions, asm: Piglings.Definitions}
       data:
-        hop: 0.52
-        hopSeconds: 0.18
+        numbersRound: 2
+        leapNearest: 1.6
+        leapFarthest: 2.4
+        crouchSeconds: 0.12
+        leapSeconds: 0.3
         offBalanceSeconds: 1
         offBalanceTarget: 1.5
-        seesSeconds: 0.32
-        near: 0.38
+        seesSeconds: 0.4
+        near: 0.42
         band: {fileID: 21300000, guid: 618300807e631f64eb8cdffbbf7367e4, type: 3}
         tails: {fileID: 21300000, guid: a2a17d8ee10212e47ae05680527146a5, type: 3}
         arrow: {fileID: 21300000, guid: dc0fbad9b4351164d8ab49f400689b0b, type: 3}
         star: {fileID: 21300000, guid: 05393a264108bdc4fb2c57b87f50aec8, type: 3}
         lean: 14
-        hopLean: 32
+        hopLean: 62
         sway: 24
+        crouchHeight: 0.7
+        leapHeight: 1.28
+        landHeight: 0.78

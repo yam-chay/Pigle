@@ -51,9 +51,11 @@ MonoBehaviour:
   starRadius: 17
   nextStarRadius: 21
   lineWidth: 3
+  overTree: 60
   passed: {r: 1, g: 0.85, b: 0.42, a: 0.9}
   next: {r: 0.95, g: 0.93, b: 0.87, a: 1}
   ahead: {r: 0.58, g: 0.56, b: 0.72, a: 1}
   lineAhead: {r: 0.95, g: 0.93, b: 0.87, a: 0.34}
   haloStrength: 0.45
+  moonStepsBack: 0
   dawnFadeSeconds: 1.2

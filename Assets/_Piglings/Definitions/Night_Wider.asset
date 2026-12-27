@@ -30,7 +30,7 @@ MonoBehaviour:
     openSeconds: 0.3
     staySeconds: 1.2
     closeSeconds: 1
-  thresholds: c20100007e040000280a000070170000ce310000a2620000
+  thresholds: 4501000039030000530700009a1000002224000050460000
   firstHourMultiplier: 1
   hourMultiplierStep: 0.5
   refillPauseSeconds: 1.5

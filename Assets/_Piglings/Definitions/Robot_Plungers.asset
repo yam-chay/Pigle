@@ -45,6 +45,7 @@ MonoBehaviour:
     - rid: 7878358704828449009
       type: {class: PlungerTrick, ns: Piglings.Definitions, asm: Piglings.Definitions}
       data:
+        numbersRound: 0
         slipDistance: 0.45
         slipSeconds: 0.3
         safeSeconds: 0.2

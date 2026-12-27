@@ -45,6 +45,7 @@ MonoBehaviour:
     - rid: 7878358704828449008
       type: {class: JumperTrick, ns: Piglings.Definitions, asm: Piglings.Definitions}
       data:
+        numbersRound: 0
         climbSeconds: 1.9
         climbShare: 0.7
         crouchSeconds: 0.5

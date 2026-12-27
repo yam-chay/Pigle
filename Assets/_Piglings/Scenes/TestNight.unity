@@ -216,7 +216,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.NightSignBoard
   session: {fileID: 1068153025}
   flow: {fileID: 769251738}
-  moon: {fileID: 1888857937}
+  moon: {fileID: 1432630312}
   material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   overDoor: {x: 0, y: 2.77}
   sizeOverDoor: 0.54
@@ -231,7 +231,7 @@ MonoBehaviour:
   small: {r: 0.36, g: 0.31, b: 0.43, a: 1}
   rope: {r: 0.54, g: 0.42, b: 0.28, a: 1}
   wonStar: {r: 0.93, g: 0.65, b: 0.12, a: 1}
-  star: {r: 0.56, g: 0.52, b: 0.59, a: 1}
+  star: {r: 0.42, g: 0.37, b: 0.49, a: 1}
   spring: 90
   damping: 4.5
   push: 8
@@ -906,13 +906,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.WorldTouch
   flow: {fileID: 769251738}
   interaction: {fileID: 769251741}
-  moon: {fileID: 1888857937}
+  moon: {fileID: 1432630312}
   cam: {fileID: 519420031}
   stones: {fileID: 337056214}
+  oak: {fileID: 109101711}
   arrowAfterSeconds: 5
   arrowHeight: 0.095
   atDrum: {x: 0.5, y: 0.055}
   atTower: {x: 0.5, y: 0.085}
+  atOak: {x: 0.95, y: 0.085}
   smallArrow: 0.7
   lateTouchSeconds: 0.4
   barnHalfWidth: 3
@@ -1293,6 +1295,83 @@ MonoBehaviour:
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.ScrollingBackground
   direction: {x: -0.5, y: -0.5}
   speed: 0.3
+--- !u!1 &109101710
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 109101713}
+  - component: {fileID: 109101711}
+  - component: {fileID: 109101712}
+  m_Layer: 0
+  m_Name: Oak
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &109101711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 109101710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbde250166cd4e5489d17680206f5630, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.OakGarden
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  director: {fileID: 519420034}
+  cam: {fileID: 519420031}
+  moon: {fileID: 1432630312}
+  groundY: -0.12
+  further: 0
+  barnHalfWidth: 2.7
+  newAppleAfter: 0.4
+  overFinger: 34
+  overMouse: 8
+--- !u!114 &109101712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 109101710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4538f7ed779c3c94dbbf6aebf0371f1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.OakView
+  garden: {fileID: 109101711}
+  session: {fileID: 1068153025}
+  roomPig: {fileID: 1527724724}
+  sheet: {fileID: 2800000, guid: 9f72c6759a0511c42b9700212b52d8f3, type: 3}
+  material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  wordMaterial: {fileID: 2100000, guid: 8bf15e3ec6b97af4ca6d9d75f2d92635, type: 2}
+  wordOutline: 0.4
+  sortingLayer: PopUp
+  firstOrder: -500
+--- !u!4 &109101713
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 109101710}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &111645222
 GameObject:
   m_ObjectHideFlags: 0
@@ -1569,7 +1648,7 @@ MonoBehaviour:
   flow: {fileID: 769251738}
   cam: {fileID: 519420031}
   ladderSun: {fileID: 2014228358}
-  sunSprite: {fileID: 3929635785049979395, guid: 4ecbbfc6369ab5c4d8807905eda7aa75, type: 3}
+  sunSprite: {fileID: 21300000, guid: e15ec5f3476438d48b59d0cd35f8382f, type: 3}
   haloSprite: {fileID: 249708722312675996, guid: f19d31579f672714a801b731ba34c5fd, type: 3}
   material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   overRoof: 4.1
@@ -1881,98 +1960,7 @@ MonoBehaviour:
   sampleCount: 64
   inRangeColor: {r: 1, g: 1, b: 1, a: 0.55}
   outOfRangeColor: {r: 1, g: 0.35, b: 0.3, a: 0.55}
---- !u!1 &127030125
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 127030126}
-  - component: {fileID: 127030127}
-  m_Layer: 0
-  m_Name: Glow
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &127030126
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 127030125}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1424198069}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &127030127
-SpriteRenderer:
-  serializedVersion: 3
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 127030125}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
-  m_SpriteSortPoint: 0
-  m_BlendShapeWeights: []
+  joinsColor: {r: 1, g: 0.82, b: 0.3, a: 0.8}
 --- !u!1 &138910272
 GameObject:
   m_ObjectHideFlags: 0
@@ -2417,6 +2405,220 @@ CanvasGroup:
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
+--- !u!1 &181253577
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 181253586}
+  - component: {fileID: 181253585}
+  - component: {fileID: 181253584}
+  - component: {fileID: 181253583}
+  - component: {fileID: 181253582}
+  - component: {fileID: 181253581}
+  - component: {fileID: 181253580}
+  - component: {fileID: 181253579}
+  - component: {fileID: 181253578}
+  m_Layer: 0
+  m_Name: Tooltips
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &181253578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 820b725208facf744831ccaf7462790e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.WayTags
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  moon: {fileID: 1432630312}
+  touch: {fileID: 74911947}
+  tips: {fileID: 181253583}
+  cam: {fileID: 519420031}
+  doors: {x: 1.7, y: 2.5}
+  popSeconds: 0.4
+  goSeconds: 0.2
+  swing: 5
+--- !u!114 &181253579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2c48e975ba70cc4485b71649108597f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.NightTips
+  tips: {fileID: 181253583}
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  board: {fileID: 2018534623}
+  stars: {fileID: 206832465}
+  hill: {fileID: 1853456412}
+  spawner: {fileID: 1317582554}
+  pile: {fileID: 1333078232}
+  shelf: {fileID: 1781986634}
+  pig: {fileID: 2139129286}
+  line: {fileID: 2040407678}
+  heap: {fileID: 2108274962}
+  wolfbotReach: 0.36
+  wolfbotStays: 0.55
+  pegReach: 0.2
+  lineReach: 0.12
+--- !u!114 &181253580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4ba2f5f5bafbd24c854d249edf1a78d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.SkyTips
+  tips: {fileID: 181253583}
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  moon: {fileID: 1432630312}
+  sign: {fileID: 16576370}
+  starReach: 0.4
+  roofHeight: 2.6
+--- !u!114 &181253581
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9faba7d7ad13f9c409e562413cc806c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.StoneTips
+  tips: {fileID: 181253583}
+  choice: {fileID: 337056214}
+--- !u!114 &181253582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: baa9c8d887d07824285d764d11614ebc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.BarnTips
+  tips: {fileID: 181253583}
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  interaction: {fileID: 769251741}
+  drum: {fileID: 746808627}
+  sign: {fileID: 16576370}
+  rug: {fileID: 1304231567}
+  hoist: {fileID: 69506327}
+--- !u!114 &181253583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c02d3f0fd39038449250b4af63e90af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.TipsView
+  session: {fileID: 1068153025}
+  hand: {fileID: 181253584}
+  cam: {fileID: 519420031}
+  definition: {fileID: 11400000, guid: 28e2429127a5bbf4d98b7d5308e73711, type: 2}
+  board: {fileID: 21300000, guid: 67788f0a9aafb0a46a6ce065ed35e7eb, type: 3}
+  cord: {fileID: 21300000, guid: bd852246a7fee0b47b969e15a1bb261f, type: 3}
+  post: {fileID: 21300000, guid: b05646a15f673694893939daf3600b3f, type: 3}
+  pin: {fileID: 21300000, guid: 65317783df7b95f468fee4583bd503dc, type: 3}
+  wordMaterial: {fileID: 2100000, guid: 8bf15e3ec6b97af4ca6d9d75f2d92635, type: 2}
+  title: {r: 1, g: 0.83, b: 0.37, a: 1}
+  words: {r: 1, g: 0.965, b: 0.9, a: 1}
+  shadow: {r: 0.08, g: 0.04, b: 0.06, a: 0.34}
+  popSeconds: 0.24
+  goSeconds: 0.09
+  swing: 7
+--- !u!114 &181253584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1165a9c31b966c47870960e2ccc4416, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.TipHand
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  cam: {fileID: 519420031}
+  definition: {fileID: 11400000, guid: 28e2429127a5bbf4d98b7d5308e73711, type: 2}
+  slip: 0.008
+--- !u!223 &181253585
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 0
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 0
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: 90
+  m_TargetDisplay: 0
+--- !u!224 &181253586
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 181253577}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0, y: 0}
 --- !u!1 &193214379
 GameObject:
   m_ObjectHideFlags: 0
@@ -2643,98 +2845,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &213291277
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 213291278}
-  - component: {fileID: 213291279}
-  m_Layer: 0
-  m_Name: Glow
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &213291278
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 213291277}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1881432276}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &213291279
-SpriteRenderer:
-  serializedVersion: 3
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 213291277}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 1249189723
-  m_SortingLayer: 2
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
-  m_SpriteSortPoint: 0
-  m_BlendShapeWeights: []
 --- !u!1 &215907555
 GameObject:
   m_ObjectHideFlags: 0
@@ -3908,7 +4018,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76b414009a2666d4bafb6d262baf3035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.ButtonSound
-  director: {fileID: 1907229252}
+  director: {fileID: 1915820918}
   button: {fileID: 293145538}
 --- !u!1 &296436548
 GameObject:
@@ -4120,6 +4230,98 @@ MonoBehaviour:
   note: {fileID: 0}
   bar: {fileID: 1567704771}
   badge: {fileID: 0}
+--- !u!1 &302653291
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 302653292}
+  - component: {fileID: 302653293}
+  m_Layer: 0
+  m_Name: Glow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &302653292
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302653291}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 803100603}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &302653293
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302653291}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 9
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 0
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &303853046
 GameObject:
   m_ObjectHideFlags: 0
@@ -5008,74 +5210,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 332941721}
   m_CullTransparentMesh: 1
---- !u!1 &336102181
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 336102183}
-  - component: {fileID: 336102182}
-  m_Layer: 0
-  m_Name: NightLighting
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &336102182
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 336102181}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dfcefff5876469e428a688d8bcb24564, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.NightLighting
-  session: {fileID: 1068153025}
-  flow: {fileID: 769251738}
-  definition: {fileID: 11400000, guid: d0cf5070b5f36414c98792e5017b2b4e, type: 2}
-  lightingOn: 1
-  worldGlobal: {fileID: 619394801}
-  actorsGlobal: {fileID: 696714224}
-  moon: {fileID: 460104494}
-  pigHole: {fileID: 620279669}
-  yardFire: {fileID: 1949897598}
-  dangerLine: {fileID: 1758155350}
-  cameraTransform: {fileID: 519420032}
-  pigHoleTarget: {fileID: 931830520}
-  dangerLineTarget: {fileID: 698291721}
-  screenFlashMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
-  spawner: {fileID: 1317582554}
-  sky: {fileID: 11400000, guid: eaa2fabeb99691543bb73189e248fd5d, type: 2}
-  tower: {fileID: 1064185512}
-  floorLineTemplate: {fileID: 1026577278}
---- !u!4 &336102183
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 336102181}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 696714225}
-  - {fileID: 460104495}
-  - {fileID: 620279670}
-  - {fileID: 1949897599}
-  - {fileID: 1758155351}
-  - {fileID: 1026577279}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &336806186
 GameObject:
   m_ObjectHideFlags: 0
@@ -5344,7 +5478,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.StoneChoice
   flow: {fileID: 769251738}
-  picker: {fileID: 1718945473}
+  picker: {fileID: 421849162}
   director: {fileID: 519420034}
   cam: {fileID: 519420031}
   floor: {x: 0.0565, y: 0.354}
@@ -5593,6 +5727,83 @@ MonoBehaviour:
   wolvesTonight: {fileID: 991275725}
   wolvesTotal: {fileID: 1743159881}
   rowDelay: 0.2
+--- !u!1 &421849161
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 421849164}
+  - component: {fileID: 421849165}
+  - component: {fileID: 421849163}
+  - component: {fileID: 421849162}
+  m_Layer: 0
+  m_Name: Pickers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &421849162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421849161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 314df7ec107031843a24a2318cf26234, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.WeaponPicker
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  lockedSacks: 0
+--- !u!114 &421849163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421849161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1f10e209acb8a640b30f74d2b4d3c10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.PegPicker
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+--- !u!4 &421849164
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421849161}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1160530663}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &421849165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421849161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4890b2643df19874d8afc4f55686e655, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.NightMapPicker
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
 --- !u!1 &427426260
 GameObject:
   m_ObjectHideFlags: 0
@@ -6031,9 +6242,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76b414009a2666d4bafb6d262baf3035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.ButtonSound
-  director: {fileID: 1907229252}
+  director: {fileID: 1915820918}
   button: {fileID: 450052155}
---- !u!1 &460104493
+--- !u!1 &459217387
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6041,22 +6252,22 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 460104495}
-  - component: {fileID: 460104494}
+  - component: {fileID: 459217389}
+  - component: {fileID: 459217388}
   m_Layer: 0
-  m_Name: Moon
+  m_Name: Pig hole
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &460104494
+--- !u!114 &459217388
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 460104493}
+  m_GameObject: {fileID: 459217387}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
@@ -6068,10 +6279,10 @@ MonoBehaviour:
   m_Light2DProvider:
     rid: -2
   m_SelectionSources:
-    rid: 7878358704828449049
+    rid: 7878358704828449072
   m_FalloffIntensity: 0.5
-  m_Color: {r: 0.62, g: 0.76, b: 1, a: 1}
-  m_Intensity: 2.1
+  m_Color: {r: 1, g: 0.74, b: 0.42, a: 1}
+  m_Intensity: 1.6
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
   m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
@@ -6080,7 +6291,7 @@ MonoBehaviour:
   m_LightOrder: 0
   m_AlphaBlendOnOverlap: 0
   m_OverlapOperation: 0
-  m_NormalMapDistance: 3.2
+  m_NormalMapDistance: 1.6
   m_NormalMapQuality: 1
   m_UseNormalMap: 0
   m_ShadowsEnabled: 1
@@ -6090,12 +6301,12 @@ MonoBehaviour:
   m_ShadowVolumeIntensityEnabled: 0
   m_ShadowVolumeIntensity: 0.75
   m_LocalBounds:
-    m_Center: {x: 0, y: -0.00000011920929, z: 0}
-    m_Extent: {x: 0.9985302, y: 0.99853027, z: 0}
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
   m_PointLightInnerAngle: 360
   m_PointLightOuterAngle: 360
-  m_PointLightInnerRadius: 3
-  m_PointLightOuterRadius: 17
+  m_PointLightInnerRadius: 0.4
+  m_PointLightOuterRadius: 2.6
   m_ShapeLightParametricSides: 5
   m_ShapeLightParametricAngleOffset: 0
   m_ShapeLightParametricRadius: 1
@@ -6111,7 +6322,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 7878358704828449049
+    - rid: 7878358704828449072
       type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_SelectedHashCode: 3
@@ -6119,20 +6330,20 @@ MonoBehaviour:
           rid: -2
         m_Provider2DCache:
           rid: -2
---- !u!4 &460104495
+--- !u!4 &459217389
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 460104493}
+  m_GameObject: {fileID: 459217387}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 336102183}
+  m_Father: {fileID: 573103225}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &465239444
 GameObject:
@@ -6283,6 +6494,61 @@ MonoBehaviour:
   fastForwardSpeed: 3
   comboDefinition: {fileID: 11400000, guid: d0cf5070b5f36414c98792e5017b2b4e, type: 2}
   throwCooldown: 0.3
+--- !u!1 &473181091
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 473181093}
+  - component: {fileID: 473181092}
+  m_Layer: 0
+  m_Name: Tower change
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &473181092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 473181091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94763eed18bb56142b74cde803b099b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.TowerChange
+  tower: {fileID: 1064185512}
+  roofLift: 0.45
+  liftSeconds: 0.2
+  floorSeconds: 0.4
+  floorStagger: 0.14
+  slideDistance: 15
+  landSeconds: 0.16
+  widthSeconds: 0.15
+  wobbleDegrees: 2
+  wobbleSeconds: 0.4
+  wobbleHz: 6
+--- !u!4 &473181093
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 473181091}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1160530663}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &497082168
 GameObject:
   m_ObjectHideFlags: 0
@@ -6635,7 +6901,7 @@ MonoBehaviour:
   summarySkyShare: 0.43
   summaryGroundShare: 0.1
   pegShelfSpot:
-    target: {fileID: 770639927}
+    target: {fileID: 746808625}
     padding: 0.16
     minSize: 0.6
     freeFrom: 0.02
@@ -6653,6 +6919,7 @@ MonoBehaviour:
     freeFrom: 0.03
     freeTo: 0.53000003
   stoneChoice: {fileID: 337056214}
+  oak: {fileID: 109101711}
   nudgeSeconds: 0.25
 --- !u!114 &519420035
 MonoBehaviour:
@@ -6880,6 +7147,69 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 525182373}
   m_CullTransparentMesh: 1
+--- !u!1 &551151644
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 551151646}
+  - component: {fileID: 551151645}
+  m_Layer: 0
+  m_Name: Tips sign
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &551151645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 551151644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f074bcdbd9ea518459dd61c606f99a3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.TipsSignView
+  session: {fileID: 1068153025}
+  interaction: {fileID: 769251741}
+  definition: {fileID: 11400000, guid: 28e2429127a5bbf4d98b7d5308e73711, type: 2}
+  swings: {fileID: 1706709455}
+  cord: {fileID: 21300000, guid: f749f29f2c5b72b4f9583748683c40e8, type: 3}
+  onSprite: {fileID: 21300000, guid: 5eb10fbe9b2000542941529a61ea3f9e, type: 3}
+  offSprite: {fileID: 21300000, guid: 0c5392e7532de614a9f6cf120c4dab4a, type: 3}
+  glow: {fileID: 21300000, guid: a759a2483ea6e4245873ca7a7a1ce6a9, type: 3}
+  material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  width: 0.35
+  hangs: 0.187
+  turnSeconds: 0.28
+  grows: 0.06
+  push: 140
+  onInk: {r: 0.165, g: 0.13, b: 0.2, a: 1}
+  offInk: {r: 1, g: 0.965, b: 0.9, a: 1}
+  sortingLayer: Default
+  sortingOrder: 8
+--- !u!4 &551151646
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 551151644}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.785, y: 1.426, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1706709455}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &564938642
 GameObject:
   m_ObjectHideFlags: 0
@@ -6985,6 +7315,74 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &573103223
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 573103225}
+  - component: {fileID: 573103224}
+  m_Layer: 0
+  m_Name: NightLighting
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &573103224
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 573103223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfcefff5876469e428a688d8bcb24564, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.NightLighting
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  definition: {fileID: 11400000, guid: d0cf5070b5f36414c98792e5017b2b4e, type: 2}
+  lightingOn: 1
+  worldGlobal: {fileID: 619394801}
+  actorsGlobal: {fileID: 1666951327}
+  moon: {fileID: 1591101441}
+  pigHole: {fileID: 459217388}
+  yardFire: {fileID: 2146478343}
+  dangerLine: {fileID: 1487713168}
+  cameraTransform: {fileID: 519420032}
+  pigHoleTarget: {fileID: 931830520}
+  dangerLineTarget: {fileID: 698291721}
+  screenFlashMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  spawner: {fileID: 1317582554}
+  sky: {fileID: 11400000, guid: eaa2fabeb99691543bb73189e248fd5d, type: 2}
+  tower: {fileID: 1064185512}
+  floorLineTemplate: {fileID: 574422543}
+--- !u!4 &573103225
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 573103223}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1666951328}
+  - {fileID: 1591101442}
+  - {fileID: 459217389}
+  - {fileID: 2146478344}
+  - {fileID: 1487713169}
+  - {fileID: 574422544}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &573347182
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7126,6 +7524,107 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4841322ec944e3b49a2aea6be2d13926, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.ProgressBarView
+--- !u!1 &574422542
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 574422544}
+  - component: {fileID: 574422543}
+  m_Layer: 0
+  m_Name: Floor line (template)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &574422543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574422542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
+  m_ComponentVersion: 4
+  m_LightType: 1
+  m_BlendStyleIndex: 0
+  m_Light2DProvider:
+    rid: -2
+  m_SelectionSources:
+    rid: 7878358704828449075
+  m_FalloffIntensity: 0.5
+  m_Color: {r: 1, g: 0.68, b: 0.38, a: 1}
+  m_Intensity: 1
+  m_LightVolumeIntensity: 1
+  m_LightVolumeEnabled: 0
+  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
+  m_LightCookieSprite: {fileID: 0}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 1
+  m_NormalMapQuality: 1
+  m_UseNormalMap: 0
+  m_ShadowsEnabled: 1
+  m_ShadowIntensity: 0.75
+  m_ShadowSoftness: 0.3
+  m_ShadowSoftnessFalloffIntensity: 0.5
+  m_ShadowVolumeIntensityEnabled: 0
+  m_ShadowVolumeIntensity: 0.75
+  m_LocalBounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0
+  m_PointLightOuterRadius: 1
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 0.55
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -2.2, y: -0.09, z: 0}
+  - {x: 2.2, y: -0.09, z: 0}
+  - {x: 2.2, y: 0.09, z: 0}
+  - {x: -2.2, y: 0.09, z: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7878358704828449075
+      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data:
+        m_SelectedHashCode: 1
+        m_SelectedSource:
+          rid: -2
+        m_Provider2DCache:
+          rid: -2
+--- !u!4 &574422544
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574422542}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 573103225}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &577540935
 GameObject:
   m_ObjectHideFlags: 0
@@ -7642,107 +8141,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &620279668
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 620279670}
-  - component: {fileID: 620279669}
-  m_Layer: 0
-  m_Name: Pig hole
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &620279669
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 620279668}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
-  m_ComponentVersion: 4
-  m_LightType: 3
-  m_BlendStyleIndex: 0
-  m_Light2DProvider:
-    rid: -2
-  m_SelectionSources:
-    rid: 7878358704828449050
-  m_FalloffIntensity: 0.5
-  m_Color: {r: 1, g: 0.74, b: 0.42, a: 1}
-  m_Intensity: 1.6
-  m_LightVolumeIntensity: 1
-  m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
-  m_LightCookieSprite: {fileID: 0}
-  m_DeprecatedPointLightCookieSprite: {fileID: 0}
-  m_LightOrder: 0
-  m_AlphaBlendOnOverlap: 0
-  m_OverlapOperation: 0
-  m_NormalMapDistance: 1.6
-  m_NormalMapQuality: 1
-  m_UseNormalMap: 0
-  m_ShadowsEnabled: 1
-  m_ShadowIntensity: 0.75
-  m_ShadowSoftness: 0.3
-  m_ShadowSoftnessFalloffIntensity: 0.5
-  m_ShadowVolumeIntensityEnabled: 0
-  m_ShadowVolumeIntensity: 0.75
-  m_LocalBounds:
-    m_Center: {x: 0, y: -0.00000011920929, z: 0}
-    m_Extent: {x: 0.9985302, y: 0.99853027, z: 0}
-  m_PointLightInnerAngle: 360
-  m_PointLightOuterAngle: 360
-  m_PointLightInnerRadius: 0.4
-  m_PointLightOuterRadius: 2.6
-  m_ShapeLightParametricSides: 5
-  m_ShapeLightParametricAngleOffset: 0
-  m_ShapeLightParametricRadius: 1
-  m_ShapeLightFalloffSize: 0.5
-  m_ShapeLightFalloffOffset: {x: 0, y: 0}
-  m_ShapePath:
-  - {x: -0.5, y: -0.5, z: 0}
-  - {x: 0.5, y: -0.5, z: 0}
-  - {x: 0.5, y: 0.5, z: 0}
-  - {x: -0.5, y: 0.5, z: 0}
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 7878358704828449050
-      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
-      data:
-        m_SelectedHashCode: 3
-        m_SelectedSource:
-          rid: -2
-        m_Provider2DCache:
-          rid: -2
---- !u!4 &620279670
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 620279668}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 336102183}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &627775922
 GameObject:
   m_ObjectHideFlags: 0
@@ -7800,6 +8198,84 @@ MonoBehaviour:
   shine: {r: 1, g: 0.93, b: 0.74, a: 0.55}
   sortingLayer: Default
   sortingOrder: 7
+--- !u!1 &629739061
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 629739062}
+  - component: {fileID: 629739063}
+  m_Layer: 0
+  m_Name: Hover look (Pig)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &629739062
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 629739061}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1258260095}
+  m_Father: {fileID: 1799159722}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &629739063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 629739061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8976b4460714104fb4ea86b455c892f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.MaterialsPileView
+  interaction: {fileID: 769251741}
+  spot: 4
+  pile: {fileID: 1527724724}
+  glow: {fileID: 1258260096}
+  glowColour: {r: 1, g: 0.85, b: 0.45, a: 1}
+  idleGlow: 0.25
+  hoverGlow: 1
+  lift: 0.04
+  pop: 0.04
+  easeSeconds: 0.12
+  ownOutline: 1
+  silhouetteShader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
+  rimSolid: -0.016
+  rimReach: 0.07
+  rimPixelsPerUnit: 160
+  animated: {fileID: 1527724725}
+  loopSteps: 10
+  picker: {fileID: 421849165}
+  session: {fileID: 1068153025}
+  hop: 1
+  cheerHeight: 0.24
+  cheerSeconds: 1.1
+  cheerSquash: 0.12
+  cheerArms: 125
+  sparkle: {fileID: 21300000, guid: e752cc49ff5a006428d440b8dc7832ae, type: 3}
+  sparklesPerSecond: 6
+  sparkleMotion:
+    seconds: 0.6
+    startScale: 0.25
+    endScale: 0.1
+    rise: 0.25
+    spin: 90
+  fxMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
 --- !u!1 &662250823 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3080379353434376326, guid: 76a5897965cc93f488af54ee35c9aed1, type: 3}
@@ -7962,107 +8438,6 @@ MonoBehaviour:
   longestChain: {fileID: 892160547}
   deepestChain: {fileID: 51913459}
   bestNightScore: {fileID: 215907557}
---- !u!1 &696714223
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 696714225}
-  - component: {fileID: 696714224}
-  m_Layer: 0
-  m_Name: Actors Global Light
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &696714224
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 696714223}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
-  m_ComponentVersion: 4
-  m_LightType: 4
-  m_BlendStyleIndex: 0
-  m_Light2DProvider:
-    rid: -2
-  m_SelectionSources:
-    rid: 7878358704828449048
-  m_FalloffIntensity: 0.5
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 1
-  m_LightVolumeIntensity: 1
-  m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 5b1f754a
-  m_LightCookieSprite: {fileID: 0}
-  m_DeprecatedPointLightCookieSprite: {fileID: 0}
-  m_LightOrder: 0
-  m_AlphaBlendOnOverlap: 0
-  m_OverlapOperation: 0
-  m_NormalMapDistance: 3
-  m_NormalMapQuality: 2
-  m_UseNormalMap: 0
-  m_ShadowsEnabled: 1
-  m_ShadowIntensity: 0.75
-  m_ShadowSoftness: 0.3
-  m_ShadowSoftnessFalloffIntensity: 0.5
-  m_ShadowVolumeIntensityEnabled: 0
-  m_ShadowVolumeIntensity: 0.75
-  m_LocalBounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_PointLightInnerAngle: 360
-  m_PointLightOuterAngle: 360
-  m_PointLightInnerRadius: 0
-  m_PointLightOuterRadius: 1
-  m_ShapeLightParametricSides: 5
-  m_ShapeLightParametricAngleOffset: 0
-  m_ShapeLightParametricRadius: 1
-  m_ShapeLightFalloffSize: 0.5
-  m_ShapeLightFalloffOffset: {x: 0, y: 0}
-  m_ShapePath:
-  - {x: -0.5, y: -0.5, z: 0}
-  - {x: 0.5, y: -0.5, z: 0}
-  - {x: 0.5, y: 0.5, z: 0}
-  - {x: -0.5, y: 0.5, z: 0}
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 7878358704828449048
-      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
-      data:
-        m_SelectedHashCode: 4
-        m_SelectedSource:
-          rid: -2
-        m_Provider2DCache:
-          rid: -2
---- !u!4 &696714225
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 696714223}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 336102183}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &698291720
 GameObject:
   m_ObjectHideFlags: 0
@@ -8636,6 +9011,100 @@ MonoBehaviour:
   texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
   key: 14
   label: {fileID: 732625182}
+--- !u!1 &746808624
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 746808625}
+  - component: {fileID: 746808627}
+  - component: {fileID: 746808626}
+  m_Layer: 0
+  m_Name: Peg drum
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &746808625
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 746808624}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.793, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1160530663}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &746808626
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 746808624}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 874c8bc6db99f314e85cd6d3dfe87b2e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.PegDrumView
+  drum: {fileID: 746808627}
+  flow: {fileID: 769251738}
+  shelfSprite: {fileID: 21300000, guid: e4641d51dff65a74884c32e636d30224, type: 3}
+  lockSprite: {fileID: 21300000, guid: 89ece36a66f91df4a941a0ccbb552a97, type: 3}
+  plainPeg: {fileID: 21300000, guid: 7b8c54e28b9c4744b9efe22c26bb7d71, type: 3}
+  material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  score: {r: 0.9, g: 0.65, b: 0.18, a: 1}
+  manipulation: {r: 0.23, g: 0.64, b: 0.61, a: 1}
+  environmental: {r: 0.83, g: 0.33, b: 0.24, a: 1}
+  wood: {r: 0.43, g: 0.29, b: 0.21, a: 1}
+  post: {r: 0.54, g: 0.35, b: 0.23, a: 1}
+  lamp: {r: 1, g: 0.81, b: 0.49, a: 1}
+  night: {r: 0.063, g: 0.031, b: 0.11, a: 1}
+  frame: {r: 0.94, g: 0.91, b: 0.86, a: 1}
+  dark: {r: 0.11, g: 0.07, b: 0.09, a: 1}
+  gold: {r: 1, g: 0.85, b: 0.42, a: 1}
+  lockedTint: {r: 0.15, g: 0.12, b: 0.12, a: 0.6}
+  paint: 0.5
+  sortingLayer: Default
+  sortingOrder: 2
+  heldLayer: PopUp
+--- !u!114 &746808627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 746808624}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 761526d20a1389c4abc50cd31f2e892f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.PegDrum
+  session: {fileID: 1068153025}
+  picker: {fileID: 421849163}
+  cam: {fileID: 519420031}
+  definition: {fileID: 11400000, guid: 289674e944afe744a996339af39f84b6, type: 2}
+  rattleDegrees: 2.5
+  rattleHz: 4
+  rattleEase: 0.1
+  landDegrees: 6
+  landSeconds: 0.4
+  dragThreshold: 0.02
+  dragTilt: 12
+  homeSeconds: 0.18
+  rollSeconds: 0.4
+  nameSeconds: 1.6
+  rollWobble: 2.4
+  hintSeconds: 4
 --- !u!1 &748995733
 GameObject:
   m_ObjectHideFlags: 0
@@ -8894,16 +9363,18 @@ MonoBehaviour:
   director: {fileID: 519420034}
   spawner: {fileID: 1317582554}
   picker: {fileID: 769251740}
-  pegPicker: {fileID: 1718945474}
-  weaponPicker: {fileID: 1718945473}
-  nightMap: {fileID: 1718945475}
+  pegPicker: {fileID: 421849163}
+  weaponPicker: {fileID: 421849162}
+  nightMap: {fileID: 421849165}
+  oak: {fileID: 109101711}
   towerSeconds: 1
   pickerSeconds: 0.8
+  oakSeconds: 1.1
   newStonesSeconds: 1
   doorsCloseSeconds: 0.2
   riseSeconds: 2.5
   transitSpeed: 6
-  towerChange: {fileID: 1695122187}
+  towerChange: {fileID: 473181092}
   pullBackSeconds: 0.9
   changeStartsAt: 0.6
   newTowerSeconds: 0.25
@@ -8980,108 +9451,15 @@ MonoBehaviour:
   director: {fileID: 519420034}
   cam: {fileID: 519420031}
   materials: {fileID: 465239446}
-  pegShelf: {fileID: 770639927}
+  pegShelf: {fileID: 746808625}
   stones: {fileID: 1304231566}
   pig: {fileID: 1527724724}
   cord: {fileID: 627775923}
+  tips: {fileID: 1706709455}
   cordPadding: 0.05
   hitPadding: 0
   leanToward: 0.05
   zoomIn: 0.05
---- !u!1 &770639926
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 770639927}
-  - component: {fileID: 770639929}
-  - component: {fileID: 770639928}
-  m_Layer: 0
-  m_Name: Peg drum
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &770639927
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 770639926}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.793, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1236970116}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &770639928
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 770639926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 874c8bc6db99f314e85cd6d3dfe87b2e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.PegDrumView
-  drum: {fileID: 770639929}
-  flow: {fileID: 769251738}
-  shelfSprite: {fileID: 21300000, guid: e4641d51dff65a74884c32e636d30224, type: 3}
-  lockSprite: {fileID: 21300000, guid: 89ece36a66f91df4a941a0ccbb552a97, type: 3}
-  plainPeg: {fileID: 21300000, guid: 7b8c54e28b9c4744b9efe22c26bb7d71, type: 3}
-  material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  score: {r: 0.9, g: 0.65, b: 0.18, a: 1}
-  manipulation: {r: 0.23, g: 0.64, b: 0.61, a: 1}
-  environmental: {r: 0.83, g: 0.33, b: 0.24, a: 1}
-  wood: {r: 0.43, g: 0.29, b: 0.21, a: 1}
-  post: {r: 0.54, g: 0.35, b: 0.23, a: 1}
-  lamp: {r: 1, g: 0.81, b: 0.49, a: 1}
-  night: {r: 0.063, g: 0.031, b: 0.11, a: 1}
-  frame: {r: 0.94, g: 0.91, b: 0.86, a: 1}
-  dark: {r: 0.11, g: 0.07, b: 0.09, a: 1}
-  gold: {r: 1, g: 0.85, b: 0.42, a: 1}
-  lockedTint: {r: 0.15, g: 0.12, b: 0.12, a: 0.6}
-  paint: 0.5
-  sortingLayer: Default
-  sortingOrder: 2
-  heldLayer: PopUp
---- !u!114 &770639929
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 770639926}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 761526d20a1389c4abc50cd31f2e892f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.PegDrum
-  session: {fileID: 1068153025}
-  picker: {fileID: 1718945474}
-  cam: {fileID: 519420031}
-  definition: {fileID: 11400000, guid: 289674e944afe744a996339af39f84b6, type: 2}
-  rattleDegrees: 2.5
-  rattleHz: 4
-  rattleEase: 0.1
-  landDegrees: 6
-  landSeconds: 0.4
-  dragThreshold: 0.02
-  dragTilt: 12
-  homeSeconds: 0.18
-  rollSeconds: 0.4
-  nameSeconds: 1.6
-  rollWobble: 2.4
-  hintSeconds: 4
 --- !u!1 &776210864
 GameObject:
   m_ObjectHideFlags: 0
@@ -9113,6 +9491,84 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &803100602
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 803100603}
+  - component: {fileID: 803100604}
+  m_Layer: 0
+  m_Name: Hover look (Stones)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &803100603
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803100602}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 302653292}
+  m_Father: {fileID: 1799159722}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &803100604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803100602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8976b4460714104fb4ea86b455c892f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.MaterialsPileView
+  interaction: {fileID: 769251741}
+  spot: 3
+  pile: {fileID: 1304231566}
+  glow: {fileID: 302653293}
+  glowColour: {r: 1, g: 0.85, b: 0.45, a: 1}
+  idleGlow: 0.25
+  hoverGlow: 1
+  lift: 0.04
+  pop: 0.04
+  easeSeconds: 0.12
+  ownOutline: 1
+  silhouetteShader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
+  rimSolid: -0.016
+  rimReach: 0.07
+  rimPixelsPerUnit: 160
+  animated: {fileID: 0}
+  loopSteps: 10
+  picker: {fileID: 421849162}
+  session: {fileID: 1068153025}
+  hop: 1
+  cheerHeight: 0.24
+  cheerSeconds: 1.1
+  cheerSquash: 0.12
+  cheerArms: 125
+  sparkle: {fileID: 21300000, guid: e752cc49ff5a006428d440b8dc7832ae, type: 3}
+  sparklesPerSecond: 6
+  sparkleMotion:
+    seconds: 0.6
+    startScale: 0.25
+    endScale: 0.1
+    rise: 0.25
+    spin: 90
+  fxMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
 --- !u!1 &810653558
 GameObject:
   m_ObjectHideFlags: 0
@@ -9410,7 +9866,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 114, y: -50}
+  m_AnchoredPosition: {x: 106, y: -50}
   m_SizeDelta: {x: 226, y: 50}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &849187553
@@ -10191,6 +10647,84 @@ MonoBehaviour:
   picker: {fileID: 0}
   session: {fileID: 0}
   hop: 1
+  cheerHeight: 0.24
+  cheerSeconds: 1.1
+  cheerSquash: 0.12
+  cheerArms: 125
+  sparkle: {fileID: 21300000, guid: e752cc49ff5a006428d440b8dc7832ae, type: 3}
+  sparklesPerSecond: 6
+  sparkleMotion:
+    seconds: 0.6
+    startScale: 0.25
+    endScale: 0.1
+    rise: 0.25
+    spin: 90
+  fxMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+--- !u!1 &914492740
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 914492741}
+  - component: {fileID: 914492742}
+  m_Layer: 0
+  m_Name: Hover look (PegShelf)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &914492741
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 914492740}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1957803519}
+  m_Father: {fileID: 1799159722}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &914492742
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 914492740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8976b4460714104fb4ea86b455c892f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.MaterialsPileView
+  interaction: {fileID: 769251741}
+  spot: 2
+  pile: {fileID: 746808625}
+  glow: {fileID: 1957803520}
+  glowColour: {r: 1, g: 0.85, b: 0.45, a: 1}
+  idleGlow: 0.25
+  hoverGlow: 1
+  lift: 0.04
+  pop: 0.015
+  easeSeconds: 0.12
+  ownOutline: 1
+  silhouetteShader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
+  rimSolid: -0.016
+  rimReach: 0.07
+  rimPixelsPerUnit: 160
+  animated: {fileID: 0}
+  loopSteps: 10
+  picker: {fileID: 421849163}
+  session: {fileID: 1068153025}
+  hop: 0
   cheerHeight: 0.24
   cheerSeconds: 1.1
   cheerSquash: 0.12
@@ -11367,109 +11901,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76b414009a2666d4bafb6d262baf3035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.ButtonSound
-  director: {fileID: 1907229252}
+  director: {fileID: 1915820918}
   button: {fileID: 1015578927}
---- !u!1 &1026577277
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1026577279}
-  - component: {fileID: 1026577278}
-  m_Layer: 0
-  m_Name: Floor line (template)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!114 &1026577278
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1026577277}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
-  m_ComponentVersion: 4
-  m_LightType: 1
-  m_BlendStyleIndex: 0
-  m_Light2DProvider:
-    rid: -2
-  m_SelectionSources:
-    rid: 7878358704828449053
-  m_FalloffIntensity: 0.5
-  m_Color: {r: 1, g: 0.68, b: 0.38, a: 1}
-  m_Intensity: 1
-  m_LightVolumeIntensity: 1
-  m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
-  m_LightCookieSprite: {fileID: 0}
-  m_DeprecatedPointLightCookieSprite: {fileID: 0}
-  m_LightOrder: 0
-  m_AlphaBlendOnOverlap: 0
-  m_OverlapOperation: 0
-  m_NormalMapDistance: 1
-  m_NormalMapQuality: 1
-  m_UseNormalMap: 0
-  m_ShadowsEnabled: 1
-  m_ShadowIntensity: 0.75
-  m_ShadowSoftness: 0.3
-  m_ShadowSoftnessFalloffIntensity: 0.5
-  m_ShadowVolumeIntensityEnabled: 0
-  m_ShadowVolumeIntensity: 0.75
-  m_LocalBounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_PointLightInnerAngle: 360
-  m_PointLightOuterAngle: 360
-  m_PointLightInnerRadius: 0
-  m_PointLightOuterRadius: 1
-  m_ShapeLightParametricSides: 5
-  m_ShapeLightParametricAngleOffset: 0
-  m_ShapeLightParametricRadius: 1
-  m_ShapeLightFalloffSize: 0.55
-  m_ShapeLightFalloffOffset: {x: 0, y: 0}
-  m_ShapePath:
-  - {x: -2.2, y: -0.09, z: 0}
-  - {x: 2.2, y: -0.09, z: 0}
-  - {x: 2.2, y: 0.09, z: 0}
-  - {x: -2.2, y: 0.09, z: 0}
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 7878358704828449053
-      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
-      data:
-        m_SelectedHashCode: 1
-        m_SelectedSource:
-          rid: -2
-        m_Provider2DCache:
-          rid: -2
---- !u!4 &1026577279
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1026577277}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 336102183}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1032582046
 GameObject:
   m_ObjectHideFlags: 0
@@ -11627,7 +12060,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 3929635785049979395, guid: 4ecbbfc6369ab5c4d8807905eda7aa75, type: 3}
+  m_Sprite: {fileID: 21300000, guid: e15ec5f3476438d48b59d0cd35f8382f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -11798,84 +12231,6 @@ MonoBehaviour:
   texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
   key: 12
   label: {fileID: 1048582613}
---- !u!1 &1058308987
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1058308988}
-  - component: {fileID: 1058308989}
-  m_Layer: 0
-  m_Name: Hover look (Stones)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1058308988
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1058308987}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1905903759}
-  m_Father: {fileID: 1803675167}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1058308989
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1058308987}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8976b4460714104fb4ea86b455c892f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.MaterialsPileView
-  interaction: {fileID: 769251741}
-  spot: 3
-  pile: {fileID: 1304231566}
-  glow: {fileID: 1905903760}
-  glowColour: {r: 1, g: 0.85, b: 0.45, a: 1}
-  idleGlow: 0.25
-  hoverGlow: 1
-  lift: 0.04
-  pop: 0.04
-  easeSeconds: 0.12
-  ownOutline: 1
-  silhouetteShader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
-  rimSolid: -0.016
-  rimReach: 0.07
-  rimPixelsPerUnit: 160
-  animated: {fileID: 0}
-  loopSteps: 10
-  picker: {fileID: 1718945473}
-  session: {fileID: 1068153025}
-  hop: 1
-  cheerHeight: 0.24
-  cheerSeconds: 1.1
-  cheerSquash: 0.12
-  cheerArms: 125
-  sparkle: {fileID: 21300000, guid: e752cc49ff5a006428d440b8dc7832ae, type: 3}
-  sparklesPerSecond: 6
-  sparkleMotion:
-    seconds: 0.6
-    startScale: 0.25
-    endScale: 0.1
-    rise: 0.25
-    spin: 90
-  fxMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
 --- !u!1 &1058929683
 GameObject:
   m_ObjectHideFlags: 0
@@ -12752,7 +13107,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76b414009a2666d4bafb6d262baf3035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.ButtonSound
-  director: {fileID: 1907229252}
+  director: {fileID: 1915820918}
   button: {fileID: 1138265499}
 --- !u!1 &1143849382
 GameObject:
@@ -12951,6 +13306,42 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2147037959}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1160530662
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1160530663}
+  m_Layer: 0
+  m_Name: BarnHub
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1160530663
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1160530662}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 421849164}
+  - {fileID: 746808625}
+  - {fileID: 473181093}
+  - {fileID: 1432630313}
+  - {fileID: 1799159722}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1171267149
 PrefabInstance:
@@ -13750,42 +14141,6 @@ MonoBehaviour:
   texts: {fileID: 11400000, guid: 15e852b6b98aaad489d45f2bb41c0591, type: 2}
   key: 7
   label: {fileID: 1232820924}
---- !u!1 &1236970115
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1236970116}
-  m_Layer: 0
-  m_Name: BarnHub
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1236970116
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1236970115}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1718945476}
-  - {fileID: 770639927}
-  - {fileID: 1695122188}
-  - {fileID: 1888857935}
-  - {fileID: 1803675167}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1238928881
 GameObject:
   m_ObjectHideFlags: 0
@@ -14077,6 +14432,98 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1252496407}
   m_CullTransparentMesh: 1
+--- !u!1 &1258260094
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1258260095}
+  - component: {fileID: 1258260096}
+  m_Layer: 0
+  m_Name: Glow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1258260095
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1258260094}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 629739062}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &1258260096
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1258260094}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 1249189723
+  m_SortingLayer: 2
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 0
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1001 &1270925225
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14586,7 +15033,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.RobotSpawner
   session: {fileID: 1068153025}
-  robotPrefab: {fileID: 2709662743224847239, guid: 2829ad0987b6b9342940917cabf95daf, type: 3}
+  robotPrefab: {fileID: 8206598299775442033, guid: 45c633758a9212b49bd36f46fa238b9d, type: 3}
   container: {fileID: 212948384}
   minX: -1.9
   maxX: 1.9
@@ -15549,84 +15996,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1419356633}
   m_CullTransparentMesh: 1
---- !u!1 &1424198068
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1424198069}
-  - component: {fileID: 1424198070}
-  m_Layer: 0
-  m_Name: Hover look (PegShelf)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1424198069
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1424198068}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 127030126}
-  m_Father: {fileID: 1803675167}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1424198070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1424198068}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8976b4460714104fb4ea86b455c892f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.MaterialsPileView
-  interaction: {fileID: 769251741}
-  spot: 2
-  pile: {fileID: 770639927}
-  glow: {fileID: 127030127}
-  glowColour: {r: 1, g: 0.85, b: 0.45, a: 1}
-  idleGlow: 0.25
-  hoverGlow: 1
-  lift: 0.04
-  pop: 0.015
-  easeSeconds: 0.12
-  ownOutline: 1
-  silhouetteShader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
-  rimSolid: -0.016
-  rimReach: 0.07
-  rimPixelsPerUnit: 160
-  animated: {fileID: 0}
-  loopSteps: 10
-  picker: {fileID: 1718945474}
-  session: {fileID: 1068153025}
-  hop: 0
-  cheerHeight: 0.24
-  cheerSeconds: 1.1
-  cheerSquash: 0.12
-  cheerArms: 125
-  sparkle: {fileID: 21300000, guid: e752cc49ff5a006428d440b8dc7832ae, type: 3}
-  sparklesPerSecond: 6
-  sparkleMotion:
-    seconds: 0.6
-    startScale: 0.25
-    endScale: 0.1
-    rise: 0.25
-    spin: 90
-  fxMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
 --- !u!1 &1427595626
 GameObject:
   m_ObjectHideFlags: 0
@@ -15882,6 +16251,123 @@ MonoBehaviour:
   flow: {fileID: 769251738}
   primary: {fileID: 1138265499}
   secondary: {fileID: 1015578927}
+--- !u!1 &1432630311
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1432630313}
+  - component: {fileID: 1432630312}
+  - component: {fileID: 1432630314}
+  m_Layer: 0
+  m_Name: Night moon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1432630312
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1432630311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f05920dcf8dbbd4f9c29ee363fbef49, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.NightMoon
+  session: {fileID: 1068153025}
+  flow: {fileID: 769251738}
+  picker: {fileID: 421849165}
+  towerChange: {fileID: 473181092}
+  director: {fileID: 519420034}
+  cam: {fileID: 519420031}
+  sky: {fileID: 11400000, guid: eaa2fabeb99691543bb73189e248fd5d, type: 2}
+  fromTop: 1.35
+  drop: 1.1
+  halfWidth: 8
+  fromSides: 1.5
+  moonRadius: 0.85
+  starReach: 0.7
+  barnHalfWidth: 2.7
+  roofHeight: 3.3
+  rattleDegrees: 2.5
+  rattleHz: 4
+  rattleEase: 0.1
+  landDegrees: 6
+  landSeconds: 0.4
+  dragThreshold: 0.1
+  holdSlip: 5
+  hintSeconds: 4
+--- !u!4 &1432630313
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1432630311}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1160530663}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1432630314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1432630311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d153847208f2244e85a8a568d69ded9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.NightMoonView
+  session: {fileID: 1068153025}
+  moon: {fileID: 1432630312}
+  moonSprite: {fileID: -472554289198395637, guid: e14a33e9830ac2842acfed8d0cf8ddbe, type: 3}
+  lockSprite: {fileID: 21300000, guid: 89ece36a66f91df4a941a0ccbb552a97, type: 3}
+  wolfSprite: {fileID: 21300000, guid: 1c319edc37a16664a9993845896047c4, type: 3}
+  heads:
+  - kind: wolfbot_basic
+    sprite: {fileID: 21300000, guid: 1c319edc37a16664a9993845896047c4, type: 3}
+  - kind: wolfbot_jumper
+    sprite: {fileID: 21300000, guid: 8f75a753aca7fad48bdd69eb836b8af9, type: 3}
+  - kind: wolfbot_plungers
+    sprite: {fileID: 21300000, guid: 12eb9b0e18740de4d809d3bdfc8bd45b, type: 3}
+  - kind: wolfbot_dish
+    sprite: {fileID: 21300000, guid: ed6e290051c2c3c448921bcad7543e52, type: 3}
+  - kind: wolfbot_pathfinder
+    sprite: {fileID: 21300000, guid: da6c84685af18e94bbebfd19a8349fe5, type: 3}
+  - kind: wolfbot_dodger
+    sprite: {fileID: 21300000, guid: 12a025caa6caa484a88bdd9229f89068, type: 3}
+  spawner: {fileID: 1317582554}
+  material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  stars: {fileID: 206832465}
+  oak: {fileID: 109101711}
+  sky: {fileID: 11400000, guid: eaa2fabeb99691543bb73189e248fd5d, type: 2}
+  hidden:
+  - {fileID: 698291723}
+  - {fileID: 1474514756}
+  starSize: 0.55
+  wolfSize: 1
+  wolfFrom: 3.7
+  groundY: -0.12
+  wolvesPerRate: 2
+  gold: {r: 1, g: 0.78, b: 0.27, a: 1}
+  pale: {r: 1, g: 0.94, b: 0.8, a: 0.6}
+  full: {r: 1, g: 0.93, b: 0.62, a: 1}
+  empty: {r: 0.46, g: 0.42, b: 0.6, a: 1}
+  sortingLayer: PopUp
+  sortingOrder: 0
 --- !u!1 &1441921410
 GameObject:
   m_ObjectHideFlags: 0
@@ -16097,6 +16583,107 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1487713167
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1487713169}
+  - component: {fileID: 1487713168}
+  m_Layer: 0
+  m_Name: Danger line
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1487713168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1487713167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
+  m_ComponentVersion: 4
+  m_LightType: 1
+  m_BlendStyleIndex: 0
+  m_Light2DProvider:
+    rid: -2
+  m_SelectionSources:
+    rid: 7878358704828449074
+  m_FalloffIntensity: 0.5
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Intensity: 1
+  m_LightVolumeIntensity: 1
+  m_LightVolumeEnabled: 0
+  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
+  m_LightCookieSprite: {fileID: 0}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 1
+  m_NormalMapQuality: 1
+  m_UseNormalMap: 0
+  m_ShadowsEnabled: 1
+  m_ShadowIntensity: 0.75
+  m_ShadowSoftness: 0.3
+  m_ShadowSoftnessFalloffIntensity: 0.5
+  m_ShadowVolumeIntensityEnabled: 0
+  m_ShadowVolumeIntensity: 0.75
+  m_LocalBounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0
+  m_PointLightOuterRadius: 1
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 0.5
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -2.3, y: -0.08, z: 0}
+  - {x: 2.3, y: -0.08, z: 0}
+  - {x: 2.3, y: 0.08, z: 0}
+  - {x: -2.3, y: 0.08, z: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7878358704828449074
+      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data:
+        m_SelectedHashCode: 1
+        m_SelectedSource:
+          rid: -2
+        m_Provider2DCache:
+          rid: -2
+--- !u!4 &1487713169
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1487713167}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 573103225}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1525921420
 GameObject:
   m_ObjectHideFlags: 0
@@ -16753,6 +17340,107 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4841322ec944e3b49a2aea6be2d13926, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.ProgressBarView
+--- !u!1 &1591101440
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1591101442}
+  - component: {fileID: 1591101441}
+  m_Layer: 0
+  m_Name: Moon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1591101441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1591101440}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
+  m_ComponentVersion: 4
+  m_LightType: 3
+  m_BlendStyleIndex: 0
+  m_Light2DProvider:
+    rid: -2
+  m_SelectionSources:
+    rid: 7878358704828449071
+  m_FalloffIntensity: 0.5
+  m_Color: {r: 0.62, g: 0.76, b: 1, a: 1}
+  m_Intensity: 2.1
+  m_LightVolumeIntensity: 1
+  m_LightVolumeEnabled: 0
+  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
+  m_LightCookieSprite: {fileID: 0}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 3.2
+  m_NormalMapQuality: 1
+  m_UseNormalMap: 0
+  m_ShadowsEnabled: 1
+  m_ShadowIntensity: 0.75
+  m_ShadowSoftness: 0.3
+  m_ShadowSoftnessFalloffIntensity: 0.5
+  m_ShadowVolumeIntensityEnabled: 0
+  m_ShadowVolumeIntensity: 0.75
+  m_LocalBounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 3
+  m_PointLightOuterRadius: 17
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 0.5
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: 0.5, z: 0}
+  - {x: -0.5, y: 0.5, z: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7878358704828449071
+      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data:
+        m_SelectedHashCode: 3
+        m_SelectedSource:
+          rid: -2
+        m_Provider2DCache:
+          rid: -2
+--- !u!4 &1591101442
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1591101440}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 573103225}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1599771211
 GameObject:
   m_ObjectHideFlags: 0
@@ -17220,6 +17908,107 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1664803141}
   m_CullTransparentMesh: 1
+--- !u!1 &1666951326
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1666951328}
+  - component: {fileID: 1666951327}
+  m_Layer: 0
+  m_Name: Actors Global Light
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1666951327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1666951326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
+  m_ComponentVersion: 4
+  m_LightType: 4
+  m_BlendStyleIndex: 0
+  m_Light2DProvider:
+    rid: -2
+  m_SelectionSources:
+    rid: 7878358704828449070
+  m_FalloffIntensity: 0.5
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Intensity: 1
+  m_LightVolumeIntensity: 1
+  m_LightVolumeEnabled: 0
+  m_ApplyToSortingLayers: 5b1f754a
+  m_LightCookieSprite: {fileID: 0}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 3
+  m_NormalMapQuality: 2
+  m_UseNormalMap: 0
+  m_ShadowsEnabled: 1
+  m_ShadowIntensity: 0.75
+  m_ShadowSoftness: 0.3
+  m_ShadowSoftnessFalloffIntensity: 0.5
+  m_ShadowVolumeIntensityEnabled: 0
+  m_ShadowVolumeIntensity: 0.75
+  m_LocalBounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0
+  m_PointLightOuterRadius: 1
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 0.5
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: 0.5, z: 0}
+  - {x: -0.5, y: 0.5, z: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7878358704828449070
+      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data:
+        m_SelectedHashCode: 4
+        m_SelectedSource:
+          rid: -2
+        m_Provider2DCache:
+          rid: -2
+--- !u!4 &1666951328
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1666951326}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 573103225}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1674376666
 GameObject:
   m_ObjectHideFlags: 0
@@ -17295,7 +18084,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1674376666}
   m_CullTransparentMesh: 1
---- !u!1 &1695122186
+--- !u!1 &1706709454
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -17303,52 +18092,28 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1695122188}
-  - component: {fileID: 1695122187}
+  - component: {fileID: 1706709455}
   m_Layer: 0
-  m_Name: Tower change
+  m_Name: Swings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1695122187
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1695122186}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94763eed18bb56142b74cde803b099b1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.TowerChange
-  tower: {fileID: 1064185512}
-  roofLift: 0.45
-  liftSeconds: 0.2
-  floorSeconds: 0.4
-  floorStagger: 0.14
-  slideDistance: 15
-  landSeconds: 0.16
-  widthSeconds: 0.15
-  wobbleDegrees: 2
-  wobbleSeconds: 0.4
-  wobbleHz: 6
---- !u!4 &1695122188
+--- !u!4 &1706709455
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1695122186}
+  m_GameObject: {fileID: 1706709454}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1236970116}
+  m_Father: {fileID: 551151646}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1709816948
 GameObject:
@@ -17442,83 +18207,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1 &1718945472
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1718945476}
-  - component: {fileID: 1718945475}
-  - component: {fileID: 1718945474}
-  - component: {fileID: 1718945473}
-  m_Layer: 0
-  m_Name: Pickers
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1718945473
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1718945472}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 314df7ec107031843a24a2318cf26234, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.WeaponPicker
-  session: {fileID: 1068153025}
-  flow: {fileID: 769251738}
-  lockedSacks: 0
---- !u!114 &1718945474
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1718945472}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c1f10e209acb8a640b30f74d2b4d3c10, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.PegPicker
-  session: {fileID: 1068153025}
-  flow: {fileID: 769251738}
---- !u!114 &1718945475
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1718945472}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4890b2643df19874d8afc4f55686e655, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.NightMapPicker
-  session: {fileID: 1068153025}
-  flow: {fileID: 769251738}
---- !u!4 &1718945476
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1718945472}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1236970116}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1730300273
 GameObject:
   m_ObjectHideFlags: 0
@@ -17577,7 +18265,7 @@ MonoBehaviour:
   sample: {fileID: 1202990311}
   plank: {fileID: 585025110}
   plankText: {fileID: 1543971100}
-  wolfSprite: {fileID: 6569002576859948067, guid: c001e6b5395cc184da606c3210752ea3, type: 3}
+  wolfSprite: {fileID: 21300000, guid: 1c319edc37a16664a9993845896047c4, type: 3}
   cream: {r: 0.953, g: 0.925, b: 0.875, a: 1}
   ahead: {r: 0.72, g: 0.69, b: 0.77, a: 1}
   better: {r: 1, g: 0.85, b: 0.42, a: 1}
@@ -18189,107 +18877,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1753786339}
   m_CullTransparentMesh: 1
---- !u!1 &1758155349
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1758155351}
-  - component: {fileID: 1758155350}
-  m_Layer: 0
-  m_Name: Danger line
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1758155350
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1758155349}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
-  m_ComponentVersion: 4
-  m_LightType: 1
-  m_BlendStyleIndex: 0
-  m_Light2DProvider:
-    rid: -2
-  m_SelectionSources:
-    rid: 7878358704828449052
-  m_FalloffIntensity: 0.5
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 1
-  m_LightVolumeIntensity: 1
-  m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
-  m_LightCookieSprite: {fileID: 0}
-  m_DeprecatedPointLightCookieSprite: {fileID: 0}
-  m_LightOrder: 0
-  m_AlphaBlendOnOverlap: 0
-  m_OverlapOperation: 0
-  m_NormalMapDistance: 1
-  m_NormalMapQuality: 1
-  m_UseNormalMap: 0
-  m_ShadowsEnabled: 1
-  m_ShadowIntensity: 0.75
-  m_ShadowSoftness: 0.3
-  m_ShadowSoftnessFalloffIntensity: 0.5
-  m_ShadowVolumeIntensityEnabled: 0
-  m_ShadowVolumeIntensity: 0.75
-  m_LocalBounds:
-    m_Center: {x: -0.00024998188, y: -0.000100016594, z: 0}
-    m_Extent: {x: 2.8003502, y: 0.5808, z: 0}
-  m_PointLightInnerAngle: 360
-  m_PointLightOuterAngle: 360
-  m_PointLightInnerRadius: 0
-  m_PointLightOuterRadius: 1
-  m_ShapeLightParametricSides: 5
-  m_ShapeLightParametricAngleOffset: 0
-  m_ShapeLightParametricRadius: 1
-  m_ShapeLightFalloffSize: 0.5
-  m_ShapeLightFalloffOffset: {x: 0, y: 0}
-  m_ShapePath:
-  - {x: -2.3, y: -0.08, z: 0}
-  - {x: 2.3, y: -0.08, z: 0}
-  - {x: 2.3, y: 0.08, z: 0}
-  - {x: -2.3, y: 0.08, z: 0}
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 7878358704828449052
-      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
-      data:
-        m_SelectedHashCode: 1
-        m_SelectedSource:
-          rid: -2
-        m_Provider2DCache:
-          rid: -2
---- !u!4 &1758155351
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1758155349}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 336102183}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1762955892
 GameObject:
   m_ObjectHideFlags: 0
@@ -19027,7 +19614,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1795931994}
   m_CullTransparentMesh: 1
---- !u!1 &1803675166
+--- !u!1 &1799159721
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -19035,7 +19622,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1803675167}
+  - component: {fileID: 1799159722}
   m_Layer: 0
   m_Name: Hover looks
   m_TagString: Untagged
@@ -19043,23 +19630,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1803675167
+--- !u!4 &1799159722
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1803675166}
+  m_GameObject: {fileID: 1799159721}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1424198069}
-  - {fileID: 1058308988}
-  - {fileID: 1881432276}
-  m_Father: {fileID: 1236970116}
+  - {fileID: 914492741}
+  - {fileID: 803100603}
+  - {fileID: 629739062}
+  m_Father: {fileID: 1160530663}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1809662528
 GameObject:
@@ -19944,84 +20531,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1877444134}
   m_CullTransparentMesh: 1
---- !u!1 &1881432275
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1881432276}
-  - component: {fileID: 1881432277}
-  m_Layer: 0
-  m_Name: Hover look (Pig)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1881432276
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1881432275}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 213291278}
-  m_Father: {fileID: 1803675167}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1881432277
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1881432275}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8976b4460714104fb4ea86b455c892f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.MaterialsPileView
-  interaction: {fileID: 769251741}
-  spot: 4
-  pile: {fileID: 1527724724}
-  glow: {fileID: 213291279}
-  glowColour: {r: 1, g: 0.85, b: 0.45, a: 1}
-  idleGlow: 0.25
-  hoverGlow: 1
-  lift: 0.04
-  pop: 0.04
-  easeSeconds: 0.12
-  ownOutline: 1
-  silhouetteShader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
-  rimSolid: -0.016
-  rimReach: 0.07
-  rimPixelsPerUnit: 160
-  animated: {fileID: 1527724725}
-  loopSteps: 10
-  picker: {fileID: 1718945475}
-  session: {fileID: 1068153025}
-  hop: 1
-  cheerHeight: 0.24
-  cheerSeconds: 1.1
-  cheerSquash: 0.12
-  cheerArms: 125
-  sparkle: {fileID: 21300000, guid: e752cc49ff5a006428d440b8dc7832ae, type: 3}
-  sparklesPerSecond: 6
-  sparkleMotion:
-    seconds: 0.6
-    startScale: 0.25
-    endScale: 0.1
-    rise: 0.25
-    spin: 90
-  fxMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
 --- !u!1 &1887168891
 GameObject:
   m_ObjectHideFlags: 0
@@ -20133,108 +20642,6 @@ MonoBehaviour:
   flow: {fileID: 769251738}
   openRenderer: {fileID: 1709816950}
   closedRenderer: {fileID: 1106030763}
---- !u!1 &1888857934
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1888857935}
-  - component: {fileID: 1888857937}
-  - component: {fileID: 1888857936}
-  m_Layer: 0
-  m_Name: Night moon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1888857935
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1888857934}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1236970116}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1888857936
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1888857934}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8d153847208f2244e85a8a568d69ded9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.NightMoonView
-  session: {fileID: 1068153025}
-  moon: {fileID: 1888857937}
-  moonSprite: {fileID: -472554289198395637, guid: e14a33e9830ac2842acfed8d0cf8ddbe, type: 3}
-  lockSprite: {fileID: 21300000, guid: 89ece36a66f91df4a941a0ccbb552a97, type: 3}
-  wolfSprite: {fileID: 6569002576859948067, guid: c001e6b5395cc184da606c3210752ea3, type: 3}
-  material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
-  stars: {fileID: 206832465}
-  sky: {fileID: 11400000, guid: eaa2fabeb99691543bb73189e248fd5d, type: 2}
-  hidden:
-  - {fileID: 698291723}
-  - {fileID: 1474514756}
-  starSize: 0.55
-  wolfSize: 1
-  wolfFrom: 3.7
-  groundY: -0.12
-  wolvesPerRate: 2
-  gold: {r: 1, g: 0.78, b: 0.27, a: 1}
-  pale: {r: 1, g: 0.94, b: 0.8, a: 0.6}
-  full: {r: 1, g: 0.93, b: 0.62, a: 1}
-  empty: {r: 0.46, g: 0.42, b: 0.6, a: 1}
-  sortingLayer: PopUp
-  sortingOrder: 0
---- !u!114 &1888857937
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1888857934}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f05920dcf8dbbd4f9c29ee363fbef49, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Simulation::Piglings.Simulation.NightMoon
-  session: {fileID: 1068153025}
-  flow: {fileID: 769251738}
-  picker: {fileID: 1718945475}
-  towerChange: {fileID: 1695122187}
-  director: {fileID: 519420034}
-  cam: {fileID: 519420031}
-  sky: {fileID: 11400000, guid: eaa2fabeb99691543bb73189e248fd5d, type: 2}
-  fromTop: 1.35
-  drop: 1.1
-  halfWidth: 8
-  fromSides: 1.5
-  moonRadius: 0.85
-  starReach: 0.7
-  barnHalfWidth: 2.7
-  roofHeight: 3.3
-  rattleDegrees: 2.5
-  rattleHz: 4
-  rattleEase: 0.1
-  landDegrees: 6
-  landSeconds: 0.4
-  dragThreshold: 0.1
-  holdSlip: 5
-  hintSeconds: 4
 --- !u!4 &1889440973 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2584564580066981920, guid: 76a5897965cc93f488af54ee35c9aed1, type: 3}
@@ -20574,153 +20981,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1903027351}
   m_CullTransparentMesh: 1
---- !u!1 &1905903758
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1905903759}
-  - component: {fileID: 1905903760}
-  m_Layer: 0
-  m_Name: Glow
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1905903759
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1905903758}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1058308988}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &1905903760
-SpriteRenderer:
-  serializedVersion: 3
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1905903758}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 9
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
-  m_SpriteSortPoint: 0
-  m_BlendShapeWeights: []
---- !u!1 &1907229251
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1907229253}
-  - component: {fileID: 1907229252}
-  m_Layer: 0
-  m_Name: Audio
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1907229252
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1907229251}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d487b663635057e48b5321948cc17aef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.AudioDirector
-  session: {fileID: 1068153025}
-  definition: {fileID: 11400000, guid: 8a62ee3bc08cc7e41a4160e224f768a1, type: 2}
-  flow: {fileID: 769251738}
-  comboDefinition: {fileID: 11400000, guid: d0cf5070b5f36414c98792e5017b2b4e, type: 2}
-  listenerCamera: {fileID: 519420031}
-  barn: {fileID: 769251741}
-  pegThrower: {fileID: 1599771212}
-  slicePicker: {fileID: 769251740}
-  spawner: {fileID: 1317582554}
-  roof: {fileID: 2147037962}
-  logImpacts: 0
---- !u!4 &1907229253
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1907229251}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1913615249
 GameObject:
   m_ObjectHideFlags: 0
@@ -20858,6 +21118,64 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1913615249}
   m_CullTransparentMesh: 1
+--- !u!1 &1915820917
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1915820919}
+  - component: {fileID: 1915820918}
+  m_Layer: 0
+  m_Name: Audio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1915820918
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1915820917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d487b663635057e48b5321948cc17aef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.AudioDirector
+  session: {fileID: 1068153025}
+  definition: {fileID: 11400000, guid: 8a62ee3bc08cc7e41a4160e224f768a1, type: 2}
+  flow: {fileID: 769251738}
+  comboDefinition: {fileID: 11400000, guid: d0cf5070b5f36414c98792e5017b2b4e, type: 2}
+  listenerCamera: {fileID: 519420031}
+  barn: {fileID: 769251741}
+  pegThrower: {fileID: 1599771212}
+  slicePicker: {fileID: 769251740}
+  oak: {fileID: 109101711}
+  hill: {fileID: 1853456412}
+  pegPicker: {fileID: 421849163}
+  spawner: {fileID: 1317582554}
+  roof: {fileID: 2147037962}
+  logImpacts: 0
+--- !u!4 &1915820919
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1915820917}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1917816285
 GameObject:
   m_ObjectHideFlags: 0
@@ -21389,7 +21707,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1945349047}
   m_CullTransparentMesh: 1
---- !u!1 &1949897597
+--- !u!1 &1957803518
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -21397,99 +21715,90 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1949897599}
-  - component: {fileID: 1949897598}
+  - component: {fileID: 1957803519}
+  - component: {fileID: 1957803520}
   m_Layer: 0
-  m_Name: Yard fire
+  m_Name: Glow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1949897598
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1949897597}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
-  m_ComponentVersion: 4
-  m_LightType: 3
-  m_BlendStyleIndex: 0
-  m_Light2DProvider:
-    rid: -2
-  m_SelectionSources:
-    rid: 7878358704828449051
-  m_FalloffIntensity: 0.5
-  m_Color: {r: 1, g: 0.62, b: 0.34, a: 1}
-  m_Intensity: 1
-  m_LightVolumeIntensity: 1
-  m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
-  m_LightCookieSprite: {fileID: 0}
-  m_DeprecatedPointLightCookieSprite: {fileID: 0}
-  m_LightOrder: 0
-  m_AlphaBlendOnOverlap: 0
-  m_OverlapOperation: 0
-  m_NormalMapDistance: 2.6
-  m_NormalMapQuality: 1
-  m_UseNormalMap: 0
-  m_ShadowsEnabled: 1
-  m_ShadowIntensity: 0.75
-  m_ShadowSoftness: 0.3
-  m_ShadowSoftnessFalloffIntensity: 0.5
-  m_ShadowVolumeIntensityEnabled: 0
-  m_ShadowVolumeIntensity: 0.75
-  m_LocalBounds:
-    m_Center: {x: 0, y: -0.00000011920929, z: 0}
-    m_Extent: {x: 0.9985302, y: 0.99853027, z: 0}
-  m_PointLightInnerAngle: 360
-  m_PointLightOuterAngle: 360
-  m_PointLightInnerRadius: 0.5
-  m_PointLightOuterRadius: 6.5
-  m_ShapeLightParametricSides: 5
-  m_ShapeLightParametricAngleOffset: 0
-  m_ShapeLightParametricRadius: 1
-  m_ShapeLightFalloffSize: 0.5
-  m_ShapeLightFalloffOffset: {x: 0, y: 0}
-  m_ShapePath:
-  - {x: -0.5, y: -0.5, z: 0}
-  - {x: 0.5, y: -0.5, z: 0}
-  - {x: 0.5, y: 0.5, z: 0}
-  - {x: -0.5, y: 0.5, z: 0}
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 7878358704828449051
-      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
-      data:
-        m_SelectedHashCode: 3
-        m_SelectedSource:
-          rid: -2
-        m_Provider2DCache:
-          rid: -2
---- !u!4 &1949897599
+--- !u!4 &1957803519
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1949897597}
+  m_GameObject: {fileID: 1957803518}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 336102183}
+  m_Father: {fileID: 914492741}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &1957803520
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1957803518}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 0
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &1959402899
 GameObject:
   m_ObjectHideFlags: 0
@@ -21549,7 +21858,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: BEST TONIGHT
+  m_text: Best throw
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 94b8e9d5537e2134a8d41eeb32ae1f02, type: 2}
   m_sharedMaterial: {fileID: 7842427624397713170, guid: 94b8e9d5537e2134a8d41eeb32ae1f02, type: 2}
@@ -23664,7 +23973,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Piglings.Presentation::Piglings.Presentation.WolfHeapView
   session: {fileID: 1068153025}
   flow: {fileID: 769251738}
-  wolfSprite: {fileID: 6569002576859948067, guid: c001e6b5395cc184da606c3210752ea3, type: 3}
+  wolfSprite: {fileID: 21300000, guid: fdefe6181f2b6ef4f8a5344611a2f9f8, type: 3}
   material: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   fromBarn: 4.6
   groundY: -0.05
@@ -24132,6 +24441,107 @@ MonoBehaviour:
   note: {fileID: 0}
   bar: {fileID: 0}
   badge: {fileID: 0}
+--- !u!1 &2146478342
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2146478344}
+  - component: {fileID: 2146478343}
+  m_Layer: 0
+  m_Name: Yard fire
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2146478343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2146478342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
+  m_ComponentVersion: 4
+  m_LightType: 3
+  m_BlendStyleIndex: 0
+  m_Light2DProvider:
+    rid: -2
+  m_SelectionSources:
+    rid: 7878358704828449073
+  m_FalloffIntensity: 0.5
+  m_Color: {r: 1, g: 0.62, b: 0.34, a: 1}
+  m_Intensity: 1
+  m_LightVolumeIntensity: 1
+  m_LightVolumeEnabled: 0
+  m_ApplyToSortingLayers: 000000001f49e3555b1f754a6b891667
+  m_LightCookieSprite: {fileID: 0}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 2.6
+  m_NormalMapQuality: 1
+  m_UseNormalMap: 0
+  m_ShadowsEnabled: 1
+  m_ShadowIntensity: 0.75
+  m_ShadowSoftness: 0.3
+  m_ShadowSoftnessFalloffIntensity: 0.5
+  m_ShadowVolumeIntensityEnabled: 0
+  m_ShadowVolumeIntensity: 0.75
+  m_LocalBounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0.5
+  m_PointLightOuterRadius: 6.5
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 0.5
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: 0.5, z: 0}
+  - {x: -0.5, y: 0.5, z: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7878358704828449073
+      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data:
+        m_SelectedHashCode: 3
+        m_SelectedSource:
+          rid: -2
+        m_Provider2DCache:
+          rid: -2
+--- !u!4 &2146478344
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2146478342}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 573103225}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2147037958
 GameObject:
   m_ObjectHideFlags: 0
@@ -24528,6 +24938,9 @@ SceneRoots:
   - {fileID: 69506328}
   - {fileID: 337056215}
   - {fileID: 1853456413}
-  - {fileID: 336102183}
-  - {fileID: 1236970116}
-  - {fileID: 1907229253}
+  - {fileID: 573103225}
+  - {fileID: 1160530663}
+  - {fileID: 1915820919}
+  - {fileID: 109101713}
+  - {fileID: 181253586}
+  - {fileID: 551151646}

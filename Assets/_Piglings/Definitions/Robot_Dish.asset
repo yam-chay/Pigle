@@ -45,6 +45,7 @@ MonoBehaviour:
     - rid: 7878358704828449010
       type: {class: DishTrick, ns: Piglings.Definitions, asm: Piglings.Definitions}
       data:
+        numbersRound: 0
         hears: 0.95
         listenSeconds: 0.35
         sideSpeed: 0.35
