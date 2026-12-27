@@ -258,6 +258,9 @@ namespace Piglings.Presentation
                     else if (def.Settings is BombEffect bomb) s.BaseColor *= bomb.spentTint;
                 }
             }
+            // Plain holds and Plain pegs only (#183, to try): the special ones and the wolfbots stand out more.
+            var plain = state.IsEmpty ? null : session.FindPeg(state.PegId);
+            if (state.IsEmpty || (plain != null && plain.Effect == PegEffect.Plain)) s.BaseColor *= session.Visuals.PlainPegTint;
             s.Body.color = s.BaseColor;
             s.Peg.color = s.BaseColor;
             s.Level.sprite = state.Level >= 3 ? level3Overlay : state.Level == 2 ? level2Overlay : null;

@@ -35,7 +35,7 @@ namespace Piglings.Definitions
         [Tooltip("More weapons to choose from at the stone pile (#149). A trial: they are all owned from the start; which dawn gives which comes later.")]
         [SerializeField] private List<ThrowableDefinition> moreWeapons = new List<ThrowableDefinition>();
         [Tooltip("Peg throws every hour's placement round gives, before any type's follow-ups (those come from its copies). " +
-                 "(Future: a skill-tree node adds +1.)")]
+                 "The oak's SECOND and THIRD PEG come on top.")]
         [SerializeField, Min(0)] private int pegThrowsPerRound = 1;
 
         [Tooltip("How many peg types fit on the shelf for one night (#107): the player picks them on the barn's pegboard, from " +
@@ -45,6 +45,10 @@ namespace Piglings.Definitions
 
         [Tooltip("A taller tower is also wider (#129). Its own On switch turns it off. Empty = the narrow barn.")]
         [SerializeField] private WideBarnDefinition wideBarn;
+
+        [Tooltip("The pig's skill tree (#164). Each night won for the first time is an apple to hang on it. Empty = no oak.")]
+        [SerializeField] private OakDefinition oak;
+        public OakDefinition Oak => oak;
 
         /// <summary>A kind of wolfbot that leads no night, and whether it comes at all.</summary>
         [System.Serializable]

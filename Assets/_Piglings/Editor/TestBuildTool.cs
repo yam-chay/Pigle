@@ -12,8 +12,8 @@ namespace Piglings.EditorTools
     /// Everything the second test build needs in the editor, in one click, so nothing is set by hand:
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
-    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), runs the
-    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
+    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), makes the oak's assets (#164), runs the
+    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147), oak's screen (#164), tooltip (#162) and audio scene tools, corrects the texts of #181, sets up the picture fixes and the plain wolfbot (#183), and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
     internal static class TestBuildTool
@@ -35,6 +35,7 @@ namespace Piglings.EditorTools
             problems += BaselineTool.SetUp();    // the nights' goals and a slower pile (#160); numbers tuned by hand stay
             problems += WolfbotKindsTool.SetUp();   // the special kinds, and who leads which night (#163, #173)
             problems += WaveNightTool.SetUp();      // night 9 one by one again, and a faster climb on tall barns (#167); after the goals and the kinds
+            problems += OakTool.SetUp();            // the oak: its tree and its abilities' numbers (#164); what is there stays
             AssetDatabase.SaveAssets();
 
             // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.
@@ -44,7 +45,9 @@ namespace Piglings.EditorTools
             if (!NightLoopTool.SetUp()) problems++;    // no buttons: the cord, the arrow, the sign (#148)
             if (!NightEndTool.SetUp()) problems++;     // the dawn's sun and the night's summary (#154)
             AudioTools.CreateAsset();    // Reset Tuning needs the asset; one that's already there stays
+            bool newBalance = AudioTools.HasNewBalance();   // chosen in Piglings ▸ Audio ▸ 5 (#182): the reset would undo it
             AudioTools.ResetTuning();
+            if (newBalance) AudioTools.TryNewBalance();
             AudioTools.BuildScene();
             problems += Lines();
             problems += BarnFillsTool.SetUp();   // the night's picture, filled (#168); after the board, the stars and the landing line
@@ -52,6 +55,12 @@ namespace Piglings.EditorTools
             problems += MaterialsTool.SetUp();   // the materials heap, the stones' new art and their pile (#147); after the board's pictures
             problems += HoistTool.SetUp();       // the wall choice's hoist and its slices (#153)
             problems += StoneChoiceTool.SetUp(); // choosing the stones, and gravel's own drawings (#159); after the picker, the rug and the stones' art
+            problems += OakScreenTool.SetUp();   // the oak on the night map (#164); after its assets, the loop's parts and the audio
+            problems += TipsTool.SetUp();        // the little wooden tags and the TIPS sign (#162); after everything they point at
+            AudioTools.LinkLate();       // the hill, the shelf and the oak are there by now (#182)
+            problems += UiFixTool.SetUp();       // round 1 of the text and board fixes (#181); after the board, the sign and the tags are there
+            problems += VisualFixesTool.SetUp();     // the big sun, the real wolfbots' heads, mipmaps, atlases (#183); after the tools that give the old pictures
+            PlainWolfbotTool.SetUp();    // the wolfbot without skinning (#183): it checks itself, and stays off if a part would move
             UiWordingTool.Apply();       // before the font: the words decide which letters it needs
             // Last: it dresses every text there is by now, the ones the tools above made too.
             if (!GameFontTool.SetEverywhere()) problems++;
@@ -79,7 +88,8 @@ namespace Piglings.EditorTools
         private static int Missing(string what) { Debug.LogError("test build: missing " + what); return 1; }
 
         // Long, and a few hundredths of a second late is fine: compressed in memory, or they would take a third of the sound's budget.
-        private static readonly string[] LongCues = { "nightAmbience", "nightWon", "nightLost", "dawnReached", "postRunAppear", "bigComboBoom", "hourReached", "breach", "comboMilestone" };
+        private static readonly string[] LongCues = { "nightAmbience", "nightWon", "nightLost", "dawnReached", "postRunAppear", "bigComboBoom", "hourReached", "breach", "comboMilestone",
+                                                      "wolfHowls", "treeDrop", "wallBurns", "thiefCaught", "wolfThrowsRemote" };
 
         // Short sounds: mono, decompressed (the Long Cues stay compressed). Music: stereo, compressed in memory (the browser's budget, Docs/Audio).
         private static int Sounds()
@@ -87,8 +97,12 @@ namespace Piglings.EditorTools
             if (!AssetDatabase.IsValidFolder(Sound)) return Missing(Sound);
             var names = AssetDatabase.FindAssets("t:AudioClip", new[] { Sound }).Select(AssetDatabase.GUIDToAssetPath).ToList();
             int problems = 0;
-            foreach (var needed in new[] { "nightMusic_01", "nightMusic_02", "dayMusic_01", "pegBonus_01", "pegGravity_01", "uiOpen_01", "uiBack_01", "nightTension_01", "nightTension_02", "highDrop_01" })
+            foreach (var needed in new[] { "nightMusic_01", "nightMusic_02", "dayMusic_01", "pegBonus_01", "pegGravity_01", "uiOpen_01", "uiBack_01", "nightTension_01", "nightTension_02", "highDrop_01",
+                                             // Yam's choices for the slots (#182)
+                                             "wolfPress_05", "treeDrop_05", "wolfThrowsRemote_03", "plungerOff_03", "jumperCrouch_03", "jumperLeap_03", "wallBurns_03", "wallSplinters_03", "wallBricks_03",
+                                             "landslide_03", "thiefCaught_03", "oakHung_05" })
                 if (!names.Any(p => System.IO.Path.GetFileNameWithoutExtension(p) == needed)) problems += Missing($"the sound {needed} in {Sound}");
+            bool raises = AudioTools.ImportRaisesMono(names);
             foreach (var path in names)
             {
                 bool music = path.Contains("/Music/");
@@ -100,10 +114,13 @@ namespace Piglings.EditorTools
                 string file = System.IO.Path.GetFileName(path);
                 bool keepRate = music || file.StartsWith("pegBonus_") || file.StartsWith("pegRecharged_");   // coins and the hiss need their highs
                 var rate = keepRate ? AudioSampleRateSetting.PreserveSampleRate : AudioSampleRateSetting.OverrideSampleRate;
-                bool right = importer.forceToMono == !music && s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis
+                // A mono file needs no mixing down, and must keep its level (#182). One that is on already and does no harm stays, to save the import.
+                bool isMono = !music && AudioTools.TryReadWav(path, out int channels, out _) && channels == 1;
+                bool toMono = !music && (!isMono || (importer.forceToMono && !raises));
+                bool right = importer.forceToMono == toMono && s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis
                              && Mathf.Approximately(s.quality, quality) && s.sampleRateSetting == rate && (keepRate || s.sampleRateOverride == 22050) && s.preloadAudioData;
                 if (right) continue;
-                importer.forceToMono = !music;
+                importer.forceToMono = toMono;
                 s.loadType = load; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = quality;
                 s.sampleRateSetting = rate; s.sampleRateOverride = 22050; s.preloadAudioData = true;
                 importer.defaultSampleSettings = s;

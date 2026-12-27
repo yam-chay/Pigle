@@ -133,14 +133,12 @@ namespace Piglings.Definitions
         [Header("Combo flash (Yam's director, 2026-12-22: a flash of light at 5 and 10 wolves in a row)")]
         [Tooltip("A quick warm flash of the world light when one chain reaches a milestone count of knocked-loose wolfbots. Night only.")]
         [SerializeField] private bool comboFlashOn = true;
-        [Tooltip("Robots knocked loose in ONE chain. The flash plays once, when the chain closes: below the first milestone " +
-                 "nothing, at the first a gentle flash, rising to the big one at the last (#110). Same count the chain popups use; " +
-                 "the big combo freeze (ThrowController) still reads these mid-chain.")]
+        [Tooltip("The scale the looks below were tuned on, in wolfbots of ONE chain: at the first a gentle flash, rising to the big one at the last " +
+                 "(#110). WHEN it plays is the night's to say (#185, Visuals ▸ How big is a big chain): a good chain plays as the first number here, " +
+                 "a big one as the last. So these two only shape the way between, and how much is left to grow past it.")]
         [SerializeField] private int[] comboMilestones = { 5, 10 };
         [Tooltip("Strength of each milestone's flash, 0..1 of the boosts below (same order as Combo Milestones; missing = 1).")]
         [SerializeField] private float[] comboTierStrength = { 0.5f, 1f };
-        [Tooltip("Past the last milestone, the last flash again every this many more (15, 20…). 0 = never.")]
-        [SerializeField, Min(0)] private int comboRepeatEvery = 5;
         [SerializeField] private Color comboFlashColour = new Color(1f, 0.86f, 0.62f);
         [Tooltip("Added to the WORLD light's intensity at full strength. The actors' light is never flashed, so the wolfbots keep their contrast.")]
         [SerializeField, Min(0f)] private float comboWorldBoost = 0.45f;
@@ -408,7 +406,6 @@ namespace Piglings.Definitions
         public float DangerLineFalloff => dangerLineFalloff;
         public bool ComboFlashOn => comboFlashOn;
         public int[] ComboMilestones => comboMilestones;
-        public int ComboRepeatEvery => comboRepeatEvery;
         // These lists run from the first milestone (first entry) to the top one (last entry), however many milestones there are.
         public float[] ComboTierStrength => comboTierStrength;
         public Color ComboFlashColour => comboFlashColour;

@@ -55,11 +55,13 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/FountainMath.cs" />
     <!-- And the big combo's freeze (#92): its milestone rule (shared with the flash) and its timing. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ComboMilestones.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/Numbers.cs" /><!-- a multiplier as it is printed (#185) -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ComboFreeze.cs" />
     <!-- And the audio's numbers (#109): strength → volume / pitch, the capped chain rise, variations, the voice limiter. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/AudioMath.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/MusicDecks.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/MixTiers.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/Headroom.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/LineTension.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/AudioVoiceLimiter.cs" />
     <!-- And the barn hub (#107 / #108): the tower turning into another night's, and the even glow round any outline. -->
@@ -76,6 +78,14 @@
     <!-- And the wide barn (#129): how wide, and where its holds and roof go. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/BarnWidth.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/ClimbByFloors.cs" /><!-- the climb by the barn's floors (#167) -->
+    <Compile Include="../../Assets/_Piglings/Editor/OakTable.cs" /><!-- the oak's starting tree (#164) -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakStage.cs" /><!-- and its screen: places, springs, apples, demos, the picture -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakShape.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakPlay.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakSheet.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakBrush.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakDemo.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakPicture.cs" />
     <Compile Include="../../Assets/_Piglings/Editor/BaselineTable.cs" /><!-- the balance baseline's numbers (#160) -->
     <!-- And the peg drum and the moon (#125): who hangs where, the roll, the shelf's places, the moon's way. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumLayout.cs" />
@@ -97,6 +107,11 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/LoopShapes.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/NightRanking.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/BoardPlace.cs" />
+    <!-- And the little wooden tags (#162): when one comes, where it hangs, its words. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/TipClock.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/TipPlace.cs" />
+    <Compile Include="../../Assets/_Piglings/Editor/TipTable.cs" />
+    <Compile Include="../../Assets/_Piglings/Editor/UiFixTable.cs" /><!-- the corrected words (#181) -->
     <!-- And the wolf's hill (#170): where it all stands, how he moves, what he makes of the night. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/HillPlaces.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/WolfMood.cs" />
@@ -105,6 +120,7 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfActor.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfMind.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfbotWalk.cs" /><!-- and his wolfbots on the path -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/HillTreeMoves.cs" /><!-- and his tree's arms -->
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfRig.cs" />
   </ItemGroup>
   <ItemGroup>

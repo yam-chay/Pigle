@@ -6,6 +6,8 @@ are the code defaults. The new fields aren't in the UI Texts asset yet, so Unity
 loads the asset — no asset edit is needed for them to show (#112: only open the asset and save it, so they're written in).
 Reused keys show what the asset already says (marked "asset").
 
+**Since #181** the panels' texts are gone from the code (nothing had read them since #125 and #159): `nightMap…`, `reward…`, `picker…`, `pegPickerPick`, `pegPlaceEmpty`, `pegShelfFull`, `pegLastOne`. The rows stay here as a record.
+
 | Key | Default | Where |
 |---|---|---|
 | `labelNightMapTitle` | `THE NIGHTS` | night map title |

@@ -15,7 +15,7 @@ namespace Piglings.Presentation
     {
         [SerializeField] private NightSession session;
         [SerializeField] private NightFlow flow;
-        [SerializeField] private Sprite wolfSprite;     // icon_wolf
+        [SerializeField] private Sprite wolfSprite;     // head_down
         [Tooltip("Sprite-Unlit-Default. Empty = the default.")]
         [SerializeField] private Material material;
 
@@ -81,6 +81,13 @@ namespace Piglings.Presentation
             float stands = 1f - Mathf.Clamp01(flow.SummaryShown * 2f);
             _sign.gameObject.SetActive(up > 0f && stands > 0f && flow.State != FlowState.Descending);
             _sign.localScale = new Vector3(1f, (up + 0.12f * Mathf.Sin(up * Mathf.PI)) * stands, 1f);
+        }
+
+        /// <summary>The heap and its sign (world), once it has fallen: for its tag (#162).</summary>
+        public bool TryBounds(out Bounds bounds)
+        {
+            bounds = default;
+            return _root != null && _root.gameObject.activeSelf && _seconds > from + _heap.Count * apart + dropSeconds && BarnBounds.TryOf(_root, out bounds);
         }
 
         private void Make()

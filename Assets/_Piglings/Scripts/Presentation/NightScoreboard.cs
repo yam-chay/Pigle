@@ -9,7 +9,8 @@ namespace Piglings.Presentation
     /// <summary>
     /// The night's board: a ladder of hours (#139, Yam's pick), left of the barn. Hour 1 is at the foot and dawn, the sun, at the top.
     ///  - The hour being played is the tall rung: its name and multiplier, how much is left to the next hour, and what the next hour gives.
-    ///  - The hours ahead show their target and multiplier; the ones passed are gold.
+    ///  - The hours ahead show what each of them takes, by itself, and its multiplier; the ones passed are gold. One unit on the whole ladder (#181):
+    ///    the big number is what is left of the played hour, and the rung over it is what the next one will ask for.
     ///  - Under the ladder: the best throw tonight.
     ///  - Dawn: the last bar fills up, then the sun has its moment (LadderSun) and the tall rung says dawn, with the night's score.
     ///  - After the night the ladder is its result (#148): the score at the top, every hour with its best throw, the night's best throw and longest
@@ -136,6 +137,21 @@ namespace Piglings.Presentation
             Build();
             ShowBest();
         }
+
+        // ---------- what a tag points at (#162) ----------
+
+        /// <summary>The played hour: its name, what is left, what the next one gives. Only while the night runs and nothing on the board turns.</summary>
+        public bool Reads => _rungs.Count > 0 && _result <= 0f && !_clock.Turning && !_clock.Dawn && (now == null || now.alpha > 0.99f);
+        public RectTransform HourPlace => hourText != null ? hourText.rectTransform : null;
+        public RectTransform LeftPlace => leftText != null ? leftText.rectTransform : null;
+        public RectTransform GiftsPlace => gifts != null && gifts.activeInHierarchy ? (RectTransform)gifts.transform : null;
+        public RectTransform DawnPlace => topText != null ? topText.rectTransform : null;
+        public RectTransform DawnGiftPlace => dawnGift != null && dawnGift.enabled ? dawnGift.rectTransform : null;
+        public RectTransform BestLabelPlace => bestLabel != null ? bestLabel.rectTransform : null;
+        public RectTransform BestPlace => bestText != null ? bestText.rectTransform : null;
+        public int Hours => _rungs.Count;
+        /// <summary>The rung of an hour, counted from 1.</summary>
+        public RectTransform RungOf(int hour) => _rungs[hour - 1].Rect;
 
         // Until the sun has had its time (the bars before it included).
         private bool DawnPlaying() => session.ThresholdCount > 0 && !(_clock.Dawn && _clock.DawnSeconds >= dawnHoldSeconds);
@@ -279,7 +295,7 @@ namespace Piglings.Presentation
                 for (int i = 1; i <= _rungs.Count && !result; i++)
                 {
                     bool on = i == hour, passed = i < hour;
-                    _rungs[i - 1].SetTexts(on ? "" : passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.ThresholdAt(i)),
+                    _rungs[i - 1].SetTexts(on ? "" : passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.HourGap(i)),
                                            on || passed || i == hour + 1 ? "" : UiText.Fill(texts.rungMult, ("mult", Numbers.Mult(session.HourMultiplierAt(i)))));   // the next hour's is with its gifts
                 }
                 if (hourText != null)
@@ -320,7 +336,7 @@ namespace Piglings.Presentation
                     continue;
                 }
                 int best = NightRanking.BestOf(session.State.Hours, i);
-                _rungs[i - 1].SetTexts(passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.ThresholdAt(i)),
+                _rungs[i - 1].SetTexts(passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.HourGap(i)),
                                        !passed ? "" : best > 0 ? Numbers.Thousands(best) : texts.nothing);
             }
         }

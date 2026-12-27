@@ -44,6 +44,7 @@ namespace Piglings.Rules
         {
             _bus = bus; _state = state;
             _bus.Subscribe<ThrowReleased>(OnThrow);
+            _bus.Subscribe<StoneJoinedChain>(OnJoined);
             _bus.Subscribe<RobotSpawned>(OnSpawned);
             _bus.Subscribe<RobotLostGrip>(OnLostGrip);
             _bus.Subscribe<ThrowableRemoved>(OnThrowableRemoved);
@@ -61,6 +62,7 @@ namespace Piglings.Rules
         public void Dispose()
         {
             _bus.Unsubscribe<ThrowReleased>(OnThrow);
+            _bus.Unsubscribe<StoneJoinedChain>(OnJoined);
             _bus.Unsubscribe<RobotSpawned>(OnSpawned);
             _bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
             _bus.Unsubscribe<ThrowableRemoved>(OnThrowableRemoved);
@@ -76,6 +78,7 @@ namespace Piglings.Rules
         }
 
         private void OnThrow(ThrowReleased e) => _weapons[e.Throwable] = e.Weapon;
+        private void OnJoined(StoneJoinedChain e) => _weapons[e.Throwable] = e.Weapon;
         private void OnSpawned(RobotSpawned e) => _robotTypes[e.Robot] = e.RobotType;
         private void OnThrowableRemoved(ThrowableRemoved e)
         {

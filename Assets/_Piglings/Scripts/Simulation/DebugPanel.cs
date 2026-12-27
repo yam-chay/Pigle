@@ -15,15 +15,18 @@ namespace Piglings.Simulation
     ///  - SAVE: stones (and so the stone's level, reverting too), copies per peg type, nights won (unlocks follow), the night
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
     ///    save like any other load. Reset save starts over.
+    ///  - THE OAK: hang and take back each ability, 15 apples, everything back (#164). Saved. In the middle of a night it starts the night over.
     ///  - WOLFBOTS: which kind leads tonight (#163). From the next one that comes in, until the scene loads again. Not saved.
     ///  - WAVES / SPEED: groups or one by one tonight, and how fast they climb (#167). Live, also for those already on the wall (the speed).
     ///    Not saved: "Print to the log" writes the values with where they belong.
     ///  - CAMERA: how much the night's picture is filled (#168), live, tonight's numbers under it. Not saved: tell Claude the value, or put it
     ///    on CameraDirector ▸ Night Fill.
+    ///  - SOUND: how loud the whole game and its music are (#182), at once. Saved when the panel closes: it is the player's own setting, and until
+    ///    it has a place in the game this is the only one.
     ///  - THE WOLF: hides him, or plays one of his moods on the hill (#170). Not saved.
     ///  - BOARD EDIT: while on, a click on a socket cycles it: empty → each of tonight's peg types, level 1 → its max → empty.
-    ///  - CHAIN END: plays the chain-end moment (flash, fountain, boom) for a chosen chain size, and shows tonight's biggest
-    ///    chain, to see whether a real one was big enough (#110). Editor and Development builds only.
+    ///  - CHAIN END: plays the chain-end moment (flash, fountain, boom) for a chosen chain size, and shows how many
+    ///    points a good and a big chain take in each hour of tonight (#185). Editor and Development builds only.
     ///  - SCENARIOS: one button per Debug Scenario asset: replaces the save with its state and loads its night.
     /// While open the game is paused (Pause While Open) and the night's pointer input stands down, so clicks on the panel
     /// never throw a stone. Changes state through NightSession only.
@@ -62,7 +65,7 @@ namespace Piglings.Simulation
         // The edits waiting for Apply, read from the save when the panel opens.
         private int _stones, _nightsWon, _night;
         private bool _startInNight;
-        private int _chainSize = 10;         // CHAIN END: the pretend chain's robots…
+        private float _chainBigs = 1.5f;     // CHAIN END: the pretend chain's points, in big ones…
         private float _chainEndX = 0.5f;     // …and where its last body falls out, 0 = the screen's left edge, 1 = right
         private readonly Dictionary<PegDefinition, int> _copies = new Dictionary<PegDefinition, int>();
 
@@ -85,13 +88,18 @@ namespace Piglings.Simulation
         {
             if (open == _open) return;
             _open = open;
-            if (session != null) session.GameplayInputBlocked = open;
+            if (session != null) session.PanelOpen = open;
             if (open)
             {
                 ReadSave();
                 if (pauseWhileOpen) { _timeScaleBefore = Time.timeScale; Time.timeScale = 0f; }
             }
-            else if (pauseWhileOpen) Time.timeScale = _timeScaleBefore;
+            else
+            {
+                if (pauseWhileOpen) Time.timeScale = _timeScaleBefore;
+                if (_soundChanged && session != null) session.SaveSound();
+                _soundChanged = false;
+            }
         }
 
         private void ReadSave()
@@ -153,12 +161,20 @@ namespace Piglings.Simulation
             if (!_open || session == null) return;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _window = GUILayout.Window(WindowId, _window, DrawWindow, $"Debug ({toggleKey})");
+            if (_oakClick == null) return;
+            var click = _oakClick;
+            _oakClick = null;
+            // In a night it loads the scene again: closed first, so the time scale is back.
+            if (!session.Oak.CanChange) SetOpen(false);
+            click();
         }
 
         private void DrawWindow(int id)
         {
             _scroll = GUILayout.BeginScrollView(_scroll);
             DrawSave();
+            GUILayout.Space(8f);
+            DrawOak();
             GUILayout.Space(8f);
             DrawWolfbots();
             GUILayout.Space(8f);
@@ -167,6 +183,8 @@ namespace Piglings.Simulation
             DrawSpeed();
             GUILayout.Space(8f);
             DrawCamera();
+            GUILayout.Space(8f);
+            DrawSound();
             GUILayout.Space(8f);
             DrawWolf();
             GUILayout.Space(8f);
@@ -231,15 +249,55 @@ namespace Piglings.Simulation
             SetOpen(false);
             session.DebugEditSave(profile =>
             {
-                // The balance log's label: an edited save is no longer the normal flow (a scenario keeps its name).
-                profile.Origin = string.IsNullOrEmpty(profile.Origin) ? "debug edit"
-                    : profile.Origin.EndsWith(" (edited)") ? profile.Origin : profile.Origin + " (edited)";
+                profile.Origin = ProfileEdits.EditedOrigin(profile.Origin);
                 if (rule != null) ProfileEdits.SetStones(profile, weapon, rule, stones);
                 ProfileEdits.SetNightsWon(profile, plan, nightsWon);
                 ProfileEdits.SetCurrentNight(profile, plan, night - 1);
                 foreach (var entry in copies) ProfileEdits.SetPegCopies(profile, entry.Key.Id, NightSession.ProgressionFor(entry.Key), entry.Value);
             }, startInNight, $"panel — {stones} stones, {nightsWon} nights won, night {night}");
         }
+
+        // What a click asked for: done after the whole panel is drawn, because it changes what the panel shows (IMGUI breaks when that happens halfway).
+        private System.Action _oakClick;
+
+        private void DrawOak()
+        {
+            var oak = session.Oak;
+            GUILayout.Label("<b>THE OAK</b>  (saved)", Rich());
+            if (oak == null || oak.Plan.Nodes.Count == 0) { GUILayout.Label("No oak. Run Piglings ▸ Oak ▸ Set up the oak."); return; }
+            int earned = oak.ApplesEarned, gift = session.Profile.GiftApples;
+            var hung = oak.Hung;
+            GUILayout.Label($"Apples: {oak.ApplesFree} free of {earned}{(gift > 0 ? $" ({gift} a gift)" : "")}");
+            GUILayout.Label(oak.CanChange ? "   → plays from the next night that begins" : "   → a click starts this night over with it");
+            GUILayout.BeginHorizontal();
+            // Fifteen in all: a gift of what is missing.
+            if (GUILayout.Button("15 apples")) Later(() => session.DebugOak(null, Mathf.Max(gift, gift + 15 - earned), "15 apples"));
+            if (GUILayout.Button("No gift")) Later(() => session.DebugOak(null, 0, "no gift apples"));
+            if (GUILayout.Button("Take all back")) Later(() => session.DebugOak(new List<string>(), gift, "the oak is empty"));
+            GUILayout.EndHorizontal();
+            foreach (var node in oak.Plan.Nodes)
+            {
+                var state = oak.Plan.StateOf(node.Id, hung);
+                var refusal = oak.Plan.CanHang(node.Id, hung, earned);
+                var back = oak.Plan.ComingBack(node.Id, hung);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(new GUIContent($"{(state == OakState.Hung ? "● " : "")}{node.Name} {node.Price}", node.Line), GUILayout.Width(150f));
+                string says = state == OakState.Hung ? (back.Count > 1 ? $"Take back ({back.Count})" : "Take back")
+                            : refusal == OakRefusal.None ? "Hang"
+                            : refusal == OakRefusal.NotEnoughApples ? "no apples" : refusal == OakRefusal.OtherHangs ? "the other one hangs" : "not yet";
+                GUI.enabled = state == OakState.Hung || refusal == OakRefusal.None;
+                if (GUILayout.Button(says))
+                {
+                    var next = new List<string>(hung);
+                    if (state == OakState.Hung) next.RemoveAll(back.Contains); else next.Add(node.Id);
+                    Later(() => session.DebugOak(next, gift, $"oak, {node.Id}"));
+                }
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        private void Later(System.Action click) => _oakClick = click;
 
         private void DrawWolfbots()
         {
@@ -344,6 +402,18 @@ namespace Piglings.Simulation
                 Debug.Log($"Piglings camera: Night Fill {director.NightFill:0.00}, floors it may cut {director.NightFloorsCut} (night {session.NightIndex + 1}, {night})", director);
         }
 
+        private bool _soundChanged;
+
+        private void DrawSound()
+        {
+            GUILayout.Label("<b>SOUND</b>  (at once, saved when this closes)", Rich());
+            int all = Mathf.RoundToInt(Slider($"All {session.SoundLevel}", session.SoundLevel, 0f, 100f, 5f));
+            int music = Mathf.RoundToInt(Slider($"Music {session.MusicLevel}", session.MusicLevel, 0f, 100f, 5f));
+            if (all == session.SoundLevel && music == session.MusicLevel) return;
+            session.SetSound(all, music);
+            _soundChanged = true;
+        }
+
         private static readonly WolfMood[] Moods = (WolfMood[])System.Enum.GetValues(typeof(WolfMood));
 
         private void DrawWolf()
@@ -382,18 +452,27 @@ namespace Piglings.Simulation
                 for (int i = 0; i < board.SocketCount; i++) session.DebugSetSocket(i, null, 0);
         }
 
+        private static readonly (string name, float bigs)[] ChainEnds = { ("Good", 0.5f), ("Big", 1f), ("Record", 2f) };
+
         private void DrawChainEnd()
         {
             GUILayout.Label("<b>CHAIN END</b>  (plays the effect only: no score)", Rich());
-            GUILayout.Label($"Biggest chain tonight: {session.State.LongestChain} robots");
+            GUILayout.Label("Points a chain takes tonight, by the hour it is thrown in:");
+            for (int h = 1; h <= session.ThresholdCount; h++)
+                GUILayout.Label($"{(h == session.State.Hour ? "> " : "   ")}hour {h}:  good {session.GoodChainAt(h)},  big {session.BigChainAt(h)}  (the hour takes {session.HourGap(h)})");
+            var s = session.State;
+            GUILayout.Label(s.BestThrowHour > 0
+                ? $"Best throw: {s.BestThrowPoints} points in hour {s.BestThrowHour}, {session.ThrowQuality(s.BestThrowPoints, s.BestThrowHour):0.00} of a big one. Most wolfbots: {s.LongestChain}"
+                : "No throw yet.");
             if (session.State.Phase == NightPhase.Dusk) { GUILayout.Label("Start the night first: the effect is off by day."); return; }
             GUILayout.BeginHorizontal();
-            foreach (int size in new[] { 6, 10, 20 })
-                if (GUILayout.Button($"Play {size}")) { PlayChainEnd(size); GUILayout.EndHorizontal(); return; }
+            foreach (var (name, bigs) in ChainEnds)
+                if (GUILayout.Button(name)) { PlayChainEnd(bigs); GUILayout.EndHorizontal(); return; }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            _chainSize = Stepper("Other size", _chainSize, 1, 60);
-            if (GUILayout.Button("Play")) { PlayChainEnd(_chainSize); GUILayout.EndHorizontal(); return; }
+            GUILayout.Label($"Other: {_chainBigs:0.00} of a big one", GUILayout.Width(150f));
+            _chainBigs = GUILayout.HorizontalSlider(_chainBigs, 0f, 2f);
+            if (GUILayout.Button("Play", GUILayout.Width(50f))) { PlayChainEnd(_chainBigs); GUILayout.EndHorizontal(); return; }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             GUILayout.Label("Falls out at", GUILayout.Width(150f));
@@ -402,11 +481,11 @@ namespace Piglings.Simulation
         }
 
         // Closes the panel first, so the moment plays with the game running and nothing in front of it.
-        private void PlayChainEnd(int size)
+        private void PlayChainEnd(float bigs)
         {
             SetOpen(false);
             float x = cam != null ? cam.ViewportToWorldPoint(new Vector3(_chainEndX, 0f, 0f)).x : 0f;
-            session.DebugPlayChainEnd(size, x);
+            session.DebugPlayChainEnd(bigs, x);
         }
 
         private void DrawScenarios()

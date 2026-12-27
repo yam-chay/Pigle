@@ -152,6 +152,8 @@ namespace Piglings.Simulation
         public IdAllocator Ids { get; private set; }
 
         private ChainTracker _chains;
+        private ChainSizes _sizes;
+        private Landslide _landslide;
         private NightReferee _referee;
         private MasteryTally _tally;
         private PointsTally _points;
@@ -173,6 +175,46 @@ namespace Piglings.Simulation
         /// <summary>Robots climb and spawn only while the night is Running: frozen for a placement round, stopped once over.</summary>
         public bool WallMoving => State.WallMoving;
 
+        // ---------- the oak (#164) ----------
+
+        /// <summary>The pig's skill tree: what hangs, what is open, Hang and TakeBack. For the oak's screen and the debug panel. Never null.</summary>
+        public OakTree Oak { get; private set; }
+
+        /// <summary>What the hung abilities change tonight. Fixed once the night begins. Without any, nothing. Never null.</summary>
+        public NightAbilities Abilities { get; private set; } = new NightAbilities();
+
+        /// <summary>ONE MORE: the chain a stone thrown now goes into. False = it starts its own.</summary>
+        public bool ChainToJoin(out ChainId chain, out int depth) => _chains.CanJoin(out chain, out depth);
+
+        private bool OakCanChange => State.Phase == NightPhase.Dusk || State.Phase == NightPhase.Ended;
+
+        private void ReadOak()
+        {
+            Oak = new OakTree(OakAbilities.PlanOf(campaign.Oak), () => _progression.Profile, () => Plan, () => OakCanChange);
+            foreach (var problem in Oak.Plan.Problems()) Debug.LogWarning($"{campaign.Oak.name}: {problem}.", campaign.Oak);
+            Oak.Changed += OnOakChanged;
+            ReadAbilities();
+            if (Oak.Hung.Count < Profile.Oak.Count)
+                Debug.LogWarning($"Piglings oak: the save hangs {string.Join(" ", Profile.Oak)}, but only {Abilities.Build} can hang here " +
+                                 $"({Oak.ApplesEarned} apples). The rest is left out.", this);
+        }
+
+        /// <summary>The new apples have come down to the basket (OakGarden): not again.</summary>
+        public void SeeApples() { if (Oak.SeeApples()) Save("new apples in the basket"); }
+
+        private void ReadAbilities() => Abilities = OakAbilities.For(campaign.Oak, Oak.Hung);
+
+        // Before the night: tonight already plays with it. After it, only the save changes; the next scene reads it.
+        private void OnOakChanged()
+        {
+            if (State.Phase == NightPhase.Dusk)
+            {
+                ReadAbilities();
+                PrepareRules();
+            }
+            Save($"oak ({(Oak.Hung.Count == 0 ? "nothing hangs" : string.Join(" ", Oak.Hung))}, {Oak.ApplesFree} apples left)");
+        }
+
         // For views (Presentation can't reference Rules): the hours as plain numbers.
         public int NextThreshold => _referee.NextThreshold;
         public int ThresholdCount => _referee.Goal.ThresholdCount;
@@ -182,13 +224,20 @@ namespace Piglings.Simulation
         public int ThresholdAt(int n) => _referee.Goal.ScoreAtThreshold(n);
         /// <summary>The points hour n takes to get through (T(n) − T(n−1)).</summary>
         public int HourGap(int hour) => _referee.Goal.HourGap(hour);
-        /// <summary>How good a throw was: points ÷ the gap of the hour it was thrown in (1 = a whole hour's worth).</summary>
-        public float ThrowQuality(int points, int hour) => _referee.Goal.ThrowQuality(points, hour);
+        /// <summary>A throw's points as a part of the hour it was thrown in (1 = a whole hour's worth).</summary>
+        public float HourShare(int points, int hour) => _referee.Goal.ThrowQuality(points, hour);
+        /// <summary>How good a throw was: points ÷ a big chain of the hour it was thrown in (#185). The throws' colours and the shake go by this.</summary>
+        public float ThrowQuality(int points, int hour) => points <= 0 ? 0f : points / (float)_sizes.BigAt(hour);
+        /// <summary>How big this chain is for tonight (#185). Good while it falls and inside ChainClosed.</summary>
+        public ChainSize ChainSizeOf(ChainId chain) => _sizes != null ? _sizes.Of(chain) : default;
+        /// <summary>The points of a good and of a big chain thrown in this hour, tonight.</summary>
+        public int GoodChainAt(int hour) => _sizes.GoodAt(hour);
+        public int BigChainAt(int hour) => _sizes.BigAt(hour);
         /// <summary>A stone or Splitter piece started flying (its chain is set). For views that follow it, like RobotSpawner.Spawned.</summary>
         public event System.Action<Throwable> StoneLaunched;
         internal void AnnounceStone(Throwable stone) => StoneLaunched?.Invoke(stone);
 
-        /// <summary>How many robots an open chain has knocked loose so far (0 if closed): the combo flash's count. Reads only.</summary>
+        /// <summary>How many robots an open chain has knocked loose so far (0 if closed). Reads only.</summary>
         public int ChainDropped(ChainId chain) => _chains != null ? _chains.DroppedIn(chain) : 0;
         /// <summary>A robot's multiplier at this depth (×1, ×1.5, ×2…): the tutorial card shows the real numbers.</summary>
         public float DepthMultiplier(int depth) => _chains.Curve.Multiplier(depth);
@@ -367,14 +416,18 @@ namespace Piglings.Simulation
             ProfileBeforeTonight = ProfileJson.Copy(_progression.Profile);
             ChooseNight();
             _weapon = campaign.FindWeapon(_progression.Profile.EquippedWeapon);
+            ReadOak();   // after the plan (the apples), before the Rules (the abilities)
             FixStone();
             UseStartInNight();
             // The tower before anything counts the sockets (BuildPegs, the board's Bind).
             BuildTower();
             _chains = new ChainTracker(Bus, State, BuildCurve());
+            _chains.Prepare(_chains.Curve, Abilities.JoinsPerChain);
             // After ChainTracker: the referee reads its open-chain count.
             _referee = new NightReferee(Bus, State, _chains, BuildGoal(), BuildPegs(board != null ? board.SocketCount : 0), startImmediately);
-            _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids);
+            _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids, Abilities.PegsReadyAt);
+            _landslide = new Landslide(Bus, State, _chains, Abilities.SlideRobots, Abilities.SlideReach);
+            _sizes = new ChainSizes(Bus, _chains, _referee.Goal, BuildSizes());
             if (board != null) board.Bind(this);
             _tally = new MasteryTally(Bus, State);
             _points = new PointsTally(Bus, State);
@@ -488,6 +541,35 @@ namespace Piglings.Simulation
         public StoneProgression RuleOf(ThrowableDefinition weapon) => new StoneProgression(weapon.Levels, weapon.StartStones, EvolutionsOf(weapon));
         public int HitsOf(ThrowableDefinition weapon) => _progression.Profile.DirectHits(weapon.Id);
 
+        /// <summary>The little wooden tags (#162) are on. Turned by the TIPS sign in the barn, and saved.</summary>
+        public bool TipsOn => _progression != null && !_progression.Profile.TipsOff;
+        public void SetTips(bool on)
+        {
+            if (on == TipsOn) return;
+            _progression.SetTips(on);
+            Save(on ? "tips on" : "tips off");
+        }
+
+        /// <summary>
+        /// How loud the whole game and its music are (#182), 0..100; 100 = the mix as it was made. AudioDirector reads both every frame, so a change
+        /// is heard at once; SaveSound writes it, once the hand is off the slider.
+        /// </summary>
+        public int SoundLevel => _progression != null ? _progression.Profile.SoundLevel : 100;
+        public int MusicLevel => _progression != null ? _progression.Profile.MusicLevel : 100;
+        public void SetSound(int all, int music) => _progression?.SetSound(all, music);
+        public void SaveSound() { if (_progression != null) Save($"sound {SoundLevel}, music {MusicLevel}"); }
+
+        /// <summary>After a fast Retry: which time through its tunes the night's music was at, and the second in it (#182). 0 seconds = from the start.</summary>
+        public int MusicPassAtStart { get; private set; }
+        public float MusicSecondsAtStart { get; private set; }
+        /// <summary>The sound says where the music is as a fast Retry begins. Saved with the Retry itself, a moment later.</summary>
+        public void KeepMusicAt(int pass, float seconds) => _progression?.SetMusicAt(pass, Mathf.RoundToInt(seconds * 1000f));
+
+        /// <summary>The player has found this way on by himself before (Ways, #181).</summary>
+        public bool Knows(string way) => _progression == null || Ways.Knows(_progression.Profile, way);
+        /// <summary>He just did it: its tag is gone for good. Saves the first time only.</summary>
+        public void Learn(string way) { if (_progression != null && _progression.Learn(way)) Save($"learned: {way}"); }
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;
@@ -523,9 +605,11 @@ namespace Piglings.Simulation
                 var width = campaign.WidthOf(_night);
                 foreach (var slice in slices) sockets += slice.HoldsFor(width).Length;
             }
-            _chains.Prepare(BuildCurve());
+            _chains.Prepare(BuildCurve(), Abilities.JoinsPerChain);
             _referee.Prepare(BuildGoal(), BuildPegs(sockets));
-            _pegEffects.Prepare(_referee.Pegs);
+            _sizes.Prepare(_referee.Goal, BuildSizes());
+            _pegEffects.Prepare(_referee.Pegs, Abilities.PegsReadyAt);
+            _landslide.Prepare(Abilities.SlideRobots, Abilities.SlideReach);
         }
 
         // ---------- tonight: which night, its tower, its stones ----------
@@ -605,6 +689,9 @@ namespace Piglings.Simulation
         {
             if (!_progression.Profile.StartInNight) return;
             _progression.SetStartInNight(false);
+            MusicPassAtStart = _progression.Profile.MusicPass;
+            MusicSecondsAtStart = _progression.Profile.MusicMilliseconds / 1000f;
+            _progression.SetMusicAt(0, 0);
             StartsInNight = IsCampaign;
             Save("fast Retry: straight into the night (flag used)");
         }
@@ -828,7 +915,13 @@ namespace Piglings.Simulation
         // ---------- the F2 debug panel (M11.T2; DebugPanel — developer builds only) ----------
 
         /// <summary>The panel is open: the night's own pointer input (throwing, placing pegs, the tower) stands down.</summary>
-        public bool GameplayInputBlocked { get; set; }
+        public bool PanelOpen { get; set; }
+
+        /// <summary>A finger rests on a thing and its tag is out (#162, TipHand): until it lifts, this touch does nothing else.</summary>
+        public bool TouchIsTips { get; set; }
+
+        /// <summary>The game's own hands ask this one: the panel is open, or the touch belongs to a tag.</summary>
+        public bool GameplayInputBlocked => PanelOpen || TouchIsTips;
 
         /// <summary>Debug: the kind of wolfbot that leads from now on, instead of the night's own (#163). Null = the night's. Gone with the scene.</summary>
         public RobotDefinition DebugLead { get; set; }
@@ -849,18 +942,20 @@ namespace Piglings.Simulation
         public bool DebugEndNight(bool dawn) => _referee.DebugEnd(dawn);
 
         /// <summary>
-        /// Debug: play the chain-end moment for a chain of this many robots, without playing one (#110). It publishes what a
+        /// Debug: play the chain-end moment for a chain worth this many times a big one of this hour, without playing one (#110). It publishes what a
         /// real chain publishes at its end (its last body leaving, then ChainClosed), so every view and sound takes its
         /// normal path. Under a chain id of its own that the Rules never opened: no score, no records, no log row, and the
         /// night's phase isn't touched. <paramref name="x"/>: where its last body falls out (world units).
         /// </summary>
-        public void DebugPlayChainEnd(int robots, float x)
+        public void DebugPlayChainEnd(float bigs, float x)
         {
             if (Bus == null) return;
             var chain = new ChainId(Ids.Next());
+            _sizes.Pretend(chain, bigs, State.Hour);
             // Straight down, so its exit is exactly x whatever the camera frames; far below the screen, like the ground.
             Bus.Publish(new ChainBodyLeft(Ids.Next(), chain, true, x, -1000f, 0f, -1f));
-            Bus.Publish(new ChainClosed(chain, robots, 0));
+            Bus.Publish(new ChainClosed(chain, 1, 0));
+            _sizes.Forget(chain);
         }
 
         /// <summary>Debug: no wolf on the hill (#170), to see how much he takes the eye from the wall. Gone with the scene.</summary>
@@ -885,6 +980,28 @@ namespace Piglings.Simulation
             _progression.SetStartInNight(startInNight && IsCampaign);
             Save($"debug: {why}");
             ReloadScene();
+        }
+
+        /// <summary>
+        /// Debug: change the oak from the F2 panel. Between nights at once. In the middle of one the save changes and the night starts over with
+        /// it: abilities never change while it runs. <paramref name="hung"/> null = only the apples.
+        /// </summary>
+        public void DebugOak(IReadOnlyList<string> hung, int giftApples, string why)
+        {
+            if (_progression == null) return;
+            if (OakCanChange)
+            {
+                Edit(Profile);
+                Oak.Refresh();
+            }
+            else DebugEditSave(Edit, true, why);
+
+            void Edit(PlayerProfile profile)
+            {
+                profile.GiftApples = giftApples;
+                profile.Origin = ProfileEdits.EditedOrigin(profile.Origin);
+                if (hung != null) OakTree.Set(profile, hung);
+            }
         }
 
         /// <summary>A debug scenario: the save replaced by its state (records too), then saved and reloaded.</summary>
@@ -942,9 +1059,10 @@ namespace Piglings.Simulation
                 if (status.FollowUps > 0) followUps.Add($"{peg.Id} +{status.FollowUps}");
                 if (status.Copies > 0) loadout.Add((ToPegType(peg, status.FollowUps), status.Copies));
             }
-            Debug.Log($"Piglings campaign: {campaign.PegThrowsPerRound} peg throw(s) per round; same-type follow-ups: " +
+            int pegsAnHour = campaign.PegThrowsPerRound + Abilities.MorePegs;
+            Debug.Log($"Piglings campaign: {pegsAnHour} peg throw(s) per round; same-type follow-ups: " +
                       (followUps.Count == 0 ? "none yet" : string.Join(", ", followUps)), this);
-            var pegs = new PegSetup(loadout, campaign.PegThrowsPerRound, sockets);
+            var pegs = new PegSetup(loadout, pegsAnHour, sockets, Abilities.OpeningPegs);
             if (pegs.DroppedTypes > 0)
                 Debug.LogWarning($"NightSession: the shelf got more than {PegSetup.ShelfCapacity} peg types; " +
                                  $"{pegs.DroppedTypes} ignored (the shelf holds {PegSetup.ShelfCapacity}).", campaign);
@@ -1006,6 +1124,10 @@ namespace Piglings.Simulation
             return a;
         }
 
+        // How big a big chain is (#185): the Visuals asset's numbers; what they come to is the night's own (its goals).
+        private ChainSizeRule BuildSizes() => new ChainSizeRule(Visuals.BigChainShare, Visuals.BigChainHourWeight, Visuals.BigChainLongHour,
+                                                                Visuals.BigChainLongHourEase, Visuals.GoodChainPart);
+
         // Each number from its owner (R2): the stone's base from tonight's level (fixed when the night starts), the wolf
         // value from the night's robot, the plain hold's score and cooldown from Peg_Plain, the depth step from the Scoring
         // asset, the hour multipliers from the night. A missing owner falls back to ScoreCurve's default for that number
@@ -1046,6 +1168,8 @@ namespace Piglings.Simulation
             _settle?.Dispose();
             _progression?.Dispose();
             _pegEffects?.Dispose();
+            _landslide?.Dispose();
+            _sizes?.Dispose();
             _tally?.Dispose();
             _points?.Dispose();
             _referee?.Dispose();

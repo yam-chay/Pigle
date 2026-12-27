@@ -16,6 +16,8 @@ namespace Piglings.Presentation
     {
         private const float Clear = 0.12f;   // nothing nearer than this to the X's middle, nor to him (world units)
 
+        private const float FadeIn = 0.05f;  // quick: the whole tell is short
+
         private readonly RobotController _robot;
         private readonly PathfinderTrick _trick;
         private readonly GameObject _all;
@@ -64,7 +66,7 @@ namespace Piglings.Presentation
             if (!climbing) { _dots.enabled = _cross.enabled = _ring.enabled = false; _shown = 0f; return; }
 
             bool on = way.HasWay && (way.Runs || way.GoesIn <= _trick.showSeconds);
-            _shown = on ? Mathf.MoveTowards(_shown, 1f, seconds / 0.12f) : 0f;
+            _shown = on ? Mathf.MoveTowards(_shown, 1f, seconds / FadeIn) : 0f;
             Vector2 at = _robot.transform.position, to = new Vector2(way.ToX, way.ToY), back = at - to;
             float height = _high > _low ? Mathf.Clamp01((at.y - _low) / (_high - _low)) : 1f;
             var colour = new Color(1f, 1f, 1f, _shown * alpha * Mathf.Lerp(_trick.strengthLow, 1f, height));

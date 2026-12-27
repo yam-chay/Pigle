@@ -55,11 +55,13 @@ namespace Piglings.Simulation
                 NightId = _session.Night.Id,
                 ClimbMult = _session.ClimbSpeedMultiplier,
                 SpawnMult = _session.SpawnRateMultiplier,
+                Oak = _session.Abilities.Build,
             };
             var summary = new BalanceNightSummary
             {
                 Result = e.Result.ToString(), Reason = e.Reason.ToString(), Seconds = _tally.Seconds, Score = e.Score, Banked = e.BankedScore,
                 Throws = e.ThrowsUsed, Stolen = s.StonesStolen, HoursReached = e.HoursReached, Sweep = s.SweepScore, AverageWall = _tally.AverageWall,
+                Falls = BalanceTally.Falls(s, swept: false), Swept = BalanceTally.Falls(s, swept: true),
             };
 
             var lines = new System.Text.StringBuilder();
@@ -71,7 +73,7 @@ namespace Piglings.Simulation
             string written = Append(lines.ToString());
             var shares = new System.Collections.Generic.List<string>();
             foreach (var hour in hours) shares.Add($"h{hour.Hour} {hour.MissShare:P0}");
-            Debug.Log($"[Balance] {context.Scenario} · night {context.Night} · {summary.Result} in {summary.Seconds:0}s · " +
+            Debug.Log($"[Balance] {context.Scenario} · night {context.Night} · oak {context.Oak} · fell {summary.Falls} · {summary.Result} in {summary.Seconds:0}s · " +
                       $"{_tally.Chains.Count} chains · avg wall {summary.AverageWall:0.#} · miss share {string.Join(", ", shares)} · " +
                       (written == null ? $"appended to {FilePath}" : $"NOT written: {written}"));
         }

@@ -15,7 +15,7 @@ namespace Piglings.Simulation
 
     /// <summary>
     /// The way on and the way home, without buttons (#148): the floating arrow and the keys.
-    ///  - The arrow is always there only in a close-up (the drum, the tower; the stones hang their own), and leads back to the barn. Elsewhere it waits until
+    ///  - The arrow is always there only in a close-up (the drum, the tower, the oak; the stones hang their own), and leads back. Elsewhere it waits until
     ///    nobody has touched anything for a while, then points at the thing itself: the cord in the barn, the moon in the sky.
     ///  - Esc goes toward the barn. Enter goes forward: it pulls the cord, and held down it holds the moon. Left and right move the moon.
     ///  - After the night a touch goes on to the next step, up to the night's summary (#154); there the barn is touched to go in. After a loss the
@@ -30,6 +30,8 @@ namespace Piglings.Simulation
         [SerializeField] private Camera cam;
         [Tooltip("The stone choice (#159): Esc closes its open pile first. Empty = Esc goes home at once.")]
         [SerializeField] private StoneChoice stones;
+        [Tooltip("The oak (#164): Esc puts away what is looked at first. Empty = Esc goes back at once.")]
+        [SerializeField] private OakGarden oak;
 
         [Header("The arrow")]
         [Tooltip("Where nothing was touched for this long (seconds), the arrow comes. In a close-up it's always there.")]
@@ -39,6 +41,8 @@ namespace Piglings.Simulation
         [Tooltip("Where it stands in a close-up, as shares of the picture (0, 0 = the bottom left): at the drum, at the tower. (The stones have a hanging arrow of their own, #159.)")]
         [SerializeField] private Vector2 atDrum = new Vector2(0.5f, 0.055f);
         [SerializeField] private Vector2 atTower = new Vector2(0.5f, 0.085f);
+        [Tooltip("The same at the oak, on the barn's side: back to the night map.")]
+        [SerializeField] private Vector2 atOak = new Vector2(0.95f, 0.085f);
 
         [Header("After the night (#148)")]
         [Tooltip("A lost night's small arrow over the barn's doors: its size × the other's.")]
@@ -68,6 +72,14 @@ namespace Piglings.Simulation
         /// Presentation, so the view answers. Nobody set it = it can't be touched (Enter still tries again).
         /// </summary>
         public System.Func<Vector3> NightMoon { get; set; }
+
+        /// <summary>
+        /// Set by the view that hangs a tag under the moon (WayTags, #181): half its width, and how far under the moon's middle it reaches (world units).
+        /// The arrow comes under it, and after a loss a touch on it is a touch on the moon. Zero = no tag.
+        /// </summary>
+        public Vector2 TagUnderMoon { get; set; }
+        /// <summary>The same for the tag over the barn's doors: its top (world y). 0 = no tag.</summary>
+        public float TagOverDoors { get; set; }
 
         /// <summary>The hand is on the night's moon, or over it.</summary>
         public bool OnNightMoon { get; private set; }
@@ -135,6 +147,7 @@ namespace Piglings.Simulation
                 Vector3 m = NightMoon();
                 // Never smaller than a finger: about a twelfth of the picture.
                 if ((point - new Vector2(m.x, m.y)).magnitude < Mathf.Max(m.z * 1.4f, cam.orthographicSize * 0.16f)) return Thing.Moon;
+                if (Mathf.Abs(point.x - m.x) < TagUnderMoon.x && point.y < m.y && point.y > m.y - TagUnderMoon.y) return Thing.Moon;
             }
             bool barn = tower != null && Mathf.Abs(point.x - tower.CentreX) < barnHalfWidth + tower.Width.Grow && point.y > 0f && point.y < tower.TopY + roofHeight;
             return barn ? Thing.Barn : Thing.None;
@@ -150,7 +163,7 @@ namespace Piglings.Simulation
             bool after = FlowSteps.IsAfterNight(flow.State);
             if (keys.escapeKey.wasPressedThisFrame)
             {
-                if (!after) { if (stones == null || !stones.Back()) flow.BackToBarn(); }
+                if (!after) { if ((stones == null || !stones.Back()) && (oak == null || !oak.Back())) flow.BackToBarn(); }
                 else if (flow.CanGoIn) flow.GoHome();
                 else if (flow.StateSeconds >= lateTouchSeconds) flow.Skip();
                 return;
@@ -194,6 +207,7 @@ namespace Piglings.Simulation
                 case FlowState.PegPicker: _arrow.At = InPicture(atDrum); break;
                 case FlowState.WeaponPicker: _arrow.Shown = false; break;      // StoneChoice hangs its own
                 case FlowState.Tower: _arrow.At = InPicture(atTower); break;
+                case FlowState.Oak: _arrow.At = InPicture(atOak); break;
                 case FlowState.BarnRoom:
                     // Over the cord's moon, pointing down at it.
                     if (interaction != null && interaction.TryBoundsOf(BarnSpot.Cord, out var cord))
@@ -205,7 +219,7 @@ namespace Piglings.Simulation
                     if (NightMoon != null)
                     {
                         Vector3 m = NightMoon();
-                        _arrow.At = new Vector2(m.x, m.y - m.z * 1.5f - _arrow.Size * 0.6f);
+                        _arrow.At = new Vector2(m.x, m.y - Mathf.Max(m.z * 1.5f, TagUnderMoon.y) - _arrow.Size * 0.6f);
                         _arrow.Up = true;
                     }
                     else _arrow.Shown = false;
@@ -219,7 +233,7 @@ namespace Piglings.Simulation
                     // Under the moon, pointing up at it.
                     if (moon != null && moon.Path != null && moon.Fill <= 0f)
                     {
-                        _arrow.At = moon.PointAt(moon.Position) + Vector2.down * (moon.MoonRadius * 1.5f + _arrow.Size * 0.6f);
+                        _arrow.At = moon.PointAt(moon.Position) + Vector2.down * (Mathf.Max(moon.MoonRadius * 1.5f, TagUnderMoon.y) + _arrow.Size * 0.6f);
                         _arrow.Up = true;
                     }
                     else _arrow.Shown = false;
@@ -227,7 +241,7 @@ namespace Piglings.Simulation
             }
         }
 
-        private Vector2 OverDoors(float size) => new Vector2(tower != null ? tower.CentreX : 0f, 2.6f + size * 0.5f);
+        private Vector2 OverDoors(float size) => new Vector2(tower != null ? tower.CentreX : 0f, Mathf.Max(2.6f, TagOverDoors) + size * 0.5f);
 
         private Vector2 InPicture(Vector2 share) => cam.ViewportToWorldPoint(new Vector3(share.x, share.y, -cam.transform.position.z));
     }

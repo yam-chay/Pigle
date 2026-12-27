@@ -117,7 +117,7 @@ namespace Piglings.Presentation
                     row.Bar.TintGain(colour);
                     // How much of THAT hour's target its best throw was worth (points ÷ the hour's gap): a throw worth the whole
                     // hour fills it. The same ratio the colour comes from, so the bar and the colour tell one story.
-                    row.Bar.Show(0f, Mathf.Clamp01(session.ThrowQuality(points, hour)), false, delay + i * rowDelay);
+                    row.Bar.Show(0f, Mathf.Clamp01(session.HourShare(points, hour)), false, delay + i * rowDelay);
                 }
                 // The points by the rule every score follows: the throw's quality against ITS hour's gap (what that hour
                 // needed), not the night's total — so any hour can be a rainbow. No special case for the night's best.

@@ -10,8 +10,8 @@ namespace Piglings.EditorTools
     /// Piglings ▸ Test build ▸ Set up open scene, or alone: Piglings ▸ Wolfbots ▸ Set up the kinds.
     /// The pictures come outside git (Art/WolfBot/Gear). This sets their import settings, makes one Robot_*.asset for each kind as a copy of
     /// Robot_WolfBot, and says which kind leads which night. No prefab and no scene: all kinds are the usual WolfBot prefab, dressed at play.
-    /// Safe to run again: a kind that is there keeps its numbers (only a missing picture is filled in), and once any night has a lead, the
-    /// nights are yours and stay as they are. One exception: while the dish rests, the two nights this tool gave it go to the new kinds.
+    /// Safe to run again: a kind that is there keeps the numbers you tuned (a missing picture is filled in, and Again brings
+    /// numbers this tool wrote itself up to date, once), and once any night has a lead, the nights are yours and stay as they are. One exception: while the dish rests, the two nights this tool gave it go to the new kinds.
     /// The dish rests (Yam, 2026-12-27): Campaign ▸ Kinds Aside ▸ Comes is the one switch that brings it back, as a guest.
     /// </summary>
     internal static class WolfbotKindsTool
@@ -25,8 +25,8 @@ namespace Piglings.EditorTools
         {
             ("gear_lamp", 0.5f, 0.0543f), ("gear_map", 0.5f, 0.5f), ("gear_band", 0.5f, 0.5f), ("gear_tails", 0.9722f, 0.6471f), ("gear_lean", 0.5f, 0.5f),
             ("gear_star", 0.5f, 0.5f), ("gear_way_dot", 0f, 0.5f), ("gear_way_cross", 0.5f, 0.5f), ("gear_way_ring", 0.5f, 0.5f),
-            ("gear_spring", 0.5f, 0.8145f), ("gear_foot", 0.5f, 0.8077f), ("gear_plunger", 0.5f, 0.0549f),
-            ("gear_pole", 0.5f, 0.0625f), ("gear_dish", 0.5f, 0.2414f),
+            ("gear_spring", 0.5f, 0.8171f), ("gear_foot", 0.5f, 0.8235f), ("gear_plunger", 0.5f, 0.0549f),
+            ("gear_pole", 0.5f, 0.0625f), ("gear_dish", 0.5f, 0.2254f),
         };
 
         // Who leads which night. Not in the list = the plain wolfbot leads, and the kinds met so far come as guests.
@@ -70,6 +70,12 @@ namespace Piglings.EditorTools
         {
             int problems = 0;
             foreach (var (file, x, y) in Pictures) problems += Import(Gear + file + ".png", new Vector2(x, y));
+            // The springs and the dish have the same names as before, and another size (#183): the older ones would hang in the wrong place.
+            foreach (var (file, wide) in new[] { ("gear_spring", 156), ("gear_foot", 156), ("gear_dish", 436) })
+            {
+                var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(Gear + file + ".png");
+                if (picture != null && picture.width != wide) problems += Missing($"the newest {file}.png: this one is {picture.width} wide, not {wide} (art round 16)");
+            }
             var plain = AssetDatabase.LoadAssetAtPath<RobotDefinition>(Defs + "Robot_WolfBot.asset");
             if (plain == null) return problems + Missing(Defs + "Robot_WolfBot.asset");
 
@@ -84,16 +90,56 @@ namespace Piglings.EditorTools
             {
                 Fill(ref w.lamp, "gear_lamp"); Fill(ref w.map, "gear_map");
                 Fill(ref w.dot, "gear_way_dot"); Fill(ref w.cross, "gear_way_cross"); Fill(ref w.ring, "gear_way_ring");
+                Again(w);
             }
             var dodger = Kind(plain, "Robot_Dodger", "wolfbot_dodger", "dodgers", new DodgerTrick());
             if (dodger.Trick is DodgerTrick o)
             {
                 Fill(ref o.band, "gear_band"); Fill(ref o.tails, "gear_tails"); Fill(ref o.arrow, "gear_lean"); Fill(ref o.star, "gear_star");
+                Again(o);
             }
             foreach (var kind in new[] { jumper, plungers, dish, path, dodger }) EditorUtility.SetDirty(kind);
 
             problems += PutAside(dish, out bool comes);
             return problems + GiveNights(comes);
+        }
+
+        // Round 2 (#173, after Yam played them: the pathfinder quicker after his mark, and both break chains). Once for each asset: a number that
+        // is still what this tool wrote before gets the new one, anything else is yours. A number that is new in this round nobody has tuned yet.
+        private const int NumbersRound = 2;
+
+        private static void Again(PathfinderTrick now)
+        {
+            if (now.numbersRound >= NumbersRound) return;
+            var to = new PathfinderTrick();
+            const string who = "Robot_Pathfinder ▸ ";
+            Ours(ref now.runSpeed, 2f, to.runSpeed, who + "Run Speed");
+            Ours(ref now.restSeconds, 0.35f, to.restSeconds, who + "Rest Seconds");
+            Ours(ref now.showSeconds, 0.75f, to.showSeconds, who + "Show Seconds");
+            Ours(ref now.runPace, 2.5f, to.runPace, who + "Run Pace");
+            now.seesSeconds = to.seesSeconds; now.near = to.near; now.startleSeconds = to.startleSeconds; now.runLean = to.runLean;
+            now.numbersRound = NumbersRound;
+        }
+
+        private static void Again(DodgerTrick now)
+        {
+            if (now.numbersRound >= NumbersRound) return;
+            var to = new DodgerTrick();
+            const string who = "Robot_Dodger ▸ ";
+            Ours(ref now.seesSeconds, 0.32f, to.seesSeconds, who + "Sees Seconds");
+            Ours(ref now.near, 0.38f, to.near, who + "Near");
+            Ours(ref now.hopLean, 32f, to.hopLean, who + "Hop Lean");
+            now.leapNearest = to.leapNearest; now.leapFarthest = to.leapFarthest; now.crouchSeconds = to.crouchSeconds; now.leapSeconds = to.leapSeconds;
+            now.crouchHeight = to.crouchHeight; now.leapHeight = to.leapHeight; now.landHeight = to.landHeight;
+            now.numbersRound = NumbersRound;
+        }
+
+        private static void Ours(ref float now, float was, float to, string what)
+        {
+            if (Mathf.Approximately(now, to)) return;
+            if (!Mathf.Approximately(now, was)) { Debug.LogWarning($"wolfbots: {what} was tuned by hand, so it stays {now}. This round's: {to}."); return; }
+            Debug.Log($"wolfbots: {what}: {now} → {to}");
+            now = to;
         }
 
         // The save counts by id: never change one that players have.

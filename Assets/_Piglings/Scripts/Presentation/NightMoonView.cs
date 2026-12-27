@@ -17,18 +17,32 @@ namespace Piglings.Presentation
     /// </summary>
     public sealed class NightMoonView : MonoBehaviour
     {
+        /// <summary>A kind of wolfbot and its head (#183).</summary>
+        [System.Serializable]
+        public struct WolfHead
+        {
+            public string kind;
+            public Sprite sprite;
+        }
+
         [SerializeField] private NightSession session;
         [SerializeField] private NightMoon moon;
 
         [Header("Art")]
         [SerializeField] private Sprite moonSprite;     // sky_moon
         [SerializeField] private Sprite lockSprite;     // icon_lock
-        [SerializeField] private Sprite wolfSprite;     // icon_wolf
+        [SerializeField] private Sprite wolfSprite;     // head_basic
+        [Tooltip("The other kinds' heads, by the Robot Definition's id. A kind that isn't here looks like the plain one.")]
+        [SerializeField] private WolfHead[] heads = new WolfHead[0];
+        [Tooltip("Knows who comes on the night the barn is set to. Empty = only the kind that leads a night shows.")]
+        [SerializeField] private RobotSpawner spawner;
         [Tooltip("The sprites' material: Sprite-Unlit-Default, so the night's lights never dim the moon or the sign. Empty = the default.")]
         [SerializeField] private Material material;
 
         [Tooltip("The night's own sky: where its moon hangs, for the moon to go there as the night falls. Empty = it fades.")]
         [SerializeField] private HourStarsView stars;
+        [Tooltip("The oak left of the barn (#164): with it there the wolfbots all wait on the right. Empty = on both sides.")]
+        [SerializeField] private OakGarden oak;
         [Tooltip("The sky's colours, the hills, the halo. Empty = the code's own defaults.")]
         [SerializeField] private NightSkyDefinition sky;
         [Tooltip("Not drawn on the night map: the danger line and its sign.")]
@@ -155,11 +169,12 @@ namespace Piglings.Presentation
             return sr;
         }
 
-        // Strongest at the moon's edge, gone at its reach.
+        // Strongest at the moon's edge, gone at its reach. Eased at both ends: a straight fall ended in an edge that showed as a disc (#183).
         private float HaloAt(float x, float y)
         {
             float moonEdge = 0.6f / sky.HaloReach;
-            return Mathf.Clamp01(1f - (Mathf.Sqrt(x * x + y * y) - moonEdge) / (1f - moonEdge));
+            float h = Mathf.Clamp01(1f - (Mathf.Sqrt(x * x + y * y) - moonEdge) / (1f - moonEdge));
+            return h * h * (3f - 2f * h);
         }
 
         private void BuildNights()
@@ -284,17 +299,35 @@ namespace Piglings.Presentation
             var night = moon.Nights[Mathf.Clamp(moon.Night, 0, moon.Nights.Count - 1)].Night;
             int count = night != null && night.SpawnInterval > 0f ? Mathf.Clamp(Mathf.CeilToInt(wolvesPerRate / session.Campaign.SpawnIntervalOf(night) - 0.01f), 1, _wolves.Count) : 0;
             float centre = session.Tower.CentreX, from = wolfFrom + session.Tower.WidthDrawn.Grow;   // beside the barn, however wide
+            bool oneSide = oak != null && oak.Stands;
+            WhoWaits(night, count);
             for (int i = 0; i < _wolves.Count; i++)
             {
                 _wolves[i].enabled = i < count && wolfSprite != null && _up > 0.02f;
                 if (!_wolves[i].enabled) continue;
-                float side = i % 2 == 0 ? -1f : 1f;
-                int row = i / 2;
-                float size = wolfSize * (1f - row * 0.08f) / wolfSprite.bounds.size.y;
+                float side = oneSide || i % 2 != 0 ? 1f : -1f, step = oneSide ? 0.8f : 0.95f;
+                int row = oneSide ? i : i / 2;
+                // By the plain one's height, so every kind's head is as big and only what it wears sticks out.
+                float size = wolfSize * (1f - Mathf.Min(row, 4) * 0.08f) / wolfSprite.bounds.size.y;
                 // They grow up out of the ground (no mask needed): short, then tall.
                 var scale = new Vector2(size, size * _up);
-                var low = wolfSprite.bounds.min.y * scale.y;
-                Shape(_wolves[i], new Vector2(centre + side * (from + row * wolfSize * 0.95f), groundY - low), scale, SliceDrag.Jiggle(Time.time + i, 2f, 0.6f));
+                var low = _wolves[i].sprite.bounds.min.y * scale.y;
+                Shape(_wolves[i], new Vector2(centre + side * (from + row * wolfSize * step), groundY - low), scale, SliceDrag.Jiggle(Time.time + i, 2f, 0.6f));
+            }
+        }
+
+        // The kind that leads the night stands first, then its guests, and round again. The guests are drawn by lot for the night the barn is set to;
+        // on the way to another night only its lead is sure.
+        private void WhoWaits(NightDefinition night, int count)
+        {
+            if (night == null) return;
+            var kinds = spawner != null && night == session.Night ? spawner.KindsTonight : null;
+            for (int i = 0; i < count; i++)
+            {
+                var kind = kinds != null && kinds.Count > 0 ? kinds[i % kinds.Count] : night.Lead;
+                var head = wolfSprite;
+                if (kind != null) foreach (var one in heads) if (one.kind == kind.Id && one.sprite != null) head = one.sprite;
+                if (_wolves[i].sprite != head) _wolves[i].sprite = head;
             }
         }
 

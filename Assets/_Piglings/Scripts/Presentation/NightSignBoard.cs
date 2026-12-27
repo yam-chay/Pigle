@@ -70,7 +70,7 @@ namespace Piglings.Presentation
         private void OnDestroy() => _art?.Dispose();
 
         // What it shows, and whether it's in the picture at all.
-        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising || flow.State == FlowState.Home
+        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.Oak || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising || flow.State == FlowState.Home
                                || flow.State == FlowState.Summary;
 
         private float Shown
@@ -127,6 +127,28 @@ namespace Piglings.Presentation
             Swing(dt);
             Place();
             Paint(shown);
+        }
+
+        // ---------- what a tag points at (#162) ----------
+
+        /// <summary>The night on it, counted from 1.</summary>
+        public int NightShown => _written + 1;
+
+        /// <summary>The plank, its stars and what the dawn gives, as they hang now (world). False = it isn't in the picture, or it is turning over.</summary>
+        public bool TryPlaces(out Bounds plank, out Bounds stars, out Bounds gifts, out bool hasGifts)
+        {
+            plank = stars = gifts = default;
+            hasGifts = false;
+            if (_root == null || !_root.gameObject.activeSelf || _stars.Count == 0 || _turn < 1f || Shown < 1f) return false;
+            plank = new Bounds(_plank.position, size * _root.lossyScale.x);
+            stars = _stars[0].bounds;
+            foreach (var one in _stars) stars.Encapsulate(one.bounds);
+            foreach (var (sr, _) in _gifts)
+            {
+                if (sr == null || sr.name != "Gift" || _up < 1f) continue;
+                if (hasGifts) gifts.Encapsulate(sr.bounds); else { gifts = sr.bounds; hasGifts = true; }
+            }
+            return true;
         }
 
         // ---------- building ----------
@@ -261,7 +283,7 @@ namespace Piglings.Presentation
             float h = size.y, w = size.x;
             Line(_night, Mathf.Lerp(0.20f, 0.13f, up) * h, w * 0.86f, Mathf.Lerp(0.46f, 0.60f, up) * h);
             Line(_hoursText, -0.33f * h, w * 0.86f, 0.25f * h);
-            float starSize = Mathf.Min(0.24f * h, w * 0.86f / Mathf.Max(1, _hours)), starY = Mathf.Lerp(-0.09f, -0.28f, up) * h;
+            float starSize = Mathf.Min(0.24f * h, w * 0.86f / Mathf.Max(1, _hours)), starY = Mathf.Lerp(-0.12f, -0.28f, up) * h;
             for (int i = 0; i < _stars.Count; i++) Shape(_stars[i], new Vector2((i - (_stars.Count - 1) / 2f) * starSize * 1.12f, starY), Vector2.one * starSize);
         }
 

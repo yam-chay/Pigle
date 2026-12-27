@@ -55,17 +55,38 @@ static void AudioChecks(){
    Check(Near(AudioMath.Lerp(0.75f,1f,0.4f),0.85f) && Near(AudioMath.Lerp(0.6f,0.35f,1f),0.35f) && AudioMath.Lerp(0.6f,0.35f,2f)==0.35f,"chain end: volume 0.75 → 1 and duck 0.6 → 0.35 follow the intensity, clamped"); }
  // --- the mix: who steps back for whom (#123)
  { var steps=new[]{0.7f,0.5f,0.35f}; MixTiers M(){ return new MixTiers(); }
-   var m=M(); m.Play(0,1f,0.4f,0f,steps); m.Step(0.01f,1f,0.02f,0.25f);
+   var m=M(); m.Play(0,1f,0.4f,0f,steps); m.Step(0.01f,1f,0.25f);
    Check(m.Gain(0)==1f && Near(m.Gain(1),0.7f) && Near(m.Gain(2),0.5f) && Near(m.Gain(3),0.35f) && Near(m.Gain(4),0.35f),"tiers: under a Moment every tier after it steps back, further for a less important one; the last step holds for the rest");
-   m.Step(0.5f,0.1f,0.02f,0.25f); float back=m.Gain(3); m.Step(0.8f,1f,0.02f,0.25f);
+   m.Step(0.5f,0.1f,0.25f); float back=m.Gain(3); m.Step(0.8f,1f,0.25f);
    Check(back>0.35f && back<1f && m.Gain(3)==1f,"tiers: after the hold they come back over the release, to full");
-   m=M(); m.Play(2,1f,0.08f,0f,steps); m.Step(0.01f,1f,0.02f,0.25f);
+   m=M(); m.Play(2,1f,0.08f,0f,steps); m.Step(0.01f,1f,0.25f);
    Check(m.Gain(0)==1f && m.Gain(1)==1f && m.Gain(2)==1f && Near(m.Gain(3),0.7f),"tiers: a hit never lowers other hits (the chain's melody) nor anything more important");
-   m=M(); m.Play(2,0.5f,0.08f,0f,steps); m.Step(0.01f,1f,0.02f,0.25f); Check(Near(m.Gain(3),0.85f),"tiers: a soft hit asks for half the room");
-   m=M(); m.Play(0,1f,0.4f,0f,steps,0.6f); m.Play(2,1f,0.08f,0.1f,steps); m.Step(0.2f,1f,0.02f,0.25f);
+   m=M(); m.Play(2,0.5f,0.08f,0f,steps); m.Step(0.01f,1f,0.25f); Check(Near(m.Gain(3),0.85f),"tiers: a soft hit asks for half the room");
+   m=M(); m.Play(0,1f,0.4f,0f,steps,0.6f); m.Play(2,1f,0.08f,0.1f,steps); m.Step(0.2f,1f,0.25f);
    Check(Near(m.Gain(3),0.21f) && Near(m.Gain(1),0.42f),"tiers: a big boom's deeper room isn't made shallower by a knock inside it");
-   m=M(); m.Play(4,1f,1f,0f,steps); m.Play(9,1f,1f,0f,steps); m.Play(0,1f,1f,0f,null); m.Step(0.1f,1f,0.02f,0.25f); bool all=true; for(int t=0;t<MixTiers.Count;t++) if(m.Gain(t)!=1f) all=false;
+   m=M(); m.Play(4,1f,1f,0f,steps); m.Play(9,1f,1f,0f,steps); m.Play(0,1f,1f,0f,null); m.Step(0.1f,1f,0.25f); bool all=true; for(int t=0;t<MixTiers.Count;t++) if(m.Gain(t)!=1f) all=false;
    Check(all && m.Gain(99)==1f,"tiers: the last tier lowers nobody; no steps = nobody steps back; a tier out of range is held in range"); }
+ // --- round 4 (#182): the frame's sounds, the room there is, the player's levels, the music after a Retry
+ { var steps=new[]{0.7f,0.5f,0.35f}; var m=new MixTiers(); m.Play(0,1f,0.4f,0f,steps);
+   Check(Near(m.Gain(2),0.5f) && Near(m.Gain(4),0.35f),"tiers: they step back at once, so what starts in the same frame is already lower");
+   m.Step(0.5f,0.1f,0.25f); float on=m.Gain(3); m.Play(2,0.1f,0.08f,0.5f,steps); Check(m.Gain(3)<=on,"tiers: a new sound never lifts what is still coming back");
+   var l=new System.Collections.Generic.List<(int tier,int n)>{(3,0),(2,1),(0,2),(3,3),(2,4),(0,5),(1,6)}; MixTiers.MostImportantFirst(l,x=>x.tier);
+   Check(string.Join(",",l.ConvertAll(x=>x.n))=="2,5,6,1,4,0,3","a frame's sounds: the most important first, those of one tier as they came"); }
+ { var h=new Headroom(); float a=h.Ask(0.5f,0f,0.7f,0.04f,0.35f), b=h.Ask(0.5f,0f,0.7f,0.04f,0.35f), c=h.Ask(0.5f,0f,0.7f,0.04f,0.35f);
+   Check(a==1f && Near(b,0.4f) && c==0.35f,"headroom: the first has the room, the next takes what is left, and nobody goes under Least");
+   Check(h.Ask(0.5f,0.5f,0.7f,0.04f,0.35f)==1f,"headroom: half a second later the room is free");
+   h=new Headroom(); Check(h.Ask(0.9f,0f,0f,0.04f,0.35f)==1f && h.Ask(0f,0f,0.7f,0.04f,0.35f)==1f && h.Ask(0.3f,0f,0.7f,0f,0.35f)==1f && h.Ask(0.3f,1f,0.7f,0f,0.35f)==1f,"headroom: no room set = off; no sound and no seconds do no harm");
+   h=new Headroom(); bool alone=true; for(int i=0;i<200;i++) alone&=h.Ask(0.46f,i*0.15f,0.7f,0.04f,0.35f)==1f; Check(alone,"headroom: knocks one after another, 0.15 s apart, are never touched"); }
+ Check(AudioMath.LevelVolume(100)==1f && AudioMath.LevelVolume(0)==0f && Near(AudioMath.LevelVolume(50),0.25f) && AudioMath.LevelVolume(900)==1f && AudioMath.LevelVolume(-5)==0f,"levels: 100 is the mix as made, 0 is silence, never more or less");
+ Check(MusicDecks.GoesOnAt(29f,107f,1f)==29f && MusicDecks.GoesOnAt(104.5f,107f,1f)==0f && MusicDecks.GoesOnAt(500f,107f,1f)==0f && MusicDecks.GoesOnAt(-1f,107f,1f)==0f && MusicDecks.GoesOnAt(float.NaN,107f,1f)==0f,"music: after a Retry it goes on from its second; near the clip's end, or past it, from the start");
+ { var p=new Piglings.Meta.PlayerProfile(); string New()=>Piglings.Meta.ProfileJson.Write(p); Piglings.Meta.PlayerProfile Back(string j){ Piglings.Meta.ProfileJson.Read(j,out var q,out _); return q; }
+   Check(p.SoundLevel==100 && p.MusicLevel==100 && !New().Contains("sound") && !New().Contains("musicAt"),"levels: a new save is at full, and says nothing of it");
+   Check(Back(New()).SoundLevel==100 && Back(New()).MusicMilliseconds==0,"levels: a save from before them is at full, its music from the start");
+   p.SoundLevel=0; p.MusicLevel=45; p.MusicPass=3; p.MusicMilliseconds=29417; var q=Back(New());
+   Check(q!=null && q.SoundLevel==0 && q.MusicLevel==45 && q.MusicPass==3 && q.MusicMilliseconds==29417 && !q.HasProgress,"levels: silence is kept, and so is the music's place; neither is progress to lose");
+   var odd=Back(New().Replace("\"all\": 0","\"all\": \"loud\"").Replace("\"music\": 45","\"music\": 4500").Replace("29417","-3"));
+   Check(odd!=null && odd.SoundLevel==100 && odd.MusicLevel==100 && odd.MusicMilliseconds==0,"levels: what can't be read is full, and never costs the save");
+   var g=new Piglings.Meta.Progression(new Piglings.Events.EventBus(),new Piglings.Meta.PlayerProfile()); g.SetSound(140,-3); g.SetMusicAt(-1,-1); Check(g.Profile.SoundLevel==100 && g.Profile.MusicLevel==0 && g.Profile.MusicPass==0 && g.Profile.MusicMilliseconds==0,"levels: held between 0 and 100"); }
  // --- the line (#123, Yam 2026-12-25): a mood, and one warning
  { Check(LineTension.Weight(5f,3f,1.5f)==1f && LineTension.Weight(3f,3f,1.5f)==1f && Near(LineTension.Weight(2.25f,3f,1.5f),0.5f) && LineTension.Weight(1f,3f,1.5f)==0f,"line: a wolfbot counts more as it nears the line, all of it from the line up");
    Check(LineTension.Weight(2.9f,3f,0f)==0f && LineTension.Weight(float.NegativeInfinity,3f,1.5f)==0f && LineTension.Weight(1f,float.PositiveInfinity,1.5f)==0f,"line: no reach = only above it; nobody climbing or no line in the scene = nothing");
@@ -193,6 +214,16 @@ static void AudioChecks(){
      lowTop=Math.Min(lowTop,f); highTop=Math.Max(highTop,f); }
    Check(tunes>=15 && climbs,$"chain tune: in all {tunes} tunes robots 1-4, 5-8, 9-13, 15-19 and 20-25 average higher each time");
    Check(capped && small && highTop-lowTop<2.5f,$"chain tune: never above the cap, a five-robot chain already climbs, and all tunes end at about the same height ({lowTop:0.0} to {highTop:0.0} semitones)");
+   // The slots (#182): each is an AudioCue of its own with a word on when it plays, and the director plays it.
+   { var director=System.IO.File.ReadAllText(System.IO.Path.Combine(dir.FullName,"Assets","_Piglings","Scripts","Presentation","AudioDirector.cs"));
+     int from=Array.IndexOf(ids,"WolfPress"); var deaf=new System.Collections.Generic.List<string>(); for(int i=Math.Max(0,from);i<ids.Length;i++) if(!director.Contains("SoundId."+ids[i])) deaf.Add(ids[i]);
+     Check(from>0 && ids.Length-from>=30 && deaf.Count==0,$"slots: all {ids.Length-from} have something that plays them"+(deaf.Count>0?": not "+string.Join(", ",deaf):""));
+     // Piglings ▸ Audio ▸ 6 must lead back to the seeds.
+     var taste=System.IO.File.ReadAllText(System.IO.Path.Combine(dir.FullName,"Assets","_Piglings","Editor","AudioTaste.cs")); int rows=0; bool same=true; var inv=System.Globalization.CultureInfo.InvariantCulture;
+     foreach(System.Text.RegularExpressions.Match t in System.Text.RegularExpressions.Regex.Matches(taste,@"\(""([\w.]+)"", ([\d.]+)f, ([\d.]+)f\)")){ rows++; var at=t.Groups[1].Value.Split('.');
+       var line=System.Text.RegularExpressions.Regex.Match(src,@"private \w+ "+at[0]+@" = [^\n]*").Value; var seed=System.Text.RegularExpressions.Regex.Match(line,at[at.Length-1]+@" = ([\d.]+)");
+       same&=seed.Success && float.Parse(seed.Groups[1].Value,inv)==float.Parse(t.Groups[2].Value,inv) && t.Groups[2].Value!=t.Groups[3].Value; }
+     Check(rows==4 && same,"balance: today's side of the four values is what AudioDefinition is made with"); }
    Check(ids.Length>=30 && missing.Count==0,$"audio: all {ids.Length} sounds have a cue field and a case in AudioDefinition"+(missing.Count>0?": missing "+string.Join(", ",missing):"")); }
 }
 }

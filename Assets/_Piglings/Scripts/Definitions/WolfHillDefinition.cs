@@ -19,13 +19,36 @@ namespace Piglings.Definitions
             public Sprite sprite;
         }
 
+        /// <summary>An arm of the robotic tree, for the hook of the same number.</summary>
+        [System.Serializable]
+        public struct Arm
+        {
+            [Tooltip("Where it turns. Its hand is at the hook.")]
+            public Vector2 shoulder;
+            public Color colour;
+        }
+
+        /// <summary>A gear that turns on the robotic tree.</summary>
+        [System.Serializable]
+        public struct Gear
+        {
+            public Vector2 place;
+            [Tooltip("1 = 50 of the tree's units wide.")]
+            public float size;
+            [Tooltip("Degrees a second. Below 0 = the other way.")]
+            public float speed;
+            public Color colour;
+        }
+
         [Header("Pictures (replace them by the same names)")]
         [SerializeField] private Texture2D wolfSheet;       // wolf_sheet: its parts' places are WolfParts
         [SerializeField] private Sprite hill;               // hill_land
         [SerializeField] private Sprite farLand;            // hill_far
         [SerializeField] private Sprite cloud;              // hill_cloud
-        [SerializeField] private Sprite tree;               // hill_tree
-        [SerializeField] private Sprite lamp;               // hill_tree_lamp (light, so it can be tinted)
+        [SerializeField] private Sprite tree;               // hill_tree: the tower and the head
+        [SerializeField] private Sprite treeArm;            // hill_tree_arm (pale, each arm has its colour)
+        [SerializeField] private Sprite treeGear;           // hill_tree_gear (pale too)
+        [SerializeField] private Sprite lamp;               // hill_tree_lamp (light, so it can be tinted): an eye or an ear's lamp
         [SerializeField] private Sprite glow;               // sky_moon_glow
         [Tooltip("A kind that isn't here hangs as the first one.")]
         [SerializeField] private List<Hanging> wolfbots = new List<Hanging>();
@@ -50,9 +73,24 @@ namespace Piglings.Definitions
         [SerializeField, Range(1f, 3f)] private float moonGrows = HillPlaces.MoonGrows;
 
         [Header("The tree (its own units: 0, 0 = its foot, y up)")]
-        [SerializeField] private Vector2[] lamps = { new Vector2(-84f, 190f), new Vector2(-16f, 250f), new Vector2(92f, 218f) };
+        [Tooltip("The lamps on its ears.")]
+        [SerializeField] private Vector2[] lamps = Pairs(HillPlaces.EarLamps);
+        [SerializeField] private Vector2[] eyes = Pairs(HillPlaces.Eyes);
         [Tooltip("Where the wolfbots hang. The first is the lead's, then the guests. Z = how long its cable is.")]
-        [SerializeField] private Vector3[] hooks = { new Vector3(48f, 156f, 6f), new Vector3(94f, 156f, 10f), new Vector3(-40f, 134f, 6f), new Vector3(-78f, 134f, 22f), new Vector3(96f, 156f, 72f) };
+        [SerializeField] private Vector3[] hooks = Threes(HillPlaces.Hooks);
+        [Tooltip("The first hooks are the hands of these. A hook after the last arm is inside the tower.")]
+        [SerializeField] private Arm[] arms =
+        {
+            new Arm { shoulder = Pairs(HillPlaces.Shoulders)[0], colour = new Color(0.80f, 0.49f, 0.32f) },
+            new Arm { shoulder = Pairs(HillPlaces.Shoulders)[1], colour = new Color(0.80f, 0.49f, 0.32f) },
+            new Arm { shoulder = Pairs(HillPlaces.Shoulders)[2], colour = new Color(0.50f, 0.56f, 0.70f) },
+        };
+        [SerializeField] private Gear[] gears =
+        {
+            new Gear { place = new Vector2(-11f, 178f), size = 0.62f, speed = 24f, colour = new Color(0.90f, 0.71f, 0.35f) },
+            new Gear { place = new Vector2(15f, 170f), size = 0.5f, speed = -30f, colour = new Color(0.62f, 0.67f, 0.79f) },
+            new Gear { place = new Vector2(32f, 108f), size = 0.6f, speed = 18f, colour = new Color(0.90f, 0.71f, 0.35f) },
+        };
         [Tooltip("How big the lead hangs, and a guest (1 = the picture's own size, about 90 points).")]
         [SerializeField, Min(0.1f)] private float leadSize = 0.9f;
         [SerializeField, Min(0.1f)] private float guestSize = 0.58f;
@@ -74,6 +112,15 @@ namespace Piglings.Definitions
         [SerializeField] private Color lampOff = new Color(0.25f, 0.44f, 0.47f);
         [SerializeField] private Color lampSent = new Color(0.50f, 0.94f, 0.89f);
         [SerializeField] private Color lampLine = new Color(1f, 0.42f, 0.33f);
+        [Tooltip("The robotic tree's eyes at rest, and as he sends some.")]
+        [SerializeField] private Color eyeRest = new Color(0.80f, 0.23f, 0.18f);
+        [SerializeField] private Color eyeLit = new Color(1f, 0.42f, 0.30f);
+        [Tooltip("Their light on the wolfbot that leads tonight; its strength is the A.")]
+        [SerializeField] private Color leadLight = new Color(1f, 0.36f, 0.24f, 0.44f);
+        [Tooltip("How red the lead itself gets in that light (0 = its own colours).")]
+        [SerializeField, Range(0f, 1f)] private float leadRed = 0.375f;
+        [Tooltip("Behind those that hang inside the tower, so they read against its struts.")]
+        [SerializeField] private Color insideLight = new Color(0.62f, 0.68f, 0.90f, 0.55f);
         [Tooltip("Seconds the lamps stay lit after he presses, and red after a wolfbot is over the golden line.")]
         [SerializeField, Min(0.1f)] private float lampSeconds = 1.6f;
         [Tooltip("The night's sky over the game's pattern: its top, its bottom, how much.")]
@@ -87,10 +134,6 @@ namespace Piglings.Definitions
         [Tooltip("About how long between two presses (seconds): he sends as many as come up the wall in that time, up to Most In Batch. Not on a " +
                  "night whose wolfbots come in groups: there he presses for each group.")]
         [SerializeField, Min(2f)] private float pressEvery = 10f;
-        [Tooltip("Wolfbots down in one chain: he winces at its end, he worries while it still falls, he throws the remote at its end.")]
-        [SerializeField, Min(1)] private int winceAt = 3;
-        [SerializeField, Min(1)] private int worryAt = 5;
-        [SerializeField, Min(1)] private int rageAt = 7;
         [Tooltip("At least this long between two thrown remotes (seconds). In between he only winces.")]
         [SerializeField, Min(0f)] private float rageGap = 12f;
         [Tooltip("At least this long between two hops for the golden line (seconds).")]
@@ -101,6 +144,8 @@ namespace Piglings.Definitions
         public Sprite FarLand => farLand;
         public Sprite Cloud => cloud;
         public Sprite Tree => tree;
+        public Sprite TreeArm => treeArm;
+        public Sprite TreeGear => treeGear;
         public Sprite Lamp => lamp;
         public Sprite Glow => glow;
         public float CrestFor(int floors) => HillPlaces.For(floors, crest.x, crest.y);
@@ -113,7 +158,10 @@ namespace Piglings.Definitions
         public float MoonUnder => moonUnder;
         public float MoonGrows => moonGrows;
         public IReadOnlyList<Vector2> Lamps => lamps;
+        public IReadOnlyList<Vector2> Eyes => eyes;
         public IReadOnlyList<Vector3> Hooks => hooks;
+        public IReadOnlyList<Arm> Arms => arms;
+        public IReadOnlyList<Gear> Gears => gears;
         public float LeadSize => leadSize;
         public float GuestSize => guestSize;
         public Texture2D WalkerSheet => walkerSheet;
@@ -126,17 +174,34 @@ namespace Piglings.Definitions
         public Color LampOff => lampOff;
         public Color LampSent => lampSent;
         public Color LampLine => lampLine;
+        public Color EyeRest => eyeRest;
+        public Color EyeLit => eyeLit;
+        public Color LeadLight => leadLight;
+        public float LeadRed => leadRed;
+        public Color InsideLight => insideLight;
         public float LampSeconds => lampSeconds;
         public Color SkyTop => skyTop;
         public Color SkyBottom => skyBottom;
         public float SkyStrength => skyStrength;
         public Color DawnLight => dawnLight;
         public float PressEvery => pressEvery;
-        public int WinceAt => winceAt;
-        public int WorryAt => worryAt;
-        public int RageAt => rageAt;
         public float RageGap => rageGap;
         public float GleeGap => gleeGap;
+
+        // HillPlaces has no engine in it, so its points are plain numbers in a row.
+        private static Vector2[] Pairs(float[] from)
+        {
+            var to = new Vector2[from.Length / 2];
+            for (int i = 0; i < to.Length; i++) to[i] = new Vector2(from[i * 2], from[i * 2 + 1]);
+            return to;
+        }
+
+        private static Vector3[] Threes(float[] from)
+        {
+            var to = new Vector3[from.Length / 3];
+            for (int i = 0; i < to.Length; i++) to[i] = new Vector3(from[i * 3], from[i * 3 + 1], from[i * 3 + 2]);
+            return to;
+        }
 
         /// <summary>A kind's picture on the tree. Null = there are none at all.</summary>
         public Sprite PictureOf(string kind)

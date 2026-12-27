@@ -41,6 +41,27 @@ namespace Piglings.Meta
         // Dawns (which types are new is derived, CampaignPlan.NewPegs).
         public readonly List<string> SeenPegs = new List<string>();
 
+        // Apples the player has seen come to the basket (#164): the ones won since then come down on the night map, once.
+        public int SeenApples;
+
+        // The oak (#164): the abilities hung, by id, in the order they were hung. A choice, like Tower; it may hold ids this build doesn't know.
+        // Read it through OakTree.Hung, never raw. The apples aren't here: they are counted from Dawns.
+        public readonly List<string> Oak = new List<string>();
+        // Apples from the debug panel, on top of the earned ones. Saved in the debug section. The game never writes it.
+        public int GiftApples;
+
+        // The little wooden tags (#162) are switched off, by the TIPS sign in the barn. A setting; a new save starts with them on.
+        public bool TipsOff;
+
+        // How loud the whole game and its music are (#182), 0..100. Settings; a new save starts with both full, which is the mix as it was made.
+        public int SoundLevel = 100, MusicLevel = 100;
+
+        // Fast Retry only (#182): where the night's music was when the scene was left, so it goes on from there. One-shot, like StartInNight.
+        public int MusicPass, MusicMilliseconds;
+
+        // What the player has done himself, so its tag doesn't come any more (#181): ids from Ways. Read it through Ways.Knows.
+        public readonly SortedSet<string> Learned = new SortedSet<string>(StringComparer.Ordinal);
+
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
         public bool StartInNight;
@@ -71,7 +92,7 @@ namespace Piglings.Meta
         /// </summary>
         public bool HasProgress =>
             Weapons.Count > 0 || Robots.Count > 0 || Pegs.Count > 0 || CurrentNight > 0 || Dawns.Count > 0 || Tower.Count > 0 ||
-            Shelf.Count > 0 || !string.IsNullOrEmpty(EquippedWeapon) ||
+            Shelf.Count > 0 || Oak.Count > 0 || !string.IsNullOrEmpty(EquippedWeapon) ||
             Records.Any;
 
         /// <summary>How many times this night was won (reached dawn). 0 = never.</summary>
@@ -113,6 +134,7 @@ namespace Piglings.Meta
                 parts.Add($"campaign night {CurrentNight + 1}, dawns {(dawns.Count == 0 ? "none" : string.Join(" ", dawns))}");
             }
             if (Shelf.Count > 0) parts.Add($"shelf {string.Join(" ", Shelf)}");
+            if (Oak.Count > 0) parts.Add($"oak {string.Join(" ", Oak)}");
             if (!string.IsNullOrEmpty(Origin)) parts.Add($"origin: {Origin}");
             if (Records.Any) parts.Add($"records: throw {Records.BestThrow}, chain {Records.LongestChain} wolves, depth {Records.DeepestChain}, night {Records.BestNightScore}");
             return parts.Count == 0 ? "empty (no banked nights)" : string.Join(" · ", parts);

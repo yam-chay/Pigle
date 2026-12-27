@@ -164,7 +164,12 @@ namespace Piglings.Simulation
                 hovered = !down && !overUi && !(pointer is Touchscreen) && OnMoon(point);
                 if (!down && !Moving && _hint.Due(Time.time, hintSeconds)) _wobbledAt = Time.time;
             }
-            else if (_ride.Pressed) LetGo();
+            else
+            {
+                if (_ride.Pressed) LetGo();
+                _star = -1;          // a press that was taken away (the debug panel, a tag under the finger #162) chooses nothing later
+                _barn = false;
+            }
             Hold(open);
 
             if (_ride.Going) Go();

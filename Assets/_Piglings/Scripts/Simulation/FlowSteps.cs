@@ -12,10 +12,10 @@ namespace Piglings.Simulation
     /// </summary>
     public static class FlowSteps
     {
-        /// <summary>A close-up inside the barn: the camera is on one thing and home is out of the picture.</summary>
-        public static bool IsCloseUp(FlowState s) => s == FlowState.Tower || s == FlowState.PegPicker || s == FlowState.WeaponPicker;
+        /// <summary>A close-up, inside the barn or at the oak: the camera is on one thing and home is out of the picture.</summary>
+        public static bool IsCloseUp(FlowState s) => s == FlowState.Tower || s == FlowState.PegPicker || s == FlowState.WeaponPicker || s == FlowState.Oak;
 
-        /// <summary>Esc, the arrow or the barn itself lead back into the barn room from here.</summary>
+        /// <summary>Esc, the arrow or the barn itself lead back from here: into the barn room, from the oak to the night map.</summary>
         public static bool CanGoToBarn(FlowState s) => IsCloseUp(s) || s == FlowState.NightMap;
 
         /// <summary>The night starts from the sky only, so nobody starts one without seeing which night it is.</summary>
@@ -52,6 +52,12 @@ namespace Piglings.Simulation
             if ((s == FlowState.PostRun || s == FlowState.WhatOpened) && news) return FlowState.RoofNews;
             return FlowState.Home;
         }
+
+        /// <summary>
+        /// A resting hand may bring out a tag here (#162): where the player stands and looks. Never while something plays by itself. In the night
+        /// TipHand also waits until nothing flies or falls.
+        /// </summary>
+        public static bool TagsMayShow(FlowState s) => s == FlowState.BarnRoom || CanGoToBarn(s) || s == FlowState.Night || s == FlowState.Home || s == FlowState.Summary;
 
         /// <summary>Always there only in a close-up. Where the next thing is in the picture it waits: the thing itself is what's touched.</summary>
         public static ArrowWhen Arrow(FlowState s, bool lost = false)

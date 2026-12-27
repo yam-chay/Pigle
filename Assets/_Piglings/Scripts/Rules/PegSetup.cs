@@ -89,15 +89,18 @@ namespace Piglings.Rules
         private readonly List<(PegType type, int count)> _loadout = new List<(PegType, int)>();
 
         public IReadOnlyList<(PegType type, int count)> Loadout => _loadout;
-        public int ThrowsPerThreshold { get; }   // the seam for a future "+1 peg per threshold" upgrade
+        public int ThrowsPerThreshold { get; }   // the campaign's, and the oak's SECOND and THIRD PEG on top
         public int SocketCount { get; }          // one per Hold; also the most pegs the wall can hold
+        /// <summary>Pegs to throw as the night begins, before anyone climbs (the oak's BAG, #164). 0 = the night begins at once.</summary>
+        public int OpeningThrows { get; }
 
         /// <summary>
         /// Loadout entries with the same id are added together; types past ShelfCapacity, nulls and counts
         /// below 1 are dropped (DroppedTypes says how many types didn't fit, so the caller can warn).
         /// </summary>
-        public PegSetup(IEnumerable<(PegType type, int count)> loadout = null, int throwsPerThreshold = 1, int socketCount = 0)
+        public PegSetup(IEnumerable<(PegType type, int count)> loadout = null, int throwsPerThreshold = 1, int socketCount = 0, int openingThrows = 0)
         {
+            OpeningThrows = openingThrows < 0 ? 0 : openingThrows;
             ThrowsPerThreshold = throwsPerThreshold < 0 ? 0 : throwsPerThreshold;
             SocketCount = socketCount < 0 ? 0 : socketCount;
             if (loadout == null) return;

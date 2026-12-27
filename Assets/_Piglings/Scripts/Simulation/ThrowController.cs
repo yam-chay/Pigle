@@ -20,8 +20,21 @@ namespace Piglings.Simulation
         public readonly float Duration;     // seconds of arc worth drawing
         public readonly bool InRange;       // false = drawn as refused (the peg thrower: no valid socket); the stone is always true
 
-        public ThrowAim(Vector2 from, Vector2 target, Vector2 velocity, float gravity, float duration, bool inRange)
+        // The oak (#164). All of it "nothing" without the ability.
+        public readonly bool Joins;             // ONE MORE: thrown now it goes into the chain that is falling
+        public readonly bool HasBounce;         // GOGGLES: the line ends at the first thing it hits and goes on from there
+        public readonly Vector2 BounceFrom;
+        public readonly Vector2 BounceVelocity;
+        public readonly float BounceDuration;
+
+        public ThrowAim(Vector2 from, Vector2 target, Vector2 velocity, float gravity, float duration, bool inRange, bool joins = false,
+                        bool hasBounce = false, Vector2 bounceFrom = default, Vector2 bounceVelocity = default, float bounceDuration = 0f)
         {
+            Joins = joins;
+            HasBounce = hasBounce;
+            BounceFrom = bounceFrom;
+            BounceVelocity = bounceVelocity;
+            BounceDuration = bounceDuration;
             IsAiming = true;
             From = from;
             Target = target;
@@ -52,7 +65,7 @@ namespace Piglings.Simulation
     ///
     /// The stops and freezes live here for the same reason: they are time-scale writes, and two writers would fight every
     /// frame. A hard hit that knocks a robot loose (RobotKnocked, Feel ▸ Impact hit-stop), a bomb (BombExploded, then a slow
-    /// return), the big combo's freeze (Yam's director, 2026-12-22: at the flash's own milestones, NightLightingDefinition)
+    /// return), the big combo's freeze (Yam's director, 2026-12-22: since #185 as a chain becomes big for this night)
     /// and, if switched on, a deep chain closing (Feel ▸ Hit-stop). TimeBeats says what share of normal speed they leave,
     /// also when they overlap; the right button's speed is multiplied in, so fast-forward comes back by itself. Input keeps
     /// working during them: an aim still shows, and a stone thrown in a freeze leaves the hand when time runs again.
@@ -93,7 +106,27 @@ namespace Piglings.Simulation
         /// <summary>The current aim, for TrajectoryView. Default (IsAiming false) when not aiming.</summary>
         public ThrowAim CurrentAim { get; private set; }
 
+        private float _wound;   // seconds the aim has been held with a stone in the hand (WIND-UP, #164); 0 = not aiming
+
+        /// <summary>WIND-UP: 0 to 1, how far the stone in the hand has grown; at 1 it leaves big. Always 0 without the ability.</summary>
+        public float WindUp => session.Abilities.WindUpSeconds > 0f ? Mathf.Clamp01(_wound / session.Abilities.WindUpSeconds) : 0f;
+
         private void Update()
+        {
+            float held = _wound;
+            _wound = 0f;
+            Aim(held);
+            // The aim ended without a throw (cancelled, a round, the night's end): the stone shrinks again.
+            if (held > 0f && _wound <= 0f && pile != null) pile.SwellHeld(1f);
+
+            float full = session.Abilities.WindUpSeconds;
+            if (full <= 0f) return;   // no WIND-UP: _wound never moves
+            if (held <= 0f && _wound > 0f) session.Bus.Publish(new WindUpChanged(WindUpPart.Starts));
+            if (held < full && _wound >= full) session.Bus.Publish(new WindUpChanged(WindUpPart.Ready));
+            if (held > 0f && _wound <= 0f) session.Bus.Publish(new WindUpChanged(WindUpPart.Ends));
+        }
+
+        private void Aim(float held)
         {
             CurrentAim = default;
 
@@ -115,6 +148,12 @@ namespace Piglings.Simulation
             if (_cancelled) return;   // cancelled with the right button: nothing until the left one is let go
 
             Vector2 target = cam.ScreenToWorldPoint(pointer.position.ReadValue());
+            if (session.Abilities.WindUpSeconds > 0f)
+            {
+                // Game time, so a hit-stop holds it too. It grows half way while he waits and jumps to full: that is the moment to let go.
+                _wound = held + Time.deltaTime;
+                if (pile != null) pile.SwellHeld(WindUp >= 1f ? session.Abilities.WindUpSize : 1f + (session.Abilities.WindUpSize - 1f) * 0.5f * WindUp);
+            }
             CurrentAim = Solve(origin.position, target);
 
             if (released) Throw(CurrentAim);
@@ -132,7 +171,11 @@ namespace Piglings.Simulation
             var t = pile != null ? pile.ReleaseHeld(container) : Instantiate(throwablePrefab, aim.From, Quaternion.identity, container);
             if (t == null) return;
             t.transform.position = aim.From;
-            t.Launch(session, session.Weapon, launch);
+            bool big = WindUp >= 1f;
+            session.ChainToJoin(out var joins, out int depth);
+            t.Launch(session, session.Weapon, launch, big ? session.Abilities.WindUpSize : 1f, big ? session.Abilities.WindUpMass : 1f, joins, depth);
+            if (big) session.Bus.Publish(new HeavyStoneThrown(t.Chain, t.Id));
+            _wound = 0f;
             t.Scatter(session.Weapon.StonesPerThrowAt(session.WeaponLevel), session.Weapon.HandfulDegrees, session.Weapon.HandfulSpeedSpread);
             Thrown?.Invoke(aim.Velocity.normalized);
             readyAt = Time.time + throwCooldown;
@@ -172,16 +215,15 @@ namespace Piglings.Simulation
             _lastScale = scale;
         }
 
-        // A wolfbot knocked loose: if its chain's running count hits a milestone whose tier has a freeze, the game stops for
-        // a beat (the light flashes at the same moment — NightLighting hears the same event). The count is the chain's own
-        // (ChainTracker via the session); no counter here.
-        private void OnChainGained(ChainGained e)
+        // A falling chain just became good, big or the night's record (#185): if that step has a freeze, the game stops for a
+        // beat. Once per step, so a long chain can't freeze over and over.
+        private void OnChainStep(ChainStepReached e)
         {
             var d = comboDefinition;
-            if (e.Cause != ChainGainCause.Wolf || d == null || !d.ComboFreezeOn) return;
+            if (d == null || !d.ComboFreezeOn) return;
             // Only in play: never at dawn (the night is won, the sweep runs), in a peg round, after the end or with F2 open.
             if (session.State.Phase != NightPhase.Running || session.State.Dawn || session.GameplayInputBlocked) return;
-            int tier = ComboMilestones.Tier(session.ChainDropped(e.Chain), d.ComboMilestones, d.ComboRepeatEvery);
+            int tier = ComboMilestones.Tier(e.Step, d.ComboMilestones);
             if (tier < 0) return;
             _beats.TryStartCombo(Time.unscaledTime, d.ComboFreezeSeconds(tier), d.ComboFreezeEaseSeconds,
                                  d.ComboFreezeTimeScale, d.ComboFreezeMinGap);
@@ -248,7 +290,7 @@ namespace Piglings.Simulation
         {
             if (session != null && session.Bus != null)
             {
-                session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+                session.Bus.Unsubscribe<ChainStepReached>(OnChainStep);
                 session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
                 session.Bus.Unsubscribe<RobotKnocked>(OnRobotKnocked);
                 session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
@@ -272,7 +314,20 @@ namespace Piglings.Simulation
             float duration = ThrowSolver.TimeToCross(vx, delta.x);
             if (duration <= 0f) duration = Mathf.Max(0.1f, vy / Mathf.Max(0.0001f, gravity));
 
-            return new ThrowAim(from, target, new Vector2(vx, vy), gravity, duration, true);
+            var velocity = new Vector2(vx, vy);
+            bool joins = session.ChainToJoin(out _, out _);
+            // GOGGLES (#164): up to the first thing in the way, as it stands now, and on from there.
+            if (session.Abilities.BounceSeconds > 0f)
+            {
+                float radius = session.Weapon.RadiusAt(session.WeaponLevel) * (WindUp >= 1f ? session.Abilities.WindUpSize : 1f);
+                if (BounceSight.Look(from, velocity, gravity, radius, 3f, session.Weapon.Material, out var at, out float reached, out var after))
+                {
+                    float left = session.Abilities.BounceSeconds;
+                    if (BounceSight.Look(at, after, gravity, radius, left, session.Weapon.Material, out _, out float next, out _)) left = next;
+                    return new ThrowAim(from, target, velocity, gravity, reached, true, joins, true, at, after, left);
+                }
+            }
+            return new ThrowAim(from, target, velocity, gravity, duration, true, joins);
         }
 
         [Tooltip("Seconds after a throw before the pig can aim again. Any value works — the pig's Animator restarts the throw on every release.")]
@@ -284,7 +339,7 @@ namespace Piglings.Simulation
         private void Start()
         {
             CheckHop();
-            session.Bus.Subscribe<ChainGained>(OnChainGained);
+            session.Bus.Subscribe<ChainStepReached>(OnChainStep);
             session.Bus.Subscribe<ChainClosed>(OnChainClosed);
             session.Bus.Subscribe<RobotKnocked>(OnRobotKnocked);
             session.Bus.Subscribe<BombExploded>(OnBombExploded);

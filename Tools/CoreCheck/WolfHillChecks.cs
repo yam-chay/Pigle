@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Piglings.Definitions; using Piglings.Presentation; using Piglings.Simulation;
+using Piglings.Definitions; using Piglings.Events;
+using Piglings.Presentation; using Piglings.Simulation;
 
 // The wolf's hill (#170): everything beside the barn stands apart on every barn, and the wolf only does what the night gives him a reason for.
 partial class P{
@@ -53,23 +54,55 @@ static void WolfHillChecks(){
    Check(clear,"moon over the hill: the last hour's star still stands over the hill");
    Check(side,"moon over the hill: right of the barn all the way, also when it is big"); }
 
+ // --- The stars end over the tree (#183): all of them stand clear of its ears, still apart, and the line is gone where the tree begins ---
+ { float over=1e9f,apart=1e9f; bool joined=true,line=true; const float gap=60f; foreach(var (floors,extra) in barns) for(int hours=3;hours<=7;hours++){ var h=Hill(floors,extra); var s=StarPlaces.Column(hours); float top=s[1];
+    float footX=h.X(HillPlaces.MoonFromRight),footY=h.Crest+HillPlaces.MoonUnder,tree=h.Ground(HillPlaces.TreeFromRight)+8f-HillPlaces.TreeTall*HillPlaces.TreeScale;
+    (float x,float y) Over(float x,float y)=>NightSkyLayout.OverHill(x,y,top,StarPlaces.SetsX,StarPlaces.SetsY,footX,footY);
+    float close=NightSkyLayout.AboveTree(top,Over(0f,s[hours*2-1]).y,tree-gap); for(int i=0;i<hours;i++) (s[i*2],s[i*2+1])=Over(s[i*2],top+(s[i*2+1]-top)*close);
+    joined&=s[1]==top; for(int i=1;i<hours;i++) apart=MathF.Min(apart,s[i*2+1]-s[i*2-1]); over=MathF.Min(over,tree-s[hours*2-1]);
+    line&=NightSkyLayout.LineAt(s[hours*2-1],tree,gap)>0.99f&&NightSkyLayout.LineAt(tree,tree,gap)==0f; }
+   Check(joined&&over>gap-0.1f,$"stars over the tree: every hour's star is over its top, 3 to 7 hours on every barn ({over:0} points at the nearest), and the first stays");
+   Check(apart>43f,$"stars over the tree: they close up but don't touch ({apart:0} points between two; the biggest is 42 wide)");
+   Check(line&&NightSkyLayout.AboveTree(100f,300f,400f)==1f,"stars over the tree: the line fades out right over it, and with room enough nothing moves"); }
+
+ // --- The robotic tree: everyone who hangs is in the picture, clear of the wolf's tail and of each other, under the stars but the last two (the moon goes down behind its head) ---
+ { float right=1e9f,tail=1e9f,star=1e9f; string who=""; var k=HillPlaces.Hooks; int hooks=k.Length/3; const float s=HillPlaces.TreeScale;
+   (float l,float r,float t,float b) Box(int i,float size){ float half=30f*size,y=k[i*3+1]-k[i*3+2]; return (k[i*3]-half,k[i*3]+half,y-6f*size,y-90f*size); }
+   foreach(var (floors,extra) in barns){ var h=Hill(floors,extra); float x=h.X(HillPlaces.TreeFromRight), foot=h.Ground(HillPlaces.TreeFromRight)+8f, w=HillPlaces.For(floors,HillPlaces.WolfFewest,HillPlaces.WolfMost), wx=h.X(HillPlaces.WolfFromRight), wy=h.Ground(HillPlaces.WolfFromRight)+5f;
+     for(int i=0;i<hooks;i++){ var b=Box(i,i==0?0.9f:0.58f); right=MathF.Min(right,1920f-(x+b.r*s)); // the tail at rest: 38 to 167 to his right, up to 153
+       float over=wy-153f*w-(foot-b.b*s), beside=x+b.l*s-(wx+167f*w), gap=MathF.Max(over,beside); if(gap<tail){ tail=gap; who=$"hook {i}, {floors} floors"; } }
+     for(int hours=3;hours<=7;hours++){ var c=StarPlaces.Column(hours); float top=c[1]; var p=NightSkyLayout.OverHill(c[hours*2-6],c[hours*2-5],top,StarPlaces.SetsX,StarPlaces.SetsY,h.X(HillPlaces.MoonFromRight),h.Crest+HillPlaces.MoonUnder);
+       star=MathF.Min(star,foot-HillPlaces.TreeTall*s-p.y); } }
+   bool apart=true; for(int i=0;i<hooks;i++) for(int j=0;j<i;j++){ var a=Box(i,i==0?0.9f:0.58f); var b=Box(j,j==0?0.9f:0.58f); apart&=a.l>=b.r||b.l>=a.r||a.b>=b.t||b.b>=a.t; }
+   Check(right>4f,$"his tree: every wolfbot on it is inside the picture ({right:0} points from the edge at the nearest)");
+   Check(tail>0f,$"his tree: the wolf's tail is over no wolfbot ({tail:0} points: {who})"); Check(apart,"his tree: five kinds, and none hangs over another"); Check(star>0f,$"his tree: every star but the last two is over it ({star:0} points)"); }
+ { bool still=HillTreeMoves.Give(0f)==0f&&HillTreeMoves.Give(5f)==0f, up=HillTreeMoves.Give(0.1f)>5f; float most=0f,jump=0f,last=0f; for(float t=0f;t<2f;t+=1f/60f){ float g=HillTreeMoves.Give(t); most=MathF.Max(most,MathF.Abs(g)); jump=MathF.Max(jump,MathF.Abs(g-last)); last=g; }
+   Check(still&&up&&most<12f&&jump<4f,$"his tree: an arm springs up as one drops ({most:0} degrees), and comes to rest");
+   bool lay=true; foreach(float hx in new[]{84f,-84f}) for(float g=-30f;g<30f;g+=5f){ var (x,y)=HillTreeMoves.Hand(10f,100f,hx,160f,g); var (size,turn,left)=HillTreeMoves.Lay(10f,100f,x,y); double r=turn*Math.PI/180, d=size*HillTreeMoves.ArmLong*(left?-1f:1f);
+     lay&=Math.Abs(10+d*Math.Cos(r)-x)<0.01&&Math.Abs(100+d*Math.Sin(r)-y)<0.01&&(g<=0f||y>160f); }
+   Check(lay,"his tree: an arm's picture ends at its hand, to the right and to the left"); }
+
  // --- The land comes and goes with the camera ---
  { float s=0f; s=HillLayout.Shown(s,false,1f); Check(s==0f,"the land: not there in the barn"); bool even=true; for(int i=0;i<=10;i++){ float n=HillLayout.Shown(s,true,i/10f); even&=MathF.Abs(n-i/10f)<1e-5f; s=n; }
    Check(even&&s==1f,"the land: it comes as the night map's sky goes, the same share"); s=HillLayout.Shown(s,false,0.3f); float t=HillLayout.Shown(s,false,0f);
    Check(MathF.Abs(s-0.7f)<1e-5f&&t==s,"the land: it goes with the camera, and a second move never brings it back"); }
 
  // --- His mind ---
- WolfTemper temper=new WolfTemper{RageGap=12f,GleeGap=6f,WinceAt=3,WorryAt=5,RageAt=7};
+ WolfTemper temper=new WolfTemper{RageGap=12f,GleeGap=6f};
  void Run(WolfMind w,float s){ for(float t=0f;t<s;t+=1f/60f) w.Step(1f/60f); }
  { var w=new WolfMind(temper); Run(w,30f); Check(w.Actor.SincePress>90f&&w.Clear,"his mind: he never presses for nothing"); w.Thrown(1); Run(w,1f); Check(w.Actor.Mood==WolfMood.Watches&&!w.Clear,"his mind: while a stone is in the air he only looks: no good moment to press");
    w.Sent(); Run(w,0.5f); Check(w.Actor.Mood==WolfMood.Presses&&w.Actor.SincePress<0.1f,"his mind: when he really sends some he presses, a stone in the air or not"); }
- { var w=new WolfMind(temper); w.Thrown(1); w.Knocked(4); Run(w,0.1f); bool calm=w.Actor.Mood==WolfMood.Watches; w.Knocked(5); Run(w,0.1f); Check(calm&&w.Actor.Mood==WolfMood.Worried,"his mind: he worries from the fifth wolfbot of a chain");
-   w.ChainEnded(1,8); bool rage=w.Actor.Mood==WolfMood.Rages; Run(w,1f); bool threw=!w.Actor.Holds; Run(w,3f); Check(rage&&threw&&w.Actor.Holds&&w.Actor.Mood==WolfMood.Idle,"his mind: a big chain, he throws the remote, picks it up and calms down");
-   w.Thrown(2); w.ChainEnded(2,9); Check(w.Actor.Mood==WolfMood.Winces,"his mind: another big one right after it: he only winces");
-   Run(w,12f); w.Thrown(3); w.ChainEnded(3,9); Check(w.Actor.Mood==WolfMood.Rages,"his mind: later he throws it again"); }
- { var w=new WolfMind(temper); w.Thrown(1); w.Line(); Run(w,0.5f); bool waits=w.Actor.Mood==WolfMood.Watches; w.ChainEnded(1,0); Run(w,0.1f); Check(waits&&w.Actor.Mood==WolfMood.Hops,"his mind: over the golden line he hops, once the air is clear");
+ { var w=new WolfMind(temper); w.Thrown(1); w.Knocked(ChainStep.Ordinary); Run(w,0.1f); bool calm=w.Actor.Mood==WolfMood.Watches; w.Knocked(ChainStep.Good); Run(w,0.1f); Check(calm&&w.Actor.Mood==WolfMood.Worried,"his mind: he worries once a falling chain is a good one for this night");
+   w.ChainEnded(1,ChainStep.Big); bool rage=w.Actor.Mood==WolfMood.Rages; Run(w,1f); bool threw=!w.Actor.Holds; Run(w,3f); Check(rage&&threw&&w.Actor.Holds&&w.Actor.Mood==WolfMood.Idle,"his mind: a big chain, he throws the remote, picks it up and calms down");
+   w.Thrown(2); w.ChainEnded(2,ChainStep.Record); Check(w.Actor.Mood==WolfMood.Winces,"his mind: another big one right after it: he only winces");
+   Run(w,12f); w.Thrown(3); w.ChainEnded(3,ChainStep.Big); Check(w.Actor.Mood==WolfMood.Rages,"his mind: later he throws it again"); }
+ // What the sound hears (#182): once each, at its moment.
+ { var a=new WolfActor(); var heard=new List<WolfBeat>(); a.Beat+=heard.Add; void Play(WolfMood m,float s){ a.Set(m); for(float t=0f;t<s;t+=1f/60f) a.Step(1f/60f,false,false); }
+   Play(WolfMood.Presses,WolfActor.PressAt-0.05f); bool notYet=heard.Count==0; Play(WolfMood.Presses,2f); Play(WolfMood.Rages,0.8f); bool holds=heard.Count==1; Play(WolfMood.Rages,4f); Play(WolfMood.Winces,1f); Play(WolfMood.Hops,2.5f); Play(WolfMood.Howls,3f); Play(WolfMood.Runs,4f);
+   Check(notYet&&holds&&string.Join(" ",heard)=="Presses ThrowsRemote Hops Howls Runs","his sounds: the press as the thumb goes down, the remote as it leaves his hand, a hop, a howl, a run, once each"); }
+ { var w=new WolfMind(temper); w.Thrown(1); w.Line(); Run(w,0.5f); bool waits=w.Actor.Mood==WolfMood.Watches; w.ChainEnded(1,ChainStep.Ordinary); Run(w,0.1f); Check(waits&&w.Actor.Mood==WolfMood.Hops,"his mind: over the golden line he hops, once the air is clear");
    Run(w,2.2f); w.Line(); Run(w,0.2f); Check(w.Actor.Mood==WolfMood.Idle,"his mind: not again for each one that follows"); }
- { var w=new WolfMind(temper); w.NightOver(true); w.Thrown(5); w.ChainEnded(5,9); w.Sent(); Run(w,WolfActor.RunSeconds+0.1f); Check(w.Actor.Gone,"his mind: dawn, he runs and is gone, whatever still falls");
+ { var w=new WolfMind(temper); w.NightOver(true); w.Thrown(5); w.ChainEnded(5,ChainStep.Big); w.Sent(); Run(w,WolfActor.RunSeconds+0.1f); Check(w.Actor.Gone,"his mind: dawn, he runs and is gone, whatever still falls");
    w.Reset(); Check(!w.Actor.Gone&&w.Actor.Mood==WolfMood.Idle,"his mind: another night, he is back"); var l=new WolfMind(temper); l.NightOver(false); Run(l,20f); Check(l.Actor.Mood==WolfMood.Howls,"his mind: a lost night, he howls until it is left"); }
 
  // --- His wolfbots on the path: each one is a real one that is coming (WolfbotWalk) ---
@@ -87,6 +120,8 @@ static void WolfHillChecks(){
  { var w=new WolfbotWalk(); w.Step(0f,0,2.5f,0.8f,false); float first=w.Way(0); int n=w.Count; Check(n>=4&&first>0.5f&&first<0.65f,$"the path: {n} are on their way as the camera leaves the barn, and the first one gets there with it");
    for(float t=0f;t<3f;t+=1f/60f) w.Step(1f/60f,0,2.5f,0.8f,false); w.NightOver(true); float a=w.Way(0); for(int i=0;i<60;i++) w.Step(1f/60f,0,0f,0.8f,false); float b=w.Count>0?w.Way(0):0f; for(int i=0;i<180;i++) w.Step(1f/60f,0,0f,0.8f,false); Check(b<a&&w.Count==0,"the path: at dawn they turn and run back up, and are gone");
    w.Reset(); w.Step(0f,0,0f,0.8f,false); w.NightOver(false); a=w.Way(1); for(int i=0;i<30;i++) w.Step(1f/60f,0,0f,0.8f,false); b=w.Way(0); for(int i=0;i<420;i++) w.Step(1f/60f,0,0f,0.8f,false); Check(b>a&&w.Count==0,"the path: a lost night, they go on to the barn"); }
+ { var w=new WolfbotWalk(); int hung=0,sent=0,fell=0,came=0; float next=0.8f; for(int f=0;f<3600;f++){ next-=1f/60f; if(next<=0f){ next=0.8f; came++; } sent+=w.Step(1f/60f,came,next,0.8f,true); fell+=w.LetGo; } for(int i=0;i<w.Count;i++) if(w.Age(i)<0f) hung++;
+   Check(sent>20&&fell==sent-hung,$"the path: each one he sends lets go of the tree once ({fell} of {sent}, {hung} still hang)"); w.NightOver(true); w.Step(1f/60f,came,1f,0.8f,true); Check(w.LetGo==0,"the path: at dawn nobody lets go any more"); }
  { var w=new WolfbotWalk(); int came=0; float next=0f; bool fine=true; for(int f=0;f<6000;f++){ float every=f<2000?0.1f:f<4000?3f:0.3f; next=MathF.Min(next-1f/60f,every); if(next<=0f){ next=every; came++; } w.Step(1f/60f,came,MathF.Max(0f,next),every,true); fine&=w.Count<=WolfbotWalk.Most; for(int i=0;i<w.Count;i++) fine&=w.Way(i)>=0f&&w.Way(i)<=1f&&w.Number(i)>=came; }
    Check(fine,"the path: any rate, also one changed in the middle, stays within the most there can be"); }
  Check(WolfbotWalk.RowOf("wolfbot_jumper")==1&&WolfbotWalk.RowOf("a new kind")==0&&WolfbotWalk.RowOf("wolfbot_dish")==3,"the path: a row on the sheet for each kind, the plain one for a kind without");
