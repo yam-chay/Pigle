@@ -1,15 +1,13 @@
 using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Simulation;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Piglings.Presentation
 {
     /// <summary>
     /// The little wooden tag (#162, Yam's pick): a thing's name and one short sentence, tied to the thing with a cord. TipHand says when, a TipSource
-    /// what and where, TipPlace where it hangs; this draws the one tag there is. It pops out swinging a little, follows its thing (a wolfbot
+    /// what and where, TipPlace where it hangs; this hangs the one tag there is (WoodTag). It pops out swinging a little, follows its thing (a wolfbot
     /// climbs, the camera breathes) and is gone at once when the hand moves.
     /// It stands on an overlay canvas of its own with no scaler, so one unit is one pixel of the screen, and with no raycaster: it never takes a touch.
     /// Words and seconds: Definitions/Tips.asset. Reads only.
@@ -42,26 +40,28 @@ namespace Piglings.Presentation
 
         private readonly List<TipSource> _sources = new List<TipSource>();
         private readonly HashSet<string> _wordless = new HashSet<string>();
-        private RectTransform _tag, _board;
-        private CanvasGroup _group;
-        private Image _shadowLook, _boardLook, _cordA, _cordB, _post, _pin;
-        private TextMeshProUGUI _title, _line;
+        private WoodTag _tag;
         private TipSpot _spot;             // under the hand the last time it was asked
         private int _key, _shown;          // its number, and the one whose tag is out
         private TipPlace _place;
-        private Vector2 _size, _hand;
-        private float _letters, _age, _gone = 1f, _turn, _turning;
+        private Vector2 _hand;
+        private float _gone = 1f;
         private Rect _area;
 
         public void Add(TipSource source) { if (!_sources.Contains(source)) _sources.Add(source); }
         public void Remove(TipSource source) => _sources.Remove(source);
+
+        /// <summary>A tag of the same wood on the same canvas, for one that no hand brings out (WayTags, #181). The caller moves it.</summary>
+        public WoodTag NewTag(string name) => new WoodTag(transform, name, new WoodTagLook { Board = board, Cord = cord, Post = post, Pin = pin, WordMaterial = wordMaterial, Title = title, Words = words, Shadow = shadow });
+        /// <summary>A tag is out under the hand.</summary>
+        public bool Out => _shown != 0;
 
         private void OnEnable() { if (hand != null) hand.ThingAt = ThingAt; }
         private void OnDisable()
         {
             if (hand != null && hand.ThingAt == ThingAt) hand.ThingAt = null;
             _shown = 0;
-            if (_tag != null) _tag.gameObject.SetActive(false);
+            _tag?.Show(false);
         }
 
         // ---------- what is under the hand ----------
@@ -107,41 +107,34 @@ namespace Piglings.Presentation
             if (_shown == 0)
             {
                 _gone = Mathf.MoveTowards(_gone, 1f, dt / goSeconds);
-                if (_gone >= 1f) { if (_tag.gameObject.activeSelf) _tag.gameObject.SetActive(false); return; }
+                if (_gone >= 1f) { _tag.Show(false); return; }
             }
             // After a finger has lifted nobody asks any more: then it stays where it was.
             else if (_key == _shown && _spot.Area != _area) Hang();
 
-            _age += dt;
-            float step = Mathf.Min(dt, 0.033f);
-            _turning = (_turning - _turn * 130f * step) * Mathf.Exp(-5.5f * step);
-            _turn += _turning * step;
-            float u = Mathf.Clamp01(_age / popSeconds) - 1f, pop = 1f + 1.6f * u * u * u + 0.6f * u * u;
-            _group.alpha = Mathf.Clamp01(_age / 0.1f) * (1f - _gone);
-            _tag.localScale = Vector3.one * (Mathf.Max(0.05f, pop) * (1f - 0.12f * _gone));
-            _tag.localRotation = Quaternion.Euler(0f, 0f, _turn * (_place.Side == TipSide.Below ? 1f : 0.3f));
+            _tag.Step(dt, popSeconds, _gone);
         }
 
         // Writes the tag and hangs it. False = there is no room for it anywhere (then none is better than one over its thing).
         private bool Show()
         {
-            if (_tag == null) Make();
+            if (_tag == null) _tag = NewTag("Tag");
             TryWords(_spot, out var name, out var line);
             var picture = cam.pixelRect;
             _hand = hand.Point;
-            _tag.gameObject.SetActive(true);
+            _tag.Show(true);
             float letters = TipPlace.LetterSize(picture.width, Screen.dpi);
             for (int tries = 0; tries < 4; tries++, letters *= 0.88f)
             {
-                Write(Fill(name) ?? "", Fill(line) ?? "", letters, TipPlace.MostWide(picture.width, letters));
+                _tag.Write(Fill(name) ?? "", Fill(line) ?? "", letters, TipPlace.MostWide(picture.width, letters));
                 _place = Place();
                 if (_place.Clear) break;
             }
-            if (!_place.Clear) { _tag.gameObject.SetActive(false); _gone = 1f; return false; }
-            Lay();
-            _age = _gone = _turn = 0f;
+            if (!_place.Clear) { _tag.Show(false); _gone = 1f; return false; }
+            _tag.Lay(_place);
+            _gone = 0f;
             // It swings away from the nearer side of the picture.
-            _turning = swing * 11.4f * (_place.KnotX < picture.center.x ? 1f : -1f);
+            _tag.Start(swing * (_place.KnotX < picture.center.x ? 1f : -1f));
             return true;
         }
 
@@ -152,134 +145,15 @@ namespace Piglings.Presentation
         {
             _area = _spot.Area;
             var picture = cam.pixelRect;
-            return TipPlace.For(Box(picture), Box(_area), _hand.x, _hand.y, hand.IsFinger, _spot.Row, _size.x, _size.y, _letters);
+            return TipPlace.For(TipPoint.Box(picture), TipPoint.Box(_area), _hand.x, _hand.y, hand.IsFinger, _spot.Row, _tag.Size.x, _tag.Size.y, _tag.Letters);
         }
-
-        private static TipBox Box(Rect r) => new TipBox(r.x, r.y, r.width, r.height);
 
         // The thing moved: the tag goes with it, and only looks for another place when it would leave the picture or cover something.
         private void Hang()
         {
             var place = Place();
             if (place.Clear) _place = place;
-            Lay();
-        }
-
-        // ---------- the pieces ----------
-
-        private void Write(string name, string line, float letters, float most)
-        {
-            _letters = letters;
-            float pad = letters * 0.85f;
-            _title.fontSize = letters * 1.32f;
-            _title.text = name;
-            var top = _title.GetPreferredValues(name);
-            _line.fontSize = letters;
-            var parts = line.Split(' ');
-            var widths = new float[parts.Length];
-            for (int i = 0; i < parts.Length; i++) widths[i] = _line.GetPreferredValues(parts[i]).x;
-            float space = _line.GetPreferredValues("a a").x - _line.GetPreferredValues("aa").x;
-            _line.text = TipPlace.Break(parts, widths, space, most);
-            var under = _line.GetPreferredValues(_line.text);
-            _size = new Vector2(Mathf.Ceil(Mathf.Max(top.x, under.x) + pad * 2f), Mathf.Ceil(pad * 1.5f + top.y + under.y));
-
-            Put(_board, Vector2.zero, _size);
-            Put(_title.rectTransform, new Vector2(pad, -pad * 0.7f), top + Vector2.one);
-            Put(_line.rectTransform, new Vector2(pad, -pad * 0.7f - top.y), under + Vector2.one);
-            // The wood's round corners grow with the letters, whatever the picture's own size.
-            if (board != null) _boardLook.pixelsPerUnitMultiplier = _shadowLook.pixelsPerUnitMultiplier = Mathf.Max(0.01f, board.border.x / (letters * 0.75f));
-        }
-
-        // From the board's top left corner, y up.
-        private static void Put(RectTransform rect, Vector2 at, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = at;
-            rect.sizeDelta = size;
-        }
-
-        // Everything hangs from the knot: it swings and grows around it.
-        private void Lay()
-        {
-            float k = _letters / 16f;
-            var knot = new Vector2(_place.KnotX, _place.KnotY);
-            var box = _place.Box;
-            _tag.anchoredPosition = knot;
-            var corner = new Vector2(box.X, box.Top) - knot;
-            _board.anchoredPosition = corner;
-            Put(_shadowLook.rectTransform, corner + new Vector2(2f, -5f) * k, _size);
-            float middle = Mathf.Clamp(0f, box.Y - knot.y + 14f * k, box.Top - knot.y - 14f * k), thick = 7f * k;
-            _post.enabled = _place.Side == TipSide.Above;
-            _cordA.enabled = !_post.enabled;
-            _cordB.enabled = _place.Side == TipSide.Below;
-            switch (_place.Side)
-            {
-                case TipSide.Below:
-                    float apart = Mathf.Min(26f * k, _size.x * 0.2f);
-                    Line(_cordA, Vector2.zero, new Vector2(-apart, corner.y - 5f * k), thick);
-                    Line(_cordB, Vector2.zero, new Vector2(apart, corner.y - 5f * k), thick);
-                    break;
-                case TipSide.Above: Line(_post, Vector2.zero, new Vector2(0f, corner.y - _size.y + 4f * k), 14f * k); break;
-                case TipSide.Right: Line(_cordA, Vector2.zero, new Vector2(corner.x + 7f * k, middle), thick); break;
-                default: Line(_cordA, Vector2.zero, new Vector2(corner.x + _size.x - 7f * k, middle), thick); break;
-            }
-            _pin.rectTransform.sizeDelta = Vector2.one * (12f * k);
-        }
-
-        private static void Line(Image look, Vector2 a, Vector2 b, float thick)
-        {
-            var way = b - a;
-            var rect = look.rectTransform;
-            rect.anchoredPosition = (a + b) / 2f;
-            rect.sizeDelta = new Vector2(thick, way.magnitude);
-            rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg - 90f);
-        }
-
-        private void Make()
-        {
-            _tag = Part("Tag", transform);
-            _tag.anchorMin = _tag.anchorMax = _tag.sizeDelta = Vector2.zero;      // a point: everything hangs from it
-            _group = _tag.gameObject.AddComponent<CanvasGroup>();
-            _group.interactable = _group.blocksRaycasts = false;
-            _shadowLook = Picture("Shadow", board, _tag, shadow);
-            _cordA = Picture("Cord", cord, _tag, Color.white);
-            _cordB = Picture("Cord", cord, _tag, Color.white);
-            _post = Picture("Post", post, _tag, Color.white);
-            _boardLook = Picture("Board", board, _tag, Color.white);
-            _shadowLook.type = _boardLook.type = Image.Type.Sliced;
-            _board = _boardLook.rectTransform;
-            _pin = Picture("Pin", pin, _tag, Color.white);
-            _title = Text("Title", title);
-            if (wordMaterial != null) _title.fontSharedMaterial = wordMaterial;
-            _line = Text("Line", words);
-        }
-
-        private static RectTransform Part(string name, Transform parent)
-        {
-            var part = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            part.SetParent(parent, worldPositionStays: false);
-            return part;
-        }
-
-        private static Image Picture(string name, Sprite sprite, Transform parent, Color colour)
-        {
-            var look = Part(name, parent).gameObject.AddComponent<Image>();
-            look.sprite = sprite;
-            look.color = colour;
-            look.raycastTarget = false;
-            return look;
-        }
-
-        // The game's font (TMP Settings, #127).
-        private TextMeshProUGUI Text(string name, Color colour)
-        {
-            var text = Part(name, _board).gameObject.AddComponent<TextMeshProUGUI>();
-            text.color = colour;
-            text.alignment = TextAlignmentOptions.TopLeft;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Overflow;
-            text.raycastTarget = false;
-            return text;
+            _tag.Lay(_place);
         }
     }
 }

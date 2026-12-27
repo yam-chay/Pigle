@@ -67,11 +67,11 @@ namespace Piglings.EditorTools
             ("toHour", "TO HOUR {hour}", "Score this many more points to reach the next hour."),
             ("toDawn", "TO DAWN", "Score this many more points and you made it."),
             ("nextHour", "NEXT HOUR", "It brings a bigger multiplier, stones and pegs."),
-            ("laterHour", "HOUR {hour}", "The points that end it, and its multiplier."),
+            ("laterHour", "HOUR {hour}", "The points this hour takes, and its multiplier."),
             ("passedHour", "HOUR {hour}", "You already got through this one."),
             ("dawn", "DAWN", "Get through every hour and the night is won."),
             ("dawnGift", "DAWN GIFT", "Reach dawn and it’s yours."),
-            ("best", "BEST TONIGHT", "Your best throw so far tonight."),
+            ("best", "BEST THROW", "Your best one so far tonight."),
 
             // The night
             ("moon", "MOON", "It goes down from star to star as you earn points."),
