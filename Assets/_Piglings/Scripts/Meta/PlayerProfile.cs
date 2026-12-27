@@ -41,6 +41,9 @@ namespace Piglings.Meta
         // Dawns (which types are new is derived, CampaignPlan.NewPegs).
         public readonly List<string> SeenPegs = new List<string>();
 
+        // Apples the player has seen come to the basket (#164): the ones won since then come down on the night map, once.
+        public int SeenApples;
+
         // The oak (#164): the abilities hung, by id, in the order they were hung. A choice, like Tower; it may hold ids this build doesn't know.
         // Read it through OakTree.Hung, never raw. The apples aren't here: they are counted from Dawns.
         public readonly List<string> Oak = new List<string>();

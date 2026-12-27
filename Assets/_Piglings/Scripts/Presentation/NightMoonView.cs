@@ -29,6 +29,8 @@ namespace Piglings.Presentation
 
         [Tooltip("The night's own sky: where its moon hangs, for the moon to go there as the night falls. Empty = it fades.")]
         [SerializeField] private HourStarsView stars;
+        [Tooltip("The oak left of the barn (#164): with it there the wolfbots all wait on the right. Empty = on both sides.")]
+        [SerializeField] private OakGarden oak;
         [Tooltip("The sky's colours, the hills, the halo. Empty = the code's own defaults.")]
         [SerializeField] private NightSkyDefinition sky;
         [Tooltip("Not drawn on the night map: the danger line and its sign.")]
@@ -284,17 +286,18 @@ namespace Piglings.Presentation
             var night = moon.Nights[Mathf.Clamp(moon.Night, 0, moon.Nights.Count - 1)].Night;
             int count = night != null && night.SpawnInterval > 0f ? Mathf.Clamp(Mathf.CeilToInt(wolvesPerRate / session.Campaign.SpawnIntervalOf(night) - 0.01f), 1, _wolves.Count) : 0;
             float centre = session.Tower.CentreX, from = wolfFrom + session.Tower.WidthDrawn.Grow;   // beside the barn, however wide
+            bool oneSide = oak != null && oak.Stands;
             for (int i = 0; i < _wolves.Count; i++)
             {
                 _wolves[i].enabled = i < count && wolfSprite != null && _up > 0.02f;
                 if (!_wolves[i].enabled) continue;
-                float side = i % 2 == 0 ? -1f : 1f;
-                int row = i / 2;
-                float size = wolfSize * (1f - row * 0.08f) / wolfSprite.bounds.size.y;
+                float side = oneSide || i % 2 != 0 ? 1f : -1f, step = oneSide ? 0.8f : 0.95f;
+                int row = oneSide ? i : i / 2;
+                float size = wolfSize * (1f - Mathf.Min(row, 4) * 0.08f) / wolfSprite.bounds.size.y;
                 // They grow up out of the ground (no mask needed): short, then tall.
                 var scale = new Vector2(size, size * _up);
                 var low = wolfSprite.bounds.min.y * scale.y;
-                Shape(_wolves[i], new Vector2(centre + side * (from + row * wolfSize * 0.95f), groundY - low), scale, SliceDrag.Jiggle(Time.time + i, 2f, 0.6f));
+                Shape(_wolves[i], new Vector2(centre + side * (from + row * wolfSize * step), groundY - low), scale, SliceDrag.Jiggle(Time.time + i, 2f, 0.6f));
             }
         }
 

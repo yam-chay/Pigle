@@ -344,6 +344,15 @@ One apple for each campaign night won for the first time; apples hang abilities 
 | STOP THIEF | a breaching wolfbot keeps its collider; `RobotController.Catch` → `ThiefCaught` → `StonesChanged(Returned)` |
 | LANDSLIDE | `Rules/Landslide` on `RobotHitPastLine` → `LandslideStarted` → `RobotSpawner` knocks off the nearest |
 
+### The oak's screen (#164): on the night map, left of the barn
+Not a panel: the oak stands in the map's world, and going to it is a camera move. `FlowState.Oak` / `CameraFrame.Oak`, from `NightMap` only (`NightFlow.OpenOak`) and back to it (`BackToBarn`, one step). It is there only while the map's sky is (`SkyShown`): never in the night, never in a summary.
+- **Engine-free (CoreCheck, `OakScreenChecks`; the previews run the same files)**: `OakStage` where things stand (the sketch's units, 880 × 495) · `OakShape` the springs: only the apples that hang drive it, so it turns round at any moment · `OakPlay` the apples and the hand: it asks the rules (`Hang`, `TakeBack`), then `Follow`s what really hangs, whoever changed it (F2 too) · `OakPicture` the whole picture through `OakBrush` / `IOakPaint` · `OakDemo` one player for every ability's before and after.
+- **Unity**: `OakGarden` (Simulation, the input) and `OakView` (Presentation: `StagePainter`, which now takes any stage's origin and a mask). `Beat` is the sound hook.
+- **The art is one sheet**, `Art/Oak/oak_sheet.png`; `OakSheet.cs` (its places) is written with it by `Tools/Art/oak_sheet.py` from the approved sketch's own drawing code. Never edit one without the other.
+- **A new ability**: its data as above. Its drawing: `icon_<id>` in `oak_sheet.js` (without one: a gold star). Its demo: a case in `OakDemo.Scene`, its id in `Known` (without one: only its words). A limb has room for four steps.
+- **New apples** come down from their nights' stars, once: the save's `seenApples` (`OakTree.ApplesNew`, `NightSession.SeeApples`). The first one plants the oak; before it there's a mound.
+- `OakScreenTool` makes and wires it (Test build runs it); it has a way back. With the oak there the map's wolfbots wait on the right.
+
 ## Campaign flow and camera (M10.C, campaign scene only)
 
 ```
