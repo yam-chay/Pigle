@@ -9,7 +9,11 @@ namespace Piglings.Definitions
     /// Made and filled by Piglings ▸ Wolfbots ▸ Set up the kinds.
     /// </summary>
     [System.Serializable]
-    public abstract class RobotTrick { }
+    public abstract class RobotTrick
+    {
+        /// <summary>Which round of the setup tool's numbers it has (WolfbotKindsTool), so that the tool changes them once and never yours.</summary>
+        [HideInInspector] public int numbersRound;
+    }
 
     /// <summary>The jumper: springs for feet. Climbs slowly, crouches, leaps. Falls to one hit.</summary>
     [System.Serializable]
@@ -59,27 +63,38 @@ namespace Piglings.Definitions
 
     /// <summary>
     /// The pathfinder (#173): climbs from hold to hold, rests under each and shows where he goes next. Keeps away from special pegs, so they
-    /// steer him. As fast as a plain one over the whole way. Falls to one hit.
+    /// steer him. As fast as a plain one over the whole way. Runs from under a wolfbot that falls at him while he rests, never from a stone.
+    /// Falls to one hit.
     /// </summary>
     [System.Serializable]
     public sealed class PathfinderTrick : RobotTrick
     {
         [Tooltip("How fast he runs between two holds (world units a second; a floor is 1.6).")]
-        [Min(0.1f)] public float runSpeed = 2f;
+        [Min(0.1f)] public float runSpeed = 5f;
         [Tooltip("He rests at least this long under a hold (seconds), with the next one already chosen. Usually longer: he rests the time he won " +
                  "by running. Longer = more of a tell, and a slower climb.")]
-        [Min(0.1f)] public float restSeconds = 0.35f;
+        [Min(0.1f)] public float restSeconds = 0.4f;
         [Tooltip("How far under a hold he rests (world units).")]
         [Min(0f)] public float restsUnder = 0.3f;
         [Tooltip("No way of his goes nearer than this to a special peg above him (world units). A level 1 bomb reaches 1.")]
         [Min(0f)] public float keepsAway = 0.5f;
+
+        [Header("A wolfbot falls at him")]
+        [Tooltip("He sees it this long before it gets to him (seconds). 0 = he never runs from one.")]
+        [Min(0f)] public float seesSeconds = 0.5f;
+        [Tooltip("Only one that would pass him nearer than this (world units).")]
+        [Min(0f)] public float near = 0.5f;
+        [Tooltip("The way beside him shows this long before he runs it (seconds).")]
+        [Min(0.02f)] public float startleSeconds = 0.15f;
 
         [Header("Its look")]
         public Sprite lamp;
         public Sprite map;
         [Tooltip("× his climb animation while he rests, and while he runs.")]
         [Min(0f)] public float restPace = 0.4f;
-        [Min(0f)] public float runPace = 2.5f;
+        [Min(0f)] public float runPace = 4f;
+        [Tooltip("How far he leans into the run (degrees).")]
+        [Range(0f, 45f)] public float runLean = 16f;
 
         [Header("The way he shows")]
         [Tooltip("One dot; the line is made of many.")]
@@ -88,7 +103,7 @@ namespace Piglings.Definitions
         [Tooltip("Flashes on the special peg that turned him away.")]
         public Sprite ring;
         [Tooltip("The line shows only this long before he runs (seconds), and while he runs. Shorter = fewer lines on a full wall.")]
-        [Min(0f)] public float showSeconds = 0.75f;
+        [Min(0f)] public float showSeconds = 0.4f;
         [Tooltip("How strong it is at the foot of the wall; at the top it is full. So on a full wall the lines near the roof read first.")]
         [Range(0f, 1f)] public float strengthLow = 0.45f;
         [Tooltip("How long the ring on the peg takes to fade (seconds).")]
@@ -96,24 +111,30 @@ namespace Piglings.Definitions
     }
 
     /// <summary>
-    /// The dodger (#173): always leans to the side he will hop to. Hops once from a stone that comes straight from the pig, then is off balance,
-    /// stands still and is easier to hit. A stone that has touched anything he doesn't see. Falls to one hit.
+    /// The dodger (#173): always leans to the side he will leap to. Leaps far, once, from a stone that comes straight from the pig or a wolfbot
+    /// that falls at him, then is off balance, stands still and is easier to hit. A stone that has touched anything he doesn't see. Falls to
+    /// one hit.
     /// </summary>
     [System.Serializable]
     public sealed class DodgerTrick : RobotTrick
     {
-        [Tooltip("How far he hops to the side (world units; the holds are 1.1 apart).")]
-        [Min(0f)] public float hop = 0.52f;
-        [Tooltip("How long the hop takes (seconds).")]
-        [Min(0.02f)] public float hopSeconds = 0.18f;
+        [Tooltip("How far he leaps to the side, at least (world units; the holds are 1.1 apart, a wolfbot is 0.35 wide). Under about 1.2 he lands " +
+                 "in the same bunch, and the chain goes on through him.")]
+        [Min(0f)] public float leapNearest = 1.6f;
+        [Tooltip("And at most. He takes the farthest place between the two where nobody is.")]
+        [Min(0f)] public float leapFarthest = 2.4f;
+        [Tooltip("He crouches this long before it (seconds).")]
+        [Min(0f)] public float crouchSeconds = 0.12f;
+        [Tooltip("How long the leap takes (seconds).")]
+        [Min(0.02f)] public float leapSeconds = 0.3f;
         [Tooltip("How long he is off balance after it (seconds): he stands still and doesn't see stones.")]
         [Min(0f)] public float offBalanceSeconds = 1f;
         [Tooltip("× his size for whatever hits him while he is off balance.")]
         [Range(1f, 2f)] public float offBalanceTarget = 1.5f;
-        [Tooltip("He sees a stone this long before it gets to him (seconds).")]
-        [Min(0f)] public float seesSeconds = 0.32f;
+        [Tooltip("He sees a stone or a falling wolfbot this long before it gets to him (seconds). Must be longer than the crouch.")]
+        [Min(0f)] public float seesSeconds = 0.4f;
         [Tooltip("Only one that would pass him nearer than this (world units).")]
-        [Min(0f)] public float near = 0.38f;
+        [Min(0f)] public float near = 0.42f;
 
         [Header("Its look")]
         public Sprite band;
@@ -122,11 +143,15 @@ namespace Piglings.Definitions
         public Sprite arrow;
         [Tooltip("Three of them go round his head while he is off balance.")]
         public Sprite star;
-        [Tooltip("How far he leans, and how far in the hop (degrees).")]
+        [Tooltip("How far he leans, and how far in the leap (degrees).")]
         [Range(0f, 45f)] public float lean = 14f;
-        [Range(0f, 90f)] public float hopLean = 32f;
+        [Range(0f, 90f)] public float hopLean = 62f;
         [Tooltip("How far he sways off balance (degrees). It gets smaller toward the end.")]
         [Range(0f, 60f)] public float sway = 24f;
+        [Tooltip("His height in the crouch, in the leap and as he lands (1 = as he climbs). As much wider as he is lower.")]
+        [Range(0.5f, 1f)] public float crouchHeight = 0.7f;
+        [Range(1f, 1.5f)] public float leapHeight = 1.28f;
+        [Range(0.5f, 1f)] public float landHeight = 0.78f;
     }
 
     /// <summary>The one with the dish: hears the others and climbs away from them. Falls to one hit.</summary>

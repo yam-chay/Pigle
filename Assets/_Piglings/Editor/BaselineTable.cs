@@ -19,7 +19,7 @@ namespace Piglings.EditorTools
     /// All of it is simulated, not played: goals a new player loses about half of his tries on, WITH the slower pile. The two go
     /// together; the goals alone would be too low for today's pile. Night 13 came out as it is.
     /// Night 12 (plungers lead) is lowered again to a half, for the first special wolfbots (#163). Nights 9 (dodgers lead) and 14 (pathfinders
-    /// lead) are lowered for them (#173): what they were before that is in Earlier, and is replaced as ours.
+    /// lead) are lowered for them (#173), and again when those two began to break chains: what they were before is in Earlier, and is replaced as ours.
     /// </summary>
     internal static class BaselineTable
     {
@@ -27,11 +27,11 @@ namespace Piglings.EditorTools
         internal readonly struct Goals
         {
             public readonly string File; public readonly int[] Before, After;
-            /// <summary>What this tool wrote there in an earlier build. Null = the same as After.</summary>
-            public readonly int[] Earlier;
-            public Goals(string file, int[] before, int[] after, int[] earlier = null) { File = file; Before = before; After = after; Earlier = earlier; }
+            /// <summary>What this tool wrote there in earlier builds, one list each. None = only ever After.</summary>
+            public readonly int[][] Earlier;
+            public Goals(string file, int[] before, int[] after, params int[][] earlier) { File = file; Before = before; After = after; Earlier = earlier; }
             /// <summary>These are numbers this tool wrote in an earlier build, so they are still ours.</summary>
-            public bool IsEarlier(IReadOnlyList<int> now) => Earlier != null && Same(now, Earlier);
+            public bool IsEarlier(IReadOnlyList<int> now) => System.Array.Exists(Earlier, was => Same(now, was));
         }
 
         internal static readonly Goals[] Nights =
@@ -44,12 +44,12 @@ namespace Piglings.EditorTools
             new Goals("Night_Faster", new[] { 1000, 2500, 5500, 12000, 25000 }, new[] { 450, 1100, 2500, 5250, 11000 }),
             new Goals("Night_02", new[] { 1000, 2500, 5000, 10000, 20000, 50000 }, new[] { 450, 1100, 2250, 4500, 9000, 22500 }),
             new Goals("Night_Splitter", new[] { 1000, 2500, 6000, 13000, 28000, 55000 }, new[] { 475, 1200, 2750, 6000, 13000, 26000 }),
-            new Goals("Night_Wider", new[] { 1000, 2750, 6500, 14000, 30000, 57000 }, new[] { 450, 1150, 2600, 6000, 12750, 25250 }, new[] { 475, 1200, 2750, 6250, 13500, 26500 }),
+            new Goals("Night_Wider", new[] { 1000, 2750, 6500, 14000, 30000, 57000 }, new[] { 325, 825, 1875, 4250, 9250, 18000 }, new[] { 450, 1150, 2600, 6000, 12750, 25250 }, new[] { 475, 1200, 2750, 6250, 13500, 26500 }),
             new Goals("Night_FourthFloor", new[] { 1500, 3500, 8000, 17000, 36000, 68000 }, new[] { 850, 2000, 4500, 9750, 20500, 39000 }),
             new Goals("Night_Crowd", new[] { 1500, 4000, 9000, 19000, 40000, 75000 }, new[] { 1250, 3250, 7500, 16000, 33000, 62000 }),
             new Goals("Night_03", new[] { 2500, 5000, 10000, 20000, 40000, 60000, 100000 }, new[] { 1000, 2000, 4000, 8000, 16000, 24000, 40000 }),
             new Goals("Night_Gravity", new[] { 3000, 6000, 12000, 23000, 44000, 70000, 105000 }, new[] { 3000, 6000, 12000, 23000, 44000, 70000, 105000 }),
-            new Goals("Night_WiderStill", new[] { 3000, 6500, 13000, 25000, 47000, 74000, 110000 }, new[] { 1700, 3750, 7500, 14250, 26000, 41000, 61500 }, new[] { 2250, 5000, 10000, 19000, 35000, 55000, 82000 }),
+            new Goals("Night_WiderStill", new[] { 3000, 6500, 13000, 25000, 47000, 74000, 110000 }, new[] { 1050, 2350, 4700, 9000, 16500, 26000, 39000 }, new[] { 1700, 3750, 7500, 14250, 26000, 41000, 61500 }, new[] { 2250, 5000, 10000, 19000, 35000, 55000, 82000 }),
             new Goals("Night_FifthFloor", new[] { 3500, 7000, 14000, 27000, 51000, 80000, 120000 }, new[] { 4750, 9750, 19500, 38000, 71000, 111000, 167000 }),
         };
 

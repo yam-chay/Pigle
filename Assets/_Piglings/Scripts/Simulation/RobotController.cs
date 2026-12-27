@@ -59,6 +59,8 @@ namespace Piglings.Simulation
         [SerializeField] private CircleCollider2D ballCollider;
 
         public GameId Id { get; private set; }
+        public Vector2 Position => body.position;
+        public Vector2 Velocity => body.linearVelocity;
         public RobotState State { get; private set; } = RobotState.Spawned;
         public ChainId Chain { get; private set; } = ChainId.None;
         public int Depth { get; private set; }
@@ -95,7 +97,7 @@ namespace Piglings.Simulation
         public DishEar Ear { get; private set; }
         /// <summary>The pathfinder's way up (#173). Null = not a pathfinder.</summary>
         public PathClimb Way { get; private set; }
-        /// <summary>The dodger's hop. Null = not a dodger.</summary>
+        /// <summary>The dodger's leap. Null = not a dodger.</summary>
         public HopDodge Dodge { get; private set; }
         /// <summary>The side a dish turns to: -1 left, 1 right, 0 = it hears nothing.</summary>
         public int HeardSide => Ear != null ? Ear.Side : _group != null && _group.Fan != null ? _group.Fan.Side : 0;
@@ -147,9 +149,10 @@ namespace Piglings.Simulation
             Jump = group != null ? group.Jump : def.Trick is JumperTrick j ? new JumpClock(j.climbSeconds, j.climbShare, j.crouchSeconds, j.leapSeconds, j.leapShare) : null;
             Grip = def.Trick is PlungerTrick p ? new PlungerGrip(p.slipDistance, p.slipSeconds, p.safeSeconds) : null;
             Ear = group == null && def.Trick is DishTrick d ? new DishEar(d.listenSeconds) : null;
-            Way = def.Trick is PathfinderTrick w ? new PathClimb(w.runSpeed, w.restSeconds, w.restsUnder, w.keepsAway) : null;
+            Way = def.Trick is PathfinderTrick w ? new PathClimb(w.runSpeed, w.restSeconds, w.restsUnder, w.keepsAway, w.startleSeconds) : null;
             Dodge = def.Trick is DodgerTrick h
-                ? new HopDodge(UnityEngine.Random.value < 0.5f ? -1 : 1, transform.position.x, h.hop, h.hopSeconds, h.offBalanceSeconds, wall.Left, wall.Right) : null;
+                ? new HopDodge(UnityEngine.Random.value < 0.5f ? -1 : 1, transform.position.x, h.leapNearest, h.leapFarthest, h.crouchSeconds, h.leapSeconds,
+                               h.offBalanceSeconds, wall.Left, wall.Right) : null;
             _climbSpeed = def.ClimbSpeed * climbSpeedMultiplier;
             Id = session.Ids.Next();
             _targetSize = 0f;   // whatever the prefab has
@@ -406,15 +409,19 @@ namespace Piglings.Simulation
                 float climb = _climbSpeed * _session.ClimbSpeedMultiplier;
                 if (Dodge != null)
                 {
-                    // Hopping and off balance it doesn't climb.
+                    // In its leap and off balance it doesn't climb.
                     var trick = (DodgerTrick)_def.Trick;
-                    bool comes = Dodge.Part == DodgePart.Leans && _wall.StoneComesAt(at, trick);
-                    to.x += Dodge.Step(Time.fixedDeltaTime, at.x, comes);
-                    if (comes || Dodge.Part != DodgePart.Leans) share = 0f;
+                    if (Dodge.Part == DodgePart.Leans && (_wall.StoneComesAt(at, trick.seesSeconds, trick.near) ||
+                                                          _wall.WolfbotFallsAt(at, trick.seesSeconds, trick.near, out _)))
+                        Dodge.Go(at.x, at.y, _wall.ClimbersBut(this));
+                    to.x += Dodge.Step(Time.fixedDeltaTime, at.x);
+                    if (Dodge.Part != DodgePart.Leans) share = 0f;
                     BeTarget(Dodge.Part == DodgePart.OffBalance ? trick.offBalanceTarget : 1f);
                 }
                 if (Way != null)
                 {
+                    var trick = (PathfinderTrick)_def.Trick;
+                    if (Way.CanSave && _wall.WolfbotFallsAt(at, trick.seesSeconds, trick.near, out int away)) Way.Save(at.x, at.y, away, _wall.Pegs);
                     Way.Step(Time.fixedDeltaTime, at.x, at.y, climb, _wall.Pegs, out float moveX, out float moveY);
                     to.x += moveX;
                     to.y += moveY;

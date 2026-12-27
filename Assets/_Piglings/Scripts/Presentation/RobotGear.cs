@@ -240,10 +240,8 @@ namespace Piglings.Presentation
                 }
             float t = 1f - Mathf.Exp(-ease * seconds);
             // A ball is round at once: it leaves the wall on the frame of the hit.
-            _height = climbing ? Mathf.Lerp(_height, height, t) : 1f;
             _springLength = climbing ? Mathf.Lerp(_springLength, spring, t) : 1f;
-            // The rig stands on its own bottom, so it sinks toward its feet. As much wider as it is lower.
-            _rig.localScale = new Vector3(_rigScale.x * (2f - _height), _rigScale.y * _height, _rigScale.z);
+            Stretch(climbing ? Mathf.Lerp(_height, height, t) : 1f);
             for (int i = 0; i < 2; i++)
             {
                 if (_springs[i] == null) continue;
@@ -298,15 +296,22 @@ namespace Piglings.Presentation
             if (way == null) return;
             Pace = !climbing ? 1f : way.Runs ? path.runPace : way.HasWay ? path.restPace : 1f;
             if (_map != null && climbing) _map.localRotation = _mapTurn * Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(Time.time * 3f + _robot.Id.Value));
+            // Into the run, so that it reads as one quick move.
+            float to = climbing && way.Runs ? -Mathf.Clamp((way.ToX - _robot.transform.position.x) * 4f, -1f, 1f) * path.runLean : 0f;
+            Tip(climbing ? Mathf.Lerp(_tip, to, 1f - Mathf.Exp(-25f * seconds)) : 0f);
             _line?.Update(way, climbing, _face != null ? _face.color.a : 1f, seconds);
         }
 
-        // Leans to the side he will hop to, far over in the hop, then sways with X eyes and stars round his head until he stands again.
+        // Leans to the side he will leap to, crouches, flies there long and flat, lands low, then sways with X eyes and stars round his head until he stands again.
         private void Lean(DodgerTrick dodger, bool climbing, float seconds)
         {
             var dodge = _robot.Dodge;
             if (dodge == null) return;
             bool leans = climbing && dodge.Part == DodgePart.Leans, off = climbing && dodge.Part == DodgePart.OffBalance;
+            bool crouches = climbing && dodge.Part == DodgePart.Crouches, leaps = climbing && dodge.Part == DodgePart.Leaps;
+            // Low for a moment as he lands, then up again.
+            float height = crouches ? dodger.crouchHeight : leaps ? dodger.leapHeight : off && dodge.OffFor < 0.12f ? dodger.landHeight : 1f;
+            Stretch(climbing ? Mathf.Lerp(_height, height, 1f - Mathf.Exp(-(leans || off ? 18f : 35f) * seconds)) : 1f);
             Pace = off ? 3f : 1f;
             if (!climbing) Tip(0f);   // a ball is round at once
             else if (off)
@@ -317,7 +322,7 @@ namespace Piglings.Presentation
             else
             {
                 // To the right is a turn to below 0.
-                float to = -dodge.Side * (dodge.Part == DodgePart.Hops ? dodger.hopLean : dodger.lean);
+                float to = -dodge.Side * (leaps ? dodger.hopLean : dodger.lean);
                 Tip(Mathf.Lerp(_tip, to, 1f - Mathf.Exp(-(leans ? 12f : 40f) * seconds)));
             }
             // The tails fly on the other side. Drawn to the left.
@@ -328,12 +333,12 @@ namespace Piglings.Presentation
             var white = new Color(1f, 1f, 1f, alpha);
             if (_arrow != null)
             {
-                _arrow.enabled = leans;
-                if (leans)
+                _arrow.enabled = leans || crouches;
+                if (_arrow.enabled)
                 {
                     _arrow.flipX = dodge.Side < 0;
                     _arrow.color = white;
-                    AtWorld(_arrow, dodge.Side * (0.36f + 0.03f * Mathf.Sin(Time.time * 6f)), 0f);
+                    AtWorld(_arrow, dodge.Side * (crouches ? 0.5f : 0.36f + 0.03f * Mathf.Sin(Time.time * 6f)), 0f);
                 }
             }
             foreach (var eye in _eyes) if (eye.enabled == off) eye.enabled = !off;
@@ -360,6 +365,14 @@ namespace Piglings.Presentation
             var turn = Quaternion.Euler(0f, 0f, degrees);
             _rig.localPosition = turn * _rigPlace;
             _rig.localRotation = turn * _rigTurn;
+        }
+
+        // The rig stands on its own bottom, so it sinks toward its feet. As much wider as it is lower. Only the picture.
+        private void Stretch(float height)
+        {
+            if (height == _height) return;
+            _height = height;
+            _rig.localScale = new Vector3(_rigScale.x * (2f - height), _rigScale.y * height, _rigScale.z);
         }
 
         /// <summary>With its robot: what it drew on the wall goes too.</summary>
