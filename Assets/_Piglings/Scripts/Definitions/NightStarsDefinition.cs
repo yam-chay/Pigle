@@ -34,6 +34,9 @@ namespace Piglings.Definitions
         [SerializeField, Min(1f)] private float nextStarRadius = 21f;
         [SerializeField, Min(0.5f)] private float lineWidth = 3f;
 
+        [Tooltip("With the wolf's tree under them (#183): the last star stands this far over the tree's top, and the line fades out from there down to it.")]
+        [SerializeField, Min(0f)] private float overTree = 60f;
+
         [Header("Colours")]
         [Tooltip("Stars and line the moon has passed.")]
         [SerializeField] private Color passed = new Color(1f, 0.85f, 0.42f, 0.9f);
@@ -41,6 +44,9 @@ namespace Piglings.Definitions
         [SerializeField] private Color ahead = new Color(0.58f, 0.56f, 0.72f);
         [SerializeField] private Color lineAhead = new Color(0.95f, 0.93f, 0.87f, 0.34f);
         [SerializeField, Range(0f, 1f)] private float haloStrength = 0.45f;
+        [Tooltip("How far the moon steps back during the night, so the barn is the brightest thing: 0 = not at all, 1 = a greyer moon and little more than " +
+                 "half its halo. After a loss, when it asks to be touched, it is always itself.")]
+        [SerializeField, Range(0f, 1f)] private float moonStepsBack = 0f;
         [Tooltip("Dawn: seconds the moon and the stars take to fade, while the sun on the board has its moment.")]
         [SerializeField, Min(0.01f)] private float dawnFadeSeconds = 1.2f;
 
@@ -52,6 +58,8 @@ namespace Piglings.Definitions
         public float StarRadius => starRadius;
         public float NextStarRadius => nextStarRadius;
         public float LineWidth => lineWidth;
+        public float OverTree => overTree;
+        public float MoonStepsBack => moonStepsBack;
         public Color Passed => passed;
         public Color Next => next;
         public Color Ahead => ahead;
