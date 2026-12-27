@@ -84,6 +84,10 @@ static void WolfHillChecks(){
    w.ChainEnded(1,8); bool rage=w.Actor.Mood==WolfMood.Rages; Run(w,1f); bool threw=!w.Actor.Holds; Run(w,3f); Check(rage&&threw&&w.Actor.Holds&&w.Actor.Mood==WolfMood.Idle,"his mind: a big chain, he throws the remote, picks it up and calms down");
    w.Thrown(2); w.ChainEnded(2,9); Check(w.Actor.Mood==WolfMood.Winces,"his mind: another big one right after it: he only winces");
    Run(w,12f); w.Thrown(3); w.ChainEnded(3,9); Check(w.Actor.Mood==WolfMood.Rages,"his mind: later he throws it again"); }
+ // What the sound hears (#182): once each, at its moment.
+ { var a=new WolfActor(); var heard=new List<WolfBeat>(); a.Beat+=heard.Add; void Play(WolfMood m,float s){ a.Set(m); for(float t=0f;t<s;t+=1f/60f) a.Step(1f/60f,false,false); }
+   Play(WolfMood.Presses,WolfActor.PressAt-0.05f); bool notYet=heard.Count==0; Play(WolfMood.Presses,2f); Play(WolfMood.Rages,0.8f); bool holds=heard.Count==1; Play(WolfMood.Rages,4f); Play(WolfMood.Winces,1f); Play(WolfMood.Hops,2.5f); Play(WolfMood.Howls,3f); Play(WolfMood.Runs,4f);
+   Check(notYet&&holds&&string.Join(" ",heard)=="Presses ThrowsRemote Hops Howls Runs","his sounds: the press as the thumb goes down, the remote as it leaves his hand, a hop, a howl, a run, once each"); }
  { var w=new WolfMind(temper); w.Thrown(1); w.Line(); Run(w,0.5f); bool waits=w.Actor.Mood==WolfMood.Watches; w.ChainEnded(1,0); Run(w,0.1f); Check(waits&&w.Actor.Mood==WolfMood.Hops,"his mind: over the golden line he hops, once the air is clear");
    Run(w,2.2f); w.Line(); Run(w,0.2f); Check(w.Actor.Mood==WolfMood.Idle,"his mind: not again for each one that follows"); }
  { var w=new WolfMind(temper); w.NightOver(true); w.Thrown(5); w.ChainEnded(5,9); w.Sent(); Run(w,WolfActor.RunSeconds+0.1f); Check(w.Actor.Gone,"his mind: dawn, he runs and is gone, whatever still falls");
@@ -104,6 +108,8 @@ static void WolfHillChecks(){
  { var w=new WolfbotWalk(); w.Step(0f,0,2.5f,0.8f,false); float first=w.Way(0); int n=w.Count; Check(n>=4&&first>0.5f&&first<0.65f,$"the path: {n} are on their way as the camera leaves the barn, and the first one gets there with it");
    for(float t=0f;t<3f;t+=1f/60f) w.Step(1f/60f,0,2.5f,0.8f,false); w.NightOver(true); float a=w.Way(0); for(int i=0;i<60;i++) w.Step(1f/60f,0,0f,0.8f,false); float b=w.Count>0?w.Way(0):0f; for(int i=0;i<180;i++) w.Step(1f/60f,0,0f,0.8f,false); Check(b<a&&w.Count==0,"the path: at dawn they turn and run back up, and are gone");
    w.Reset(); w.Step(0f,0,0f,0.8f,false); w.NightOver(false); a=w.Way(1); for(int i=0;i<30;i++) w.Step(1f/60f,0,0f,0.8f,false); b=w.Way(0); for(int i=0;i<420;i++) w.Step(1f/60f,0,0f,0.8f,false); Check(b>a&&w.Count==0,"the path: a lost night, they go on to the barn"); }
+ { var w=new WolfbotWalk(); int hung=0,sent=0,fell=0,came=0; float next=0.8f; for(int f=0;f<3600;f++){ next-=1f/60f; if(next<=0f){ next=0.8f; came++; } sent+=w.Step(1f/60f,came,next,0.8f,true); fell+=w.LetGo; } for(int i=0;i<w.Count;i++) if(w.Age(i)<0f) hung++;
+   Check(sent>20&&fell==sent-hung,$"the path: each one he sends lets go of the tree once ({fell} of {sent}, {hung} still hang)"); w.NightOver(true); w.Step(1f/60f,came,1f,0.8f,true); Check(w.LetGo==0,"the path: at dawn nobody lets go any more"); }
  { var w=new WolfbotWalk(); int came=0; float next=0f; bool fine=true; for(int f=0;f<6000;f++){ float every=f<2000?0.1f:f<4000?3f:0.3f; next=MathF.Min(next-1f/60f,every); if(next<=0f){ next=every; came++; } w.Step(1f/60f,came,MathF.Max(0f,next),every,true); fine&=w.Count<=WolfbotWalk.Most; for(int i=0;i<w.Count;i++) fine&=w.Way(i)>=0f&&w.Way(i)<=1f&&w.Number(i)>=came; }
    Check(fine,"the path: any rate, also one changed in the middle, stays within the most there can be"); }
  Check(WolfbotWalk.RowOf("wolfbot_jumper")==1&&WolfbotWalk.RowOf("a new kind")==0&&WolfbotWalk.RowOf("wolfbot_dish")==3,"the path: a row on the sheet for each kind, the plain one for a kind without");

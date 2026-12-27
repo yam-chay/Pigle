@@ -49,10 +49,16 @@ namespace Piglings.Presentation
         private CameraPose _frame;
         private HillLayout _place;
 
+        /// <summary>For the sound (#182).</summary>
+        public event System.Action<WolfBeat> Beat;
+
         private void Awake()
         {
             _art = new ShapeArt();
-            if (definition != null) _mind = new WolfMind(Temper());
+            if (definition == null) return;
+            _mind = new WolfMind(Temper());
+            // Hidden from the debug panel he makes no sound either.
+            _mind.Actor.Beat += beat => { if (session == null || !session.DebugHideWolf) Beat?.Invoke(beat); };
         }
 
         // Start, not Awake: the session's bus is created in its Awake.
@@ -238,7 +244,9 @@ namespace Piglings.Presentation
             // Before the night begins they are on their way already: the first one gets there as the camera does.
             float rise = phase == NightPhase.Dusk ? director.SecondsLeft : 0f;
             bool goes = phase == NightPhase.Dusk ? rise > 0f : phase != NightPhase.PegPlacement;
-            if (_walk.Step(goes ? Time.deltaTime : 0f, spawner.Came, rise + spawner.NextIn, spawner.Every, _mind.Clear && phase != NightPhase.Dusk) <= 0) return;
+            int sent = _walk.Step(goes ? Time.deltaTime : 0f, spawner.Came, rise + spawner.NextIn, spawner.Every, _mind.Clear && phase != NightPhase.Dusk);
+            if (_walk.LetGo > 0 && !session.DebugHideWalkers) Beat?.Invoke(WolfBeat.WolfbotDrops);
+            if (sent <= 0) return;
             _mind.Sent();       // the tree lights as his thumb goes down
             if (_mind.Actor.Mood != WolfMood.Presses) _lit = definition.LampSeconds;     // he is throwing his remote: they come all the same
         }

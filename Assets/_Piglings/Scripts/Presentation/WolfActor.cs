@@ -3,6 +3,9 @@ using Piglings.Simulation;
 
 namespace Piglings.Presentation
 {
+    /// <summary>A moment on the hill worth a sound (#182). WolfbotDrops: one lets go of the tree (WolfHillView says it, the rest are the wolf's).</summary>
+    public enum WolfBeat { Presses, ThrowsRemote, Hops, Runs, Howls, WolfbotDrops }
+
     /// <summary>
     /// The wolf's acting (#170): a mood is a short scene, a pose is numbers, and every number eases to where the scene wants it, so moods never snap.
     /// In his own units (WolfParts), y down, angles in radians. It says how he stands; WolfRig lays his parts by it. Engine-free (CoreCheck).
@@ -40,6 +43,8 @@ namespace Piglings.Presentation
         private int _bounces;
 
         public WolfMood Mood { get; private set; } = WolfMood.Idle;
+        /// <summary>For the sound: his thumb goes down, the remote leaves his hand, a hop, a run or a howl begins.</summary>
+        public event Action<WolfBeat> Beat;
         public Pose Now => _now;
         /// <summary>Seconds in this mood.</summary>
         public float Seconds => _seconds;
@@ -68,6 +73,9 @@ namespace Piglings.Presentation
             _pressed = _threw = false;
             Holds = true;
             RunX = Sunk = 0f;
+            if (mood == WolfMood.Hops) Beat?.Invoke(WolfBeat.Hops);
+            else if (mood == WolfMood.Runs) Beat?.Invoke(WolfBeat.Runs);
+            else if (mood == WolfMood.Howls) Beat?.Invoke(WolfBeat.Howls);
         }
 
         /// <summary>Another night, or he comes back.</summary>
@@ -101,7 +109,7 @@ namespace Piglings.Presentation
                 case WolfMood.Presses:
                     if (m < 0.4f) { to.FrontX = -70f; to.FrontY = -205f; to.Down = -4f; to.Light = 0.5f; to.Ear = -0.1f; }
                     else { to.FrontY = -146f; to.Down = 10f; to.Lean = -0.1f; to.Light = 0.6f; to.Eye = 1.25f; to.Brow = 0.12f; }
-                    if (m >= PressAt && !_pressed) { _pressed = true; SincePress = 0f; }
+                    if (m >= PressAt && !_pressed) { _pressed = true; SincePress = 0f; Beat?.Invoke(WolfBeat.Presses); }
                     if (m > 1.3f) Set(WolfMood.Idle);
                     break;
                 case WolfMood.Winces:
@@ -145,6 +153,7 @@ namespace Piglings.Presentation
                 {
                     _threw = true; Holds = false; _bounces = 0;
                     RemoteX = -60f; RemoteY = -300f; RemoteTurn = 0f; _vx = -50f; _vy = 620f; _spin = 9f;
+                    Beat?.Invoke(WolfBeat.ThrowsRemote);
                 }
                 float w = Sin(m * 17f);
                 to.BackX = -86f; to.BackY = -150f + w * 46f; to.FrontX = -34f; to.FrontY = -150f - w * 46f; to.Y = -Math.Max(0f, w) * 10f;

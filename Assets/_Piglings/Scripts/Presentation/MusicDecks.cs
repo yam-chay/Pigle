@@ -54,6 +54,13 @@ namespace Piglings.Presentation
         public static bool ReachedTail(float time, float length, float tail) => time >= length - Math.Min(Math.Max(0f, tail), length * 0.5f);
 
         /// <summary>
+        /// Where a pass begins when the music goes on after a Retry (#182): the second it was at. Too near the clip's tail to be worth it, or no such
+        /// place in this clip = from its start.
+        /// </summary>
+        public static float GoesOnAt(float seconds, float length, float tail) =>
+            float.IsNaN(seconds) || seconds <= 0f || ReachedTail(seconds + 2f, length, tail) ? 0f : seconds;
+
+        /// <summary>
         /// The music's share on the camera's way down to the doors, where the scene reloads: full until From (of the move),
         /// silent by 95 % of it. Tied to the move, not to seconds, so it fits however far and fast the camera goes.
         /// </summary>

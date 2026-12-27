@@ -174,7 +174,7 @@ def play(mix, clips, scene, rng, seconds, music=None, tension=None, start=0):
             voices.append([f * FRAME, name, sound, x if not c["big"] else 0, c["tier"]])
         for u in range(5):
             to = hold[u][0] if now < hold[u][1] else 1
-            gain[u] = approach(gain[u], to, (num("tierAttackSeconds", .001) if tiered else .001) if to < gain[u] else num("tierReleaseSeconds", .25) if tiered else num("duckReleaseSeconds", .25), dt)
+            gain[u] = approach(gain[u], to, .001 if to < gain[u] else num("tierReleaseSeconds", .25) if tiered else num("duckReleaseSeconds", .25), dt)
         gains[f] = gain
         to = mhold[0] if now < mhold[1] else 1
         m = approach(m, to, num("musicDuckAttackSeconds", .05) if to < m else num("musicDuckReleaseSeconds", 1.2), dt)

@@ -34,6 +34,12 @@ namespace Piglings.Presentation
     /// grows (volume, a sting layered under it, a deeper duck) with the chain's size up to a cap. Nothing plays mid-chain
     /// but the knocks' rising ladder.
     ///
+    /// News is heard one at a time (#182): the hour, the refill, the stolen stone, dawn and the won jingle happen in one frame with something louder, so
+    /// each waits its moment (Later). A frame's sounds play most important first, and what starts together never adds up past the room
+    /// there is (Headroom): the Web has no limiter.
+    /// A slot is a cue nobody chose a clip for yet: it isn't even queued, so what is heard today stays exactly as it is (Has).
+    /// The player's own levels, the whole game's and the music's, are read from the save every frame, on top of the mix.
+    ///
     /// Time is real time (unscaled): the big combo's freeze stops the game, not the sound.
     /// Wired by Piglings ▸ Audio ▸ 2, which also puts a ButtonSound on every UI button.
     /// </summary>
@@ -53,6 +59,10 @@ namespace Piglings.Presentation
         [SerializeField] private SlicePicker slicePicker;
         [Tooltip("Optional: the oak's apples (#164). Wired by its own tool.")]
         [SerializeField] private OakGarden oak;
+        [Tooltip("Optional: the wolf on the hill and his tree (#182).")]
+        [SerializeField] private WolfHillView hill;
+        [Tooltip("Optional: the pegs' shelf in the barn (#182).")]
+        [SerializeField] private PegPicker pegPicker;
         [Tooltip("The line's sound: who is climbing, and the roof line they breach at. Without them the line is silent.")]
         [SerializeField] private RobotSpawner spawner;
         [SerializeField] private BarnTopZone roof;
@@ -66,6 +76,7 @@ namespace Piglings.Presentation
             public int Steps; public Tune Tune; public int Level; public float Share; public bool HasX; public float X; public float Due;
             public float Attenuation;            // 0 = full; the chain end's smaller booms and the layered sting are quieter
             public float Deepen;                // 0 = as its tier; else a share its room is multiplied by (a big chain's boom)
+            public int Socket;                  // a plain peg's: silent if it is a bomb that goes off in this frame
         }
 
         // How one chain climbs: its start note and its contour (null = straight up).
@@ -78,6 +89,12 @@ namespace Piglings.Presentation
 
         private readonly List<Pending> _pending = new List<Pending>();
         private readonly List<Pending> _delayed = new List<Pending>();
+        private readonly List<Pending> _frame = new List<Pending>();      // what this frame plays, in order
+        private readonly List<int> _exploded = new List<int>();           // the sockets whose bomb went off in this frame
+        private System.Func<Pending, int> _importance;
+        private readonly Headroom _headroom = new Headroom();
+        private GameId _slid;                                             // the wolfbot whose landslide began last
+        private GameId _caught;                                           // the thief that was caught last
         private readonly List<Impact> _impacts = new List<Impact>();
         private readonly Dictionary<int, ShuffleBag> _bags = new Dictionary<int, ShuffleBag>();   // by voice id: a cue's, or its second layer's
         private readonly Dictionary<GameId, Tune> _tunes = new Dictionary<GameId, Tune>();         // the open chains
@@ -90,6 +107,9 @@ namespace Piglings.Presentation
         private AudioVoiceLimiter _limiter;
         private float[] _baseVolume;   // each voice's volume before the duck
         private int[] _tier;           // each voice's tier; -1 = UI, never stepped back
+        private int[] _cueOf;          // what each voice plays (SoundId)
+        private float _all = 1f;       // the player's level, × everything
+        private float _resumeAt, _resumeCheckAt;   // after a Retry: the second the music goes on from; 0 = nothing to check
         private readonly MixTiers _tiers = new MixTiers();
         private AudioSource[] _tension;        // one per deck, playing along with its tune
         private float _nextAlignAt;
@@ -116,6 +136,8 @@ namespace Piglings.Presentation
             _limiter = new AudioVoiceLimiter(_voices.Length);
             _baseVolume = new float[_voices.Length];
             _tier = new int[_voices.Length];
+            _cueOf = new int[_voices.Length];
+            _importance = p => { var cue = definition.Cue(p.Id); return cue.bus == AudioBus.Ui ? 0 : (int)cue.tier; };
             _music = new AudioSource[MusicDecks.Count];
             _tension = new AudioSource[MusicDecks.Count];
             for (int i = 0; i < _music.Length; i++)
@@ -163,13 +185,21 @@ namespace Piglings.Presentation
                 var bus = session.Bus;
                 Hook<BodyImpact>(bus, on, OnImpact);
                 Hook<ThrowReleased>(bus, on, _ => Queue(SoundId.Throw));
-                Hook<StoneJoinedChain>(bus, on, _ => Queue(SoundId.Throw));
+                Hook<StoneJoinedChain>(bus, on, OnJoined);
+                Hook<HeavyStoneThrown>(bus, on, OnHeavy);
+                Hook<WindUpChanged>(bus, on, OnWindUp);
                 Hook<RobotLostGrip>(bus, on, OnLostGrip);
                 Hook<PegHit>(bus, on, OnPegHit);
                 // The gold peg's bonus: only when it gave one, so a second bounce off the same peg is the spring alone.
                 Hook<PegBounced>(bus, on, e => Queue(SoundId.PegBonus, level: Mathf.Max(1, Mathf.RoundToInt(e.MultBonus))));
                 Hook<StoneSplit>(bus, on, e => Queue(SoundId.StoneSplit, level: e.NewPieces));
-                Hook<BombExploded>(bus, on, e => Queue(SoundId.BombExploded, level: e.Level));
+                Hook<BombExploded>(bus, on, e => { _exploded.Add(e.Socket); Queue(SoundId.BombExploded, level: e.Level); });
+                Hook<WallReacted>(bus, on, OnWallReacted);
+                Hook<PegsReadyAgain>(bus, on, _ => Queue(SoundId.PegsReady));
+                Hook<LandslideStarted>(bus, on, e => { _slid = e.Robot; QueueAt(SoundId.Landslide, e.X); });
+                Hook<ThiefCaught>(bus, on, e => { _caught = e.Robot; Queue(SoundId.ThiefCaught); });
+                Hook<WolfbotTells>(bus, on, e => QueueAt(SoundOf(e.Tell), e.X));
+                Hook<PlungerPulled>(bus, on, e => Queue(SoundId.PlungerOff, e.Hitter, ImpactSurface.Robot));
                 Hook<PegRecharged>(bus, on, _ => Queue(SoundId.PegRecharged));
                 Hook<PegPlaced>(bus, on, e => Queue(SoundId.PegPlaced, level: e.Level));
                 Hook<PegMerged>(bus, on, e => Queue(SoundId.PegMerged, level: e.Level));
@@ -179,13 +209,19 @@ namespace Piglings.Presentation
                 Hook<StonesChanged>(bus, on, OnStonesChanged);
                 Hook<RobotKnocked>(bus, on, OnKnocked);
                 Hook<ChainClosed>(bus, on, e => { OnChainClosed(e); _tunes.Remove(e.Chain.Id); });
-                Hook<HourReached>(bus, on, e => Queue(SoundId.HourReached, level: e.Hour - 1));
-                Hook<DawnReached>(bus, on, _ => Queue(SoundId.DawnReached));
+                Hook<HourReached>(bus, on, e => Later(SoundId.HourReached, BurstDelay + definition.HourDelaySeconds, e.Hour - 1));
+                Hook<DawnReached>(bus, on, _ => Later(SoundId.DawnReached, BurstDelay + definition.DawnDelaySeconds));
                 Hook<NightEnded>(bus, on, OnNightEnded);
             }
             if (barn != null) { if (on) { barn.HoverStarted += OnBarnHover; barn.Touched += OnBarnTouched; } else { barn.HoverStarted -= OnBarnHover; barn.Touched -= OnBarnTouched; } }
             if (pegThrower != null) { if (on) pegThrower.Thrown += OnPegThrown; else pegThrower.Thrown -= OnPegThrown; }
             if (oak != null) { if (on) oak.Beat += OnOak; else oak.Beat -= OnOak; }
+            if (hill != null) { if (on) hill.Beat += OnHill; else hill.Beat -= OnHill; }
+            if (pegPicker != null)
+            {
+                if (on) { pegPicker.Picked += OnPegPicked; pegPicker.TakenBack += OnPegTakenBack; pegPicker.Rejected += OnPegRefused; }
+                else { pegPicker.Picked -= OnPegPicked; pegPicker.TakenBack -= OnPegTakenBack; pegPicker.Rejected -= OnPegRefused; }
+            }
             if (slicePicker != null) { if (on) slicePicker.SliceChanged += OnSliceChanged; else slicePicker.SliceChanged -= OnSliceChanged; }
         }
 
@@ -198,22 +234,39 @@ namespace Piglings.Presentation
             else if (_hooks.TryGetValue(typeof(T), out var h)) bus.Unsubscribe((System.Action<T>)h);
         }
 
-        // The oak (#164) speaks with sounds the game has: an apple lands like a peg.
+        // Until each has its own, the oak (#164) speaks with sounds the game has: an apple lands like a peg.
         private void OnOak(OakBeat beat)
         {
             switch (beat)
             {
-                case OakBeat.Looked: Queue(SoundId.UiClick); break;
-                case OakBeat.Hung: Queue(SoundId.PegThrow); break;
-                case OakBeat.Landed: Queue(SoundId.PegPlaced, level: 1); break;
-                case OakBeat.Planted: Queue(SoundId.PegMerged, level: 2); break;
-                case OakBeat.TakenBack: Queue(SoundId.UiBack); break;
-                case OakBeat.Refused: Queue(SoundId.UiHover); break;
+                case OakBeat.Looked: Queue(Or(SoundId.OakLooked, SoundId.UiClick)); break;
+                case OakBeat.Hung: Queue(Or(SoundId.OakHung, SoundId.PegThrow)); break;
+                case OakBeat.Landed: Queue(Or(SoundId.OakLanded, SoundId.PegPlaced)); break;
+                case OakBeat.Planted: Queue(Or(SoundId.OakPlanted, SoundId.PegMerged), level: 2); break;
+                case OakBeat.TakenBack: Queue(Or(SoundId.OakTakenBack, SoundId.UiBack)); break;
+                case OakBeat.Refused: Queue(Or(SoundId.OakRefused, SoundId.UiHover)); break;
             }
         }
+
+        private void OnHill(WolfBeat beat)
+        {
+            switch (beat)
+            {
+                case WolfBeat.Presses: Queue(SoundId.WolfPress); break;
+                case WolfBeat.ThrowsRemote: Queue(SoundId.WolfThrowsRemote); break;
+                case WolfBeat.Hops: Queue(SoundId.WolfHops); break;
+                case WolfBeat.Runs: Queue(SoundId.WolfRuns); break;
+                case WolfBeat.Howls: Queue(SoundId.WolfHowls); break;
+                case WolfBeat.WolfbotDrops: Queue(SoundId.TreeDrop); break;
+            }
+        }
+
+        private void OnPegPicked(int _) => Queue(SoundId.PegPicked);
+        private void OnPegTakenBack(int _) => Queue(SoundId.PegTakenBack);
+        private void OnPegRefused(int _) => Queue(SoundId.PegRefused);
         private void OnBarnHover(BarnSpot _) => Queue(SoundId.UiHover);
         // Everything else in the room opens something and has its own sound; the TIPS sign (#162) only turns over.
-        private void OnBarnTouched(BarnSpot spot) { if (spot == BarnSpot.Tips) PlayUiClick(); }
+        private void OnBarnTouched(BarnSpot spot) { if (spot == BarnSpot.Tips) Queue(Or(SoundId.TipsSign, SoundId.UiClick)); }
         private void OnPegThrown(Vector2 _) => Queue(SoundId.PegThrow);
         private void OnSliceChanged(int _) => Queue(SoundId.SlicePlaced);
 
@@ -221,7 +274,7 @@ namespace Piglings.Presentation
         public void PlayUiClick() => Queue(SoundId.UiClick);
         public void PlayUiHover() => Queue(SoundId.UiHover);
 
-        /// <summary>Sets the three bus volumes on the mixer from the definition. The settings menu (#111) calls it after a change.</summary>
+        /// <summary>Sets the three bus volumes on the mixer from the definition. The player's own levels are not in it: they come on top, every frame.</summary>
         public void ApplyVolumes()
         {
             var mixer = definition != null ? definition.Mixer : null;
@@ -262,7 +315,49 @@ namespace Piglings.Presentation
         private void OnPegHit(PegHit e)
         {
             var id = PegSound(e.Effect);
-            Queue(id, e.HitterId, ImpactSurface.Hold, 0, e.Level);
+            Queue(id, e.HitterId, ImpactSurface.Hold, 0, e.Level, socket: e.Socket);
+        }
+
+        private void OnJoined(StoneJoinedChain e)
+        {
+            // It carries the chain's tune on: the note the next wolfbot would have.
+            if (Has(SoundId.OneMore)) Queue(SoundId.OneMore, steps: session.ChainDropped(e.Chain), tune: TuneOf(e.Chain));
+            else Queue(SoundId.Throw);
+        }
+
+        private void OnHeavy(HeavyStoneThrown e)
+        {
+            if (!Has(SoundId.HeavyThrow)) return;
+            _pending.RemoveAll(p => p.Id == SoundId.Throw);
+            Queue(SoundId.HeavyThrow);
+        }
+
+        private void OnWindUp(WindUpChanged e)
+        {
+            if (e.Part == WindUpPart.Starts) Queue(SoundId.WindUpStretch);
+            else if (e.Part == WindUpPart.Ready) Queue(SoundId.WindUpReady);
+            else Hush(SoundId.WindUpStretch);
+        }
+
+        // Straw burns. Wood and brick both throw pieces: which one it is, its partner peg says.
+        private void OnWallReacted(WallReacted e)
+        {
+            var board = session.Board;
+            var hold = board != null && e.Socket >= 0 && e.Socket < board.SocketCount ? board.HoldAt(e.Socket) : null;
+            if (hold == null || hold.Wall == null) return;
+            QueueAt(e.Reaction == WallReaction.Burn ? SoundId.WallBurns : hold.Wall.Combo.partner == PegEffect.Gravity ? SoundId.WallBricks : SoundId.WallSplinters,
+                    hold.transform.position.x);
+        }
+
+        private static SoundId SoundOf(WolfbotTell tell)
+        {
+            switch (tell)
+            {
+                case WolfbotTell.Crouches: return SoundId.JumperCrouch;
+                case WolfbotTell.Leaps: return SoundId.JumperLeap;
+                case WolfbotTell.Dodges: return SoundId.DodgerLeap;
+                default: return SoundId.PathfinderMark;
+            }
         }
 
         // A bomb's body is wood like any peg; its explosion is BombExploded's.
@@ -274,18 +369,21 @@ namespace Piglings.Presentation
 
         private void OnStonesChanged(StonesChanged e)
         {
-            if (e.Cause == StoneChange.Stolen) Queue(SoundId.StoneStolen);
-            else if (e.Cause == StoneChange.Added || e.Cause == StoneChange.Returned)
+            bool returned = e.Cause == StoneChange.Returned;
+            if (returned && Has(SoundId.ThiefCaught)) return;   // his own sound has the stone in it
+            if (e.Cause == StoneChange.Stolen) Later(SoundId.StoneStolen, definition.StolenDelaySeconds);
+            else if (e.Cause == StoneChange.Added || returned)
                 // One rising note per stone, one after another (TASKS M11.T7: the pile's regen pitched per stone).
                 for (int i = 0; i < e.Delta; i++)
                     _delayed.Add(new Pending { Id = SoundId.StoneAdded, Level = i + 1, Share = -1f,
-                                               Due = Time.unscaledTime + i * definition.RefillStaggerSeconds });
+                                               Due = Time.unscaledTime + (returned ? 0f : definition.RefillDelaySeconds) + i * definition.RefillStaggerSeconds });
         }
 
         // Knocked off from above the line: letting it climb paid off, so the drop gets its own answer.
         private void OnKnocked(RobotKnocked e)
         {
             if (e.Y < session.GoldenLineY) return;
+            if (e.Robot == _caught && Has(SoundId.ThiefCaught)) return;   // on the roof, but that isn't what he pays for
             _delayed.Add(new Pending { Id = SoundId.HighDrop, Level = 1, Share = 1f, HasX = true, X = e.X, Due = Time.unscaledTime + definition.HighDropDelaySeconds });
         }
 
@@ -322,7 +420,7 @@ namespace Piglings.Presentation
             }
             float intensity = AudioMath.ChainEndIntensity(e.RobotsDropped, milestones[milestones.Length - 1], definition.ChainEndCapRobots);
             // The boom lands with the burst, not with the swallow glow before it.
-            float due = Time.unscaledTime + (comboDefinition != null ? comboDefinition.ChainEndBurstDelay : 0f);
+            float due = Time.unscaledTime + BurstDelay;
             _delayed.Add(new Pending { Id = SoundId.BigComboBoom, Level = 1, Share = 1f, Due = due,
                                        Attenuation = 1f - AudioMath.Lerp(definition.BoomVolumeAtTop, 1f, intensity),
                                        Deepen = AudioMath.Lerp(1f, definition.BoomDeepensTo, intensity) });
@@ -333,13 +431,35 @@ namespace Piglings.Presentation
 
         private void OnNightEnded(NightEnded e)
         {
-            Queue(e.Result == NightResult.Won ? SoundId.NightWon : SoundId.NightLost);
+            if (e.Result == NightResult.Won) Later(SoundId.NightWon, BurstDelay + definition.WonDelaySeconds);
+            else if (Has(SoundId.WolfHowls)) Later(SoundId.NightLost, definition.LostAfterHowlSeconds);
+            else Queue(SoundId.NightLost);
         }
 
-        private void Queue(SoundId id, GameId hitter = default, ImpactSurface consume = ImpactSurface.Other, int steps = 0, int level = 1, Tune tune = default)
+        private float BurstDelay => comboDefinition != null ? comboDefinition.ChainEndBurstDelay : 0f;
+
+        /// <summary>False = an empty slot.</summary>
+        private bool Has(SoundId id) { var cue = definition.Cue(id); return cue != null && cue.HasClips; }
+        /// <summary>Its own sound, or the one it borrows until it has one.</summary>
+        private SoundId Or(SoundId own, SoundId today) => Has(own) ? own : today;
+
+        // At this moment, not now: what happens in the same frame is heard first.
+        private void Later(SoundId id, float seconds, int level = 1)
         {
+            if (Has(id)) _delayed.Add(new Pending { Id = id, Level = level, Share = 1f, Due = Time.unscaledTime + seconds });
+        }
+
+        private void QueueAt(SoundId id, float x)
+        {
+            if (Has(id)) _pending.Add(new Pending { Id = id, Level = 1, Share = 1f, HasX = true, X = x });
+        }
+
+        // An empty slot is never queued: it mustn't use up the hit that something else sounds by.
+        private void Queue(SoundId id, GameId hitter = default, ImpactSurface consume = ImpactSurface.Other, int steps = 0, int level = 1, Tune tune = default, int socket = -1)
+        {
+            if (!Has(id)) return;
             bool takes = consume != ImpactSurface.Other;
-            _pending.Add(new Pending { Id = id, Hitter = hitter, TakesImpact = takes, Consume = consume, Steps = steps, Tune = tune, Level = level,
+            _pending.Add(new Pending { Id = id, Hitter = hitter, TakesImpact = takes, Consume = consume, Steps = steps, Tune = tune, Level = level, Socket = socket,
                                        Share = takes ? -1f : 1f });
         }
 
@@ -361,9 +481,10 @@ namespace Piglings.Presentation
 
             // Every playing voice follows its tier: down while something more important hits, then back.
             float dt = Mathf.Min(Time.unscaledDeltaTime, MaxFrame), now = Time.unscaledTime;
-            _tiers.Step(now, dt, definition.TierAttackSeconds, definition.TierReleaseSeconds);
+            _tiers.Step(now, dt, definition.TierReleaseSeconds);
+            _all = session != null ? AudioMath.LevelVolume(session.SoundLevel) : 1f;
             for (int i = 0; i < _voices.Length; i++)
-                if (_voices[i].isPlaying) _voices[i].volume = _baseVolume[i] * TierGain(_tier[i]);
+                if (_voices[i].isPlaying) _voices[i].volume = _baseVolume[i] * TierGain(_tier[i]) * _all;
 
             UpdateLine(dt, now);
             UpdateMusic();
@@ -406,10 +527,15 @@ namespace Piglings.Presentation
             if (mood != _mood)
             {
                 bool first = _mood == MusicMood.None;
+                // A fast Retry loads the scene again: the save keeps the place, and the night's music goes on from it (#182).
+                if (_mood == MusicMood.Night && flow != null && flow.Retrying && session != null && _decks.Current >= 0)
+                    session.KeepMusicAt(_pass, _music[_decks.Current].time);
                 _mood = mood;
-                _pass = 0;
+                bool goesOn = first && mood == MusicMood.Night && session != null && session.MusicSecondsAtStart > 0f;
+                _pass = goesOn ? session.MusicPassAtStart : 0;
                 PlayPass(first ? definition.MusicFadeInSeconds : definition.MusicSwitchSeconds,
-                         mood == MusicMood.None ? definition.MusicLeaveSeconds : definition.MusicSwitchSeconds);
+                         mood == MusicMood.None ? definition.MusicLeaveSeconds : definition.MusicSwitchSeconds,
+                         goesOn ? session.MusicSecondsAtStart : 0f);
             }
             else if (_decks.Current >= 0 && now - _passStartedAt > 1f)
             {
@@ -421,6 +547,13 @@ namespace Piglings.Presentation
                     PlayPass(definition.MusicSeamSeconds, definition.MusicSeamSeconds);
                 }
             }
+            // The browser may not take the place while the clip is still loading: once more, a moment later.
+            if (_resumeAt > 0f && now >= _resumeCheckAt)
+            {
+                var s = _decks.Current >= 0 ? _music[_decks.Current] : null;
+                if (s != null && s.isPlaying && s.time < _resumeAt - 0.5f) s.time = _resumeAt;
+                _resumeAt = 0f;
+            }
             _decks.Step(dt);
 
             bool over = mood == MusicMood.Night && session != null && session.State != null && session.State.Ended;
@@ -431,6 +564,7 @@ namespace Piglings.Presentation
             _musicDuck = AudioMath.Approach(_musicDuck, dip, dip < _musicDuck ? definition.MusicDuckAttackSeconds : definition.MusicDuckReleaseSeconds, dt);
             bool align = now >= _nextAlignAt;
             if (align) _nextAlignAt = now + 1f;
+            float level = session != null ? _all * AudioMath.LevelVolume(session.MusicLevel) : 1f;
             for (int i = 0; i < _music.Length; i++)
             {
                 if (_decks.Silent(i))
@@ -439,7 +573,7 @@ namespace Piglings.Presentation
                     if (_tension[i].isPlaying) _tension[i].Stop();
                     continue;
                 }
-                float volume = _decks.Gain(i) * _musicLevel * _descent * _musicDuck * BusShare(AudioBus.Music);
+                float volume = _decks.Gain(i) * _musicLevel * _descent * _musicDuck * BusShare(AudioBus.Music) * level;
                 _music[i].volume = volume;
                 _tension[i].volume = volume * _line.Level * definition.TensionVolume;
                 if (align) Align(_tension[i], _music[i]);
@@ -458,24 +592,29 @@ namespace Piglings.Presentation
         private const float MostApart = 0.1f;
 
         // One time through a tune, on the next deck. No clips for this mood = the music fades out.
-        private void PlayPass(float fadeIn, float fadeOut)
+        private void PlayPass(float fadeIn, float fadeOut, float from = 0f)
         {
             _passStartedAt = Time.unscaledTime;
             var tunes = _mood == MusicMood.None ? null : definition.Music(_mood == MusicMood.Day);
             int i = MusicDecks.Tune(session != null ? session.NightIndex : 0, _pass, definition.PassesPerTune, tunes == null ? 0 : tunes.Length);
             if (i < 0 || tunes[i] == null) { _decks.StopAll(fadeOut); return; }
             int deck = _decks.Start(fadeIn, fadeOut);
-            PlayOn(_music[deck], tunes[i]);
+            from = MusicDecks.GoesOnAt(from, tunes[i].length, definition.MusicTailSeconds);
+            PlayOn(_music[deck], tunes[i], from);
+            _resumeAt = from;
+            _resumeCheckAt = Time.unscaledTime + 0.4f;
             // Always running, silent until someone is up there: started later it would be out of step with the tune.
-            PlayOn(_tension[deck], _mood == MusicMood.Night ? definition.Tension(i) : null);
+            PlayOn(_tension[deck], _mood == MusicMood.Night ? definition.Tension(i) : null, from);
         }
 
-        private static void PlayOn(AudioSource source, AudioClip clip)
+        private static void PlayOn(AudioSource source, AudioClip clip, float from)
         {
             source.Stop();
             source.clip = clip;
             source.volume = 0f;
-            if (clip != null) source.Play();
+            if (clip == null) return;
+            source.Play();
+            if (from > 0f && from < clip.length) source.time = from;
         }
 
         // The harder the hit, the deeper the music steps back (P-audio-002). A new dip never makes a running one shallower.
@@ -494,6 +633,8 @@ namespace Piglings.Presentation
 
             // 1. Sounds caused by a hit take that hit's strength (and place). Of the robots knocked in one frame only one is
             // heard (the knock's cooldown), so it is the one furthest along the chain, as loud as the hardest of them.
+            // Those a landslide takes along are in its own sound: here they would hide the knock that began it.
+            if (_slid != default && Has(SoundId.Landslide)) _pending.RemoveAll(p => p.Id == SoundId.Knock && p.Hitter == _slid);
             int top = -1; float hardest = 0f;
             for (int i = 0; i < _pending.Count; i++)
             {
@@ -523,7 +664,9 @@ namespace Piglings.Presentation
                     if (i != top) continue;
                     p.Share = hardest;
                 }
-                Play(p);
+                // The bomb's own body, under its blast: nobody hears it, and the two together clip.
+                if (p.Id == SoundId.PegPlain && _exploded.Contains(p.Socket)) continue;
+                _frame.Add(p);
             }
 
             // 2. Hits that caused nothing else: the surface's own sound, if they were strong enough to hear.
@@ -532,11 +675,18 @@ namespace Piglings.Presentation
                 var hit = _impacts[i];
                 if (hit.Used || !AudioMath.Audible(hit.E.Strength, definition.StrengthSilentBelow)) continue;
                 var id = SurfaceSound(hit.E.Kind, hit.E.Surface);
-                if (id == null) continue;
-                Play(new Pending { Id = id.Value, Level = 1, HasX = true, X = hit.E.X,
-                                   Share = AudioMath.StrengthShare(hit.E.Strength, definition.StrengthSilentBelow, definition.StrengthFullAt) });
+                if (id == null || !Has(id.Value)) continue;
+                _frame.Add(new Pending { Id = id.Value, Level = 1, HasX = true, X = hit.E.X,
+                                         Share = AudioMath.StrengthShare(hit.E.Strength, definition.StrengthSilentBelow, definition.StrengthFullAt) });
             }
 
+            // 3. The most important first: it lowers the tiers after its own before they start, not 20 ms into them.
+            MixTiers.MostImportantFirst(_frame, _importance);
+            for (int i = 0; i < _frame.Count; i++) Play(_frame[i]);
+
+            _slid = default;   // what his ball knocks later is an ordinary knock
+            _frame.Clear();
+            _exploded.Clear();
             _pending.Clear();
             _impacts.Clear();
         }
@@ -603,6 +753,9 @@ namespace Piglings.Presentation
 
             if (!ui)
             {
+                bool detailed = cue.detailClips != null && cue.detailClips.Length > 0;
+                volume *= _headroom.Ask(volume * TierGain((int)cue.tier) * (detailed ? 1f + cue.detailVolume : 1f), now, definition.HeadroomShare * BusShare(cue.bus),
+                                        definition.HeadroomSeconds, definition.HeadroomLeast);
                 bool moment = cue.tier == MixTier.Moment;
                 float force = cue.followsStrength ? share : 1f;
                 _tiers.Play((int)cue.tier, force, moment ? definition.MomentHoldSeconds : definition.TierHoldSeconds, now, definition.TierSteps,
@@ -638,15 +791,24 @@ namespace Piglings.Presentation
             return bag;
         }
 
+        // Cut off, softly: down to nothing on the next frame, and its voice is free.
+        private void Hush(SoundId id)
+        {
+            for (int i = 0; i < _voices.Length; i++)
+                if (_cueOf[i] == (int)id && _limiter.IsBusy(i, Time.unscaledTime)) { _baseVolume[i] = 0f; _limiter.Release(i); }
+            _pending.RemoveAll(p => p.Id == id);
+        }
+
         private void StartVoice(int slot, AudioClip clip, float pitch, float volume, AudioCue cue, Pending p)
         {
             _baseVolume[slot] = volume;
+            _cueOf[slot] = (int)p.Id;
             _tier[slot] = cue.bus == AudioBus.Ui ? -1 : (int)cue.tier;
             var s = _voices[slot];
             s.Stop();
             s.clip = clip;
             s.pitch = pitch;
-            s.volume = volume * TierGain(_tier[slot]);
+            s.volume = volume * TierGain(_tier[slot]) * _all;
             s.outputAudioMixerGroup = definition.Group(cue.bus);
             s.priority = 128 - cue.priority * 12;   // Unity's own (0 = most important), for when the device runs out of voices
             s.panStereo = p.HasX ? PanAt(p.X) : 0f;

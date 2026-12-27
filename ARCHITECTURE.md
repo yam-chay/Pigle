@@ -507,9 +507,16 @@ Over the Night frame, after the sweep has landed (and on a loss, the wolf's time
   ChainEndTier`; no lighting asset = the audio asset's `Fallback Milestones`): below the first nothing, from the first the
   sting, from the top the **big combo boom**, which grows with the chain up to `Chain End Cap Robots` (`ChainEndIntensity`:
   louder, the sting layered under it, more room cleared) — like the chain-close camera shake. Mid-chain only the knocks' ladder.
-- **Volumes** live on the asset (0..1 per bus, set on the mixer's exposed `MusicVolume` / `SfxVolume` / `UiVolume` in dB; no
-  mixer = they multiply each sound). They are defaults: the settings menu (#111) keeps the player's volumes in the profile,
-  applies them at load (`SetVolume` + `ApplyVolumes`) — in editor Play mode, writing the asset would persist. On the Web the mixer
+- **One frame's sounds** (#182) play most important first, and lower the tiers after them at once (`MixTiers.MostImportantFirst`). What starts together
+  never adds up past `Headroom` (engine-free, CoreCheck): the Web has no limiter. The night's news waits its turn (hour, refill, stolen stone, dawn,
+  won: the asset's five delays), because it happens in one frame with the last chain's boom or the breach.
+- **Slots** (#182): cues without a clip, from `WolfPress` on. An empty one is never queued, so it leaves today's sound alone; clips named `<slot>_NN` wake it with
+  no code. They hear `WolfbotTells`, `PlungerPulled`, `WindUpChanged`, `HeavyStoneThrown` and other events, and the views' own `WolfHillView.Beat` and `OakGarden.Beat`.
+- **After a fast Retry the night's music goes on from where it was**: `KeepMusicAt` puts its place in the save, the next load reads it once.
+- **The player's levels** (#182): `NightSession.SoundLevel` / `MusicLevel`, 0..100 in the save, read every frame and multiplied on each source, so they
+  work on the Web too. Only F2 ▸ SOUND changes them until they have a place in the game.
+- **Volumes** of the mix live on the asset (0..1 per bus, set on the mixer's exposed `MusicVolume` / `SfxVolume` / `UiVolume` in dB; no
+  mixer = they multiply each sound). On the Web the mixer
   does group volume only — no effects or snapshots — so any ducking or filtering is done in code.
 - An `Audio.asset` keeps the numbers it was made with: after the seeds in `AudioDefinition.cs` change, `Piglings ▸ Audio ▸ 4` puts them in it.
 - Clips: `Assets/_Piglings/Audio/SFX/<cue>_NN`, music `Music/nightMusic_NN` and `Music/dayMusic_NN`; `Piglings ▸ Audio ▸ 3` assigns them by name. Free /

@@ -149,6 +149,50 @@ namespace Piglings.Events
         }
     }
 
+    /// <summary>What a special wolfbot is about to do, or does.</summary>
+    public enum WolfbotTell { Crouches, Leaps, Dodges, MarksWay }
+
+    /// <summary>
+    /// A special wolfbot shows what it is up to (#182): the jumper crouches and leaps, the dodger leaps aside, the pathfinder's way shows. A fact for
+    /// sound and views only: the Rules never read it. Published by the wolfbot, once for each; jumpers of one group each publish theirs, in the
+    /// same step. X / Y: its centre.
+    /// </summary>
+    public readonly struct WolfbotTells
+    {
+        public readonly GameId Robot; public readonly WolfbotTell Tell; public readonly float X; public readonly float Y;
+        public WolfbotTells(GameId robot, WolfbotTell tell, float x, float y) { Robot = robot; Tell = tell; X = x; Y = y; }
+    }
+
+    /// <summary>
+    /// The first hit pulled one hand of the one with the plungers off the wall (#182): he slides and still climbs, so there is no RobotLostGrip and no
+    /// chain counts him. A fact for sound and views only. Hitter: what hit him, the same id its BodyImpact has. X / Y: his centre.
+    /// </summary>
+    public readonly struct PlungerPulled
+    {
+        public readonly GameId Robot; public readonly GameId Hitter; public readonly float X; public readonly float Y;
+        public PlungerPulled(GameId robot, GameId hitter, float x, float y) { Robot = robot; Hitter = hitter; X = x; Y = y; }
+    }
+
+    /// <summary>The oak's WIND-UP: the hand begins to stretch, the stone is as big as it gets, the hand is empty or calm again.</summary>
+    public enum WindUpPart { Starts, Ready, Ends }
+
+    /// <summary>
+    /// The stone in the hand grows (the oak's WIND-UP, #182). For sound and views only. Ends always follows Starts: thrown, big or not, or the
+    /// aim was given up.
+    /// </summary>
+    public readonly struct WindUpChanged
+    {
+        public readonly WindUpPart Part;
+        public WindUpChanged(WindUpPart part) { Part = part; }
+    }
+
+    /// <summary>The stone that was just thrown is a big one (WIND-UP, #182). Right after its ThrowReleased or StoneJoinedChain. For sound and views only.</summary>
+    public readonly struct HeavyStoneThrown
+    {
+        public readonly ChainId Chain; public readonly GameId Throwable;
+        public HeavyStoneThrown(ChainId chain, GameId throwable) { Chain = chain; Throwable = throwable; }
+    }
+
     /// <summary>
     /// A climbing robot crossed the danger line just below the roof: it's about to breach.
     /// Published once per robot, by the DangerZone. A warning for views today; later it's also

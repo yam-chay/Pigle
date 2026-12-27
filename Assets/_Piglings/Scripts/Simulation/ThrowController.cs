@@ -118,6 +118,12 @@ namespace Piglings.Simulation
             Aim(held);
             // The aim ended without a throw (cancelled, a round, the night's end): the stone shrinks again.
             if (held > 0f && _wound <= 0f && pile != null) pile.SwellHeld(1f);
+
+            float full = session.Abilities.WindUpSeconds;
+            if (full <= 0f) return;   // no WIND-UP: _wound never moves
+            if (held <= 0f && _wound > 0f) session.Bus.Publish(new WindUpChanged(WindUpPart.Starts));
+            if (held < full && _wound >= full) session.Bus.Publish(new WindUpChanged(WindUpPart.Ready));
+            if (held > 0f && _wound <= 0f) session.Bus.Publish(new WindUpChanged(WindUpPart.Ends));
         }
 
         private void Aim(float held)
@@ -168,6 +174,7 @@ namespace Piglings.Simulation
             bool big = WindUp >= 1f;
             session.ChainToJoin(out var joins, out int depth);
             t.Launch(session, session.Weapon, launch, big ? session.Abilities.WindUpSize : 1f, big ? session.Abilities.WindUpMass : 1f, joins, depth);
+            if (big) session.Bus.Publish(new HeavyStoneThrown(t.Chain, t.Id));
             _wound = 0f;
             t.Scatter(session.Weapon.StonesPerThrowAt(session.WeaponLevel), session.Weapon.HandfulDegrees, session.Weapon.HandfulSpeedSpread);
             Thrown?.Invoke(aim.Velocity.normalized);

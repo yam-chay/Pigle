@@ -21,6 +21,8 @@ namespace Piglings.Simulation
     ///    Not saved: "Print to the log" writes the values with where they belong.
     ///  - CAMERA: how much the night's picture is filled (#168), live, tonight's numbers under it. Not saved: tell Claude the value, or put it
     ///    on CameraDirector ▸ Night Fill.
+    ///  - SOUND: how loud the whole game and its music are (#182), at once. Saved when the panel closes: it is the player's own setting, and until
+    ///    it has a place in the game this is the only one.
     ///  - THE WOLF: hides him, or plays one of his moods on the hill (#170). Not saved.
     ///  - BOARD EDIT: while on, a click on a socket cycles it: empty → each of tonight's peg types, level 1 → its max → empty.
     ///  - CHAIN END: plays the chain-end moment (flash, fountain, boom) for a chosen chain size, and shows tonight's biggest
@@ -92,7 +94,12 @@ namespace Piglings.Simulation
                 ReadSave();
                 if (pauseWhileOpen) { _timeScaleBefore = Time.timeScale; Time.timeScale = 0f; }
             }
-            else if (pauseWhileOpen) Time.timeScale = _timeScaleBefore;
+            else
+            {
+                if (pauseWhileOpen) Time.timeScale = _timeScaleBefore;
+                if (_soundChanged && session != null) session.SaveSound();
+                _soundChanged = false;
+            }
         }
 
         private void ReadSave()
@@ -176,6 +183,8 @@ namespace Piglings.Simulation
             DrawSpeed();
             GUILayout.Space(8f);
             DrawCamera();
+            GUILayout.Space(8f);
+            DrawSound();
             GUILayout.Space(8f);
             DrawWolf();
             GUILayout.Space(8f);
@@ -391,6 +400,18 @@ namespace Piglings.Simulation
             GUILayout.Label($"   → wall in the picture {wall - director.NightCut:0.0} of {wall:0.0}, roof {session.Tower.Width.Eaves / (2f * night.Size * cam.aspect):0%} of the width");
             if (GUILayout.Button("Print to the log"))
                 Debug.Log($"Piglings camera: Night Fill {director.NightFill:0.00}, floors it may cut {director.NightFloorsCut} (night {session.NightIndex + 1}, {night})", director);
+        }
+
+        private bool _soundChanged;
+
+        private void DrawSound()
+        {
+            GUILayout.Label("<b>SOUND</b>  (at once, saved when this closes)", Rich());
+            int all = Mathf.RoundToInt(Slider($"All {session.SoundLevel}", session.SoundLevel, 0f, 100f, 5f));
+            int music = Mathf.RoundToInt(Slider($"Music {session.MusicLevel}", session.MusicLevel, 0f, 100f, 5f));
+            if (all == session.SoundLevel && music == session.MusicLevel) return;
+            session.SetSound(all, music);
+            _soundChanged = true;
         }
 
         private static readonly WolfMood[] Moods = (WolfMood[])System.Enum.GetValues(typeof(WolfMood));

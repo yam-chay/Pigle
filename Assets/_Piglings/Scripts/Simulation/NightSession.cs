@@ -541,6 +541,21 @@ namespace Piglings.Simulation
             Save(on ? "tips on" : "tips off");
         }
 
+        /// <summary>
+        /// How loud the whole game and its music are (#182), 0..100; 100 = the mix as it was made. AudioDirector reads both every frame, so a change
+        /// is heard at once; SaveSound writes it, once the hand is off the slider.
+        /// </summary>
+        public int SoundLevel => _progression != null ? _progression.Profile.SoundLevel : 100;
+        public int MusicLevel => _progression != null ? _progression.Profile.MusicLevel : 100;
+        public void SetSound(int all, int music) => _progression?.SetSound(all, music);
+        public void SaveSound() { if (_progression != null) Save($"sound {SoundLevel}, music {MusicLevel}"); }
+
+        /// <summary>After a fast Retry: which time through its tunes the night's music was at, and the second in it (#182). 0 seconds = from the start.</summary>
+        public int MusicPassAtStart { get; private set; }
+        public float MusicSecondsAtStart { get; private set; }
+        /// <summary>The sound says where the music is as a fast Retry begins. Saved with the Retry itself, a moment later.</summary>
+        public void KeepMusicAt(int pass, float seconds) => _progression?.SetMusicAt(pass, Mathf.RoundToInt(seconds * 1000f));
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;
@@ -659,6 +674,9 @@ namespace Piglings.Simulation
         {
             if (!_progression.Profile.StartInNight) return;
             _progression.SetStartInNight(false);
+            MusicPassAtStart = _progression.Profile.MusicPass;
+            MusicSecondsAtStart = _progression.Profile.MusicMilliseconds / 1000f;
+            _progression.SetMusicAt(0, 0);
             StartsInNight = IsCampaign;
             Save("fast Retry: straight into the night (flag used)");
         }
