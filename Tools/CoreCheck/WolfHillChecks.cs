@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Piglings.Definitions; using Piglings.Presentation; using Piglings.Simulation;
+using Piglings.Definitions; using Piglings.Events;
+using Piglings.Presentation; using Piglings.Simulation;
 
 // The wolf's hill (#170): everything beside the barn stands apart on every barn, and the wolf only does what the night gives him a reason for.
 partial class P{
@@ -76,17 +77,17 @@ static void WolfHillChecks(){
    Check(MathF.Abs(s-0.7f)<1e-5f&&t==s,"the land: it goes with the camera, and a second move never brings it back"); }
 
  // --- His mind ---
- WolfTemper temper=new WolfTemper{RageGap=12f,GleeGap=6f,WinceAt=3,WorryAt=5,RageAt=7};
+ WolfTemper temper=new WolfTemper{RageGap=12f,GleeGap=6f};
  void Run(WolfMind w,float s){ for(float t=0f;t<s;t+=1f/60f) w.Step(1f/60f); }
  { var w=new WolfMind(temper); Run(w,30f); Check(w.Actor.SincePress>90f&&w.Clear,"his mind: he never presses for nothing"); w.Thrown(1); Run(w,1f); Check(w.Actor.Mood==WolfMood.Watches&&!w.Clear,"his mind: while a stone is in the air he only looks: no good moment to press");
    w.Sent(); Run(w,0.5f); Check(w.Actor.Mood==WolfMood.Presses&&w.Actor.SincePress<0.1f,"his mind: when he really sends some he presses, a stone in the air or not"); }
- { var w=new WolfMind(temper); w.Thrown(1); w.Knocked(4); Run(w,0.1f); bool calm=w.Actor.Mood==WolfMood.Watches; w.Knocked(5); Run(w,0.1f); Check(calm&&w.Actor.Mood==WolfMood.Worried,"his mind: he worries from the fifth wolfbot of a chain");
-   w.ChainEnded(1,8); bool rage=w.Actor.Mood==WolfMood.Rages; Run(w,1f); bool threw=!w.Actor.Holds; Run(w,3f); Check(rage&&threw&&w.Actor.Holds&&w.Actor.Mood==WolfMood.Idle,"his mind: a big chain, he throws the remote, picks it up and calms down");
-   w.Thrown(2); w.ChainEnded(2,9); Check(w.Actor.Mood==WolfMood.Winces,"his mind: another big one right after it: he only winces");
-   Run(w,12f); w.Thrown(3); w.ChainEnded(3,9); Check(w.Actor.Mood==WolfMood.Rages,"his mind: later he throws it again"); }
- { var w=new WolfMind(temper); w.Thrown(1); w.Line(); Run(w,0.5f); bool waits=w.Actor.Mood==WolfMood.Watches; w.ChainEnded(1,0); Run(w,0.1f); Check(waits&&w.Actor.Mood==WolfMood.Hops,"his mind: over the golden line he hops, once the air is clear");
+ { var w=new WolfMind(temper); w.Thrown(1); w.Knocked(ChainStep.Ordinary); Run(w,0.1f); bool calm=w.Actor.Mood==WolfMood.Watches; w.Knocked(ChainStep.Good); Run(w,0.1f); Check(calm&&w.Actor.Mood==WolfMood.Worried,"his mind: he worries once a falling chain is a good one for this night");
+   w.ChainEnded(1,ChainStep.Big); bool rage=w.Actor.Mood==WolfMood.Rages; Run(w,1f); bool threw=!w.Actor.Holds; Run(w,3f); Check(rage&&threw&&w.Actor.Holds&&w.Actor.Mood==WolfMood.Idle,"his mind: a big chain, he throws the remote, picks it up and calms down");
+   w.Thrown(2); w.ChainEnded(2,ChainStep.Record); Check(w.Actor.Mood==WolfMood.Winces,"his mind: another big one right after it: he only winces");
+   Run(w,12f); w.Thrown(3); w.ChainEnded(3,ChainStep.Big); Check(w.Actor.Mood==WolfMood.Rages,"his mind: later he throws it again"); }
+ { var w=new WolfMind(temper); w.Thrown(1); w.Line(); Run(w,0.5f); bool waits=w.Actor.Mood==WolfMood.Watches; w.ChainEnded(1,ChainStep.Ordinary); Run(w,0.1f); Check(waits&&w.Actor.Mood==WolfMood.Hops,"his mind: over the golden line he hops, once the air is clear");
    Run(w,2.2f); w.Line(); Run(w,0.2f); Check(w.Actor.Mood==WolfMood.Idle,"his mind: not again for each one that follows"); }
- { var w=new WolfMind(temper); w.NightOver(true); w.Thrown(5); w.ChainEnded(5,9); w.Sent(); Run(w,WolfActor.RunSeconds+0.1f); Check(w.Actor.Gone,"his mind: dawn, he runs and is gone, whatever still falls");
+ { var w=new WolfMind(temper); w.NightOver(true); w.Thrown(5); w.ChainEnded(5,ChainStep.Big); w.Sent(); Run(w,WolfActor.RunSeconds+0.1f); Check(w.Actor.Gone,"his mind: dawn, he runs and is gone, whatever still falls");
    w.Reset(); Check(!w.Actor.Gone&&w.Actor.Mood==WolfMood.Idle,"his mind: another night, he is back"); var l=new WolfMind(temper); l.NightOver(false); Run(l,20f); Check(l.Actor.Mood==WolfMood.Howls,"his mind: a lost night, he howls until it is left"); }
 
  // --- His wolfbots on the path: each one is a real one that is coming (WolfbotWalk) ---

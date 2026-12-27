@@ -59,8 +59,8 @@ namespace Piglings.Presentation
             if (depth >= minDepth) AddTrauma(traumaPerDepth * (depth - minDepth + 1));
         }
 
-        // How big a "big chain" is lives in the Visuals (shared with the chain popup), so the shake and the popup agree.
-        private void OnChainScored(ChainScored e) => AddTrauma(chainTrauma * Mathf.Clamp01(e.Total / (float)session.Visuals.BigChainTotal));
+        // The full kick at a big chain of this night (#185), less below it.
+        private void OnChainScored(ChainScored e) => AddTrauma(chainTrauma * Mathf.Clamp01(session.ThrowQuality(e.Total, e.Hour)));
 
         // The bomb's kick sits next to its freeze in the Feel asset, so the two are tuned together. Its victims, falling
         // deeper, add their own as they score.

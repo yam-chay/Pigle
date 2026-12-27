@@ -89,8 +89,8 @@ namespace Piglings.Presentation
         // ---------- what he hears ----------
 
         private void OnThrown(ThrowReleased e) => _mind?.Thrown(e.Chain.Id.Value);
-        private void OnKnocked(RobotLostGrip e) { if (!e.Chain.IsNone) _mind?.Knocked(session.ChainDropped(e.Chain)); }
-        private void OnChainClosed(ChainClosed e) => _mind?.ChainEnded(e.Chain.Id.Value, e.RobotsDropped);
+        private void OnKnocked(RobotLostGrip e) { if (!e.Chain.IsNone) _mind?.Knocked(session.ChainSizeOf(e.Chain).Step); }
+        private void OnChainClosed(ChainClosed e) => _mind?.ChainEnded(e.Chain.Id.Value, session.ChainSizeOf(e.Chain).Step);
         private void OnLine(RobotEnteredDangerZone e)
         {
             _mind?.Line();
@@ -130,7 +130,6 @@ namespace Piglings.Presentation
         private WolfTemper Temper() => new WolfTemper
         {
             RageGap = definition.RageGap, GleeGap = definition.GleeGap,
-            WinceAt = definition.WinceAt, WorryAt = definition.WorryAt, RageAt = definition.RageAt,
         };
 
         // ---------- what a tag points at (#162) ----------

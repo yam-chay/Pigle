@@ -213,6 +213,16 @@ namespace Piglings.Events
         public ChainClosed(ChainId chain, int robotsDropped, int maxDepth) { Chain = chain; RobotsDropped = robotsDropped; MaxDepth = maxDepth; }
     }
 
+    /// <summary>How big a chain is for this night (#185): each one is above the one before. Record: a big one, and the biggest of the night so far.</summary>
+    public enum ChainStep { Ordinary, Good, Big, Record }
+
+    /// <summary>A falling chain just reached this step, once per step and only upward (ChainSizes). It may skip one.</summary>
+    public readonly struct ChainStepReached
+    {
+        public readonly ChainId Chain; public readonly ChainStep Step;
+        public ChainStepReached(ChainId chain, ChainStep step) { Chain = chain; Step = step; }
+    }
+
     /// <summary>What added to a chain (M10.S): the thrown stone's base, a wolf knocked loose, a plain hold touched, a special peg,
     /// the bonus for a wolf that was past the warning line (#143).</summary>
     public enum ChainGainCause { Stone, Wolf, PlainPeg, Peg, Line }
