@@ -27,7 +27,7 @@ namespace Piglings.Presentation
     public sealed class WolfPicture
     {
         private static readonly OakTint Ink = new OakTint(0x2a2233), Gold = new OakTint(0xffd45e), Cream = new OakTint(0xf6ebdc), Pink = new OakTint(0xf7b9c0), Red = new OakTint(0xff7a5c), Green = new OakTint(0xa9dc7c),
-            Lilac = new OakTint(0xbea0ff), Dusk = new OakTint(0x140c26), Lead = new OakTint(0xff6446), Shape = new OakTint(0x1b1430), Edge = new OakTint(0x5b4b80), Brass = new OakTint(0x8a6433), Hole = new OakTint(0x241f38),
+            Lilac = new OakTint(0xbea0ff), Dusk = new OakTint(0x140c26), Lead = new OakTint(0xff6446), Shape = new OakTint(0x1b1430), Edge = new OakTint(0x5b4b80), Brass = new OakTint(0x8a6433), Hole = new OakTint(0x40365e), Faint = new OakTint(0xa79fc0),
             Sea = new OakTint(0x5fd0c0), Steel = new OakTint(0xa3afc4), GiveRim = new OakTint(0x7fb765), CostRim = new OakTint(0xcf5a4a), Brown = new OakTint(0x5a3530);
         private const float WordsX = WolfStage.DemoX, WordsWide = 300f;
 
@@ -226,7 +226,7 @@ namespace Piglings.Presentation
                 if (on) _b.Glow(WolfStage.LampX, y, 30f, Gold.Clear(0.6f));
                 _b.Disc(WolfStage.LampX, y, WolfStage.LampR + 2.5f, Ink);
                 _b.Disc(WolfStage.LampX, y, WolfStage.LampR, on ? Gold : has ? Brass : Hole);
-                _b.Say(_numbers[level], WolfStage.LampX, y + 1f, 17f, on ? Brown : has ? Cream : Edge);
+                _b.Say(_numbers[level], WolfStage.LampX, y + 1f, 17f, on ? Brown : has ? Cream : Faint);
             }
             if (reached < levels)
             {
