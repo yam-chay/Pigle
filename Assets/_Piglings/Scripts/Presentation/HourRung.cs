@@ -13,7 +13,7 @@ namespace Piglings.Presentation
         [Tooltip("Stretched inside the bar's track from its foot: the code sets its top (anchor Max Y).")]
         [SerializeField] private Graphic fill;
         [SerializeField] private Graphic line;
-        [Tooltip("\"Hour 1\" once passed, the target while ahead.")]
+        [Tooltip("\"Hour 1\" once passed; while ahead, the points it takes.")]
         [SerializeField] private TMP_Text label;
         [SerializeField] private TMP_Text mult;
 

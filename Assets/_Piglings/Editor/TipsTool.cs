@@ -139,6 +139,9 @@ namespace Piglings.EditorTools
                 ("shelf", Need(One<PegShelf>(), "the scene's PegShelf")), ("pig", pig != null ? pig.transform : Need<Transform>(null, "the scene's PigView")),
                 ("line", Need(One<DangerZone>(), "the scene's DangerZone")), ("heap", Need(One<WolfHeapView>(), "the scene's WolfHeapView")));
 
+            // The way on, in words, until the player has done it once (#181).
+            Set(Part<WayTags>(root), ("session", session), ("flow", flow), ("moon", One<NightMoon>()), ("touch", Need(One<WorldTouch>(), "the scene's WorldTouch")), ("tips", view), ("cam", cam));
+
             // The TIPS sign: a new one hangs by the drum; one that is there stays where it was put.
             var switches = One<TipsSignView>();
             if (switches == null)

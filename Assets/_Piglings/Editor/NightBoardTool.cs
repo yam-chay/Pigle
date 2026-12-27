@@ -155,7 +155,7 @@ namespace Piglings.EditorTools
             Centred(sunRect, "Sparkle", null, Gold, 38f);
             Centred(sunRect, "Disc", null, Color.white, 72f);
             var top = Text(wood, "Dawn", "DAWN", 40f, TextAlignmentOptions.MidlineLeft, new Color(0.79f, 0.71f, 0.47f));
-            Place(top.rectTransform, 114f, 50f, 226f, 50f);
+            Place(top.rectTransform, 106f, 50f, 226f, 50f);
 
             // The hour being played: it moves with the tall rung.
             var now = New(wood, "Now", typeof(CanvasGroup));
@@ -175,7 +175,7 @@ namespace Piglings.EditorTools
             var hour = Text(now, "Hour", "HOUR 1", 32f, TextAlignmentOptions.MidlineLeft, Cream);
             Place(hour.rectTransform, 46f, 192f, 242f, 40f);
 
-            var bestLabel = Text(wood, "Best label", "BEST TONIGHT", 30f, TextAlignmentOptions.MidlineLeft, Gold);
+            var bestLabel = Text(wood, "Best label", "Best throw", 30f, TextAlignmentOptions.MidlineLeft, Gold);
             Place(bestLabel.rectTransform, 52f, 846f, 156f, 40f);
             var best = Text(wood, "Best", "—", 32f, TextAlignmentOptions.MidlineRight, Cream);
             Place(best.rectTransform, 214f, 846f, 126f, 40f);

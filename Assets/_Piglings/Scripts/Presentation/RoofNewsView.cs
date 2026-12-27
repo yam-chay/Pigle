@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// The words and the light on what lands on the roof after the night (#148, RoofNews): "+1 stone" over the pile, "Level up" over a peg type, with
+    /// The words and the light on what lands on the roof after the night (#148, RoofNews): "+1 stone" over the pile, "+1 peg" over a peg type, with
     /// a few sparkles; and the ghosts of the next ones, which fill up as far as tonight brought them. Sizes go with the picture, so they read the
     /// same in the roof's close-up and in the night's frame. Reads only.
     /// </summary>
@@ -59,7 +59,8 @@ namespace Piglings.Presentation
             text.alignment = TextAlignmentOptions.Center;
             text.sortingLayerID = SortingLayer.NameToID(sortingLayer);
             text.sortingOrder = sortingOrder + 5;
-            text.text = !stones ? texts.labelLevelUp : count == 1 ? texts.roofStone : UiText.Fill(texts.roofStones, ("count", Numbers.Thousands(count)));
+            string one = stones ? texts.roofStone : texts.roofPeg, many = stones ? texts.roofStones : texts.roofPegs;
+            text.text = count == 1 ? one : UiText.Fill(many, ("count", Numbers.Thousands(count)));
             text.color = Color.clear;
             _words.Add((text, at, Time.time));
             for (int i = 0; i < sparkles && sparkle != null; i++)

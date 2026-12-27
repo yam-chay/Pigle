@@ -9,7 +9,8 @@ namespace Piglings.Presentation
     /// <summary>
     /// The night's board: a ladder of hours (#139, Yam's pick), left of the barn. Hour 1 is at the foot and dawn, the sun, at the top.
     ///  - The hour being played is the tall rung: its name and multiplier, how much is left to the next hour, and what the next hour gives.
-    ///  - The hours ahead show their target and multiplier; the ones passed are gold.
+    ///  - The hours ahead show what each of them takes, by itself, and its multiplier; the ones passed are gold. One unit on the whole ladder (#181):
+    ///    the big number is what is left of the played hour, and the rung over it is what the next one will ask for.
     ///  - Under the ladder: the best throw tonight.
     ///  - Dawn: the last bar fills up, then the sun has its moment (LadderSun) and the tall rung says dawn, with the night's score.
     ///  - After the night the ladder is its result (#148): the score at the top, every hour with its best throw, the night's best throw and longest
@@ -294,7 +295,7 @@ namespace Piglings.Presentation
                 for (int i = 1; i <= _rungs.Count && !result; i++)
                 {
                     bool on = i == hour, passed = i < hour;
-                    _rungs[i - 1].SetTexts(on ? "" : passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.ThresholdAt(i)),
+                    _rungs[i - 1].SetTexts(on ? "" : passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.HourGap(i)),
                                            on || passed || i == hour + 1 ? "" : UiText.Fill(texts.rungMult, ("mult", Numbers.Mult(session.HourMultiplierAt(i)))));   // the next hour's is with its gifts
                 }
                 if (hourText != null)
@@ -335,7 +336,7 @@ namespace Piglings.Presentation
                     continue;
                 }
                 int best = NightRanking.BestOf(session.State.Hours, i);
-                _rungs[i - 1].SetTexts(passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.ThresholdAt(i)),
+                _rungs[i - 1].SetTexts(passed ? UiText.Fill(texts.rungPassed, ("hour", i.ToString())) : Numbers.Thousands(session.HourGap(i)),
                                        !passed ? "" : best > 0 ? Numbers.Thousands(best) : texts.nothing);
             }
         }

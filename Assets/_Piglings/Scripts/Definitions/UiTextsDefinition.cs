@@ -29,20 +29,21 @@ namespace Piglings.Definitions
         [Header("Scoreboard (the night's chalkboard)")]
         [Tooltip("{hour} {mult} (the hour's multiplier)")]
         public string hourTitle = "HOUR {hour} · ×{mult}";
-        public string dawnTitle = "DAWN";
+        [Tooltip("At dawn, over scoreAtDawn: what the number is.")]
+        public string dawnTitle = "SCORE";
         [Tooltip("The hour ladder (#139), the word next to the sun at its top, until dawn.")]
         public string ladderTop = "DAWN";
         [Tooltip("The hour being played: {left} (what's missing) {hour} (the next one). The number opens the line, so the words after it stay small.")]
-        public string leftToHour = "{left}<br><size=44%><color=#b9c4b8>to hour {hour}</color></size>";
+        public string leftToHour = "{left}<br><size=44%><color=#b9c4b8>points to hour {hour}</color></size>";
         [Tooltip("The same in the last hour: {left}")]
-        public string leftToDawn = "{left}<br><size=44%><color=#b9c4b8>to dawn</color></size>";
+        public string leftToDawn = "{left}<br><size=44%><color=#b9c4b8>points to dawn</color></size>";
         [Tooltip("An hour already passed: {hour}")]
         public string rungPassed = "Hour {hour}";
         [Tooltip("An hour's multiplier, ahead of it: {mult}")]
         public string rungMult = "×{mult}";
         [Tooltip("{score} — at dawn there's nothing left: the night's score.")]
         public string scoreAtDawn = "{score}";
-        [Tooltip("BEST TONIGHT's result: {total}")]
+        [Tooltip("The best throw tonight, at the board's foot: {total}")]
         public string bestResult = "+{total}";
 
         [Header("Score popups (on the board)")]
@@ -80,12 +81,16 @@ namespace Piglings.Definitions
         public string resultBestEver = "NEW BEST EVER!";
         [Tooltip("The tag on what a dawn has just opened.")]
         public string openedNew = "NEW";
-        [Tooltip("What a dawn opened, when it's a wall (walls have no names).")]
-        public string openedWall = "NEW WALL";
+        [Tooltip("What a dawn opened, when it's a wall (walls have no names). The tag next to it says NEW.")]
+        public string openedWall = "WALL";
         [Tooltip("On the roof's pile: {count} = 1.")]
         public string roofStone = "+1 stone";
         [Tooltip("{count}")]
         public string roofStones = "+{count} stones";
+        [Tooltip("On the roof, over a peg type that got one more: {count} = 1.")]
+        public string roofPeg = "+1 peg";
+        [Tooltip("{count}")]
+        public string roofPegs = "+{count} pegs";
         [Tooltip("The sign by the wolfbots' heap, under tonight's number: {count} (all time)")]
         public string heapTotal = "{count} in all";
 
@@ -95,9 +100,9 @@ namespace Piglings.Definitions
         [Tooltip("{count}")]
         public string summaryLeft = "{count} STONES LEFT AT DAWN";
         [Tooltip("A lost night: {count} (the points that were missing) {hour} (the one it didn't reach)")]
-        public string summaryShortOfHour = "{count} SHORT OF HOUR {hour}";
+        public string summaryShortOfHour = "{count} POINTS SHORT OF HOUR {hour}";
         [Tooltip("The same in the last hour: {count}")]
-        public string summaryShortOfDawn = "{count} SHORT OF DAWN";
+        public string summaryShortOfDawn = "{count} POINTS SHORT OF DAWN";
         [Tooltip("Next to it, this night's last result: won both times {count} (the stones left then)")]
         public string summaryLastLeft = "Last time: {count}";
         [Tooltip("Lost tonight, won the last time.")]
@@ -105,12 +110,12 @@ namespace Piglings.Definitions
         [Tooltip("Lost the last time: {hour}")]
         public string summaryLastLost = "Last time: lost in hour {hour}";
         [Tooltip("Under an hour's stones, what it cost the last time: {count}")]
-        public string summaryHourLast = "Last {count}";
+        public string summaryHourLast = "Last time: {count}";
         [Tooltip("What the stones on the strings are.")]
         public string summaryThrown = "Thrown";
         public string summaryStolen = "Stolen";
         public string summaryLastTime = "Last time";
-        public string summarySources = "WHAT BROUGHT THE POINTS";
+        public string summarySources = "POINTS FROM HITS BY";
         [Tooltip("The points of wolfbots that were knocked off by other wolfbots.")]
         public string summaryWolfbots = "Wolfbots";
         public string summaryGrowing = "HITS TO THE NEXT ONE";
@@ -121,7 +126,7 @@ namespace Piglings.Definitions
         [Tooltip("New ones earned tonight: {count}")]
         public string summaryGained = "+{count}";
         [Tooltip("What to try next, one of these. A lost night with thefts: {count} (stones) {hour}")]
-        public string adviceStolen = "Wolfbots took {count} stones in hour {hour}. Hit the high ones first.";
+        public string adviceStolen = "Wolfbots stole {count} stones in hour {hour}. Hit the high ones first.";
         [Tooltip("No thefts to speak of: {hour} (the one that cost the most) {count} (stones)")]
         public string adviceCostly = "Hour {hour} cost {count} stones. Hit a wolfbot with others below it.";
         [Tooltip("{hour}; {count} = 1.")]
@@ -205,12 +210,16 @@ namespace Piglings.Definitions
         // is today's text, so nothing changes on screen until the asset says otherwise.
 
         [Header("Post-run ▸ buttons")]
-        [Tooltip("The button that replays the night (after a loss).")]
-        public string buttonRetry = "Retry night";
-        [Tooltip("The button that goes down to the barn.")]
+        [Tooltip("After a loss, the tag under the moon (#181): the same night again.")]
+        public string buttonRetry = "Try again";
+        [Tooltip("After a loss, the tag over the barn's doors (#181).")]
         public string buttonToBarn = "To the barn";
         [Tooltip("The button that starts the next night (after a dawn in the campaign).")]
         public string buttonNextNight = "Next night";
+
+        [Header("The way on: small wooden tags, until the player has done it once (#181)")]
+        [Tooltip("On the night map, under the moon, until the first night has started. After a loss: buttonRetry and buttonToBarn.")]
+        public string wayHoldMoon = "Hold the moon";
 
         [Header("Tutorial cards (depth, hours)")]
         [Tooltip("A depth row's multiplier: {mult}")]
@@ -228,7 +237,7 @@ namespace Piglings.Definitions
         public string labelStartNight = "Start night";
         public string labelBackToBarn = "Back to the barn";
         public string labelLastThrows = "LAST THROWS";
-        public string labelBestTonight = "BEST TONIGHT";
+        public string labelBestTonight = "Best throw";
         public string labelRecordsTitle = "ALL-TIME RECORDS";
         public string labelBestThrow = "Best throw";
         public string labelLongestChain = "Longest chain";
@@ -258,49 +267,8 @@ namespace Piglings.Definitions
         [Tooltip("The peg picker's tag on a type that goes into the night.")]
         public string labelPegIn = "In";
 
-        // #107 / #108: the barn's pickers. Narrator voice (UI chrome, Yam's hybrid pick on #85); "wolfbots" on screen.
-        [Header("Barn pickers ▸ the night map (#108)")]
-        [Tooltip("A night's name: {night}")]
-        public string nightMapName = "Night {night}";
-        [Tooltip("What's in it: {hours} {slices} (its tower's height) {wolfbots} (its robot's name, from the Robot asset)")]
-        public string nightMapContents = "{hours} hours · {slices} slices · {wolfbots}";
-        [Tooltip("An open night, what a dawn on it gives: {rewards}")]
-        public string nightMapRewardOpen = "Dawn unlocks {rewards}";
-        [Tooltip("An open night whose dawn gives nothing new.")]
-        public string nightMapNothingNew = "Dawn unlocks nothing new";
-        [Tooltip("A won night: {rewards} (what its dawn unlocked)")]
-        public string nightMapRewardWon = "Dawn reached · unlocked {rewards}";
-        [Tooltip("A won night whose dawn gave nothing new.")]
-        public string nightMapWon = "Dawn reached";
-        [Tooltip("A locked night: {night} (the night to win first)")]
-        public string nightMapLocked = "Locked · dawn on night {night} opens it";
-        [Tooltip("Between two rewards (a peg and slices).")]
-        public string rewardJoin = " + ";
-        [Tooltip("A peg reward: {peg} (its name)")]
-        public string rewardPeg = "{peg}";
-        [Tooltip("{count} = 1.")]
-        public string rewardOneSlice = "1 slice";
-        [Tooltip("{count}")]
-        public string rewardSlices = "{count} slices";
-
-        [Header("Barn pickers ▸ pegs and weapons (#107)")]
-        [Tooltip("{count} = 1.")]
-        public string pickerOneCopy = "1 copy";
-        [Tooltip("{count}")]
-        public string pickerCopies = "{count} copies";
-        [Tooltip("A locked peg or weapon's detail line.")]
-        public string pickerLocked = "Locked";
-        [Tooltip("A locked peg: {night} (the night whose dawn unlocks it)")]
-        public string pickerUnlockOn = "Unlocks at dawn, night {night}";
-
-        [Tooltip("The peg picker's title line: {title} (the title above) {count} (how many types go into the night)")]
-        public string pegPickerPick = "{title} · pick {count} for the night";
-        [Tooltip("A place on the shelf with no peg type in it.")]
-        public string pegPlaceEmpty = "Empty";
-        [Tooltip("The shelf is full and another type was clicked: nothing changed.")]
-        public string pegShelfFull = "Take one off first";
-        [Tooltip("The only type on the shelf was clicked: it can't come off.")]
-        public string pegLastOne = "At least one goes in";
+        // The pickers' other words (#107 / #108) went with their panels: nothing had read them since #125 and #159.
+        [Header("The barn's pegs (#107)")]
         [Tooltip("The mark on a type a dawn unlocked, until the player has been in the peg picker (its row, and the barn's pegboard).")]
         public string pegNew = "New";
 

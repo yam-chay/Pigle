@@ -93,6 +93,22 @@ namespace Piglings.Presentation
             return new TipPlace(best, side, knotX, knotY, clear);
         }
 
+        /// <summary>
+        /// A tag that hangs by itself, on one side of its thing and always the same one (#181): under the moon, or standing over the barn's doors. Moved
+        /// sideways only as far as the picture's edge asks. Not clear = it doesn't fit there, and then there is none.
+        /// </summary>
+        public static TipPlace Hang(TipBox picture, TipBox thing, bool above, float width, float height, float letters)
+        {
+            float k = letters / Letters, edge = Edge * k, middle = thing.X + thing.W / 2f;
+            float x = Clamp(middle - width / 2f, picture.X + edge, picture.Right - width - edge);
+            var box = new TipBox(x, above ? thing.Top + Gap * k : thing.Y - Gap * k - height, width, height);
+            bool fits = box.Y >= picture.Y && box.Top <= picture.Top && middle >= picture.X && middle <= picture.Right;
+            return new TipPlace(box, above ? TipSide.Above : TipSide.Below, Clamp(middle, box.X + 22f * k, box.Right - 22f * k), above ? thing.Top - Tied * k : thing.Y + Tied * k, fits);
+        }
+
+        /// <summary>Such a tag's letters: as big as the others', but on a small picture never so big that it covers the page.</summary>
+        public static float HangingLetters(float pictureWidth, float dpi) => Math.Min(LetterSize(pictureWidth, dpi), pictureWidth * 9f / 16f * 0.03f);
+
         /// <summary>The line with its breaks: as few lines as fit in <paramref name="most"/>, and then as narrow as they allow, so no word stands alone.</summary>
         /// <param name="widths">How wide each word is written.</param>
         public static string Break(string[] words, float[] widths, float space, float most)

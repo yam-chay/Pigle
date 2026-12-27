@@ -114,6 +114,9 @@ namespace Piglings.Meta
         /// <summary>The little wooden tags (#162), on or off.</summary>
         public void SetTips(bool on) => Profile.TipsOff = !on;
 
+        /// <summary>The player has done this himself (Ways): its tag doesn't come again. False = he knew it.</summary>
+        public bool Learn(string way) => Ways.Learn(Profile, way);
+
         private void Apply(NightBanked e)
         {
             if (string.IsNullOrEmpty(e.Id) || e.Amount <= 0) return;
