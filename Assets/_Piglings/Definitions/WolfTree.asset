@@ -1,0 +1,195 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a758e649aa9d135459616915b7802c1b, type: 3}
+  m_Name: WolfTree
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.WolfTreeDefinition
+  kinds:
+  - robot: {fileID: 11400000, guid: ee37ff9b637829446aa9eb6fed6a8e64, type: 2}
+    title: WOLFBOT
+    climbs: Straight up.
+    place: hand
+    levels:
+    - falls: 0
+      knockHimOff: He falls on the ones under him.
+      letHimClimb: He climbs straight up.
+      effect:
+        rid: -2
+    - falls: 200
+      knockHimOff: He falls heavy, right through the ones under him.
+      letHimClimb: He climbs a little faster.
+      effect:
+        rid: 7878358704828449093
+    - falls: 700
+      knockHimOff: He falls as a huge ball and takes all that is under him.
+      letHimClimb: He climbs faster still.
+      effect:
+        rid: 7878358704828449094
+  - robot: {fileID: 11400000, guid: 16d414b71a38dfc42a8e279ec792bd00, type: 2}
+    title: SPRINGS
+    climbs: Rests, then leaps.
+    place: hand
+    levels:
+    - falls: 0
+      knockHimOff: He falls on the ones under him.
+      letHimClimb: He leaps up the wall.
+      effect:
+        rid: -2
+    - falls: 120
+      knockHimOff: He bounces all the way down and hits more of them.
+      letHimClimb: He leaps further.
+      effect:
+        rid: 7878358704828449095
+    - falls: 400
+      knockHimOff: He springs up first, then bounces all the way down.
+      letHimClimb: He leaps much further.
+      effect:
+        rid: 7878358704828449096
+  - robot: {fileID: 11400000, guid: e59c466f3ff71524eb3f68411dfab54a, type: 2}
+    title: DODGER
+    climbs: Leans to one side, and leaps that way from a stone.
+    place: hand
+    levels:
+    - falls: 0
+      knockHimOff: He falls on the ones under him.
+      letHimClimb: He leaps the way he leans. Aim at that side.
+      effect:
+        rid: -2
+    - falls: 120
+      knockHimOff: He swings to the side and hits the ones next to him.
+      letHimClimb: He is back on his feet sooner.
+      effect:
+        rid: 7878358704828449097
+    - falls: 300
+      knockHimOff: He swings across the whole floor.
+      letHimClimb: He leaps twice before he loses his balance.
+      effect:
+        rid: 7878358704828449098
+  - robot: {fileID: 11400000, guid: 84d59372b17f7e04b946f5c9e4b6cf2d, type: 2}
+    title: PLUNGERS
+    climbs: Holds on tight and slips down once.
+    place: side
+    levels:
+    - falls: 0
+      knockHimOff: He falls on the ones under him.
+      letHimClimb: He takes two hits.
+      effect:
+        rid: -2
+    - falls: 120
+      knockHimOff: He leaves you a Bouncy peg till the next hour.
+      letHimClimb: He takes two hits, and hardly slips.
+      effect:
+        rid: 7878358704828449099
+    - falls: 300
+      knockHimOff: He leaves you two Bouncy pegs.
+      letHimClimb: He takes two hits, and never slips.
+      effect:
+        rid: 7878358704828449100
+  - robot: {fileID: 11400000, guid: 7e702bb03b671d44390a304170c69214, type: 2}
+    title: PATHFINDER
+    climbs: Peg to peg, never near a special one.
+    place: head
+    levels:
+    - falls: 0
+      knockHimOff: He falls on the ones under him.
+      letHimClimb: He goes around your special pegs. Throw as he runs.
+      effect:
+        rid: -2
+    - falls: 150
+      knockHimOff: He falls into one of your special pegs.
+      letHimClimb: He rests less.
+      effect:
+        rid: 7878358704828449101
+    - falls: 400
+      knockHimOff: He falls into three of your special pegs.
+      letHimClimb: He hardly rests.
+      effect:
+        rid: 7878358704828449102
+  headStart: 0.5
+  inviteNights:
+  - {fileID: 11400000, guid: 687dc5485d8bcd94ba07f4c5b1691441, type: 2}
+  - {fileID: 11400000, guid: 56db468a3acc4874b86340a7b6c832db, type: 2}
+  - {fileID: 11400000, guid: 4f6453e406fe7e942a0ddc73b6718b0b, type: 2}
+  - {fileID: 11400000, guid: 498698a76f8ba4246ba36eca55551dd8, type: 2}
+  places: 1
+  guestShare: 0.2
+  leavesPeg: {fileID: 11400000, guid: d29abeb2a2ec00f468b743f864604a71, type: 2}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7878358704828449093
+      type: {class: PlainWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        climb: 1.03
+        goesThrough: 0.8
+        mass: 2
+        size: 1
+    - rid: 7878358704828449094
+      type: {class: PlainWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        climb: 1.06
+        goesThrough: 1
+        mass: 3
+        size: 1.25
+    - rid: 7878358704828449095
+      type: {class: JumperWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        leap: 1.4
+        wait: 1
+        bounce: 0.75
+        hopUp: 0
+    - rid: 7878358704828449096
+      type: {class: JumperWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        leap: 1.6
+        wait: 1
+        bounce: 0.9
+        hopUp: 2.5
+    - rid: 7878358704828449097
+      type: {class: DodgerWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        offBalance: 0.6
+        leaps: 1
+        swing: 3
+    - rid: 7878358704828449098
+      type: {class: DodgerWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        offBalance: 0.6
+        leaps: 2
+        swing: 5
+    - rid: 7878358704828449099
+      type: {class: PlungerWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        slip: 0.45
+        hits: 2
+        pegLevel: 1
+        pegsAtMost: 1
+    - rid: 7878358704828449100
+      type: {class: PlungerWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        slip: 0
+        hits: 2
+        pegLevel: 1
+        pegsAtMost: 2
+    - rid: 7878358704828449101
+      type: {class: PathfinderWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        climb: 1.1
+        rest: 0.7
+        pegsHeHits: 1
+    - rid: 7878358704828449102
+      type: {class: PathfinderWolfLevel, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        climb: 1.2
+        rest: 0.5
+        pegsHeHits: 3

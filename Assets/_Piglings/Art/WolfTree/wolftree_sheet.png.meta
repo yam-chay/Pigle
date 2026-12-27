@@ -1,0 +1,1560 @@
+fileFormatVersion: 2
+guid: ca58f695ed163d24b8ec29b7bdfb4235
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6750479568904156081
+    second: wolftree_sheet_0
+  - first:
+      213: 8610202146974031537
+    second: wolftree_sheet_1
+  - first:
+      213: -8422735979879169300
+    second: wolftree_sheet_2
+  - first:
+      213: -6576217201988177519
+    second: wolftree_sheet_3
+  - first:
+      213: -725659767015381027
+    second: wolftree_sheet_4
+  - first:
+      213: -197382743586264575
+    second: wolftree_sheet_5
+  - first:
+      213: -8682757197461028990
+    second: wolftree_sheet_6
+  - first:
+      213: -8593715538037717098
+    second: wolftree_sheet_7
+  - first:
+      213: 194481415015881795
+    second: wolftree_sheet_8
+  - first:
+      213: -7209133942087217530
+    second: wolftree_sheet_9
+  - first:
+      213: 6468854315769311505
+    second: wolftree_sheet_10
+  - first:
+      213: 8797617177558506501
+    second: wolftree_sheet_11
+  - first:
+      213: -2388416390927266613
+    second: wolftree_sheet_12
+  - first:
+      213: 4057608025598930827
+    second: wolftree_sheet_13
+  - first:
+      213: 645712405941563042
+    second: wolftree_sheet_14
+  - first:
+      213: -2438629244378169045
+    second: wolftree_sheet_15
+  - first:
+      213: -5440832414954848928
+    second: wolftree_sheet_16
+  - first:
+      213: -2774450095139086502
+    second: wolftree_sheet_17
+  - first:
+      213: 8114835997130424081
+    second: wolftree_sheet_18
+  - first:
+      213: -4875062280020353696
+    second: wolftree_sheet_19
+  - first:
+      213: -4091795208422752358
+    second: wolftree_sheet_20
+  - first:
+      213: 4718518953292243284
+    second: wolftree_sheet_21
+  - first:
+      213: -6143590234345340961
+    second: wolftree_sheet_22
+  - first:
+      213: 2086146765636008734
+    second: wolftree_sheet_23
+  - first:
+      213: 5381769610192472767
+    second: wolftree_sheet_24
+  - first:
+      213: -1836356419134218400
+    second: wolftree_sheet_25
+  - first:
+      213: 5620856343055462270
+    second: wolftree_sheet_26
+  - first:
+      213: -605550252693824763
+    second: wolftree_sheet_27
+  - first:
+      213: -8671015782960252
+    second: wolftree_sheet_28
+  - first:
+      213: 2505342114348136535
+    second: wolftree_sheet_29
+  - first:
+      213: -1589179278881817276
+    second: wolftree_sheet_30
+  - first:
+      213: 1903247618266374485
+    second: wolftree_sheet_31
+  - first:
+      213: -8683878167967123151
+    second: wolftree_sheet_32
+  - first:
+      213: 4185822722639446360
+    second: wolftree_sheet_33
+  - first:
+      213: -7581869780612460310
+    second: wolftree_sheet_34
+  - first:
+      213: 4702500113495386749
+    second: wolftree_sheet_35
+  - first:
+      213: 6205714385208905844
+    second: wolftree_sheet_36
+  - first:
+      213: 3805590572755335490
+    second: wolftree_sheet_37
+  - first:
+      213: 6022598976289132242
+    second: wolftree_sheet_38
+  - first:
+      213: 2704859748283644843
+    second: wolftree_sheet_39
+  - first:
+      213: 6105446572475774318
+    second: wolftree_sheet_40
+  - first:
+      213: 1103027831091461251
+    second: wolftree_sheet_41
+  - first:
+      213: -1804175850546859084
+    second: wolftree_sheet_42
+  - first:
+      213: -9045239404320490096
+    second: wolftree_sheet_43
+  - first:
+      213: -3212631288058618103
+    second: wolftree_sheet_44
+  - first:
+      213: 6777839652739221694
+    second: wolftree_sheet_45
+  - first:
+      213: 5274084442691809933
+    second: wolftree_sheet_46
+  - first:
+      213: 1663358287734325269
+    second: wolftree_sheet_47
+  - first:
+      213: -7388335349375538030
+    second: wolftree_sheet_48
+  - first:
+      213: -7735910165419392994
+    second: wolftree_sheet_49
+  - first:
+      213: 8994873316259769409
+    second: wolftree_sheet_50
+  - first:
+      213: 384874812249849428
+    second: wolftree_sheet_51
+  - first:
+      213: 480258946107518977
+    second: wolftree_sheet_52
+  - first:
+      213: -1492909301898278239
+    second: wolftree_sheet_53
+  - first:
+      213: 7381432355000782294
+    second: wolftree_sheet_54
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: wolftree_sheet_0
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 411
+        width: 354
+        height: 604
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b3701007658ead50800000000000000
+      internalID: 6750479568904156081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_1
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 677
+        width: 228
+        height: 338
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1be51bedb359d7770800000000000000
+      internalID: 8610202146974031537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_2
+      rect:
+        serializedVersion: 2
+        x: 613
+        y: 765
+        width: 332
+        height: 250
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce2866a704e6c1b80800000000000000
+      internalID: -8422735979879169300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_3
+      rect:
+        serializedVersion: 2
+        x: 957
+        y: 801
+        width: 214
+        height: 214
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1917ead0c459cb4a0800000000000000
+      internalID: -6576217201988177519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_4
+      rect:
+        serializedVersion: 2
+        x: 1181
+        y: 801
+        width: 214
+        height: 214
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd7614f5940fde5f0800000000000000
+      internalID: -725659767015381027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_5
+      rect:
+        serializedVersion: 2
+        x: 1405
+        y: 815
+        width: 304
+        height: 200
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10aafb3c071c24df0800000000000000
+      internalID: -197382743586264575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_6
+      rect:
+        serializedVersion: 2
+        x: 1767
+        y: 991
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28f7e560556a08780800000000000000
+      internalID: -8682757197461028990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_7
+      rect:
+        serializedVersion: 2
+        x: 1792
+        y: 1002
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 697c186ef3dfcb880800000000000000
+      internalID: -8593715538037717098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_8
+      rect:
+        serializedVersion: 2
+        x: 1818
+        y: 1004
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34cdf6901dfe2b200800000000000000
+      internalID: 194481415015881795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_9
+      rect:
+        serializedVersion: 2
+        x: 1843
+        y: 997
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68e0ea310e204fb90800000000000000
+      internalID: -7209133942087217530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_10
+      rect:
+        serializedVersion: 2
+        x: 1746
+        y: 975
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 111be2b0abcf5c950800000000000000
+      internalID: 6468854315769311505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_11
+      rect:
+        serializedVersion: 2
+        x: 1866
+        y: 984
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50cdf32163a671a70800000000000000
+      internalID: 8797617177558506501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_12
+      rect:
+        serializedVersion: 2
+        x: 1731
+        y: 955
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcc4f0362f3aaded0800000000000000
+      internalID: -2388416390927266613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_13
+      rect:
+        serializedVersion: 2
+        x: 1885
+        y: 965
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8f299b40058f4830800000000000000
+      internalID: 4057608025598930827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_14
+      rect:
+        serializedVersion: 2
+        x: 1723
+        y: 931
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aea537130806f800800000000000000
+      internalID: 645712405941563042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_15
+      rect:
+        serializedVersion: 2
+        x: 1900
+        y: 943
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b21c5f56f9f382ed0800000000000000
+      internalID: -2438629244378169045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_16
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 906
+        width: 10
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06d7f20deb74e74b0800000000000000
+      internalID: -5440832414954848928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_17
+      rect:
+        serializedVersion: 2
+        x: 1908
+        y: 918
+        width: 11
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5f9f20965c2f79d0800000000000000
+      internalID: -2774450095139086502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_18
+      rect:
+        serializedVersion: 2
+        x: 1908
+        y: 900
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11ff28b5850bd9070800000000000000
+      internalID: 8114835997130424081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_19
+      rect:
+        serializedVersion: 2
+        x: 1723
+        y: 879
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06d1b7d7fac485cb0800000000000000
+      internalID: -4875062280020353696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_20
+      rect:
+        serializedVersion: 2
+        x: 1901
+        y: 874
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9ff05cefe50737c0800000000000000
+      internalID: -4091795208422752358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_21
+      rect:
+        serializedVersion: 2
+        x: 1733
+        y: 856
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 451aeecfcfb8b7140800000000000000
+      internalID: 4718518953292243284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_22
+      rect:
+        serializedVersion: 2
+        x: 1888
+        y: 852
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdf79446b359dbaa0800000000000000
+      internalID: -6143590234345340961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_23
+      rect:
+        serializedVersion: 2
+        x: 1749
+        y: 837
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1b70133e6b73fc10800000000000000
+      internalID: 2086146765636008734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_24
+      rect:
+        serializedVersion: 2
+        x: 1770
+        y: 824
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbac38652f2efaa40800000000000000
+      internalID: 5381769610192472767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_25
+      rect:
+        serializedVersion: 2
+        x: 1869
+        y: 834
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06f1f74f093f386e0800000000000000
+      internalID: -1836356419134218400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_26
+      rect:
+        serializedVersion: 2
+        x: 1795
+        y: 818
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7f625d301b410e40800000000000000
+      internalID: 5620856343055462270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_27
+      rect:
+        serializedVersion: 2
+        x: 1822
+        y: 817
+        width: 17
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50b5986e047a897f0800000000000000
+      internalID: -605550252693824763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_28
+      rect:
+        serializedVersion: 2
+        x: 1846
+        y: 822
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4833a60d1c131eff0800000000000000
+      internalID: -8671015782960252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_29
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 504
+        width: 134
+        height: 165
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 758fb8e0163c4c220800000000000000
+      internalID: 2505342114348136535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_30
+      rect:
+        serializedVersion: 2
+        x: 613
+        y: 592
+        width: 160
+        height: 165
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44d76dd9dd912f9e0800000000000000
+      internalID: -1589179278881817276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_31
+      rect:
+        serializedVersion: 2
+        x: 785
+        y: 592
+        width: 160
+        height: 165
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 551206eff91b96a10800000000000000
+      internalID: 1903247618266374485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_32
+      rect:
+        serializedVersion: 2
+        x: 957
+        y: 623
+        width: 150
+        height: 170
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 139bc8db0daac7780800000000000000
+      internalID: -8683878167967123151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_33
+      rect:
+        serializedVersion: 2
+        x: 1117
+        y: 623
+        width: 150
+        height: 170
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 851ceabb697071a30800000000000000
+      internalID: 4185822722639446360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_34
+      rect:
+        serializedVersion: 2
+        x: 1405
+        y: 634
+        width: 134
+        height: 171
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae05351ea99c7c690800000000000000
+      internalID: -7581869780612460310
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_35
+      rect:
+        serializedVersion: 2
+        x: 1549
+        y: 634
+        width: 134
+        height: 171
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7a602530f2a24140800000000000000
+      internalID: 4702500113495386749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_36
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 634
+        width: 134
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47098e3aa502f1650800000000000000
+      internalID: 6205714385208905844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_37
+      rect:
+        serializedVersion: 2
+        x: 1865
+        y: 634
+        width: 134
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24938a9867c20d430800000000000000
+      internalID: 3805590572755335490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_38
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 457
+        width: 316
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2de485e1cd1949350800000000000000
+      internalID: 6022598976289132242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_39
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 470
+        width: 96
+        height: 113
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: babf2bf2c97998520800000000000000
+      internalID: 2704859748283644843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_40
+      rect:
+        serializedVersion: 2
+        x: 957
+        y: 498
+        width: 106
+        height: 117
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e657b834f47eab450800000000000000
+      internalID: 6105446572475774318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_41
+      rect:
+        serializedVersion: 2
+        x: 1073
+        y: 497
+        width: 96
+        height: 118
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38c7391e7fdbe4f00800000000000000
+      internalID: 1103027831091461251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_42
+      rect:
+        serializedVersion: 2
+        x: 1181
+        y: 529
+        width: 86
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b3f0d37f9746f6e0800000000000000
+      internalID: -1804175850546859084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_43
+      rect:
+        serializedVersion: 2
+        x: 1277
+        y: 458
+        width: 134
+        height: 165
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09d7c1d7faad87280800000000000000
+      internalID: -9045239404320490096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_44
+      rect:
+        serializedVersion: 2
+        x: 1421
+        y: 477
+        width: 162
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90fd5f06dd07a63d0800000000000000
+      internalID: -3212631288058618103
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_45
+      rect:
+        serializedVersion: 2
+        x: 1593
+        y: 483
+        width: 115
+        height: 140
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb8041ee049bf0e50800000000000000
+      internalID: 6777839652739221694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_46
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 485
+        width: 152
+        height: 138
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d823f0a7bdf413940800000000000000
+      internalID: 5274084442691809933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_47
+      rect:
+        serializedVersion: 2
+        x: 1885
+        y: 502
+        width: 96
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5104b92cc8f651710800000000000000
+      internalID: 1663358287734325269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_48
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 382
+        width: 112
+        height: 113
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29c6203152c577990800000000000000
+      internalID: -7388335349375538030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_49
+      rect:
+        serializedVersion: 2
+        x: 953
+        y: 399
+        width: 90
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1008dfe0b684a490800000000000000
+      internalID: -7735910165419392994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_50
+      rect:
+        serializedVersion: 2
+        x: 1053
+        y: 457
+        width: 118
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14cad4fcf9534dc70800000000000000
+      internalID: 8994873316259769409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_51
+      rect:
+        serializedVersion: 2
+        x: 1181
+        y: 439
+        width: 82
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45eb5234a99575500800000000000000
+      internalID: 384874812249849428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_52
+      rect:
+        serializedVersion: 2
+        x: 1421
+        y: 392
+        width: 204
+        height: 77
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10031fa87f83aa600800000000000000
+      internalID: 480258946107518977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_53
+      rect:
+        serializedVersion: 2
+        x: 1637
+        y: 443
+        width: 72
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1aa0a7256ee184be0800000000000000
+      internalID: -1492909301898278239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolftree_sheet_54
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 373
+        width: 316
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6dd856d4e9d107660800000000000000
+      internalID: 7381432355000782294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      wolftree_sheet_0: 6750479568904156081
+      wolftree_sheet_1: 8610202146974031537
+      wolftree_sheet_10: 6468854315769311505
+      wolftree_sheet_11: 8797617177558506501
+      wolftree_sheet_12: -2388416390927266613
+      wolftree_sheet_13: 4057608025598930827
+      wolftree_sheet_14: 645712405941563042
+      wolftree_sheet_15: -2438629244378169045
+      wolftree_sheet_16: -5440832414954848928
+      wolftree_sheet_17: -2774450095139086502
+      wolftree_sheet_18: 8114835997130424081
+      wolftree_sheet_19: -4875062280020353696
+      wolftree_sheet_2: -8422735979879169300
+      wolftree_sheet_20: -4091795208422752358
+      wolftree_sheet_21: 4718518953292243284
+      wolftree_sheet_22: -6143590234345340961
+      wolftree_sheet_23: 2086146765636008734
+      wolftree_sheet_24: 5381769610192472767
+      wolftree_sheet_25: -1836356419134218400
+      wolftree_sheet_26: 5620856343055462270
+      wolftree_sheet_27: -605550252693824763
+      wolftree_sheet_28: -8671015782960252
+      wolftree_sheet_29: 2505342114348136535
+      wolftree_sheet_3: -6576217201988177519
+      wolftree_sheet_30: -1589179278881817276
+      wolftree_sheet_31: 1903247618266374485
+      wolftree_sheet_32: -8683878167967123151
+      wolftree_sheet_33: 4185822722639446360
+      wolftree_sheet_34: -7581869780612460310
+      wolftree_sheet_35: 4702500113495386749
+      wolftree_sheet_36: 6205714385208905844
+      wolftree_sheet_37: 3805590572755335490
+      wolftree_sheet_38: 6022598976289132242
+      wolftree_sheet_39: 2704859748283644843
+      wolftree_sheet_4: -725659767015381027
+      wolftree_sheet_40: 6105446572475774318
+      wolftree_sheet_41: 1103027831091461251
+      wolftree_sheet_42: -1804175850546859084
+      wolftree_sheet_43: -9045239404320490096
+      wolftree_sheet_44: -3212631288058618103
+      wolftree_sheet_45: 6777839652739221694
+      wolftree_sheet_46: 5274084442691809933
+      wolftree_sheet_47: 1663358287734325269
+      wolftree_sheet_48: -7388335349375538030
+      wolftree_sheet_49: -7735910165419392994
+      wolftree_sheet_5: -197382743586264575
+      wolftree_sheet_50: 8994873316259769409
+      wolftree_sheet_51: 384874812249849428
+      wolftree_sheet_52: 480258946107518977
+      wolftree_sheet_53: -1492909301898278239
+      wolftree_sheet_54: 7381432355000782294
+      wolftree_sheet_6: -8682757197461028990
+      wolftree_sheet_7: -8593715538037717098
+      wolftree_sheet_8: 194481415015881795
+      wolftree_sheet_9: -7209133942087217530
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
