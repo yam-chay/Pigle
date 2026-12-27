@@ -77,10 +77,38 @@ function far(k){const e=canvas(2000*k,280*k),c=e.getContext('2d');c.scale(k,k);c
  return e.toDataURL();}
 function cloud(k){const e=canvas(288*k,64*k),c=e.getContext('2d');c.scale(k,k);c.translate(144,44);c.fillStyle='#3a3358';c.beginPath();for(const q of[[-.5,0],[-.36,-13],[-.12,-17],[.02,-31],[.2,-25],[.31,-11],[.5,0],[.28,9],[-.3,8]])c.lineTo(q[0]*276,q[1]*1.2);c.fill();return e.toDataURL();}
 
-// The tree, simple until its own drawing (#164): its foot at 0, 0; the lamps and the hooks are where WolfHillDefinition says.
-function tree(k){const e=canvas(232*k,272*k),c=e.getContext('2d');c.scale(k,k);c.translate(108,252);
- for(const[w,col]of[[30,INK],[17,'#59617c']]){c.lineWidth=w;c.strokeStyle=col;c.lineJoin='round';c.lineCap='butt';c.beginPath();for(const l of[[[0,8],[0,-150],[-16,-178],[-16,-236]],[[0,-112],[-24,-140],[-84,-140],[-84,-178]],[[0,-130],[22,-162],[92,-162],[92,-204]]])l.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();}
- for(const[x,y]of[[0,-112],[0,-131]])shape(c,'#7a84a3',c=>c.arc(x,y,5,0,7),4);
- poly(c,'#474e68',[[-70,12],[-58,-18],[-34,-10],[-24,-40],[8,-24],[22,-46],[46,-16],[70,-20],[82,12]]);facet(c,'#5e6787',[[-54,-14],[-34,-6],[-30,8],[-62,8]]);facet(c,'#5e6787',[[22,-40],[42,-14],[30,8],[10,-20]]);shape(c,INK,c=>c.arc(-2,-4,13,Math.PI,0),6);
- return e.toDataURL();}
-function lamp(k){const e=canvas(56*k,56*k),c=e.getContext('2d');c.scale(k,k);c.translate(28,28);shape(c,'#fff',c=>c.arc(0,0,20,0,7),8);facet(c,'rgba(255,255,255,.0)',[[0,0]]);return e.toDataURL();}
+// ---- the wolf's robotic tree, from the approved sketch (#164, trees-06), drawn plain: at its real size a head is 60 points wide ----
+// Units: 0, 0 = its foot. The arms, the gears and the lamps are pictures of their own, so they can move and light up; HillPlaces says where.
+const STEEL=['#2f3549','#4d5570','#727c98','#a9b5ca'],RUST=['#4a2b30','#8a4c38','#b56c42','#e09c5c'],BRASS=['#4c3a30','#8a6433','#c2923d','#edc566'];
+function tube(c,P,w,pal,lw=6){c.lineJoin=c.lineCap='round';const l=(dx,dy,W,s)=>{c.beginPath();for(const q of P)c.lineTo(q[0]+dx,q[1]+dy);c.lineWidth=W;c.strokeStyle=s;c.stroke();};l(0,0,w+lw*2,INK);l(0,0,w,pal[1]);l(-w*.16,-w*.16,w*.5,pal[2]);l(-w*.24,-w*.24,w*.2,pal[3]);}
+const bolt=(c,x,y,r=2.2)=>shape(c,INK,c=>c.arc(x,y,r,0,7),0);
+function tree(k){const e=canvas(136*k,336*k),c=e.getContext('2d');c.scale(k,k);c.translate(68,316);
+ const wx=y=>41+(23-41)*(-y/186),bay=(y,h)=>{const a=wx(y)-4,b=wx(y-h)-4;poly(c,'#1d1830',[[-a,y],[-b,y-h],[b,y-h],[a,y]],0);};
+ bay(-6,176);
+ tube(c,[[-wx(-10)+4,-10],[wx(-80)-4,-78]],5,BRASS,4);tube(c,[[wx(-10)-4,-10],[-wx(-80)+4,-78]],5,STEEL,4);           // the braces, behind who hangs there
+ for(const q of[-1,1])tube(c,[[q*41,-2],[q*23,-188]],9,q<0?RUST:STEEL);
+ for(const y of[-83,-160])tube(c,[[-wx(y)-3,y],[wx(y)+3,y]],7,y<-100?RUST:STEEL,5);
+ for(const q of[-1,1]){poly(c,q<0?STEEL[1]:RUST[1],[[q*41-17,8],[q*41-13,-9],[q*41+13,-9],[q*41+17,8]],6);facet(c,q<0?STEEL[2]:RUST[2],[[q*41-12,-6],[q*41+8,-6],[q*41+2,-1],[q*41-13,-1]]);}
+ // patches on the legs
+ for(const[q,y,pal]of[[-1,-56,STEEL],[1,-122,RUST],[1,-34,BRASS]]){const x=q*wx(y);poly(c,pal[1],[[x-11,y-9],[x+10,y-11],[x+11,y+9],[x-10,y+10]],5);facet(c,pal[2],[[x-8,y-6],[x+8,y-8],[x+4,y+1],[x-8,y+2]]);bolt(c,x-5,y+5);bolt(c,x+5,y+4);}
+ // the shoulders and the neck
+ poly(c,STEEL[1],[[-34,-162],[34,-162],[25,-192],[-25,-192]],6);facet(c,STEEL[2],[[-30,-165],[4,-165],[-4,-189],[-23,-189]]);facet(c,STEEL[0],[[30,-165],[18,-165],[14,-189],[23,-189]]);
+ // his head: the wolf's own mask, in scrap. One copper ear
+ c.save();c.translate(0,-226);c.scale(.335,.335);const S=STEEL,H=[[-112,-84],[-100,-206],[-38,-122],[38,-122],[100,-206],[112,-84],[100,6],[50,62],[28,112],[-28,112],[-50,62],[-100,6]];
+ poly(c,S[1],H,36);facet(c,RUST[2],[[-112,-84],[-100,-206],[-38,-122]]);facet(c,RUST[3],[[-112,-84],[-100,-206],[-86,-104]]);facet(c,S[2],[[112,-84],[100,-206],[38,-122]]);facet(c,S[0],[[90,-168],[88,-104],[56,-120]]);facet(c,RUST[0],[[-86,-168],[-88,-104],[-56,-120]]);
+ facet(c,S[3],[[-38,-122],[38,-122],[20,-14],[-20,-14]]);facet(c,S[2],[[-112,-84],[-38,-122],[-20,-14],[-100,6]]);facet(c,S[2],[[-100,6],[-20,-14],[-50,62]]);facet(c,S[0],[[100,6],[20,-14],[50,62]]);
+ facet(c,S[2],[[-50,62],[-20,-14],[20,-14],[50,62],[28,112],[-28,112]]);facet(c,S[3],[[-50,62],[-20,-14],[0,-14],[0,112],[-28,112]]);
+ facet(c,INK,[[-26,44],[26,44],[12,70],[-12,70]]);c.strokeStyle=INK;c.lineWidth=9;c.lineJoin='round';c.beginPath();for(const q of[[-34,94],[-17,84],[0,94],[17,84],[34,94]])c.lineTo(q[0],q[1]);c.stroke();
+ for(const q of[-1,1]){shape(c,'#1d1830',c=>c.arc(q*55,-38,40,0,7),0);c.lineWidth=24;c.lineCap='round';c.strokeStyle=INK;c.beginPath();c.moveTo(q*98,-92);c.lineTo(q*20,-66);c.stroke();}
+ c.restore();
+ for(const q of[-1,1]){c.lineCap='round';for(const[w,s]of[[8,INK],[3,STEEL[2]]]){c.beginPath();c.moveTo(q*27,-276);c.lineTo(q*36,-299);c.lineWidth=w;c.strokeStyle=s;c.stroke();}}      // the ears end in lamps
+ moonlit(c);return e.toDataURL();}
+// The moon's light from above, on what is drawn already
+function moonlit(c){c.globalCompositeOperation='source-atop';const g=c.createLinearGradient(-40,-300,30,0);g.addColorStop(0,'rgba(255,240,205,.07)');g.addColorStop(1,'rgba(22,16,44,.2)');c.fillStyle=g;c.fillRect(-200,-400,400,500);}
+// An arm: from its shoulder at 0, 0 to its hand at 80, 0. Pale, because the game gives each its colour: copper or blue
+function arm(k){const e=canvas(112*k,56*k),c=e.getContext('2d');c.scale(k,k);c.translate(14,38);const pale=['#8d8d96','#b9b9c0','#dedee2','#ffffff'];
+ tube(c,[[0,0],[34,-17],[80,0]],10,pale,5);shape(c,pale[1],c=>c.arc(34,-17,9,0,7),5.5);facet(c,pale[3],[[28,-19],[33,-23],[37,-20],[32,-15]]);shape(c,pale[0],c=>c.arc(80,0,8,0,7),5.5);shape(c,INK,c=>c.arc(80,0,2.6,0,7),0);return e.toDataURL();}
+function gear(k){const e=canvas(56*k,56*k),c=e.getContext('2d');c.scale(k,k);c.translate(28,28);const P=[];for(let i=0;i<32;i++){const r=i%4<2?22:16,a=(i+(i%2?-.25:.25))/32*Math.PI*2;P.push([Math.cos(a)*r,Math.sin(a)*r]);}
+ poly(c,'#b9b9c0',P,6);shape(c,'#ffffff',c=>c.arc(0,0,12,0,7),0);shape(c,INK,c=>c.arc(0,0,6,0,7),0);return e.toDataURL();}
+// An eye or an ear's lamp: white, the game lights it
+function lamp(k){const e=canvas(32*k,32*k),c=e.getContext('2d');c.scale(k,k);c.translate(16,16);shape(c,'#d2d2d8',c=>c.arc(0,0,9.5,0,7),4.5);shape(c,'#fff',c=>c.arc(-1.5,-1.5,5.5,0,7),0);return e.toDataURL();}
