@@ -86,6 +86,19 @@ namespace Piglings.Simulation
             }
         }
 
+        /// <summary>The climbing robot nearest to a point, within a reach (world units). Null = none. For a tag (#162).</summary>
+        public RobotController ClimbingAt(Vector2 point, float reach)
+        {
+            RobotController nearest = null;
+            foreach (var robot in _wall.Others)
+            {
+                if (robot == null || !robot.CanLoseGrip) continue;
+                float away = ((Vector2)robot.transform.position - point).magnitude;
+                if (away < reach) { reach = away; nearest = robot; }
+            }
+            return nearest;
+        }
+
         /// <summary>
         /// The heights of the robots still climbing, into the caller's list (cleared first). Read by the sound: how many are up
         /// near the line. Same robots as HighestClimbingY.

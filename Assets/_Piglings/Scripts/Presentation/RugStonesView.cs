@@ -50,6 +50,7 @@ namespace Piglings.Presentation
 
         private const float HandfulsAcross = 0.72f;      // a gravel pile's width, x a pile of stones at full spread (world units at Stone Scale 1)
         private readonly List<SpriteRenderer> _looks = new List<SpriteRenderer>();
+        private int _refillFrom;     // the first of the looks that is the refill's
 
         /// <summary>The middle of the pile, on the ground (world).</summary>
         public Vector2 Ground => anchor != null ? anchor.position : transform.position;
@@ -81,6 +82,15 @@ namespace Piglings.Presentation
             return laid;
         }
 
+        /// <summary>The stones set apart with their badge: what every hour gives back (world). For its tag (#162). False = none.</summary>
+        public bool TryRefill(out Bounds bounds)
+        {
+            bounds = default;
+            for (int i = _refillFrom; i < _looks.Count; i++)
+                if (i == _refillFrom) bounds = _looks[i].bounds; else bounds.Encapsulate(_looks[i].bounds);
+            return _refillFrom < _looks.Count;
+        }
+
         /// <summary>The stone choice draws the pile itself meanwhile. Transparent, not switched off: the hit area and the camera use what is drawn here.</summary>
         public void Show(bool shown)
         {
@@ -102,6 +112,7 @@ namespace Piglings.Presentation
 
             var apart = anchor.position + (Vector3)apartOffset + new Vector3(0f, diameter / 2f, 0f);
             int pieces = throwable.StonesPerThrowAt(stone.Level);
+            _refillFrom = _looks.Count;
             for (int i = 0; i < pieces; i++)
             {
                 StoneHeap.InHand(pieces, i, out float x, out float up);

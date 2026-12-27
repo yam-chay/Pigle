@@ -13,7 +13,7 @@ namespace Piglings.EditorTools
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
     /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), makes the oak's assets (#164), runs the
-    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147), oak's screen (#164) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
+    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147), oak's screen (#164), tooltip (#162) and audio scene tools, and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
     internal static class TestBuildTool
@@ -54,6 +54,7 @@ namespace Piglings.EditorTools
             problems += HoistTool.SetUp();       // the wall choice's hoist and its slices (#153)
             problems += StoneChoiceTool.SetUp(); // choosing the stones, and gravel's own drawings (#159); after the picker, the rug and the stones' art
             problems += OakScreenTool.SetUp();   // the oak on the night map (#164); after its assets, the loop's parts and the audio
+            problems += TipsTool.SetUp();        // the little wooden tags and the TIPS sign (#162); after everything they point at
             UiWordingTool.Apply();       // before the font: the words decide which letters it needs
             // Last: it dresses every text there is by now, the ones the tools above made too.
             if (!GameFontTool.SetEverywhere()) problems++;

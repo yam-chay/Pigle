@@ -361,6 +361,7 @@ namespace Piglings.Simulation
                 case BarnSpot.PegShelf: if (pegPicker != null) SetState(FlowState.PegPicker); break;
                 case BarnSpot.Stones: if (weaponPicker != null) SetState(FlowState.WeaponPicker); break;
                 case BarnSpot.Cord: OpenSky(); break;
+                case BarnSpot.Tips: session.SetTips(!session.TipsOn); break;      // the TIPS sign turns over (#162)
                 case BarnSpot.Pig: break;      // he only cheers (the view's) until his own menu exists: the night is behind the cord (#148)
             }
         }
@@ -373,7 +374,7 @@ namespace Piglings.Simulation
                 case BarnSpot.Materials: return true;
                 case BarnSpot.PegShelf: return pegPicker != null;
                 case BarnSpot.Stones: return weaponPicker != null;
-                case BarnSpot.Pig: return true;
+                case BarnSpot.Pig: case BarnSpot.Tips: return true;
                 case BarnSpot.Cord: return nightMap != null;
                 default: return false;
             }

@@ -50,6 +50,9 @@ namespace Piglings.Meta
         // Apples from the debug panel, on top of the earned ones. Saved in the debug section. The game never writes it.
         public int GiftApples;
 
+        // The little wooden tags (#162) are switched off, by the TIPS sign in the barn. A setting; a new save starts with them on.
+        public bool TipsOff;
+
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
         public bool StartInNight;

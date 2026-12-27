@@ -237,10 +237,10 @@ namespace Piglings.EditorTools
             if (outline != null) RoofWords(outline);
         }
 
-        // "+1 stone" over the roof and the stone choice's (#159) and the oak's words (#164) are made in code, so they ask for the outline by reference.
+        // "+1 stone" over the roof, the stone choice's words (#159), the oak's (#164) and the tags' titles (#162) are made in code, so they ask for the outline by reference.
         private static void RoofWords(Material outline)
         {
-            foreach (var view in new MonoBehaviour[] { Object.FindAnyObjectByType<RoofNewsView>(FindObjectsInactive.Include), Object.FindAnyObjectByType<StoneChoiceView>(FindObjectsInactive.Include),
+            foreach (var view in new MonoBehaviour[] { Object.FindAnyObjectByType<RoofNewsView>(FindObjectsInactive.Include), Object.FindAnyObjectByType<StoneChoiceView>(FindObjectsInactive.Include), Object.FindAnyObjectByType<TipsView>(FindObjectsInactive.Include),
                      Object.FindAnyObjectByType<OakView>(FindObjectsInactive.Include) })
             {
                 if (view == null) continue;

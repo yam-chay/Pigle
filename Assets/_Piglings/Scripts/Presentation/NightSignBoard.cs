@@ -129,6 +129,28 @@ namespace Piglings.Presentation
             Paint(shown);
         }
 
+        // ---------- what a tag points at (#162) ----------
+
+        /// <summary>The night on it, counted from 1.</summary>
+        public int NightShown => _written + 1;
+
+        /// <summary>The plank, its stars and what the dawn gives, as they hang now (world). False = it isn't in the picture, or it is turning over.</summary>
+        public bool TryPlaces(out Bounds plank, out Bounds stars, out Bounds gifts, out bool hasGifts)
+        {
+            plank = stars = gifts = default;
+            hasGifts = false;
+            if (_root == null || !_root.gameObject.activeSelf || _stars.Count == 0 || _turn < 1f || Shown < 1f) return false;
+            plank = new Bounds(_plank.position, size * _root.lossyScale.x);
+            stars = _stars[0].bounds;
+            foreach (var one in _stars) stars.Encapsulate(one.bounds);
+            foreach (var (sr, _) in _gifts)
+            {
+                if (sr == null || sr.name != "Gift" || _up < 1f) continue;
+                if (hasGifts) gifts.Encapsulate(sr.bounds); else { gifts = sr.bounds; hasGifts = true; }
+            }
+            return true;
+        }
+
         // ---------- building ----------
 
         private void Make()

@@ -111,6 +111,9 @@ namespace Piglings.Meta
         /// <summary>The weapon picked at the stone pile (#149), by id.</summary>
         public void SetWeapon(string weaponId) => Profile.EquippedWeapon = weaponId ?? "";
 
+        /// <summary>The little wooden tags (#162), on or off.</summary>
+        public void SetTips(bool on) => Profile.TipsOff = !on;
+
         private void Apply(NightBanked e)
         {
             if (string.IsNullOrEmpty(e.Id) || e.Amount <= 0) return;
