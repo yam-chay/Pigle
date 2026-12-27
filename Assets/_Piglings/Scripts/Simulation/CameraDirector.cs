@@ -155,6 +155,9 @@ namespace Piglings.Simulation
         /// <summary>0..1 through the current move (1 when still), before the ease. For views that follow a move (the moon).</summary>
         public float Progress => IsMoving && _seconds > 0f ? Mathf.Clamp01(_elapsed / _seconds) : 1f;
 
+        /// <summary>Seconds until the current move is over (0 when still).</summary>
+        public float SecondsLeft => IsMoving ? Mathf.Max(0f, _seconds - _elapsed) : 0f;
+
         private void Awake()
         {
             if (cam == null) TryGetComponent(out cam);

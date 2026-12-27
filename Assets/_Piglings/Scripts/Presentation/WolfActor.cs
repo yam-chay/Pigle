@@ -27,7 +27,9 @@ namespace Piglings.Presentation
             }
         }
 
-        private const float PressAt = 0.42f, ThrowAt = 0.86f, HurryAt = 0.9f;
+        /// <summary>His thumb goes down this long after he starts to press.</summary>
+        public const float PressAt = 0.42f;
+        private const float ThrowAt = 0.86f, HurryAt = 0.9f;
         /// <summary>How long he runs before he is behind the hill.</summary>
         public const float RunSeconds = 3f;
 

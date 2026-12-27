@@ -8,8 +8,9 @@ using UnityEngine;
 namespace Piglings.EditorTools
 {
     /// <summary>
-    /// Wolfbots in groups on one night, and a faster climb on tall barns (#167). Runs inside Piglings ▸ Test build ▸ Set up open scene, or alone.
-    ///  - Night 9: Groups on, a group about every 6 seconds. Written once: after that the night's Groups are yours, off too.
+    /// The groups on night 9, taken off again, and a faster climb on tall barns (#167). Runs inside Piglings ▸ Test build ▸ Set up open scene, or alone.
+    ///  - Night 9: Groups off (Yam, 2026-12-27: they only made it easier). To try them again: F2 ▸ WAVES, or the menu here. The next Test build
+    ///    takes them off again.
     ///  - Night 9's goals follow its Groups switch (BaselineTable.GroupGoals), as long as they are a tool's numbers.
     ///  - Balance Knobs ▸ Climb By Floors. Written only while all of it is 0 (never set).
     /// Numbers tuned by hand stay. Safe to run again.
@@ -19,25 +20,30 @@ namespace Piglings.EditorTools
         private const string Defs = "Assets/_Piglings/Definitions/";
         private static readonly string[] Floors = { "twoFloors", "threeFloors", "fourFloors", "fiveFloors" };
 
-        [MenuItem("Piglings/Wolfbots/Groups on night 9, faster climb on tall barns")]
-        private static void Menu() => Run(back: false);
+        [MenuItem("Piglings/Wolfbots/Night 9 one by one")]
+        private static void OneByOne() => Run(() => Night(groups: false));
 
-        [MenuItem("Piglings/Wolfbots/Back to one by one, and the old climb")]
-        private static void Back() => Run(back: true);
+        [MenuItem("Piglings/Wolfbots/Night 9 in groups (to try)")]
+        private static void InGroups() => Run(() => Night(groups: true));
 
-        private static void Run(bool back)
+        [MenuItem("Piglings/Wolfbots/Faster climb on tall barns")]
+        private static void Faster() => Run(() => Climb(asked: true, back: false));
+
+        [MenuItem("Piglings/Wolfbots/The old climb on tall barns")]
+        private static void OldClimb() => Run(() => Climb(asked: true, back: true));
+
+        private static void Run(System.Func<int> step)
         {
             if (EditorApplication.isPlaying) { Debug.LogError("waves: leave Play mode first."); return; }
-            int problems = SetUp(asked: true, back);
+            int problems = step();
             AssetDatabase.SaveAssets();
-            if (problems == 0) Debug.Log(back ? "waves: one by one again, and every barn climbs as before. Test build leaves it so." : "waves: set up.");
+            if (problems == 0) Debug.Log("waves: done.");
         }
 
         /// <summary>How many things are missing (each one is logged).</summary>
-        /// <param name="asked">From its own menu: the switch is set even if it was set before.</param>
-        public static int SetUp(bool asked = false, bool back = false) => Night(asked, back) + Climb(asked, back);
+        public static int SetUp() => Night(groups: false) + Climb(asked: false, back: false);
 
-        private static int Night(bool asked, bool back)
+        private static int Night(bool groups)
         {
             string path = Defs + BaselineTable.GroupNight + ".asset";
             var night = AssetDatabase.LoadAssetAtPath<NightDefinition>(path);
@@ -45,16 +51,16 @@ namespace Piglings.EditorTools
             var so = new SerializedObject(night);
             var on = so.FindProperty("groups.on");
             var seconds = so.FindProperty("groups.seconds");
-            bool never = seconds.floatValue <= 0f && !on.boolValue;
-            if (never) seconds.floatValue = 6f;
-            if (never || asked) on.boolValue = !back;
+            if (groups && seconds.floatValue <= 0f) seconds.floatValue = 6f;
+            if (on.boolValue != groups) Debug.Log($"waves: {night.name} ▸ Groups ▸ On: {on.boolValue} → {groups}", night);
+            on.boolValue = groups;
 
             var goals = so.FindProperty("thresholds");
             var now = Enumerable.Range(0, goals.arraySize).Select(i => goals.GetArrayElementAtIndex(i).intValue).ToArray();
             var row = BaselineTable.Nights.First(n => n.File == BaselineTable.GroupNight);
-            int[] from = on.boolValue ? row.After : BaselineTable.GroupGoals, to = on.boolValue ? BaselineTable.GroupGoals : row.After;
+            int[] from = groups ? row.After : BaselineTable.GroupGoals, to = groups ? BaselineTable.GroupGoals : row.After;
             // The goals from before the baseline are a tool's too: the groups' goals can go straight over them.
-            if (on.boolValue && BaselineTable.StepFor(now, row.Before, to) == BaselineStep.Write) from = row.Before;
+            if (groups && BaselineTable.StepFor(now, row.Before, to) == BaselineStep.Write) from = row.Before;
             var step = BaselineTable.StepFor(now, from, to);
             if (step == BaselineStep.Write)
             {
@@ -62,7 +68,7 @@ namespace Piglings.EditorTools
                 for (int i = 0; i < to.Length; i++) goals.GetArrayElementAtIndex(i).intValue = to[i];
                 Debug.Log($"waves: {night.name} ▸ goals: {string.Join(", ", now)} → {string.Join(", ", to)}", night);
             }
-            else if (step == BaselineStep.HandTuned && on.boolValue)
+            else if (step == BaselineStep.HandTuned && groups)
                 Debug.LogWarning($"waves: {night.name}'s goals were tuned by hand, so they stay {string.Join(", ", now)}. For groups: {string.Join(", ", to)}.", night);
             so.ApplyModifiedProperties();   // with undo
             return 0;

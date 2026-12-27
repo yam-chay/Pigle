@@ -30,6 +30,10 @@ static void NightMixChecks(){
    Check(two && three && seen.Count==3,"night mix: two guests or three, and every kind gets its turn from night to night"); }
  { List<string> Run(int seed){ var m=new NightMix(jump,new[]{plain,dish,grip},0.8f,2,3,seed); var l=new List<string>(m.Guests); for(int i=0;i<40;i++) l.Add(m.Next()); return l; }
    Check(Run(7).SequenceEqual(Run(7)) && Enumerable.Range(0,20).Select(s=>string.Join(",",Run(s))).Distinct().Count()>10,"night mix: the same seed is the same night, another seed another"); }
+ // Looking ahead (#170, the hill shows who comes): the kinds, their order and the guests stay exactly those without a look.
+ { bool same=true,told=true; for(int seed=0;seed<300;seed++){ var a=new NightMix(grip,new[]{plain,jump,dish},0.8f,2,3,seed); var b=new NightMix(grip,new[]{plain,jump,dish},0.8f,2,3,seed); var look=new Random(seed);
+     same&=a.Guests.SequenceEqual(b.Guests); for(int i=0;i<120;i++){ string next=null; for(int k=look.Next(4);k>0;k--){ int far=look.Next(20); b.Peek(far); next=b.Peek(0); } var kind=b.Next(); same&=a.Next()==kind; told&=next==null||next==kind; } }
+   Check(same&&told,"night mix: looking up to 20 ahead, any number of times, changes neither who comes nor the order (300 seeds)"); }
  { var one=new NightMix(jump,new[]{plain,jump},0.8f,2,3,1); int j=0; for(int i=0;i<50;i++) if(one.Next()==jump) j++;
    Check(one.Guests.Count==1 && j==40,"night mix: the first jumpers' night has one guest kind, the plain one, and still 80% jumpers");
    var alone=new NightMix(plain,new[]{plain},0.8f,2,3,1); bool all=alone.Guests.Count==0; for(int i=0;i<50;i++) all&=alone.Next()==plain;

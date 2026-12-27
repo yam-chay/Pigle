@@ -34,7 +34,7 @@ namespace Piglings.EditorTools
             problems += WallComboTool.SetUp();   // straw, wood and brick answer their pegs (#149)
             problems += BaselineTool.SetUp();    // the nights' goals and a slower pile (#160); numbers tuned by hand stay
             problems += WolfbotKindsTool.SetUp();   // the jumper, the plungers, the dish, and who leads which night (#163)
-            problems += WaveNightTool.SetUp();      // night 9 in groups, and a faster climb on tall barns (#167); after the goals and the kinds
+            problems += WaveNightTool.SetUp();      // night 9 one by one again, and a faster climb on tall barns (#167); after the goals and the kinds
             AssetDatabase.SaveAssets();
 
             // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.

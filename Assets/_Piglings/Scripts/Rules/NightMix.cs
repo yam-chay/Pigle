@@ -16,6 +16,7 @@ namespace Piglings.Rules
         private readonly Random _random;
         private readonly List<string> _guests = new List<string>();
         private readonly List<string> _pack = new List<string>();
+        private readonly List<string> _ahead = new List<string>();   // dealt already because somebody looked, in the order they come
         private int _next;
 
         public string Lead { get; }
@@ -47,6 +48,24 @@ namespace Piglings.Rules
 
         /// <summary>The next wolfbot's kind (its id).</summary>
         public string Next()
+        {
+            if (_ahead.Count == 0) return Draw();
+            string kind = _ahead[0];
+            _ahead.RemoveAt(0);
+            return kind;
+        }
+
+        /// <summary>
+        /// A look at who comes, without taking him: 0 = the very next (#170: they walk down the hill first). It only deals sooner, from the same
+        /// pack in the same order, so looking never changes who comes.
+        /// </summary>
+        public string Peek(int ahead)
+        {
+            while (_ahead.Count <= ahead) _ahead.Add(Draw());
+            return _ahead[ahead];
+        }
+
+        private string Draw()
         {
             if (_guests.Count == 0) return Lead;
             if (_next >= _pack.Count) Deal();

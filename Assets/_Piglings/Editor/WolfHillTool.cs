@@ -11,7 +11,7 @@ namespace Piglings.EditorTools
     /// <summary>
     /// The wolf's hill beside the barn (#170), in one click:
     ///   Piglings ▸ Night ▸ Set up the wolf's hill
-    /// Sets the pictures' import settings (Art/WolfHill, they come outside git), makes Definitions/WolfHill.asset, adds "Wolf hill" to the scene and
+    /// Sets the pictures' import settings (Art/WolfHill, they come outside git; the wolfbots on the path are hill_walkers), makes Definitions/WolfHill.asset, adds "Wolf hill" to the scene and
     /// wires it, sends the hours' moon behind the hill, and moves the score board a little to the right, with the barn's part of the picture.
     /// The asset and the numbers are only written when they are new or exactly the ones from before, so what was tuned by hand stays; safe to run again.
     /// Test build ▸ Set up open scene runs it, after the barn fills the picture.
@@ -61,6 +61,7 @@ namespace Piglings.EditorTools
             int problems = 0;
             foreach (var (file, pixels, x, y) in Pictures) problems += Import(Art + file + ".png", pixels, new Vector2(x, y), true);
             problems += Import(Art + "wolf_sheet.png", 100f, new Vector2(0.5f, 0.5f), false);
+            problems += Import(Art + "hill_walkers.png", 100f, new Vector2(0.5f, 0.5f), false);
             var definition = Definition(ref problems);
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
             if (unlit == null) problems += Missing(UnlitMaterial);
@@ -89,7 +90,7 @@ namespace Piglings.EditorTools
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
-            if (problems == 0) Debug.Log("wolf's hill: set up. F2 ▸ THE WOLF hides him or plays his moods. Look, then save the scene.");
+            if (problems == 0) Debug.Log("wolf's hill: set up. F2 ▸ THE WOLF hides him or his wolfbots on the path, or plays his moods. Look, then save the scene.");
             else Debug.LogError($"wolf's hill: {problems} thing(s) missing, see the errors above. Copy the files in and run this again.");
             return problems;
         }
@@ -168,7 +169,8 @@ namespace Piglings.EditorTools
                 AssetDatabase.CreateAsset(asset, AssetPath);
                 Debug.Log("wolf's hill: made " + AssetPath);
             }
-            Fill(asset, ("wolfSheet", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "wolf_sheet.png")), ("hill", Picture("hill_land")), ("farLand", Picture("hill_far")),
+            Fill(asset, ("wolfSheet", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "wolf_sheet.png")),
+                 ("walkerSheet", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "hill_walkers.png")), ("hill", Picture("hill_land")), ("farLand", Picture("hill_far")),
                  ("cloud", Picture("hill_cloud")), ("tree", Picture("hill_tree")), ("lamp", Picture("hill_tree_lamp")), ("glow", AssetDatabase.LoadAssetAtPath<Sprite>(Glow)));
             if (AssetDatabase.LoadAssetAtPath<Sprite>(Glow) == null) problems += Missing(Glow);
 

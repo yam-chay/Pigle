@@ -59,21 +59,37 @@ static void WolfHillChecks(){
    Check(MathF.Abs(s-0.7f)<1e-5f&&t==s,"the land: it goes with the camera, and a second move never brings it back"); }
 
  // --- His mind ---
- WolfTemper temper=new WolfTemper{PressEvery=10f,FirstPress=4f,RageGap=12f,GleeGap=6f,WinceAt=3,WorryAt=5,RageAt=7};
- void Run(WolfMind w,float s,bool playing=true,bool groups=false){ for(float t=0f;t<s;t+=1f/60f) w.Step(1f/60f,playing,groups); }
- { var w=new WolfMind(temper); Run(w,3.9f); bool early=w.Actor.Mood==WolfMood.Idle; Run(w,0.3f); Check(early&&w.Actor.Mood==WolfMood.Presses,"his mind: he presses on his own time");
-   Run(w,2f); w.Thrown(1); Run(w,12f); Check(w.Actor.Mood==WolfMood.Watches,"his mind: while a stone is in the air he only looks, and never presses");
-   w.ChainEnded(1,0); Run(w,0.1f); Check(w.Actor.Mood==WolfMood.Presses,"his mind: the press that waited comes when the air is clear"); }
- { var w=new WolfMind(temper); Run(w,30f,false); Check(w.Actor.SincePress>90f,"his mind: no press while the wall stands still (the pegs' round)"); Run(w,30f,true,true); Check(w.Actor.SincePress>90f,"his mind: on a night of groups never on his own");
-   w.Thrown(1); w.Sent(); Run(w,0.5f,true,true); Check(w.Actor.Mood==WolfMood.Presses&&w.Actor.SincePress<0.1f,"his mind: and always for a group that comes, a stone in the air or not"); }
+ WolfTemper temper=new WolfTemper{RageGap=12f,GleeGap=6f,WinceAt=3,WorryAt=5,RageAt=7};
+ void Run(WolfMind w,float s){ for(float t=0f;t<s;t+=1f/60f) w.Step(1f/60f); }
+ { var w=new WolfMind(temper); Run(w,30f); Check(w.Actor.SincePress>90f&&w.Clear,"his mind: he never presses for nothing"); w.Thrown(1); Run(w,1f); Check(w.Actor.Mood==WolfMood.Watches&&!w.Clear,"his mind: while a stone is in the air he only looks: no good moment to press");
+   w.Sent(); Run(w,0.5f); Check(w.Actor.Mood==WolfMood.Presses&&w.Actor.SincePress<0.1f,"his mind: when he really sends some he presses, a stone in the air or not"); }
  { var w=new WolfMind(temper); w.Thrown(1); w.Knocked(4); Run(w,0.1f); bool calm=w.Actor.Mood==WolfMood.Watches; w.Knocked(5); Run(w,0.1f); Check(calm&&w.Actor.Mood==WolfMood.Worried,"his mind: he worries from the fifth wolfbot of a chain");
-   w.ChainEnded(1,8); bool rage=w.Actor.Mood==WolfMood.Rages; Run(w,1f,false); bool threw=!w.Actor.Holds; Run(w,3f,false); Check(rage&&threw&&w.Actor.Holds&&w.Actor.Mood==WolfMood.Idle,"his mind: a big chain, he throws the remote, picks it up and calms down");
+   w.ChainEnded(1,8); bool rage=w.Actor.Mood==WolfMood.Rages; Run(w,1f); bool threw=!w.Actor.Holds; Run(w,3f); Check(rage&&threw&&w.Actor.Holds&&w.Actor.Mood==WolfMood.Idle,"his mind: a big chain, he throws the remote, picks it up and calms down");
    w.Thrown(2); w.ChainEnded(2,9); Check(w.Actor.Mood==WolfMood.Winces,"his mind: another big one right after it: he only winces");
-   Run(w,12f,false); w.Thrown(3); w.ChainEnded(3,9); Check(w.Actor.Mood==WolfMood.Rages,"his mind: later he throws it again"); }
+   Run(w,12f); w.Thrown(3); w.ChainEnded(3,9); Check(w.Actor.Mood==WolfMood.Rages,"his mind: later he throws it again"); }
  { var w=new WolfMind(temper); w.Thrown(1); w.Line(); Run(w,0.5f); bool waits=w.Actor.Mood==WolfMood.Watches; w.ChainEnded(1,0); Run(w,0.1f); Check(waits&&w.Actor.Mood==WolfMood.Hops,"his mind: over the golden line he hops, once the air is clear");
    Run(w,2.2f); w.Line(); Run(w,0.2f); Check(w.Actor.Mood==WolfMood.Idle,"his mind: not again for each one that follows"); }
  { var w=new WolfMind(temper); w.NightOver(true); w.Thrown(5); w.ChainEnded(5,9); w.Sent(); Run(w,WolfActor.RunSeconds+0.1f); Check(w.Actor.Gone,"his mind: dawn, he runs and is gone, whatever still falls");
    w.Reset(); Check(!w.Actor.Gone&&w.Actor.Mood==WolfMood.Idle,"his mind: another night, he is back"); var l=new WolfMind(temper); l.NightOver(false); Run(l,20f); Check(l.Actor.Mood==WolfMood.Howls,"his mind: a lost night, he howls until it is left"); }
+
+ // --- His wolfbots on the path: each one is a real one that is coming (WolfbotWalk) ---
+ foreach(var (night,floors,extra,every) in new[]{(1,2,0,1f),(9,3,1,0.8f),(15,5,2,0.6f)}){ const float dt=1f/60f; var w=new WolfbotWalk(); var h=Hill(floors,extra); var rnd=new Random(night); float next=0f,rise=2.5f,longest=0f,pressed=0f,least=99f; int came=0,most=0,had=0,presses=0,pause=0; bool order=true,there=true,held=true,sizes=true; var ways=new Dictionary<int,float>();
+   float full=1080f/(2f*Frame(floors,extra).Size)*WolfbotWalk.RigUnit;
+   for(int f=0;f<60*180;f++){ bool stop=pause>0; if(stop) pause--; else if(f>1200&&rnd.Next(1500)==0) pause=240; bool dusk=rise>0f; if(dusk) rise-=dt;
+     if(!stop&&!dusk){ next=MathF.Min(next-dt,every); if(next<=0f){ next=every; if(came>0||f>0){ if(ways.TryGetValue(came,out float way)){ had++; there&=way>0.98f; } } came++; } }
+     int sent=w.Step(stop?0f:dt,came,MathF.Max(0f,rise)+MathF.Max(0f,next),every,rnd.Next(3)==0); if(sent>0){ presses++; least=MathF.Min(least,sent); if(pressed>0f) longest=MathF.Max(longest,f*dt-pressed); pressed=f*dt; }
+     most=Math.Max(most,w.Count); float ahead=2f; for(int i=0;i<w.Count;i++){ order&=w.Way(i)<ahead&&w.Way(i)>=0f&&w.Way(i)<=1f&&w.Number(i)>=came&&(i==0||w.Number(i)==w.Number(i-1)+1); ahead=w.Way(i)+(w.Way(i)==0f?1f:0f);
+       if(stop&&ways.TryGetValue(w.Number(i),out float was)) held&=was==w.Way(i); ways[w.Number(i)]=w.Way(i);
+       if(w.Place(i,h,1800f,800f,full,full*0.42f,full,out var look)) sizes&=look.Size>=full*0.41f&&look.Size<=full*1.001f&&look.X>h.Wall-40f&&look.X<1920f&&look.Y<1090f; } }
+   Check(had>=came-1&&there,$"the path, night {night}: every wolfbot that comes up the wall walked there first, and is at the barn as it comes ({had} of {came})");
+   Check(order&&sizes,$"the path, night {night}: one after another, nobody passes, in the picture and behind the barn's wall"); Check(held,$"the path, night {night}: they stand while the wall stands");
+   Check(most<=WolfbotWalk.Most&&presses>15&&least>=2,$"the path, night {night}: {most} at once at most, never fewer than {least:0} for a press, a press about every {180f/presses:0.0} seconds"); }
+ { var w=new WolfbotWalk(); w.Step(0f,0,2.5f,0.8f,false); float first=w.Way(0); int n=w.Count; Check(n>=4&&first>0.5f&&first<0.65f,$"the path: {n} are on their way as the camera leaves the barn, and the first one gets there with it");
+   for(float t=0f;t<3f;t+=1f/60f) w.Step(1f/60f,0,2.5f,0.8f,false); w.NightOver(true); float a=w.Way(0); for(int i=0;i<60;i++) w.Step(1f/60f,0,0f,0.8f,false); float b=w.Count>0?w.Way(0):0f; for(int i=0;i<180;i++) w.Step(1f/60f,0,0f,0.8f,false); Check(b<a&&w.Count==0,"the path: at dawn they turn and run back up, and are gone");
+   w.Reset(); w.Step(0f,0,0f,0.8f,false); w.NightOver(false); a=w.Way(1); for(int i=0;i<30;i++) w.Step(1f/60f,0,0f,0.8f,false); b=w.Way(0); for(int i=0;i<420;i++) w.Step(1f/60f,0,0f,0.8f,false); Check(b>a&&w.Count==0,"the path: a lost night, they go on to the barn"); }
+ { var w=new WolfbotWalk(); int came=0; float next=0f; bool fine=true; for(int f=0;f<6000;f++){ float every=f<2000?0.1f:f<4000?3f:0.3f; next=MathF.Min(next-1f/60f,every); if(next<=0f){ next=every; came++; } w.Step(1f/60f,came,MathF.Max(0f,next),every,true); fine&=w.Count<=WolfbotWalk.Most; for(int i=0;i<w.Count;i++) fine&=w.Way(i)>=0f&&w.Way(i)<=1f&&w.Number(i)>=came; }
+   Check(fine,"the path: any rate, also one changed in the middle, stays within the most there can be"); }
+ Check(WolfbotWalk.RowOf("wolfbot_jumper")==1&&WolfbotWalk.RowOf("a new kind")==0&&WolfbotWalk.RowOf("wolfbot_dish")==WolfbotWalk.Rows-1,"the path: a row on the sheet for each kind, the plain one for a kind without");
 
  // --- The sheet ---
  { bool inside=true,apart=true; for(int i=0;i<WolfParts.Count;i++){ var a=WolfParts.Of((WolfPart)i); inside&=a.SheetX>=1f&&a.SheetY>=1f&&(a.SheetX+a.Width)*WolfParts.Pixels<=WolfParts.SheetWidth&&(a.SheetY+a.Height)*WolfParts.Pixels<=WolfParts.SheetHeight;

@@ -57,6 +57,17 @@ namespace Piglings.Definitions
         [SerializeField, Min(0.1f)] private float leadSize = 0.9f;
         [SerializeField, Min(0.1f)] private float guestSize = 0.58f;
 
+        [Header("The wolfbots on the path (each one is a real one that is coming)")]
+        [SerializeField] private Texture2D walkerSheet;     // hill_walkers: its rows and columns are WolfbotWalk's
+        [Tooltip("The walk from the tree to the barn (seconds). He sends them this long before they come up the wall; when they come up is the night's.")]
+        [SerializeField, Range(3f, 12f)] private float walkSeconds = 6f;
+        [Tooltip("Between two that drop from the tree (seconds). A busier night has them closer.")]
+        [SerializeField, Range(0.1f, 1f)] private float dropGap = 0.44f;
+        [Tooltip("The most he sends with one press.")]
+        [SerializeField, Range(2, 10)] private int mostInBatch = 8;
+        [Tooltip("How big they are at the tree. At the barn they are as big as on the wall (1).")]
+        [SerializeField, Range(0.2f, 1f)] private float sizeAtTree = 0.42f;
+
         [Header("Light. At rest the night covers him, so the wall keeps the eye")]
         [SerializeField] private Color wolfAtRest = new Color(0.63f, 0.60f, 0.76f);
         [SerializeField] private Color treeAtRest = new Color(0.68f, 0.66f, 0.81f);
@@ -73,9 +84,9 @@ namespace Piglings.Definitions
         [SerializeField] private Color dawnLight = new Color(1f, 0.77f, 0.51f, 0.22f);
 
         [Header("How he takes the game")]
-        [Tooltip("Seconds between two presses, and before the night's first. Not on a night whose wolfbots come in groups: there he presses for each group.")]
+        [Tooltip("About how long between two presses (seconds): he sends as many as come up the wall in that time, up to Most In Batch. Not on a " +
+                 "night whose wolfbots come in groups: there he presses for each group.")]
         [SerializeField, Min(2f)] private float pressEvery = 10f;
-        [SerializeField, Min(0f)] private float firstPress = 4f;
         [Tooltip("Wolfbots down in one chain: he winces at its end, he worries while it still falls, he throws the remote at its end.")]
         [SerializeField, Min(1)] private int winceAt = 3;
         [SerializeField, Min(1)] private int worryAt = 5;
@@ -105,6 +116,11 @@ namespace Piglings.Definitions
         public IReadOnlyList<Vector3> Hooks => hooks;
         public float LeadSize => leadSize;
         public float GuestSize => guestSize;
+        public Texture2D WalkerSheet => walkerSheet;
+        public float WalkSeconds => walkSeconds;
+        public float DropGap => dropGap;
+        public int MostInBatch => mostInBatch;
+        public float SizeAtTree => sizeAtTree;
         public Color WolfAtRest => wolfAtRest;
         public Color TreeAtRest => treeAtRest;
         public Color LampOff => lampOff;
@@ -116,7 +132,6 @@ namespace Piglings.Definitions
         public float SkyStrength => skyStrength;
         public Color DawnLight => dawnLight;
         public float PressEvery => pressEvery;
-        public float FirstPress => firstPress;
         public int WinceAt => winceAt;
         public int WorryAt => worryAt;
         public int RageAt => rageAt;

@@ -40,6 +40,21 @@ namespace Piglings.Simulation
         /// <summary>The wolf presses this long before his group comes (seconds): his thumb is down after 0.4.</summary>
         private const float SendSeconds = 0.8f;
 
+        // ---------- who comes next (#170: the hill shows them walking to the barn). Reading it changes nothing: not who, when or where ----------
+
+        /// <summary>How many came tonight so far.</summary>
+        public int Came { get; private set; }
+        /// <summary>Seconds of climbing time until the next one comes (one by one), and between two of them.</summary>
+        public float NextIn => Mathf.Max(0f, _timer);
+        // The Balance Knobs' spawn rate: 2 = twice as often (half the interval).
+        public float Every => session.Campaign.SpawnIntervalOf(session.Night) / session.SpawnRateMultiplier;
+        /// <summary>The kind that comes after this many others (0 = the next). One by one only: a group takes one kind for all of it.</summary>
+        public RobotDefinition Coming(int ahead)
+        {
+            MixFor(session.Night);
+            return KindOf(_mix.Peek(ahead), session.Night);
+        }
+
         // Views that need to find a robot by its GameId (e.g. score popups) listen here.
         // Raised after Initialize, so the robot already has its Id.
         public event System.Action<RobotController> Spawned;
@@ -129,8 +144,7 @@ namespace Piglings.Simulation
             if (!session.WallMoving) return;   // frozen for peg placement, or the night is over
             var night = session.Night;
             var groups = session.GroupsTonight;
-            // The Balance Knobs' spawn rate: 2 = twice as often (half the interval).
-            float interval = session.Campaign.SpawnIntervalOf(night) / session.SpawnRateMultiplier;
+            float interval = Every;
             float every = groups.on ? GroupSchedule.Seconds(groups.Seconds, interval, groups.size) : interval;
             // Never longer than one whole wait: the debug panel can shorten it in the middle of one.
             _timer = Mathf.Min(_timer - Time.deltaTime, every);
@@ -174,6 +188,7 @@ namespace Piglings.Simulation
             if (group != null) group.Add(robot);
             _spawned.RemoveAll(r => r == null);   // forget destroyed robots so the list stays small
             _spawned.Add(robot);
+            Came++;
             Spawned?.Invoke(robot);
         }
 
