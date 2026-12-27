@@ -53,6 +53,7 @@ namespace Piglings.Presentation
         private CameraPose _frame;
         private float _aspect, _grows = 1f;
         private Vector2 _bend, _sets;           // where the last hour goes
+        private float _treeTop = float.MaxValue;    // down the picture; the line ends there
 
         private void Awake()
         {
@@ -129,11 +130,16 @@ namespace Piglings.Presentation
             _bend = places.MoonSetsBy;
             _sets = places.MoonSetsAt;
             _grows = 1f;
+            _treeTop = float.MaxValue;
             if (hill != null && stars.Length > 0 && hill.MoonFoot(out var foot, out _grows))
             {
                 // The column closes up to end behind the hill, on every barn. Read from the places as they are, so what was tuned there stays.
-                float top = stars[0].y;
-                for (int i = 0; i < stars.Length; i++) (_points[i * 2], _points[i * 2 + 1]) = NightSkyLayout.OverHill(stars[i].x, stars[i].y, top, _sets.x, _sets.y, foot.x, foot.y);
+                // And they end over his tree: a star between its ears or on its arm can't be read (#183).
+                float top = stars[0].y, last = NightSkyLayout.OverHill(0f, stars[stars.Length - 1].y, top, _sets.x, _sets.y, foot.x, foot.y).y;
+                _treeTop = hill.TreeTop;
+                float close = NightSkyLayout.AboveTree(top, last, _treeTop - places.OverTree);
+                for (int i = 0; i < stars.Length; i++)
+                    (_points[i * 2], _points[i * 2 + 1]) = NightSkyLayout.OverHill(stars[i].x, top + (stars[i].y - top) * close, top, _sets.x, _sets.y, foot.x, foot.y);
                 (_bend.x, _bend.y) = NightSkyLayout.OverHill(_bend.x, _bend.y, top, _sets.x, _sets.y, foot.x, foot.y);
                 _sets = foot;
             }
@@ -202,7 +208,8 @@ namespace Piglings.Presentation
                 float done = hour < now ? 1f : hour > now ? 0f : Mathf.Clamp01(gone * Pieces - piece);
                 var way = b - a;
                 Shape(_line[i], (a + b) / 2f, new Vector2(way.magnitude, Units(places.LineWidth)), Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
-                Tint(_line[i], Color.Lerp(places.LineAhead, places.Passed, done), line);
+                float ends = _treeTop < StarPlaces.Height ? NightSkyLayout.LineAt(PointY((a.y + b.y) / 2f), _treeTop, places.OverTree) : 1f;
+                Tint(_line[i], Color.Lerp(places.LineAhead, places.Passed, done), line * ends);
             }
             for (int i = 0; i < count; i++)
             {
@@ -225,8 +232,10 @@ namespace Piglings.Presentation
             Size(_halo, moon, (places.HaloSize + places.HaloGrows * Mathf.Sin(clock.Turn * Mathf.PI)) * (1f + 0.35f * beat) * MoonGrows * low);
             // While the map's sky is still going, its moon is the moon.
             float own = flow != null && flow.SkyShown > 0f ? 0f : shown;
-            Tint(_moon, Color.white, own);
-            Tint(_halo, new Color(1f, 1f, 1f, places.HaloStrength), own);
+            // How far it steps back from the barn (#183, Yam decides: 0 = not at all). After a loss it asks to be touched, so there it is itself.
+            float back = asks ? 0f : places.MoonStepsBack;
+            Tint(_moon, Color.Lerp(Color.white, new Color(0.8f, 0.8f, 0.9f), back), own);
+            Tint(_halo, new Color(1f, 1f, 1f, places.HaloStrength * Mathf.Lerp(1f, 0.58f, back)), own);
         }
 
         private float InSummary => flow != null ? flow.SummaryShown : 0f;
@@ -248,6 +257,9 @@ namespace Piglings.Presentation
             var (wx, wy) = NightSkyLayout.World(x, y, _frame, director.HomeX, _aspect);
             return new Vector2(wx, wy);
         }
+
+        // A world height, down the picture.
+        private float PointY(float worldY) => (_frame.Y + _frame.Size - worldY) / Units(1f);
 
         // Picture points to world units: sizes stay the same on screen, however far the camera is.
         private float Units(float points) => points / StarPlaces.Height * 2f * _frame.Size;

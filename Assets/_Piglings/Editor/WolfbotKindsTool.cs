@@ -25,8 +25,8 @@ namespace Piglings.EditorTools
         {
             ("gear_lamp", 0.5f, 0.0543f), ("gear_map", 0.5f, 0.5f), ("gear_band", 0.5f, 0.5f), ("gear_tails", 0.9722f, 0.6471f), ("gear_lean", 0.5f, 0.5f),
             ("gear_star", 0.5f, 0.5f), ("gear_way_dot", 0f, 0.5f), ("gear_way_cross", 0.5f, 0.5f), ("gear_way_ring", 0.5f, 0.5f),
-            ("gear_spring", 0.5f, 0.8145f), ("gear_foot", 0.5f, 0.8077f), ("gear_plunger", 0.5f, 0.0549f),
-            ("gear_pole", 0.5f, 0.0625f), ("gear_dish", 0.5f, 0.2414f),
+            ("gear_spring", 0.5f, 0.8171f), ("gear_foot", 0.5f, 0.8235f), ("gear_plunger", 0.5f, 0.0549f),
+            ("gear_pole", 0.5f, 0.0625f), ("gear_dish", 0.5f, 0.2254f),
         };
 
         // Who leads which night. Not in the list = the plain wolfbot leads, and the kinds met so far come as guests.
@@ -70,6 +70,12 @@ namespace Piglings.EditorTools
         {
             int problems = 0;
             foreach (var (file, x, y) in Pictures) problems += Import(Gear + file + ".png", new Vector2(x, y));
+            // The springs and the dish have the same names as before, and another size (#183): the older ones would hang in the wrong place.
+            foreach (var (file, wide) in new[] { ("gear_spring", 156), ("gear_foot", 156), ("gear_dish", 436) })
+            {
+                var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(Gear + file + ".png");
+                if (picture != null && picture.width != wide) problems += Missing($"the newest {file}.png: this one is {picture.width} wide, not {wide} (art round 16)");
+            }
             var plain = AssetDatabase.LoadAssetAtPath<RobotDefinition>(Defs + "Robot_WolfBot.asset");
             if (plain == null) return problems + Missing(Defs + "Robot_WolfBot.asset");
 

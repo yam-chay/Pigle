@@ -53,6 +53,17 @@ static void WolfHillChecks(){
    Check(clear,"moon over the hill: the last hour's star still stands over the hill");
    Check(side,"moon over the hill: right of the barn all the way, also when it is big"); }
 
+ // --- The stars end over the tree (#183): all of them stand clear of its ears, still apart, and the line is gone where the tree begins ---
+ { float over=1e9f,apart=1e9f; bool joined=true,line=true; const float gap=60f; foreach(var (floors,extra) in barns) for(int hours=3;hours<=7;hours++){ var h=Hill(floors,extra); var s=StarPlaces.Column(hours); float top=s[1];
+    float footX=h.X(HillPlaces.MoonFromRight),footY=h.Crest+HillPlaces.MoonUnder,tree=h.Ground(HillPlaces.TreeFromRight)+8f-HillPlaces.TreeTall*HillPlaces.TreeScale;
+    (float x,float y) Over(float x,float y)=>NightSkyLayout.OverHill(x,y,top,StarPlaces.SetsX,StarPlaces.SetsY,footX,footY);
+    float close=NightSkyLayout.AboveTree(top,Over(0f,s[hours*2-1]).y,tree-gap); for(int i=0;i<hours;i++) (s[i*2],s[i*2+1])=Over(s[i*2],top+(s[i*2+1]-top)*close);
+    joined&=s[1]==top; for(int i=1;i<hours;i++) apart=MathF.Min(apart,s[i*2+1]-s[i*2-1]); over=MathF.Min(over,tree-s[hours*2-1]);
+    line&=NightSkyLayout.LineAt(s[hours*2-1],tree,gap)>0.99f&&NightSkyLayout.LineAt(tree,tree,gap)==0f; }
+   Check(joined&&over>gap-0.1f,$"stars over the tree: every hour's star is over its top, 3 to 7 hours on every barn ({over:0} points at the nearest), and the first stays");
+   Check(apart>43f,$"stars over the tree: they close up but don't touch ({apart:0} points between two; the biggest is 42 wide)");
+   Check(line&&NightSkyLayout.AboveTree(100f,300f,400f)==1f,"stars over the tree: the line fades out right over it, and with room enough nothing moves"); }
+
  // --- The robotic tree: everyone who hangs is in the picture, clear of the wolf's tail and of each other, under the stars but the last two (the moon goes down behind its head) ---
  { float right=1e9f,tail=1e9f,star=1e9f; string who=""; var k=HillPlaces.Hooks; int hooks=k.Length/3; const float s=HillPlaces.TreeScale;
    (float l,float r,float t,float b) Box(int i,float size){ float half=30f*size,y=k[i*3+1]-k[i*3+2]; return (k[i*3]-half,k[i*3]+half,y-6f*size,y-90f*size); }
