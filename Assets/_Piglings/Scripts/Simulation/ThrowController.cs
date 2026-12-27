@@ -65,7 +65,7 @@ namespace Piglings.Simulation
     ///
     /// The stops and freezes live here for the same reason: they are time-scale writes, and two writers would fight every
     /// frame. A hard hit that knocks a robot loose (RobotKnocked, Feel ▸ Impact hit-stop), a bomb (BombExploded, then a slow
-    /// return), the big combo's freeze (Yam's director, 2026-12-22: at the flash's own milestones, NightLightingDefinition)
+    /// return), the big combo's freeze (Yam's director, 2026-12-22: since #185 as a chain becomes big for this night)
     /// and, if switched on, a deep chain closing (Feel ▸ Hit-stop). TimeBeats says what share of normal speed they leave,
     /// also when they overlap; the right button's speed is multiplied in, so fast-forward comes back by itself. Input keeps
     /// working during them: an aim still shows, and a stone thrown in a freeze leaves the hand when time runs again.
@@ -118,6 +118,12 @@ namespace Piglings.Simulation
             Aim(held);
             // The aim ended without a throw (cancelled, a round, the night's end): the stone shrinks again.
             if (held > 0f && _wound <= 0f && pile != null) pile.SwellHeld(1f);
+
+            float full = session.Abilities.WindUpSeconds;
+            if (full <= 0f) return;   // no WIND-UP: _wound never moves
+            if (held <= 0f && _wound > 0f) session.Bus.Publish(new WindUpChanged(WindUpPart.Starts));
+            if (held < full && _wound >= full) session.Bus.Publish(new WindUpChanged(WindUpPart.Ready));
+            if (held > 0f && _wound <= 0f) session.Bus.Publish(new WindUpChanged(WindUpPart.Ends));
         }
 
         private void Aim(float held)
@@ -168,6 +174,7 @@ namespace Piglings.Simulation
             bool big = WindUp >= 1f;
             session.ChainToJoin(out var joins, out int depth);
             t.Launch(session, session.Weapon, launch, big ? session.Abilities.WindUpSize : 1f, big ? session.Abilities.WindUpMass : 1f, joins, depth);
+            if (big) session.Bus.Publish(new HeavyStoneThrown(t.Chain, t.Id));
             _wound = 0f;
             t.Scatter(session.Weapon.StonesPerThrowAt(session.WeaponLevel), session.Weapon.HandfulDegrees, session.Weapon.HandfulSpeedSpread);
             Thrown?.Invoke(aim.Velocity.normalized);
@@ -208,16 +215,15 @@ namespace Piglings.Simulation
             _lastScale = scale;
         }
 
-        // A wolfbot knocked loose: if its chain's running count hits a milestone whose tier has a freeze, the game stops for
-        // a beat (the light flashes at the same moment — NightLighting hears the same event). The count is the chain's own
-        // (ChainTracker via the session); no counter here.
-        private void OnChainGained(ChainGained e)
+        // A falling chain just became good, big or the night's record (#185): if that step has a freeze, the game stops for a
+        // beat. Once per step, so a long chain can't freeze over and over.
+        private void OnChainStep(ChainStepReached e)
         {
             var d = comboDefinition;
-            if (e.Cause != ChainGainCause.Wolf || d == null || !d.ComboFreezeOn) return;
+            if (d == null || !d.ComboFreezeOn) return;
             // Only in play: never at dawn (the night is won, the sweep runs), in a peg round, after the end or with F2 open.
             if (session.State.Phase != NightPhase.Running || session.State.Dawn || session.GameplayInputBlocked) return;
-            int tier = ComboMilestones.Tier(session.ChainDropped(e.Chain), d.ComboMilestones, d.ComboRepeatEvery);
+            int tier = ComboMilestones.Tier(e.Step, d.ComboMilestones);
             if (tier < 0) return;
             _beats.TryStartCombo(Time.unscaledTime, d.ComboFreezeSeconds(tier), d.ComboFreezeEaseSeconds,
                                  d.ComboFreezeTimeScale, d.ComboFreezeMinGap);
@@ -284,7 +290,7 @@ namespace Piglings.Simulation
         {
             if (session != null && session.Bus != null)
             {
-                session.Bus.Unsubscribe<ChainGained>(OnChainGained);
+                session.Bus.Unsubscribe<ChainStepReached>(OnChainStep);
                 session.Bus.Unsubscribe<ChainClosed>(OnChainClosed);
                 session.Bus.Unsubscribe<RobotKnocked>(OnRobotKnocked);
                 session.Bus.Unsubscribe<BombExploded>(OnBombExploded);
@@ -333,7 +339,7 @@ namespace Piglings.Simulation
         private void Start()
         {
             CheckHop();
-            session.Bus.Subscribe<ChainGained>(OnChainGained);
+            session.Bus.Subscribe<ChainStepReached>(OnChainStep);
             session.Bus.Subscribe<ChainClosed>(OnChainClosed);
             session.Bus.Subscribe<RobotKnocked>(OnRobotKnocked);
             session.Bus.Subscribe<BombExploded>(OnBombExploded);

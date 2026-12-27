@@ -21,6 +21,8 @@ namespace Piglings.EditorTools
             ("summaryHourLast", "Last time: {count}", new[] { "Last {count}" }),
             ("summarySources", "POINTS FROM HITS BY", new[] { "WHAT BROUGHT THE POINTS" }),
             ("adviceStolen", "Wolfbots stole {count} stones in hour {hour}. Hit the high ones first.", new[] { "Wolfbots took {count} stones in hour {hour}. Hit the high ones first." }),
+            // The hour's real multiplier (#185, Yam 2026-12-27: "at the chain's end write the multiplier, not the hour"), so the sum adds up.
+            ("popupChain", "{score} ×{mult} ×{hourMult} = {total}", new[] { "{score} ×{mult} ×H{hour} = {total}" }),
             ("buttonRetry", "Try again", new[] { "Try the night again", "Retry night" }),
         };
 

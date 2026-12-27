@@ -55,11 +55,13 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/FountainMath.cs" />
     <!-- And the big combo's freeze (#92): its milestone rule (shared with the flash) and its timing. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ComboMilestones.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/Numbers.cs" /><!-- a multiplier as it is printed (#185) -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/ComboFreeze.cs" />
     <!-- And the audio's numbers (#109): strength → volume / pitch, the capped chain rise, variations, the voice limiter. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/AudioMath.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/MusicDecks.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/MixTiers.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/Headroom.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/LineTension.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/AudioVoiceLimiter.cs" />
     <!-- And the barn hub (#107 / #108): the tower turning into another night's, and the even glow round any outline. -->

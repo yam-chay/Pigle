@@ -13,7 +13,7 @@ namespace Piglings.Definitions
     [System.Serializable]
     public sealed class QualityBand
     {
-        [Tooltip("Where this band starts. Quality bands: points ÷ the hour's gap (0.05 = 5% of the hour). Record bands: tonight ÷ " +
+        [Tooltip("Where this band starts. Quality bands: points ÷ a big chain of that hour (0.05 = 5% of one, 1 = big). Record bands: tonight ÷ " +
                  "your record (1 = a new record). Mult bands: the mult value (2 = +2).")]
         [Min(0f)] public float minQuality;
         public Color colour = Color.white;
@@ -52,7 +52,7 @@ namespace Piglings.Definitions
             new QualityBand { minQuality = 0.15f, colour = new Color(1f, 0.52f, 0.15f) },                           // orange
             new QualityBand { minQuality = 0.3f,  colour = new Color(1f, 0.25f, 0.2f) },                            // red
             new QualityBand { minQuality = 0.5f,  colour = new Color(1f, 0.3f, 0.85f), look = QualityLook.Pulse },  // magenta, pulsing
-            new QualityBand { minQuality = 1f,    colour = Color.white, look = QualityLook.Rainbow },               // ≥ a whole hour
+            new QualityBand { minQuality = 1f,    colour = Color.white, look = QualityLook.Rainbow },               // a big chain, or more
         };
 
         [Header("The wall")]
@@ -68,10 +68,21 @@ namespace Piglings.Definitions
                  "pulse, a broken record.")]
         [SerializeField] private Color gold = new Color(1f, 0.85f, 0.42f, 1f);
 
+        [Header("How big is a big chain (#185)")]
+        [Tooltip("The points that make a chain big, as a part of what its hour takes (1 = a whole hour). Everything that answers a big chain reads " +
+                 "this one rule: light, fountain, boom, freeze, shake, the popups' colours and the wolf. F2 ▸ CHAIN END shows tonight's numbers. " +
+                 "A change counts from the next night that is loaded.")]
+        [SerializeField, Min(0.1f)] private float bigChainShare = 1f;
+        [Tooltip("1 = only the hour's own points count. Lower: drawn toward the night's average hour, so the first hours aren't all big chains.")]
+        [SerializeField, Range(0f, 1f)] private float bigChainHourWeight = 0.8f;
+        [Tooltip("Nights whose average hour takes more points than this ask for a smaller part of it (nights 11 to 15)…")]
+        [SerializeField, Min(1f)] private float bigChainLongHour = 7000f;
+        [Tooltip("…by this power: 0 = the same part, 0.5 = four times the points, half the part.")]
+        [SerializeField, Range(0f, 1f)] private float bigChainLongHourEase = 0.5f;
+        [Tooltip("A good chain (the gentle glow and the sting), as a part of a big one.")]
+        [SerializeField, Range(0.1f, 1f)] private float goodChainPart = 0.5f;
+
         [Header("Effects")]
-        [Tooltip("A chain result this big counts as a full-size chain: the chain popup's growth and the camera shake both scale " +
-                 "up to it.")]
-        [SerializeField, Min(1)] private int bigChainTotal = 300;
         [Tooltip("A special peg's \"+1 mult\" popup: its size (its colour and look come from the Mult Bands).")]
         [SerializeField, Min(0.01f)] private float pegMultScale = 0.7f;
 
@@ -125,7 +136,11 @@ namespace Piglings.Definitions
         public float RainbowSpread => rainbowSpread;
         public Color Gold => gold;
         public Color PlainPegTint => plainPegTint;
-        public int BigChainTotal => bigChainTotal;
+        public float BigChainShare => bigChainShare;
+        public float BigChainHourWeight => bigChainHourWeight;
+        public float BigChainLongHour => bigChainLongHour;
+        public float BigChainLongHourEase => bigChainLongHourEase;
+        public float GoodChainPart => goodChainPart;
         public float PegMultScale => pegMultScale;
         public PickFeedback Picking => picking;
         public int DepthCount => depthColours.Count;

@@ -114,6 +114,20 @@ namespace Piglings.Meta
         /// <summary>The little wooden tags (#162), on or off.</summary>
         public void SetTips(bool on) => Profile.TipsOff = !on;
 
+        /// <summary>How loud the whole game and its music are (#182), 0..100.</summary>
+        public void SetSound(int all, int music)
+        {
+            Profile.SoundLevel = System.Math.Max(0, System.Math.Min(100, all));
+            Profile.MusicLevel = System.Math.Max(0, System.Math.Min(100, music));
+        }
+
+        /// <summary>Where the night's music goes on after a fast Retry (#182). Zeros = from its start.</summary>
+        public void SetMusicAt(int pass, int milliseconds)
+        {
+            Profile.MusicPass = System.Math.Max(0, pass);
+            Profile.MusicMilliseconds = System.Math.Max(0, milliseconds);
+        }
+
         /// <summary>The player has done this himself (Ways): its tag doesn't come again. False = he knew it.</summary>
         public bool Learn(string way) => Ways.Learn(Profile, way);
 

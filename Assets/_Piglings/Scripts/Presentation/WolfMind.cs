@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Piglings.Events;
 using Piglings.Simulation;
 
 namespace Piglings.Presentation
@@ -7,7 +8,6 @@ namespace Piglings.Presentation
     public struct WolfTemper
     {
         public float RageGap, GleeGap;
-        public int WinceAt, WorryAt, RageAt;
     }
 
     /// <summary>
@@ -38,16 +38,16 @@ namespace Piglings.Presentation
 
         public void Thrown(int chain) => _open.Add(chain);
 
-        /// <summary>A wolfbot was knocked off: so many in its chain by now.</summary>
-        public void Knocked(int inChain) { if (inChain >= Temper.WorryAt) _big = true; }
+        /// <summary>A wolfbot was knocked off: how big its chain is by now, for this night (#185).</summary>
+        public void Knocked(ChainStep chainIs) { if (chainIs >= ChainStep.Good) _big = true; }
 
-        public void ChainEnded(int chain, int robots)
+        public void ChainEnded(int chain, ChainStep was)
         {
             _open.Remove(chain);
             if (_open.Count == 0) _big = false;
             if (_over || Actor.Mood == WolfMood.Rages) return;
-            if (robots >= Temper.RageAt && _sinceRage >= Temper.RageGap) { _sinceRage = 0f; Actor.Set(WolfMood.Rages); }
-            else if (robots >= Temper.WinceAt && Actor.Free) Actor.Set(WolfMood.Winces);
+            if (was >= ChainStep.Big && _sinceRage >= Temper.RageGap) { _sinceRage = 0f; Actor.Set(WolfMood.Rages); }
+            else if (was >= ChainStep.Good && Actor.Free) Actor.Set(WolfMood.Winces);
         }
 
         /// <summary>A wolfbot is over the golden line.</summary>

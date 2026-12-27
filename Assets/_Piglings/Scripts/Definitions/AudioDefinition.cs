@@ -4,7 +4,7 @@ using UnityEngine.Audio;
 
 namespace Piglings.Definitions
 {
-    /// <summary>Which mixer group a sound plays through. Each has its own volume (the future settings menu, #111).</summary>
+    /// <summary>Which mixer group a sound plays through. Each has its own volume.</summary>
     public enum AudioBus { Sfx, Ui, Music }
 
     /// <summary>
@@ -25,7 +25,7 @@ namespace Piglings.Definitions
 
     /// <summary>
     /// Every sound the game can play, by name. Code only — never saved in an asset — so its order may change freely.
-    /// The definition maps each one to its AudioCue (AudioDefinition.Cue).
+    /// The definition maps each one to its AudioCue (AudioDefinition.Cue). From WolfPress on they are slots (#182), silent until they have clips.
     /// </summary>
     public enum SoundId
     {
@@ -34,6 +34,10 @@ namespace Piglings.Definitions
         Breach, StoneStolen, StoneAdded, DangerWarning, ComboMilestone, BigComboBoom,
         HourReached, DawnReached, NightWon, NightLost, NightAmbience, PostRunAppear, SlicePlaced, UiHover, UiClick,
         PegBonus, PegGravity, UiOpen, UiBack, HighDrop,
+        WolfPress, WolfThrowsRemote, WolfHops, WolfRuns, WolfHowls, TreeDrop, JumperCrouch, JumperLeap, DodgerLeap, PathfinderMark,
+        PlungerOff, Landslide, ThiefCaught, WindUpStretch, WindUpReady, HeavyThrow, OneMore, PegsReady, WallBurns, WallSplinters,
+        WallBricks, PegPicked, PegTakenBack, PegRefused, TipsSign, OakLooked, OakHung, OakTakenBack, OakRefused, OakLanded,
+        OakPlanted,
     }
 
     /// <summary>
@@ -94,8 +98,7 @@ namespace Piglings.Definitions
 
     /// <summary>
     /// The game's sound (#109, audio foundation 01): the mixer and its volumes, the voice budget, how a hit's strength and
-    /// a chain's depth shape the sound, and every cue. Read by AudioDirector (Presentation); the future settings menu
-    /// (#111) writes the three bus volumes. Defaults below only seed a new asset — tune in the asset.
+    /// a chain's depth shape the sound, and every cue. Read by AudioDirector (Presentation). Defaults below only seed a new asset — tune in the asset.
     /// </summary>
     [CreateAssetMenu(menuName = "Piglings/Audio", fileName = "Audio")]
     public sealed class AudioDefinition : ScriptableObject
@@ -181,12 +184,33 @@ namespace Piglings.Definitions
         [Tooltip("How long that lasts for an ordinary sound (its attack; the tail doesn't push), and for a Moment. Real seconds.")]
         [SerializeField, Min(0f)] private float tierHoldSeconds = 0.08f;
         [SerializeField, Min(0f)] private float momentHoldSeconds = 0.4f;
-        [SerializeField, Min(0f)] private float tierAttackSeconds = 0.02f;
         [SerializeField, Min(0f)] private float tierReleaseSeconds = 0.25f;
         [Tooltip("Each further copy of a sound playing at the same time is this much quieter than the last one: a crowd of ticks isn't louder than one hit.")]
         [SerializeField, Range(0.3f, 1f)] private float crowdTrim = 0.8f;
         [Tooltip("Small and Far sounds that would come out below this volume don't play at all: nobody hears them, they only blur the rest.")]
         [SerializeField, Range(0f, 0.3f)] private float dropBelow = 0.035f;
+
+        [Tooltip("The Web has no limiter, so sounds that start together must not add up past full scale. This much may start within a moment, in the same unit as the cues' volumes; one " +
+                 "that would go over it starts quieter. The important ones ask first. 0 = off.")]
+        [SerializeField, Range(0f, 4f)] private float headroom = 0.8f;
+        [Tooltip("How fast a start stops counting, in seconds: about the length of an attack.")]
+        [SerializeField, Range(0.01f, 0.2f)] private float headroomSeconds = 0.04f;
+        [Tooltip("Never quieter than this share of its volume.")]
+        [SerializeField, Range(0.1f, 1f)] private float headroomLeast = 0.5f;
+
+        [Header("News, one at a time (#182). They happen in one frame: real seconds after it")]
+        [Tooltip("An hour begins as the last chain ends: its chime waits for that chain's boom.")]
+        [SerializeField, Range(0f, 3f)] private float hourDelaySeconds = 0.6f;
+        [Tooltip("The hour's new stones: after the chime. (A stone taken back from a thief doesn't wait.)")]
+        [SerializeField, Range(0f, 3f)] private float refillDelaySeconds = 1.3f;
+        [Tooltip("The stolen stone: after the breach's own sound.")]
+        [SerializeField, Range(0f, 3f)] private float stolenDelaySeconds = 0.35f;
+        [Tooltip("Dawn: after the last chain's boom.")]
+        [SerializeField, Range(0f, 3f)] private float dawnDelaySeconds = 0.6f;
+        [Tooltip("The won jingle: after dawn's.")]
+        [SerializeField, Range(0f, 5f)] private float wonDelaySeconds = 1.9f;
+        [Tooltip("The lost jingle: after the wolf's howl. Only once Wolf Howls has a clip; until then it comes at once.")]
+        [SerializeField, Range(0f, 5f)] private float lostAfterHowlSeconds = 2f;
 
         [Header("The line (calm tension; Yam, 2026-12-25: high wolfbots are a prize too)")]
         [Tooltip("One low layer per night tune, in the same order (files nightTension_01…): it plays along with the tune and swells with how many wolfbots are up near the line.")]
@@ -294,6 +318,78 @@ namespace Piglings.Definitions
         [SerializeField] private AudioCue uiOpen = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
         [SerializeField] private AudioCue uiBack = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
 
+        // Empty slots (#182): each plays nothing, and leaves what is heard today as it is, until it has clips: files <slot>_01, _02… in the Audio folder, then
+        // Piglings ▸ Audio ▸ 3. Those Yam chose on 2026-12-27 (Tools/Audio/build_slots.py) are at the level he heard, but for the
+        // press and the drop, which come all night and sit lower. The other numbers are first guesses, to be tuned with the clip.
+        [Header("Slots: The wolf on the hill (WolfHillView.Beat)")]
+        [Tooltip("His thumb goes down on the remote and the tree answers. Up to 6 times a minute, so it sits low: Far, and well under the music.")]
+        [SerializeField] private AudioCue wolfPress = new AudioCue { tier = MixTier.Far, maxVoices = 1, cooldown = 3f, priority = 4, volume = 0.24f, volumeJitter = 0.2f, pitchJitterSemitones = 1.5f };
+        [Tooltip("After a big chain: the remote leaves his hand, 0.9 s after the chain's own sound.")]
+        [SerializeField] private AudioCue wolfThrowsRemote = new AudioCue { tier = MixTier.Small, maxVoices = 1, priority = 7, volume = 0.86f };
+        [Tooltip("A wolfbot is over the golden line: he hops for joy.")]
+        [SerializeField] private AudioCue wolfHops = new AudioCue { tier = MixTier.Small, maxVoices = 1, priority = 4, volume = 0.6f };
+        [Tooltip("Dawn: he sees it, and runs.")]
+        [SerializeField] private AudioCue wolfRuns = new AudioCue { tier = MixTier.Key, maxVoices = 1, priority = 7, volume = 0.6f };
+        [Tooltip("The night is lost. The lost jingle waits for it (Lost After Howl Seconds).")]
+        [SerializeField] private AudioCue wolfHowls = new AudioCue { tier = MixTier.Moment, maxVoices = 1, priority = 10, pitchJitterSemitones = 0.3f, volume = 0.8f };
+        [Tooltip("A wolfbot lets go of the tree and walks. All the time, so far away and quiet.")]
+        [SerializeField] private AudioCue treeDrop = new AudioCue { tier = MixTier.Far, maxVoices = 1, cooldown = 1.5f, priority = 1, volume = 0.4f, volumeJitter = 0.3f, pitchJitterSemitones = 1.5f };
+        [Header("Slots: The special wolfbots (WolfbotTells, PlungerPulled)")]
+        [Tooltip("The jumper crouches: the moment to throw. A group crouches as one.")]
+        [SerializeField] private AudioCue jumperCrouch = new AudioCue { tier = MixTier.Key, maxVoices = 2, cooldown = 0.12f, priority = 7, volume = 0.3f };
+        [Tooltip("...and leaps.")]
+        [SerializeField] private AudioCue jumperLeap = new AudioCue { tier = MixTier.Small, maxVoices = 2, cooldown = 0.12f, priority = 5, volume = 0.42f };
+        [Tooltip("The dodger leaps aside.")]
+        [SerializeField] private AudioCue dodgerLeap = new AudioCue { tier = MixTier.Small, maxVoices = 2, cooldown = 0.08f, priority = 5, volume = 0.6f };
+        [Tooltip("The pathfinder's way shows.")]
+        [SerializeField] private AudioCue pathfinderMark = new AudioCue { tier = MixTier.Far, maxVoices = 2, cooldown = 0.1f, priority = 2, volume = 0.5f };
+        [Tooltip("The first hit pulls one plunger off and he slides. Instead of the tin sound of a hit that did nothing.")]
+        [SerializeField] private AudioCue plungerOff = new AudioCue { tier = MixTier.Hit, followsStrength = true, maxVoices = 2, priority = 6, volume = 1f, ducksMusic = true };
+        [Header("Slots: The oak's abilities")]
+        [Tooltip("LANDSLIDE: the others he takes with him, after his own knock.")]
+        [SerializeField] private AudioCue landslide = new AudioCue { tier = MixTier.Hit, maxVoices = 1, priority = 8, volume = 0.93f, pitchJitterSemitones = 0f };
+        [Tooltip("STOP THIEF: he is caught and the stone comes back. Instead of the high wolfbot's bell and the returned stone's note.")]
+        [SerializeField] private AudioCue thiefCaught = new AudioCue { tier = MixTier.Key, maxVoices = 1, priority = 8, volume = 0.75f, pitchJitterSemitones = 0f };
+        [Tooltip("WIND-UP: the hand stretches. From the first moment of every aim; cut off when the stone leaves.")]
+        [SerializeField] private AudioCue windUpStretch = new AudioCue { tier = MixTier.Small, maxVoices = 1, priority = 5, volume = 0.5f, pitchJitterSemitones = 0.3f };
+        [Tooltip("WIND-UP: the stone is as big as it gets.")]
+        [SerializeField] private AudioCue windUpReady = new AudioCue { tier = MixTier.Key, maxVoices = 1, priority = 8, volume = 0.6f, pitchJitterSemitones = 0f };
+        [Tooltip("WIND-UP: the big stone leaves. Instead of the throw.")]
+        [SerializeField] private AudioCue heavyThrow = new AudioCue { tier = MixTier.Hit, maxVoices = 1, priority = 7, volume = 0.7f };
+        [Tooltip("ONE MORE: a stone goes into a chain that still falls. Instead of the throw. It plays the next note of the chain's tune.")]
+        [SerializeField] private AudioCue oneMore = new AudioCue { tier = MixTier.Hit, chainSemitones = 1f, maxVoices = 2, priority = 7, volume = 0.6f, pitchJitterSemitones = 0.15f };
+        [Tooltip("SECOND WIND: every used peg works again.")]
+        [SerializeField] private AudioCue pegsReady = new AudioCue { tier = MixTier.Key, maxVoices = 1, priority = 7, volume = 0.6f };
+        [Header("Slots: The walls answer their peg (WallReacted), on top of the peg's own sound")]
+        [Tooltip("Straw and the bomb: the floor burns.")]
+        [SerializeField] private AudioCue wallBurns = new AudioCue { tier = MixTier.Small, maxVoices = 2, cooldown = 0.1f, priority = 6, volume = 0.5f };
+        [Tooltip("Wood and the needle: splinters fly.")]
+        [SerializeField] private AudioCue wallSplinters = new AudioCue { tier = MixTier.Key, maxVoices = 2, cooldown = 0.1f, priority = 6, volume = 0.6f };
+        [Tooltip("Brick and the gravity peg: bricks fly.")]
+        [SerializeField] private AudioCue wallBricks = new AudioCue { tier = MixTier.Key, maxVoices = 2, cooldown = 0.1f, priority = 6, volume = 0.75f };
+        [Header("Slots: The barn: the pegs' shelf and the TIPS sign")]
+        [Tooltip("A peg type goes on the shelf.")]
+        [SerializeField] private AudioCue pegPicked = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
+        [Tooltip("...and off it.")]
+        [SerializeField] private AudioCue pegTakenBack = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.5f };
+        [Tooltip("The shelf is full.")]
+        [SerializeField] private AudioCue pegRefused = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
+        [Tooltip("The TIPS sign turns over. Instead of the button's click.")]
+        [SerializeField] private AudioCue tipsSign = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
+        [Header("Slots: The oak's screen (OakGarden.Beat). Each instead of the borrowed sound it has today")]
+        [Tooltip("An ability is looked at.")]
+        [SerializeField] private AudioCue oakLooked = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.5f };
+        [Tooltip("An apple goes on its bough.")]
+        [SerializeField] private AudioCue oakHung = new AudioCue { maxVoices = 1, priority = 7, bus = AudioBus.Ui, volume = 0.38f };
+        [Tooltip("...and back to the basket.")]
+        [SerializeField] private AudioCue oakTakenBack = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.5f };
+        [Tooltip("It can't hang there.")]
+        [SerializeField] private AudioCue oakRefused = new AudioCue { maxVoices = 1, priority = 6, bus = AudioBus.Ui, volume = 0.5f };
+        [Tooltip("A new apple lands in the basket.")]
+        [SerializeField] private AudioCue oakLanded = new AudioCue { maxVoices = 3, priority = 6, bus = AudioBus.Ui, volume = 0.6f };
+        [Tooltip("The very first apple plants the oak.")]
+        [SerializeField] private AudioCue oakPlanted = new AudioCue { maxVoices = 1, priority = 9, bus = AudioBus.Ui, volume = 0.8f };
+
         public AudioMixer Mixer => mixer;
         public int MaxVoices => maxVoices;
         public float MinPitch => minPitch;
@@ -309,7 +405,15 @@ namespace Piglings.Definitions
         public float[] TierSteps => tierSteps;
         public float TierHoldSeconds => tierHoldSeconds;
         public float MomentHoldSeconds => momentHoldSeconds;
-        public float TierAttackSeconds => tierAttackSeconds;
+        public float HeadroomShare => headroom;
+        public float HeadroomSeconds => headroomSeconds;
+        public float HeadroomLeast => headroomLeast;
+        public float HourDelaySeconds => hourDelaySeconds;
+        public float RefillDelaySeconds => refillDelaySeconds;
+        public float StolenDelaySeconds => stolenDelaySeconds;
+        public float DawnDelaySeconds => dawnDelaySeconds;
+        public float WonDelaySeconds => wonDelaySeconds;
+        public float LostAfterHowlSeconds => lostAfterHowlSeconds;
         public float TierReleaseSeconds => tierReleaseSeconds;
         public float CrowdTrim => crowdTrim;
         public float DropBelow => dropBelow;
@@ -363,16 +467,10 @@ namespace Piglings.Definitions
             bus == AudioBus.Music ? musicVolumeParameter : bus == AudioBus.Ui ? uiVolumeParameter : sfxVolumeParameter;
 
         /// <summary>
-        /// A bus's volume, 0..1. These are the defaults. The settings menu (#111) must keep the player's volumes in the profile
-        /// (the save) and apply them through SetVolume at load: in the editor's Play mode, SetVolume writes the asset itself.
+        /// A bus's volume in the mix, 0..1. The player's own levels are not here but in the save (NightSession.SoundLevel, MusicLevel; #182): this is
+        /// an asset, and writing it in the editor's Play mode would keep.
         /// </summary>
         public float Volume(AudioBus bus) => bus == AudioBus.Music ? musicVolume : bus == AudioBus.Ui ? uiVolume : sfxVolume;
-
-        public void SetVolume(AudioBus bus, float volume)
-        {
-            volume = Mathf.Clamp01(volume);
-            if (bus == AudioBus.Music) musicVolume = volume; else if (bus == AudioBus.Ui) uiVolume = volume; else sfxVolume = volume;
-        }
 
         public AudioCue Cue(SoundId id)
         {
@@ -417,6 +515,37 @@ namespace Piglings.Definitions
                 case SoundId.UiOpen: return uiOpen;
                 case SoundId.UiBack: return uiBack;
                 case SoundId.HighDrop: return highDrop;
+                case SoundId.WolfPress: return wolfPress;
+                case SoundId.WolfThrowsRemote: return wolfThrowsRemote;
+                case SoundId.WolfHops: return wolfHops;
+                case SoundId.WolfRuns: return wolfRuns;
+                case SoundId.WolfHowls: return wolfHowls;
+                case SoundId.TreeDrop: return treeDrop;
+                case SoundId.JumperCrouch: return jumperCrouch;
+                case SoundId.JumperLeap: return jumperLeap;
+                case SoundId.DodgerLeap: return dodgerLeap;
+                case SoundId.PathfinderMark: return pathfinderMark;
+                case SoundId.PlungerOff: return plungerOff;
+                case SoundId.Landslide: return landslide;
+                case SoundId.ThiefCaught: return thiefCaught;
+                case SoundId.WindUpStretch: return windUpStretch;
+                case SoundId.WindUpReady: return windUpReady;
+                case SoundId.HeavyThrow: return heavyThrow;
+                case SoundId.OneMore: return oneMore;
+                case SoundId.PegsReady: return pegsReady;
+                case SoundId.WallBurns: return wallBurns;
+                case SoundId.WallSplinters: return wallSplinters;
+                case SoundId.WallBricks: return wallBricks;
+                case SoundId.PegPicked: return pegPicked;
+                case SoundId.PegTakenBack: return pegTakenBack;
+                case SoundId.PegRefused: return pegRefused;
+                case SoundId.TipsSign: return tipsSign;
+                case SoundId.OakLooked: return oakLooked;
+                case SoundId.OakHung: return oakHung;
+                case SoundId.OakTakenBack: return oakTakenBack;
+                case SoundId.OakRefused: return oakRefused;
+                case SoundId.OakLanded: return oakLanded;
+                case SoundId.OakPlanted: return oakPlanted;
                 default: return null;
             }
         }

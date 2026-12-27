@@ -55,6 +55,8 @@ namespace Piglings.Presentation
 
         /// <summary>In the order they come: 0 is the nearest to the barn.</summary>
         public int Count { get; private set; }
+        /// <summary>How many let go of the tree in the last step.</summary>
+        public int LetGo { get; private set; }
         public int Number(int i) => _all[i].Number;
         public float Way(int i) => _all[i].Way;
         public float Age(int i) => _all[i].Age;
@@ -77,6 +79,7 @@ namespace Piglings.Presentation
         public int Step(float dt, int came, float nextIn, float every, bool clear)
         {
             _clock += dt;
+            LetGo = 0;
             if (_ended) { After(dt); return 0; }
             every = Math.Max(0.05f, every);
             if (!_open)
@@ -95,7 +98,9 @@ namespace Piglings.Presentation
             for (int i = 0; i < Count; i++)
             {
                 ref var one = ref _all[i];
+                bool hung = one.Age < 0f;
                 one.Age += dt;
+                if (hung && one.Age >= 0f) LetGo++;
                 if (one.Age < DropSeconds) continue;
                 one.Way += (1f - one.Way) * dt / (Left(one.Number, came, nextIn, every) + dt);
             }
