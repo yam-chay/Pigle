@@ -53,6 +53,12 @@ namespace Piglings.Simulation
             return FlowState.Home;
         }
 
+        /// <summary>
+        /// A resting hand may bring out a tag here (#162): where the player stands and looks. Never while something plays by itself. In the night
+        /// TipHand also waits until nothing flies or falls.
+        /// </summary>
+        public static bool TagsMayShow(FlowState s) => s == FlowState.BarnRoom || CanGoToBarn(s) || s == FlowState.Night || s == FlowState.Home || s == FlowState.Summary;
+
         /// <summary>Always there only in a close-up. Where the next thing is in the picture it waits: the thing itself is what's touched.</summary>
         public static ArrowWhen Arrow(FlowState s, bool lost = false)
         {

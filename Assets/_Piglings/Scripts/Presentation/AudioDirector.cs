@@ -181,7 +181,7 @@ namespace Piglings.Presentation
                 Hook<DawnReached>(bus, on, _ => Queue(SoundId.DawnReached));
                 Hook<NightEnded>(bus, on, OnNightEnded);
             }
-            if (barn != null) { if (on) barn.HoverStarted += OnBarnHover; else barn.HoverStarted -= OnBarnHover; }
+            if (barn != null) { if (on) { barn.HoverStarted += OnBarnHover; barn.Touched += OnBarnTouched; } else { barn.HoverStarted -= OnBarnHover; barn.Touched -= OnBarnTouched; } }
             if (pegThrower != null) { if (on) pegThrower.Thrown += OnPegThrown; else pegThrower.Thrown -= OnPegThrown; }
             if (slicePicker != null) { if (on) slicePicker.SliceChanged += OnSliceChanged; else slicePicker.SliceChanged -= OnSliceChanged; }
         }
@@ -196,6 +196,8 @@ namespace Piglings.Presentation
         }
 
         private void OnBarnHover(BarnSpot _) => Queue(SoundId.UiHover);
+        // Everything else in the room opens something and has its own sound; the TIPS sign (#162) only turns over.
+        private void OnBarnTouched(BarnSpot spot) { if (spot == BarnSpot.Tips) PlayUiClick(); }
         private void OnPegThrown(Vector2 _) => Queue(SoundId.PegThrow);
         private void OnSliceChanged(int _) => Queue(SoundId.SlicePlaced);
 

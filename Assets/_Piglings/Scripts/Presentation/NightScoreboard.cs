@@ -137,6 +137,21 @@ namespace Piglings.Presentation
             ShowBest();
         }
 
+        // ---------- what a tag points at (#162) ----------
+
+        /// <summary>The played hour: its name, what is left, what the next one gives. Only while the night runs and nothing on the board turns.</summary>
+        public bool Reads => _rungs.Count > 0 && _result <= 0f && !_clock.Turning && !_clock.Dawn && (now == null || now.alpha > 0.99f);
+        public RectTransform HourPlace => hourText != null ? hourText.rectTransform : null;
+        public RectTransform LeftPlace => leftText != null ? leftText.rectTransform : null;
+        public RectTransform GiftsPlace => gifts != null && gifts.activeInHierarchy ? (RectTransform)gifts.transform : null;
+        public RectTransform DawnPlace => topText != null ? topText.rectTransform : null;
+        public RectTransform DawnGiftPlace => dawnGift != null && dawnGift.enabled ? dawnGift.rectTransform : null;
+        public RectTransform BestLabelPlace => bestLabel != null ? bestLabel.rectTransform : null;
+        public RectTransform BestPlace => bestText != null ? bestText.rectTransform : null;
+        public int Hours => _rungs.Count;
+        /// <summary>The rung of an hour, counted from 1.</summary>
+        public RectTransform RungOf(int hour) => _rungs[hour - 1].Rect;
+
         // Until the sun has had its time (the bars before it included).
         private bool DawnPlaying() => session.ThresholdCount > 0 && !(_clock.Dawn && _clock.DawnSeconds >= dawnHoldSeconds);
 

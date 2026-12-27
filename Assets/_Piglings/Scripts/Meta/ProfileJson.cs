@@ -33,6 +33,7 @@ namespace Piglings.Meta
     /// the default pick, and its unlocked types show as new once.)
     /// ("oak" — #164, the abilities hung, in order — is written once something hangs; the apples are counted from the dawns, so a save without it
     /// has them all to spend. The one part that is read kindly: a broken list is an empty oak, never a lost save. "debug" may hold "apples".)
+    /// ("tipsOff" — #162, true once the TIPS sign was turned off; without it they are on.)
     /// ("weapon" — #149, the id of the weapon picked — is another; a save without it throws the campaign's own.)
     /// ("pegs", "triggers", "campaign", "tower" (R3; the per-night "towers" before it is ignored), and M10.E's "dropped", "swept", "startInNight" and "records" came later, inside
     /// version 1: an older build reads the file fine and ignores them — but would drop them if it then saved.)
@@ -101,6 +102,7 @@ namespace Piglings.Meta
             }
             if (!string.IsNullOrEmpty(profile.EquippedWeapon)) root["weapon"] = profile.EquippedWeapon;
             if (profile.Oak.Count > 0) root["oak"] = new JArray(profile.Oak);
+            if (profile.TipsOff) root["tipsOff"] = true;
             var note = new JObject();
             if (!string.IsNullOrEmpty(profile.Origin)) note["origin"] = profile.Origin;
             if (profile.GiftApples > 0) note["apples"] = profile.GiftApples;
@@ -192,6 +194,9 @@ namespace Piglings.Meta
             if (root["oak"] is JArray oak)
                 foreach (var item in oak)
                     if (item.Type == JTokenType.String && ((string)item).Length > 0 && !result.Oak.Contains((string)item)) result.Oak.Add((string)item);
+
+            // #162: a switch, never worth a lost save. Anything but true = the tags are on.
+            result.TipsOff = root["tipsOff"] is JValue tips && tips.Type == JTokenType.Boolean && (bool)tips;
 
             var weaponToken = root["weapon"];
             if (weaponToken != null && weaponToken.Type != JTokenType.String) { problem = "weapon isn't text"; return ProfileReadResult.Corrupt; }

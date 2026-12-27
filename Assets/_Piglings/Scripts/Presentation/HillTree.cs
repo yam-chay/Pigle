@@ -142,6 +142,15 @@ namespace Piglings.Presentation
             _beam.enabled = leads && _definition.Eyes.Count > 0;
         }
 
+        /// <summary>The wolfbot at a hook as it hangs now (world), and the tower itself (#162: their tags). False = nobody hangs there.</summary>
+        public bool TryBot(int hook, out Bounds bounds)
+        {
+            bool there = hook >= 0 && hook < Most && _bots[hook].enabled && _bots[hook].sprite != null;
+            bounds = there ? _bots[hook].bounds : default;
+            return there;
+        }
+        public Bounds Tower => _tower.bounds;
+
         /// <summary>How big one hangs at this hook (1 = its picture's own size).</summary>
         public static float SizeAt(WolfHillDefinition definition, int hook) => hook == 0 ? definition.LeadSize : definition.GuestSize;
 

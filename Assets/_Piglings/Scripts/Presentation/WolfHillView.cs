@@ -133,6 +133,38 @@ namespace Piglings.Presentation
             WinceAt = definition.WinceAt, WorryAt = definition.WorryAt, RageAt = definition.RageAt,
         };
 
+        // ---------- what a tag points at (#162) ----------
+
+        private bool Stands => _root != null && _root.gameObject.activeSelf && _shown > 0.99f;
+
+        /// <summary>The wolf, once he has come up (world).</summary>
+        public bool TryWolf(out Bounds bounds)
+        {
+            bounds = default;
+            return Stands && _up >= 1f && _wolf != null && _wolf.TryBounds(out bounds);
+        }
+
+        /// <summary>His tree (world).</summary>
+        public bool TryTree(out Bounds bounds)
+        {
+            bounds = Stands ? _tree.Tower : default;
+            return Stands;
+        }
+
+        /// <summary>The kind that hangs at this point of the tree, and its own bounds (world).</summary>
+        public bool TryHanging(Vector2 point, out RobotDefinition kind, out Bounds bounds)
+        {
+            kind = null; bounds = default;
+            var kinds = Stands && spawner != null ? spawner.KindsTonight : null;
+            for (int i = 0; kinds != null && i < kinds.Count && i < HillTree.Most; i++)
+            {
+                if (!_tree.TryBot(i, out var bot) || !BarnBounds.Contains(bot, point, 0.02f)) continue;
+                kind = kinds[i]; bounds = bot;
+                return true;
+            }
+            return false;
+        }
+
         // ---------- the moon's way ----------
 
         /// <summary>Where the last hour's moon goes: behind the hill's top (points on the picture), and how many times as big it is by then. False = no hill.</summary>
