@@ -15,6 +15,7 @@ namespace Piglings.Simulation
         public readonly List<Throwable> Stones = new List<Throwable>();
         public readonly PegMap Pegs = new PegMap();
         public float Left, Right;
+        private readonly Crowd _crowd = new Crowd();
 
         /// <summary>Reads the holds and their pegs again: another tower, or a peg went on or off. Every type but Plain is special.</summary>
         public void ReadPegs(NightSession session)
@@ -32,16 +33,49 @@ namespace Piglings.Simulation
         }
 
         /// <summary>Does a stone come straight from the pig at someone who stands here? One that has touched anything he doesn't see.</summary>
-        public bool StoneComesAt(Vector2 at, DodgerTrick dodger)
+        public bool StoneComesAt(Vector2 at, float sees, float near)
         {
             for (int i = 0; i < Stones.Count; i++)
             {
                 var stone = Stones[i];
                 if (stone == null || !stone.InFlight || !stone.Untouched) continue;
                 Vector2 to = at - stone.Position, speed = stone.Velocity;
-                if (HopDodge.Comes(to.x, to.y, speed.x, speed.y, dodger.seesSeconds, dodger.near)) return true;
+                if (HopDodge.Comes(to.x, to.y, speed.x, speed.y, sees, near)) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Does a wolfbot fall from above at someone who stands here? That is how a chain goes on. <paramref name="away"/>: the side away from
+        /// its way down (-1 left, 1 right).
+        /// </summary>
+        public bool WolfbotFallsAt(Vector2 at, float sees, float near, out int away)
+        {
+            away = 1;
+            for (int i = 0; i < Others.Count; i++)
+            {
+                var other = Others[i];
+                if (other == null || other.State != RobotState.Falling) continue;
+                Vector2 to = at - other.Position, speed = other.Velocity;
+                if (to.y >= 0f || !HopDodge.Comes(to.x, to.y, speed.x, speed.y, sees, near)) continue;
+                away = to.x - speed.x * SideAfter < 0f ? -1 : 1;
+                return true;
+            }
+            return false;
+        }
+        private const float SideAfter = 0.2f;   // the side is the one it is on about when it gets there (seconds)
+
+        /// <summary>All who climb now, but for this one.</summary>
+        public Crowd ClimbersBut(RobotController one)
+        {
+            _crowd.Clear();
+            for (int i = 0; i < Others.Count; i++)
+            {
+                var other = Others[i];
+                if (other == null || other == one || !other.CanLoseGrip) continue;
+                _crowd.Add(other.Position.x, other.Position.y);
+            }
+            return _crowd;
         }
     }
 }

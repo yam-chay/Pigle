@@ -18,7 +18,7 @@ static void BaselineChecks(){
  var tuned=(int[])old.Clone(); tuned[3]++;
  Check(BaselineTable.StepFor(tuned,old,stone)==BaselineStep.HandTuned && BaselineTable.StepFor(old.Take(5).ToArray(),old,stone)==BaselineStep.HandTuned,"baseline: one number tuned by hand, or a list of another length, stays");
 
- Check(nights.Where(n=>n.Earlier!=null).Select(n=>n.File).SequenceEqual(new[]{"Night_Wider","Night_WiderStill"}) && nights.Where(n=>n.Earlier!=null).All(n=>n.Earlier.Length==n.After.Length && n.IsEarlier(n.Earlier) && !n.IsEarlier(n.After) && !n.IsEarlier(n.Before) && n.After.Zip(n.Earlier,(a,b)=>a<b).All(x=>x)),"baseline: nights 9 and 14 go from this tool's earlier numbers to lower ones, and their earlier numbers are known as ours");
+ Check(nights.Where(n=>n.Earlier.Length>0).Select(n=>n.File).SequenceEqual(new[]{"Night_Wider","Night_WiderStill"}) && nights.All(n=>!n.IsEarlier(n.After) && !n.IsEarlier(n.Before) && n.Earlier.All(was=>was.Length==n.After.Length && n.IsEarlier(was) && n.After.Zip(was,(a,b)=>a<b).All(x=>x))),"baseline: nights 9 and 14 go from this tool's earlier numbers to lower ones, and their earlier numbers are known as ours");
  // Every asset has the numbers from before, the new ones, or somebody's own. The first two are the tool's; a list this file got wrong would look like the third.
  var dir=new DirectoryInfo(AppContext.BaseDirectory); while(dir!=null && !Directory.Exists(Path.Combine(dir.FullName,"Assets","_Piglings"))) dir=dir.Parent;
  var all=nights.Select(n=>(n.File,"thresholds",n.Before,n.After)).Append(("Throwable_Stone","levels",old,stone)).Append(("Throwable_Gravel","levels",BaselineTable.GravelBefore,BaselineTable.GravelAfter));
