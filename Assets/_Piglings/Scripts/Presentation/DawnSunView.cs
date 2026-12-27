@@ -14,7 +14,7 @@ namespace Piglings.Presentation
         [SerializeField] private NightFlow flow;
         [SerializeField] private Camera cam;
         [SerializeField] private LadderSun ladderSun;
-        [SerializeField] private Sprite sunSprite;      // icon_sun
+        [SerializeField] private Sprite sunSprite;      // icon_sun_512
         [SerializeField] private Sprite haloSprite;     // sky_moon_glow
         [Tooltip("Sprite-Unlit-Default, so the night's lights never dim it. Empty = the default.")]
         [SerializeField] private Material material;

@@ -329,7 +329,7 @@ namespace Piglings.Simulation
         // ---------- what the hand and the keys call ----------
 
         /// <summary>The moon is full: the night falls.</summary>
-        public void StartNight() { if (CanStartNight) SetState(FlowState.Rising); }
+        public void StartNight() { if (!CanStartNight) return; session.Learn(Meta.Ways.HoldMoon); SetState(FlowState.Rising); }
         /// <summary>The cord: out of the barn, to the night's sky.</summary>
         public void OpenSky() { if (CanOpenSky) SetState(FlowState.NightMap); }
         /// <summary>The oak was touched on the night map: the camera goes to it.</summary>
@@ -428,10 +428,15 @@ namespace Piglings.Simulation
         }
 
         /// <summary>After a loss the moon was touched: the same night again.</summary>
-        public void TryAgain() { if (CanTryAgain) Choose(PostRunAction.Retry); }
+        public void TryAgain() { if (!CanTryAgain) return; session.Learn(Meta.Ways.TryAgain); Choose(PostRunAction.Retry); }
 
         /// <summary>After the night the barn was touched: into the next night's barn after a dawn, tonight's after a loss.</summary>
-        public void GoHome() { if (CanGoIn) Choose(Won && NextEarned ? PostRunAction.NextNight : PostRunAction.ToBarn); }
+        public void GoHome()
+        {
+            if (!CanGoIn) return;
+            session.Learn(Meta.Ways.ToBarn);
+            Choose(Won && NextEarned ? PostRunAction.NextNight : PostRunAction.ToBarn);
+        }
 
         /// <summary>A touch while the night's end plays: on to its next step. While the summary is being written: all of it at once.</summary>
         public void Skip()

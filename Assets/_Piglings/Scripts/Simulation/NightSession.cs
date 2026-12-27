@@ -556,6 +556,11 @@ namespace Piglings.Simulation
         /// <summary>The sound says where the music is as a fast Retry begins. Saved with the Retry itself, a moment later.</summary>
         public void KeepMusicAt(int pass, float seconds) => _progression?.SetMusicAt(pass, Mathf.RoundToInt(seconds * 1000f));
 
+        /// <summary>The player has found this way on by himself before (Ways, #181).</summary>
+        public bool Knows(string way) => _progression == null || Ways.Knows(_progression.Profile, way);
+        /// <summary>He just did it: its tag is gone for good. Saves the first time only.</summary>
+        public void Learn(string way) { if (_progression != null && _progression.Learn(way)) Save($"learned: {way}"); }
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;

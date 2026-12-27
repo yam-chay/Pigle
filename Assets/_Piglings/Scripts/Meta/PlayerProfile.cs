@@ -59,6 +59,9 @@ namespace Piglings.Meta
         // Fast Retry only (#182): where the night's music was when the scene was left, so it goes on from there. One-shot, like StartInNight.
         public int MusicPass, MusicMilliseconds;
 
+        // What the player has done himself, so its tag doesn't come any more (#181): ids from Ways. Read it through Ways.Knows.
+        public readonly SortedSet<string> Learned = new SortedSet<string>(StringComparer.Ordinal);
+
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
         public bool StartInNight;
