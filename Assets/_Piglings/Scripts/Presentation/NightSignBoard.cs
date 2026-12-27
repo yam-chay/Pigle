@@ -70,7 +70,7 @@ namespace Piglings.Presentation
         private void OnDestroy() => _art?.Dispose();
 
         // What it shows, and whether it's in the picture at all.
-        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising || flow.State == FlowState.Home
+        private bool Lifted => flow.State == FlowState.NightMap || flow.State == FlowState.Oak || flow.State == FlowState.ChangingNight || flow.State == FlowState.Rising || flow.State == FlowState.Home
                                || flow.State == FlowState.Summary;
 
         private float Shown

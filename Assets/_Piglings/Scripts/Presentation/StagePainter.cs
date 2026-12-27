@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// Draws the stone choice (#159) the way its sketch was drawn: from the back to the front, all of it again every frame, in the stage's
+    /// Draws the stone choice (#159) and the oak (#164) the way its sketch was drawn: from the back to the front, all of it again every frame, in the stage's
     /// pixels (StoneStage: from the top left, y down). A plain class owned by StoneChoiceView. The renderers are kept and used again in the
     /// same order, so a frame makes nothing new. A picture whose Pixels Per Unit is its pixels per stage pixel has its own size here.
     /// </summary>
@@ -16,6 +16,7 @@ namespace Piglings.Presentation
         private readonly Transform _root;
         private readonly Material _material, _words;
         private readonly int _layer;
+        private readonly float _middleX, _floorY;
         private readonly Pool _plain, _sliced, _tiled;
         private readonly List<Word> _texts = new List<Word>();
         private readonly Dictionary<(string, int), float> _widths = new Dictionary<(string, int), float>();
@@ -25,13 +26,17 @@ namespace Piglings.Presentation
         private sealed class Pool { public readonly List<SpriteRenderer> Looks = new List<SpriteRenderer>(); public SpriteDrawMode Mode; public int Used; }
         private sealed class Word { public TextMeshPro Text; public string Says; public int Size; public TextAlignmentOptions Align; }
 
+        /// <summary>What is drawn from now on shows only inside a SpriteMask (the oak's demo). Begin turns it off.</summary>
+        public bool Masked;
         /// <summary>Everything drawn from now on is this much there.</summary>
         public float Alpha = 1f;
 
         /// <param name="material">Unlit: the choice has its own light.</param>
         /// <param name="words">The game font's outline; null = plain letters.</param>
-        public StagePainter(Transform root, Material material, Material words, int sortingLayer)
+        /// <param name="middleX">The stage's point the root stands on; <paramref name="floorY"/> too.</param>
+        public StagePainter(Transform root, Material material, Material words, int sortingLayer, float middleX = StoneStage.MiddleX, float floorY = StoneStage.FloorY)
         {
+            _middleX = middleX; _floorY = floorY;
             _root = root; _material = material; _words = words; _layer = sortingLayer;
             _plain = new Pool { Mode = SpriteDrawMode.Simple }; _sliced = new Pool { Mode = SpriteDrawMode.Sliced }; _tiled = new Pool { Mode = SpriteDrawMode.Tiled };
         }
@@ -40,11 +45,14 @@ namespace Piglings.Presentation
         {
             _plain.Used = _sliced.Used = _tiled.Used = _textCount = 0;
             Alpha = 1f;
+            Masked = false;
             Straight();
         }
 
         /// <summary>What comes next is drawn from this sorting order on (something else, the pig, stands between two layers of the picture).</summary>
         public void StartAt(int order) => _order = order;
+        /// <summary>The next sorting order, for something that isn't drawn here (a pig between two layers).</summary>
+        public int TakeOrder() => _order++;
 
         public void End()
         {
@@ -130,6 +138,8 @@ namespace Piglings.Presentation
             var look = pool.Looks[pool.Used++];
             if (!look.enabled) look.enabled = true;
             if (look.sprite != sprite) look.sprite = sprite;
+            var mask = Masked ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None;
+            if (look.maskInteraction != mask) look.maskInteraction = mask;
             colour.a *= Alpha;
             look.color = colour;
             look.sortingOrder = _order++;
@@ -142,7 +152,7 @@ namespace Piglings.Presentation
         {
             float dx = x - _pivotX, dy = y + _shiftY - _pivotY;
             float at = _pivotX + dx * _cos - dy * _sin, down = _pivotY + dx * _sin + dy * _cos;
-            thing.localPosition = new Vector3(at - StoneStage.MiddleX, StoneStage.FloorY - down, 0f);
+            thing.localPosition = new Vector3(at - _middleX, _floorY - down, 0f);
             thing.localRotation = Quaternion.Euler(0f, 0f, -(radians + _turn) * Mathf.Rad2Deg);
         }
 

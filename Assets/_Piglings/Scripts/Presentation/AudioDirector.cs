@@ -51,6 +51,8 @@ namespace Piglings.Presentation
         [SerializeField] private BarnInteraction barn;
         [SerializeField] private PegThrower pegThrower;
         [SerializeField] private SlicePicker slicePicker;
+        [Tooltip("Optional: the oak's apples (#164). Wired by its own tool.")]
+        [SerializeField] private OakGarden oak;
         [Tooltip("The line's sound: who is climbing, and the roof line they breach at. Without them the line is silent.")]
         [SerializeField] private RobotSpawner spawner;
         [SerializeField] private BarnTopZone roof;
@@ -183,6 +185,7 @@ namespace Piglings.Presentation
             }
             if (barn != null) { if (on) barn.HoverStarted += OnBarnHover; else barn.HoverStarted -= OnBarnHover; }
             if (pegThrower != null) { if (on) pegThrower.Thrown += OnPegThrown; else pegThrower.Thrown -= OnPegThrown; }
+            if (oak != null) { if (on) oak.Beat += OnOak; else oak.Beat -= OnOak; }
             if (slicePicker != null) { if (on) slicePicker.SliceChanged += OnSliceChanged; else slicePicker.SliceChanged -= OnSliceChanged; }
         }
 
@@ -195,6 +198,19 @@ namespace Piglings.Presentation
             else if (_hooks.TryGetValue(typeof(T), out var h)) bus.Unsubscribe((System.Action<T>)h);
         }
 
+        // The oak (#164) speaks with sounds the game has: an apple lands like a peg.
+        private void OnOak(OakBeat beat)
+        {
+            switch (beat)
+            {
+                case OakBeat.Looked: Queue(SoundId.UiClick); break;
+                case OakBeat.Hung: Queue(SoundId.PegThrow); break;
+                case OakBeat.Landed: Queue(SoundId.PegPlaced, level: 1); break;
+                case OakBeat.Planted: Queue(SoundId.PegMerged, level: 2); break;
+                case OakBeat.TakenBack: Queue(SoundId.UiBack); break;
+                case OakBeat.Refused: Queue(SoundId.UiHover); break;
+            }
+        }
         private void OnBarnHover(BarnSpot _) => Queue(SoundId.UiHover);
         private void OnPegThrown(Vector2 _) => Queue(SoundId.PegThrow);
         private void OnSliceChanged(int _) => Queue(SoundId.SlicePlaced);
@@ -336,6 +352,8 @@ namespace Piglings.Presentation
                 if (_lastFlow == FlowState.PostRun) Queue(SoundId.PostRunAppear);
                 // To a corner of the barn (the tower, a picker) and back.
                 else if (from == FlowState.BarnRoom && MoodOf(_lastFlow) == MusicMood.Day) Queue(SoundId.UiOpen);
+                else if (_lastFlow == FlowState.Oak) Queue(SoundId.UiOpen);
+                else if (from == FlowState.Oak) Queue(SoundId.UiBack);
                 else if ((_lastFlow == FlowState.BarnRoom && from != FlowState.Boot) || _lastFlow == FlowState.NewStones) Queue(SoundId.UiBack);
             }
 

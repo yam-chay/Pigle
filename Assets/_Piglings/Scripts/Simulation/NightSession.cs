@@ -198,6 +198,9 @@ namespace Piglings.Simulation
                                  $"({Oak.ApplesEarned} apples). The rest is left out.", this);
         }
 
+        /// <summary>The new apples have come down to the basket (OakGarden): not again.</summary>
+        public void SeeApples() { if (Oak.SeeApples()) Save("new apples in the basket"); }
+
         private void ReadAbilities() => Abilities = OakAbilities.For(campaign.Oak, Oak.Hung);
 
         // Before the night: tonight already plays with it. After it, only the save changes; the next scene reads it.

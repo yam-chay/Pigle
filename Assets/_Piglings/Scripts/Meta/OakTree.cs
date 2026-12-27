@@ -35,6 +35,16 @@ namespace Piglings.Meta
         public int ApplesHung => Plan.PriceOf(Hung);
         public int ApplesFree => ApplesEarned - ApplesHung;
 
+        /// <summary>Won, and not seen coming to the basket yet.</summary>
+        public int ApplesNew => Math.Max(0, ApplesEarned - _profile().SeenApples);
+        /// <summary>The player has seen them all come. True = there were new ones, so there is something to save.</summary>
+        public bool SeeApples()
+        {
+            bool any = ApplesNew > 0;
+            if (any) _profile().SeenApples = ApplesEarned;
+            return any;
+        }
+
         /// <summary>The nights of this campaign with a dawn (each counts once), and the debug panel's gift.</summary>
         public static int EarnedBy(PlayerProfile profile, CampaignPlan campaign)
         {

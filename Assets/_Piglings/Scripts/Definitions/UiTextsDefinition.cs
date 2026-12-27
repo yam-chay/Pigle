@@ -131,6 +131,27 @@ namespace Piglings.Definitions
         [Tooltip("A won night, a peg is the nearest: {peg} {hits}")]
         public string advicePeg = "{peg}: {hits} and you get another. Put it on the wall again.";
 
+        [Header("The oak (#164)")]
+        [Tooltip("Between two flowers that are one choice.")]
+        public string oakOr = "OR";
+        [Tooltip("What to do, under the pig: nothing hangs yet, something can be hung, no apples left.")]
+        public string oakHintHang = "HANG AN APPLE";
+        public string oakHintLook = "TOUCH A FLOWER";
+        public string oakHintPull = "PULL AN APPLE OFF";
+        [Tooltip("An apple is pulled far enough to come off.")]
+        public string oakLetGo = "LET GO";
+        [Tooltip("The same, with what hangs because of it: {count}")]
+        public string oakLetGoMany = "{count} APPLES COME BACK";
+        [Tooltip("Under an ability's demo, the one thing to do. A price of one, then {count}.")]
+        public string oakHang = "HANG IT";
+        public string oakHangMany = "HANG {count} APPLES";
+        public string oakTakeBack = "TAKE IT BACK";
+        [Tooltip("{count}")]
+        public string oakTakeBackMany = "TAKE BACK {count} APPLES";
+        [Tooltip("Not enough apples: one is missing, then {count}.")]
+        public string oakFirstOne = "TAKE BACK 1 APPLE FIRST";
+        public string oakFirstMany = "TAKE BACK {count} APPLES FIRST";
+
         [Header("Post-run ▸ the night")]
         [Tooltip("{night}")]
         public string nightTitle = "NIGHT {night}";

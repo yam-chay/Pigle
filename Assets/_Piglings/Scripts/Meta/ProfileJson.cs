@@ -32,7 +32,8 @@ namespace Piglings.Meta
     /// ("shelf" — #107, the peg types picked for the night — and "seenPegs" are two more; a save without them gets
     /// the default pick, and its unlocked types show as new once.)
     /// ("oak" — #164, the abilities hung, in order — is written once something hangs; the apples are counted from the dawns, so a save without it
-    /// has them all to spend. The one part that is read kindly: a broken list is an empty oak, never a lost save. "debug" may hold "apples".)
+    /// has them all to spend. The one part that is read kindly: a broken list is an empty oak, never a lost save. "debug" may hold "apples".
+    /// "seenApples": how many of them the player has seen come to the basket.)
     /// ("weapon" — #149, the id of the weapon picked — is another; a save without it throws the campaign's own.)
     /// ("pegs", "triggers", "campaign", "tower" (R3; the per-night "towers" before it is ignored), and M10.E's "dropped", "swept", "startInNight" and "records" came later, inside
     /// version 1: an older build reads the file fine and ignores them — but would drop them if it then saved.)
@@ -100,6 +101,7 @@ namespace Piglings.Meta
                 root["lastNights"] = nights;
             }
             if (!string.IsNullOrEmpty(profile.EquippedWeapon)) root["weapon"] = profile.EquippedWeapon;
+            if (profile.SeenApples > 0) root["seenApples"] = profile.SeenApples;
             if (profile.Oak.Count > 0) root["oak"] = new JArray(profile.Oak);
             var note = new JObject();
             if (!string.IsNullOrEmpty(profile.Origin)) note["origin"] = profile.Origin;
@@ -192,6 +194,9 @@ namespace Piglings.Meta
             if (root["oak"] is JArray oak)
                 foreach (var item in oak)
                     if (item.Type == JTokenType.String && ((string)item).Length > 0 && !result.Oak.Contains((string)item)) result.Oak.Add((string)item);
+
+            // Only which apples come down again: read as kindly as the oak.
+            if (root["seenApples"] != null && TryCount(root["seenApples"], out int seenApples)) result.SeenApples = seenApples;
 
             var weaponToken = root["weapon"];
             if (weaponToken != null && weaponToken.Type != JTokenType.String) { problem = "weapon isn't text"; return ProfileReadResult.Corrupt; }

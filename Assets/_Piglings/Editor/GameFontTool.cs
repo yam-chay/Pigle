@@ -96,6 +96,7 @@ namespace Piglings.EditorTools
             Object.DestroyImmediate(fresh);
             foreach (var texts in Assets<UiTextsDefinition>()) AddStrings(all, texts);
             foreach (var peg in Assets<PegDefinition>()) Add(all, peg.DisplayName);
+            foreach (var oak in Assets<OakDefinition>()) foreach (var node in oak.Nodes) { Add(all, node.title); Add(all, node.line); }
             foreach (var robot in Assets<RobotDefinition>()) Add(all, robot.DisplayName);
             foreach (var weapon in Assets<ThrowableDefinition>()) Add(all, weapon.DisplayName);
             foreach (var text in SceneTexts()) Add(all, text.text);
@@ -236,10 +237,11 @@ namespace Piglings.EditorTools
             if (outline != null) RoofWords(outline);
         }
 
-        // "+1 stone" over the roof and the stone choice's words (#159) are made in code, so they ask for the outline by reference.
+        // "+1 stone" over the roof and the stone choice's (#159) and the oak's words (#164) are made in code, so they ask for the outline by reference.
         private static void RoofWords(Material outline)
         {
-            foreach (var view in new MonoBehaviour[] { Object.FindAnyObjectByType<RoofNewsView>(FindObjectsInactive.Include), Object.FindAnyObjectByType<StoneChoiceView>(FindObjectsInactive.Include) })
+            foreach (var view in new MonoBehaviour[] { Object.FindAnyObjectByType<RoofNewsView>(FindObjectsInactive.Include), Object.FindAnyObjectByType<StoneChoiceView>(FindObjectsInactive.Include),
+                     Object.FindAnyObjectByType<OakView>(FindObjectsInactive.Include) })
             {
                 if (view == null) continue;
                 var so = new SerializedObject(view);

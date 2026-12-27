@@ -77,6 +77,13 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/BarnWidth.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/ClimbByFloors.cs" /><!-- the climb by the barn's floors (#167) -->
     <Compile Include="../../Assets/_Piglings/Editor/OakTable.cs" /><!-- the oak's starting tree (#164) -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakStage.cs" /><!-- and its screen: places, springs, apples, demos, the picture -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakShape.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakPlay.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakSheet.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakBrush.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakDemo.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/OakPicture.cs" />
     <Compile Include="../../Assets/_Piglings/Editor/BaselineTable.cs" /><!-- the balance baseline's numbers (#160) -->
     <!-- And the peg drum and the moon (#125): who hangs where, the roll, the shelf's places, the moon's way. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/DrumLayout.cs" />
