@@ -350,6 +350,7 @@ namespace Piglings.Simulation
         {
             GUILayout.Label("<b>THE WOLF</b>  (on the hill, a picture only, not saved)", Rich());
             session.DebugHideWolf = GUILayout.Toggle(session.DebugHideWolf, " Hide him: does the wall keep the eye?");
+            session.DebugHideWalkers = GUILayout.Toggle(session.DebugHideWalkers, " Hide the wolfbots on the path");
             for (int i = 0; i < Moods.Length; i += 3)
             {
                 GUILayout.BeginHorizontal();

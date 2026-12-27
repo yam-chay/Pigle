@@ -58,7 +58,7 @@ namespace Piglings.Presentation
             return Crest + (fromRight > Outline[0] ? Outline[1] : Outline[Outline.Length - 1]) * StretchY;
         }
 
-        /// <summary>The way down, 0 = at the tree, 1 = at the barn's wall. For the groups that will walk it (#170, stage 2).</summary>
+        /// <summary>The way down, 0 = at the tree, 1 = at the barn's wall. His wolfbots walk it (WolfbotWalk).</summary>
         public (float x, float y) Path(float t)
         {
             float u = 1f - t, a = u * u * u, b = 3f * u * u * t, c = 3f * u * t * t, d = t * t * t;

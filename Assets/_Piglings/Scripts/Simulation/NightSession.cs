@@ -863,6 +863,8 @@ namespace Piglings.Simulation
 
         /// <summary>Debug: no wolf on the hill (#170), to see how much he takes the eye from the wall. Gone with the scene.</summary>
         public bool DebugHideWolf { get; set; }
+        /// <summary>Debug: no wolfbots walking down the hill's path (#170). Only the picture: they come up the wall as always. Gone with the scene.</summary>
+        public bool DebugHideWalkers { get; set; }
         /// <summary>Debug: the wolf on the hill plays this mood now. A picture only.</summary>
         public event System.Action<WolfMood> DebugWolfPlays;
         public void DebugPlayWolf(WolfMood mood) => DebugWolfPlays?.Invoke(mood);

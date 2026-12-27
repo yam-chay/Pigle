@@ -103,6 +103,7 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfParts.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfActor.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfMind.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfbotWalk.cs" /><!-- and his wolfbots on the path -->
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/WolfRig.cs" />
   </ItemGroup>
   <ItemGroup>

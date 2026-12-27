@@ -8,7 +8,7 @@ wolf_hill.js draws; this runs it, dresses the game's own wolfbot (wolfbot_rig.ps
 <out>/Assets/_Piglings/Art/WolfHill. Where the wolf's parts lie on their sheet is read out of WolfParts.cs, the game's own table.
 A new drawing (the robotic tree of #164): the same file name, size and foot, and nothing in the game changes.
 """
-import argparse, base64, io, os, re
+import argparse, base64, io, math, os, re
 from PIL import Image
 from playwright.sync_api import sync_playwright
 from psd_tools import PSDImage
@@ -25,11 +25,49 @@ def boxes():
     return dict(zip(names, rows))
 
 
+KINDS = ('basic', 'jumper', 'plungers', 'dish')
+# A joint and how far it swings in a step (radians), from the approved sketch: the tail, the legs, the arms.
+SWING = {'tail': (450, 606, .18), 'leg_L': (378, 618, .14), 'leg_R': (522, 618, .14), 'arm_L': (312, 450, .17), 'arm_R': (588, 450, .17)}
+# The walkers' cell and where the feet stand in it: WolfbotWalk's numbers, in the canvas's units.
+CELL, FEET = (700, 840), 800
+
+
 def bots(gear):
-    """The rig as it hangs: its own rest pose, its lights nearly out. The canvas is 900, the gear hangs where RobotGear puts it."""
+    """The rig as it hangs on the tree: its own rest pose, its lights nearly out."""
+    draw = rig(gear)
+    for kind in KINDS:
+        # 640 × 760 of the canvas; the cable ends at y 128, a little into the antenna or the dish.
+        yield kind, draw(kind, 0, 0.45).crop((130, 90, 770, 850)).resize((192, 228), Image.LANCZOS)
+
+
+def walkers(gear, k=.3):
+    """hill_walkers: a row for each kind, three steps in it. Every row stands on the same line."""
+    draw = rig(gear)
+    w, h = round(CELL[0] * k), round(CELL[1] * k)
+    sheet = Image.new('RGBA', (w * 3, h * len(KINDS)))
+    for row, kind in enumerate(KINDS):
+        feet = draw(kind, 0, 1).getchannel('A').point(lambda v: 255 * (v > 128)).getbbox()[3]
+        for step in range(3):
+            c, top = draw(kind, step - 1, 0.85), feet - FEET
+            box = c.getbbox()
+            assert box[0] > 100 and box[2] < 800 and box[1] > top and box[3] < top + CELL[1], (kind, step, box, top)
+            sheet.paste(c.crop((100, top, 100 + CELL[0], top + CELL[1])).resize((w, h), Image.LANCZOS), (step * w, row * h))
+    return sheet
+
+
+def rig(gear):
+    """Draws a kind on its 900 canvas, the gear where RobotGear puts it. swing: -1, 0 or 1; eyes: how lit."""
     psd = PSDImage.open(os.path.join(ROOT, 'Art/WolfBot/wolfbot_rig.psb'))
     layers = {l.name: l for l in psd.descendants() if not l.is_group()}
     size = psd.size
+
+    def turned(canvas, joint, swing, paint):
+        x, y, far = SWING[joint]
+        i = Image.new('RGBA', canvas.size)
+        paint(i)
+        if swing:
+            i = i.rotate(-math.degrees(swing * far), Image.BICUBIC, center=(x, y))
+        canvas.alpha_composite(i)
 
     def part(canvas, name, alpha=1.0):
         l = layers[name]
@@ -42,23 +80,27 @@ def bots(gear):
         i = Image.open(os.path.join(gear, file + '.png')).convert('RGBA')
         canvas.alpha_composite(i, (round(x - pivot[0] * i.width), round(y - (1 - pivot[1]) * i.height)))
 
-    for kind in ('basic', 'jumper', 'plungers', 'dish'):
+    def legs(c, kind, side, x):
+        if kind != 'jumper':
+            part(c, f'leg_{side}_lower')
+        part(c, f'leg_{side}_upper')
+        if kind == 'jumper':
+            hang(c, 'gear_spring', x, 690, (0.5, 0.8145))
+            hang(c, 'gear_foot', x, 768, (0.5, 0.8077))
+
+    def arms(c, kind, side, x):
+        part(c, f'arm_{side}_lower')
+        part(c, f'arm_{side}_upper')
+        if kind == 'plungers':
+            hang(c, 'gear_plunger', x, 300, (0.5, 0.0549))
+
+    def draw(kind, swing, eyes):
         c = Image.new('RGBA', (900, 900))
-        for n in ('tail_2', 'tail_1'):
-            part(c, n)
+        turned(c, 'tail', swing, lambda i: (part(i, 'tail_2'), part(i, 'tail_1')))
         for side, x in (('L', 357), ('R', 543)):
-            if kind == 'jumper':
-                part(c, f'leg_{side}_upper')
-                hang(c, 'gear_spring', x, 690, (0.5, 0.8145))
-                hang(c, 'gear_foot', x, 768, (0.5, 0.8077))
-            else:
-                part(c, f'leg_{side}_lower')
-                part(c, f'leg_{side}_upper')
+            turned(c, 'leg_' + side, swing, lambda i: legs(i, kind, side, x))
         for side, x in (('L', 248), ('R', 652)):
-            part(c, f'arm_{side}_lower')
-            part(c, f'arm_{side}_upper')
-            if kind == 'plungers':
-                hang(c, 'gear_plunger', x, 300, (0.5, 0.0549))
+            turned(c, 'arm_' + side, swing, lambda i: arms(i, kind, side, x))
         if kind == 'dish':
             hang(c, 'gear_pole', 450, 320, (0.5, 0.0625))
             hang(c, 'gear_dish', 450, 165, (0.5, 0.2414))
@@ -66,15 +108,17 @@ def bots(gear):
             part(c, 'antenna')
         for n in ('ear_B', 'body', 'ear_F'):
             part(c, n)
-        part(c, 'eye_on', 0.45)
-        # 640 × 760 of the canvas; the cable ends at y 128, a little into the antenna or the dish.
-        yield kind, c.crop((130, 90, 770, 850)).resize((192, 228), Image.LANCZOS)
+        part(c, 'eye_on', eyes)
+        return c
+
+    return draw
 
 
 def main():
     a = argparse.ArgumentParser()
     a.add_argument('--gear', required=True)
     a.add_argument('--out', required=True)
+    a.add_argument('--walkers', action='store_true', help='only hill_walkers.png (needs no Chrome)')
     a = a.parse_args()
     out = os.path.join(a.out, 'Assets/_Piglings/Art/WolfHill')
     os.makedirs(out, exist_ok=True)
@@ -83,6 +127,9 @@ def main():
         image.save(os.path.join(out, name + '.png'))
         print(name, image.size, os.path.getsize(os.path.join(out, name + '.png')) // 1024, 'KB')
 
+    save('hill_walkers', walkers(a.gear))
+    if a.walkers:
+        return
     picture = lambda url: Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA')
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')
