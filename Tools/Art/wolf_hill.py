@@ -6,7 +6,7 @@
 
 wolf_hill.js draws; this runs it, dresses the game's own wolfbot (wolfbot_rig.psb) in each kind's gear, and writes PNGs under
 <out>/Assets/_Piglings/Art/WolfHill. Where the wolf's parts lie on their sheet is read out of WolfParts.cs, the game's own table.
-A new drawing (the robotic tree of #164): the same file name, size and foot, and nothing in the game changes.
+A new drawing: the same file name, size and foot, and nothing in the game changes.
 """
 import argparse, base64, io, math, os, re
 from PIL import Image
@@ -25,6 +25,7 @@ def boxes():
     return dict(zip(names, rows))
 
 
+TREE = (('hill_tree', 'tree(1.5)'), ('hill_tree_arm', 'arm(1.5)'), ('hill_tree_gear', 'gear(1.5)'), ('hill_tree_lamp', 'lamp(1.5)'))
 KINDS = ('basic', 'jumper', 'plungers', 'dish', 'pathfinder', 'dodger')   # the rows of hill_walkers, in WolfbotWalk.RowOf's order
 # A joint and how far it swings in a step (radians), from the approved sketch: the tail, the legs, the arms.
 SWING = {'tail': (450, 606, .18), 'leg_L': (378, 618, .14), 'leg_R': (522, 618, .14), 'arm_L': (312, 450, .17), 'arm_R': (588, 450, .17)}
@@ -124,9 +125,10 @@ def rig(gear):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('--gear', required=True)
+    a.add_argument('--gear')
     a.add_argument('--out', required=True)
     a.add_argument('--walkers', action='store_true', help='only the wolfbots: hill_walkers.png and hill_bot_*.png (needs no Chrome)')
+    a.add_argument('--tree', action='store_true', help='only the robotic tree: hill_tree*.png (needs no gear)')
     a = a.parse_args()
     out = os.path.join(a.out, 'Assets/_Piglings/Art/WolfHill')
     os.makedirs(out, exist_ok=True)
@@ -135,9 +137,10 @@ def main():
         image.save(os.path.join(out, name + '.png'))
         print(name, image.size, os.path.getsize(os.path.join(out, name + '.png')) // 1024, 'KB')
 
-    save('hill_walkers', walkers(a.gear))
-    for kind, image in bots(a.gear):
-        save('hill_bot_' + kind, image)
+    if not a.tree:
+        save('hill_walkers', walkers(a.gear))
+        for kind, image in bots(a.gear):
+            save('hill_bot_' + kind, image)
     if a.walkers:
         return
     picture = lambda url: Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA')
@@ -145,10 +148,14 @@ def main():
         b = p.chromium.launch(channel='chrome')
         page = b.new_page()
         page.add_script_tag(path=os.path.join(HERE, 'wolf_hill.js'))
+        if a.tree:
+            for name, call in TREE:
+                save(name, picture(page.evaluate(call)))
+            return
         url, clipped = page.evaluate('([b,k,w,h])=>wolf(b,k,w,h)', [boxes(), 1.5, 1024, 512])
         assert not clipped, f'these parts touch the edge of their box: {clipped}'
         save('wolf_sheet', picture(url))
-        for name, call in (('hill_land', 'hill(1.5)'), ('hill_far', 'far(.8)'), ('hill_cloud', 'cloud(1)'), ('hill_tree', 'tree(1.5)'), ('hill_tree_lamp', 'lamp(1.5)')):
+        for name, call in (('hill_land', 'hill(1.5)'), ('hill_far', 'far(.8)'), ('hill_cloud', 'cloud(1)'), *TREE):
             save(name, picture(page.evaluate(call)))
         b.close()
 

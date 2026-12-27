@@ -53,6 +53,23 @@ static void WolfHillChecks(){
    Check(clear,"moon over the hill: the last hour's star still stands over the hill");
    Check(side,"moon over the hill: right of the barn all the way, also when it is big"); }
 
+ // --- The robotic tree: everyone who hangs is in the picture, clear of the wolf's tail and of each other, under the stars but the last two (the moon goes down behind its head) ---
+ { float right=1e9f,tail=1e9f,star=1e9f; string who=""; var k=HillPlaces.Hooks; int hooks=k.Length/3; const float s=HillPlaces.TreeScale;
+   (float l,float r,float t,float b) Box(int i,float size){ float half=30f*size,y=k[i*3+1]-k[i*3+2]; return (k[i*3]-half,k[i*3]+half,y-6f*size,y-90f*size); }
+   foreach(var (floors,extra) in barns){ var h=Hill(floors,extra); float x=h.X(HillPlaces.TreeFromRight), foot=h.Ground(HillPlaces.TreeFromRight)+8f, w=HillPlaces.For(floors,HillPlaces.WolfFewest,HillPlaces.WolfMost), wx=h.X(HillPlaces.WolfFromRight), wy=h.Ground(HillPlaces.WolfFromRight)+5f;
+     for(int i=0;i<hooks;i++){ var b=Box(i,i==0?0.9f:0.58f); right=MathF.Min(right,1920f-(x+b.r*s)); // the tail at rest: 38 to 167 to his right, up to 153
+       float over=wy-153f*w-(foot-b.b*s), beside=x+b.l*s-(wx+167f*w), gap=MathF.Max(over,beside); if(gap<tail){ tail=gap; who=$"hook {i}, {floors} floors"; } }
+     for(int hours=3;hours<=7;hours++){ var c=StarPlaces.Column(hours); float top=c[1]; var p=NightSkyLayout.OverHill(c[hours*2-6],c[hours*2-5],top,StarPlaces.SetsX,StarPlaces.SetsY,h.X(HillPlaces.MoonFromRight),h.Crest+HillPlaces.MoonUnder);
+       star=MathF.Min(star,foot-HillPlaces.TreeTall*s-p.y); } }
+   bool apart=true; for(int i=0;i<hooks;i++) for(int j=0;j<i;j++){ var a=Box(i,i==0?0.9f:0.58f); var b=Box(j,j==0?0.9f:0.58f); apart&=a.l>=b.r||b.l>=a.r||a.b>=b.t||b.b>=a.t; }
+   Check(right>4f,$"his tree: every wolfbot on it is inside the picture ({right:0} points from the edge at the nearest)");
+   Check(tail>0f,$"his tree: the wolf's tail is over no wolfbot ({tail:0} points: {who})"); Check(apart,"his tree: five kinds, and none hangs over another"); Check(star>0f,$"his tree: every star but the last two is over it ({star:0} points)"); }
+ { bool still=HillTreeMoves.Give(0f)==0f&&HillTreeMoves.Give(5f)==0f, up=HillTreeMoves.Give(0.1f)>5f; float most=0f,jump=0f,last=0f; for(float t=0f;t<2f;t+=1f/60f){ float g=HillTreeMoves.Give(t); most=MathF.Max(most,MathF.Abs(g)); jump=MathF.Max(jump,MathF.Abs(g-last)); last=g; }
+   Check(still&&up&&most<12f&&jump<4f,$"his tree: an arm springs up as one drops ({most:0} degrees), and comes to rest");
+   bool lay=true; foreach(float hx in new[]{84f,-84f}) for(float g=-30f;g<30f;g+=5f){ var (x,y)=HillTreeMoves.Hand(10f,100f,hx,160f,g); var (size,turn,left)=HillTreeMoves.Lay(10f,100f,x,y); double r=turn*Math.PI/180, d=size*HillTreeMoves.ArmLong*(left?-1f:1f);
+     lay&=Math.Abs(10+d*Math.Cos(r)-x)<0.01&&Math.Abs(100+d*Math.Sin(r)-y)<0.01&&(g<=0f||y>160f); }
+   Check(lay,"his tree: an arm's picture ends at its hand, to the right and to the left"); }
+
  // --- The land comes and goes with the camera ---
  { float s=0f; s=HillLayout.Shown(s,false,1f); Check(s==0f,"the land: not there in the barn"); bool even=true; for(int i=0;i<=10;i++){ float n=HillLayout.Shown(s,true,i/10f); even&=MathF.Abs(n-i/10f)<1e-5f; s=n; }
    Check(even&&s==1f,"the land: it comes as the night map's sky goes, the same share"); s=HillLayout.Shown(s,false,0.3f); float t=HillLayout.Shown(s,false,0f);
