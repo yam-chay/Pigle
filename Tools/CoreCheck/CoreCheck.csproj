@@ -109,6 +109,7 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/TipClock.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/TipPlace.cs" />
     <Compile Include="../../Assets/_Piglings/Editor/TipTable.cs" />
+    <Compile Include="../../Assets/_Piglings/Editor/UiFixTable.cs" /><!-- the corrected words (#181) -->
     <!-- And the wolf's hill (#170): where it all stands, how he moves, what he makes of the night. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/HillPlaces.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/WolfMood.cs" />

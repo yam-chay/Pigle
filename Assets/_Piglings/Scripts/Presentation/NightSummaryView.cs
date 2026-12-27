@@ -188,8 +188,9 @@ namespace Piglings.Presentation
                     Text(Numbers.Thousands(cost), 64f, tint, x, 152f, width, TextAlignmentOptions.Midline, at + 0.1f, Way.Pop);
                     if (h.Last >= 0) Text(UiText.Fill(texts.summaryHourLast, ("count", Numbers.Thousands(h.Last))), 34f, cream, x, 197f, width, TextAlignmentOptions.Midline, at + 0.3f, Way.Fade);
                 }
+                // Gold is an hour he got through. The one he lost in isn't (#181).
                 Picture("Star edge", _art.Star, ink, x, SummaryPage.StarY, 64f, 64f, i * 0.05f, Way.Pop);
-                Picture("Star", _art.Star, h.Played ? better : ahead, x, SummaryPage.StarY, 48f, 48f, i * 0.05f, Way.Pop);
+                Picture("Star", _art.Star, s.Won || i + 1 < s.Hour ? better : ahead, x, SummaryPage.StarY, 48f, 48f, i * 0.05f, Way.Pop);
             }
 
             // What the pictures on the strings mean: only the ones there are.

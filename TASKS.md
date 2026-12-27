@@ -263,6 +263,8 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [ ] 🖥 #159 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, choose stone and gravel, play a night with gravel, touch the pig, commit scene, assets, pictures, normal maps and `.meta`, delete the `.meta` of the three removed scripts, capture.
 - [x] ☁ #162 The little wooden tags (tooltips), cloud half (Yam, 2026-12-27: "build them"): `TipClock`, `TipHand`, `TipPlace`, `TipsView`, the four places' `TipSource`s, the TIPS sign in the barn and its place in the save, `TipsTool`, `TipTable`. CoreCheck.
 - [ ] 🖥 #162 local half: copy art round 14, run Test build ▸ Set up open scene, rest the mouse on things in the barn, the stone choice, the sky and the night; the TIPS sign off and on, and after a restart; a phone: hold a finger.
+- [x] ☁ #181 UI fixes 01, cloud half (from Keren's sweep): one unit on the hour ladder, the lost hour's grey star, the corrected words (`UiFixTable`), the tags that say the way on (`WayTags`, `Ways`), DAWN and the NIGHT sign's stars. 19 texts that nothing read are gone. CoreCheck.
+- [ ] 🖥 #181 local half: run Test build ▸ Set up open scene (it logs every text it corrects), then with a new save: the moon, a loss, both ways on, a dawn; commit the scene, `UiTexts.asset`, `Tips.asset` and `.meta`.
 
 ## Art pass 1 + art language (not planned yet)
 Notes to bring in when we plan the first art pass and design the art language (Yam, 2026-12-22):

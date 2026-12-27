@@ -13,7 +13,7 @@ namespace Piglings.EditorTools
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
     /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), makes the oak's assets (#164), runs the
-    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147), oak's screen (#164), tooltip (#162) and audio scene tools, this round's picture fixes and the plain wolfbot (#183), and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
+    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147), oak's screen (#164), tooltip (#162) and audio scene tools, corrects the texts of #181, sets up the picture fixes and the plain wolfbot (#183), and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
     internal static class TestBuildTool
@@ -55,6 +55,7 @@ namespace Piglings.EditorTools
             problems += StoneChoiceTool.SetUp(); // choosing the stones, and gravel's own drawings (#159); after the picker, the rug and the stones' art
             problems += OakScreenTool.SetUp();   // the oak on the night map (#164); after its assets, the loop's parts and the audio
             problems += TipsTool.SetUp();        // the little wooden tags and the TIPS sign (#162); after everything they point at
+            problems += UiFixTool.SetUp();       // round 1 of the text and board fixes (#181); after the board, the sign and the tags are there
             problems += VisualFixesTool.SetUp();     // the big sun, the real wolfbots' heads, mipmaps, atlases (#183); after the tools that give the old pictures
             PlainWolfbotTool.SetUp();    // the wolfbot without skinning (#183): it checks itself, and stays off if a part would move
             UiWordingTool.Apply();       // before the font: the words decide which letters it needs

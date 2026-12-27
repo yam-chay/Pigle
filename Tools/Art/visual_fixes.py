@@ -45,7 +45,7 @@ def fill(c, colour, line=0):
 
 
 # On the kit's 80 px canvas, from the middle: eight rays, a dark ring, a pale disc. Measured from the 80 px picture.
-TIP, FOOT_AT, FOOT_HALF, RING, RING_WIDE = 36.0, 25.0, 10.2, 22.0, 5.0
+TIP, FOOT_AT, FOOT_HALF, RING, RING_WIDE = 36.0, 22.0, 13.0, 22.0, 5.0
 
 
 def sun(c, tip=TIP, at=FOOT_AT, half=FOOT_HALF, ring=RING, wide=RING_WIDE):
