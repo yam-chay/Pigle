@@ -529,6 +529,15 @@ namespace Piglings.Simulation
         public StoneProgression RuleOf(ThrowableDefinition weapon) => new StoneProgression(weapon.Levels, weapon.StartStones, EvolutionsOf(weapon));
         public int HitsOf(ThrowableDefinition weapon) => _progression.Profile.DirectHits(weapon.Id);
 
+        /// <summary>The little wooden tags (#162) are on. Turned by the TIPS sign in the barn, and saved.</summary>
+        public bool TipsOn => _progression != null && !_progression.Profile.TipsOff;
+        public void SetTips(bool on)
+        {
+            if (on == TipsOn) return;
+            _progression.SetTips(on);
+            Save(on ? "tips on" : "tips off");
+        }
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;
@@ -870,7 +879,13 @@ namespace Piglings.Simulation
         // ---------- the F2 debug panel (M11.T2; DebugPanel — developer builds only) ----------
 
         /// <summary>The panel is open: the night's own pointer input (throwing, placing pegs, the tower) stands down.</summary>
-        public bool GameplayInputBlocked { get; set; }
+        public bool PanelOpen { get; set; }
+
+        /// <summary>A finger rests on a thing and its tag is out (#162, TipHand): until it lifts, this touch does nothing else.</summary>
+        public bool TouchIsTips { get; set; }
+
+        /// <summary>The game's own hands ask this one: the panel is open, or the touch belongs to a tag.</summary>
+        public bool GameplayInputBlocked => PanelOpen || TouchIsTips;
 
         /// <summary>Debug: the kind of wolfbot that leads from now on, instead of the night's own (#163). Null = the night's. Gone with the scene.</summary>
         public RobotDefinition DebugLead { get; set; }

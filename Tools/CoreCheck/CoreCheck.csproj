@@ -98,6 +98,10 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/LoopShapes.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/NightRanking.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Presentation/BoardPlace.cs" />
+    <!-- And the little wooden tags (#162): when one comes, where it hangs, its words. -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/TipClock.cs" />
+    <Compile Include="../../Assets/_Piglings/Scripts/Presentation/TipPlace.cs" />
+    <Compile Include="../../Assets/_Piglings/Editor/TipTable.cs" />
     <!-- And the wolf's hill (#170): where it all stands, how he moves, what he makes of the night. -->
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/HillPlaces.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/WolfMood.cs" />

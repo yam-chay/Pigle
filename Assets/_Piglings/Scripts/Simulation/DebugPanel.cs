@@ -86,7 +86,7 @@ namespace Piglings.Simulation
         {
             if (open == _open) return;
             _open = open;
-            if (session != null) session.GameplayInputBlocked = open;
+            if (session != null) session.PanelOpen = open;
             if (open)
             {
                 ReadSave();

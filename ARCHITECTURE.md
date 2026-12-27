@@ -373,6 +373,16 @@ The moon is the night, the barn is home. `FlowSteps` (engine-free, CoreCheck) sa
 - **New stones**: `HourGifts` says when each one lands (`StonePile.Arrival`); until then it is counted but not on the pile.
 - `NightLoopTool` makes and wires all of it (Test build runs it) and switches the old buttons, night label and post-run off. `FlowButtons`, `PostRunButtons`, `NightSignView`, `PostRunView` and its panels are not used any more.
 
+## The little wooden tags (#162)
+A hand rests on a thing for 1.5 s (a finger is held for 0.5 s) and a small wooden tag comes out: its name, one short sentence. Any move or tap hides it at once.
+- **Words and seconds**: `Definitions/Tips.asset` (`TipsDefinition`), one line per thing; `{night}` `{hour}` `{mult}` `{name}` are filled in. Starting words: `Editor/TipTable` (CoreCheck holds them to one glossary: wolfbots, points, the golden line, floor…). A line changed in the asset stays.
+- **When**: `TipClock` (engine-free, CoreCheck), driven by `TipHand` (Simulation): `FlowSteps.TagsMayShow`, never while the camera or the tower moves, and in the night only while `WallSettled` (nothing flies or falls). A mouse press hides it and nothing comes back until the mouse moves, so it never pops between two throws.
+- **A held finger is taken from the game** until it lifts: `NightSession.TouchIsTips`, part of `GameplayInputBlocked` (the F2 panel sets `PanelOpen`). On the wall a finger always aims, the map's moon is held to start the night and slices are dragged at once: no tag there for a finger (`TipSpot.MouseOnly`). In the barn a finger opens a spot as it lifts, not as it lands (`BarnInteraction`).
+- **Where**: `TipPlace` (engine-free, CoreCheck, tried on 43 things on six screens): inside the 16:9 picture, never over its own thing or under the hand; a smaller tag if there is no room. `TipsView` draws it on its own overlay canvas ("Tooltips": no scaler, no raycaster).
+- **What**: a `TipSource` answers "what is under the hand": `BarnTips`, `StoneTips`, `SkyTips`, `NightTips`. **A new screen** (the oak, #164): a class of its own under `TipSource` with `TryTip`, its Tips field set to the scene's `TipsView`; the words from Tips.asset by `Id`, or given in the spot (`Title`, `Line`). For one still thing: `TipArea`, no code.
+- **The switch**: the TIPS sign in the barn (`BarnSpot.Tips`, `TipsSignView`) → `NightSession.SetTips`, saved as `tipsOff`.
+- `TipsTool` (Piglings ▸ UI ▸ Set up the tooltips, and in Test build) makes all of it. Pictures: `Tools/Art/tips.py`.
+
 ## The post-run screen (M10.E, campaign scene; not used since #148)
 
 Over the Night frame, after the sweep has landed (and on a loss, the wolf's time). Screen-space UI laid out once by Yam; the code fills it.

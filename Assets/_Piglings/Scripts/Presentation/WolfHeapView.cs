@@ -83,6 +83,13 @@ namespace Piglings.Presentation
             _sign.localScale = new Vector3(1f, (up + 0.12f * Mathf.Sin(up * Mathf.PI)) * stands, 1f);
         }
 
+        /// <summary>The heap and its sign (world), once it has fallen: for its tag (#162).</summary>
+        public bool TryBounds(out Bounds bounds)
+        {
+            bounds = default;
+            return _root != null && _root.gameObject.activeSelf && _seconds > from + _heap.Count * apart + dropSeconds && BarnBounds.TryOf(_root, out bounds);
+        }
+
         private void Make()
         {
             float centre = session.Tower != null ? session.Tower.CentreX + session.Tower.Width.Grow : 0f;

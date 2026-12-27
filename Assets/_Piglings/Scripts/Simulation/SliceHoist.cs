@@ -129,6 +129,13 @@ namespace Piglings.Simulation
             return -1;
         }
 
+        /// <summary>The middle of a piece that hangs or lies in the crate, and its size (world): for its tag (#162).</summary>
+        public Bounds PlaceOf(int piece)
+        {
+            float size = HoistLayout.PieceSize * _at.Scale;
+            return new Bounds(piece == Crate ? InCrate(out _) : RowAt(piece, out _), new Vector3(BarnWidth.Narrow * size, _height * size, 0f));
+        }
+
         public WallSliceDefinition SliceOf(int piece) => piece == Crate ? _crateSlice : piece >= 0 && piece < _rows.Count ? _rows[piece].Slice : null;
 
         /// <summary>Every frame from the picker: what the pointer is on (PieceAt; -1 = nothing, or something is being dragged) and where it is.</summary>

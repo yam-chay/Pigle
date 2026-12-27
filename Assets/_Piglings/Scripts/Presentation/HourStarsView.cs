@@ -155,6 +155,22 @@ namespace Piglings.Presentation
             return true;
         }
 
+        /// <summary>The hour's star nearest to a point (world), while the line shows. For its tag (#162). False = none within reach.</summary>
+        public bool TryStar(Vector2 point, out Vector2 at, out float radius, out int hour)
+        {
+            at = default; radius = 0f; hour = 0;
+            if (_root == null || !_root.gameObject.activeSelf || InSummary > 0f) return false;
+            float nearest = Units(places.StarRadius) * 1.8f;
+            for (int i = 0; i < _stars.Count; i++)
+            {
+                Vector2 star = _stars[i].transform.position;
+                float away = (star - point).magnitude;
+                if (away > nearest) continue;
+                nearest = away; at = star; hour = i + 1; radius = Units(places.StarRadius);
+            }
+            return hour > 0;
+        }
+
         private void Fit(List<SpriteRenderer> list, int count, string name, Sprite sprite, int order)
         {
             while (list.Count < count) list.Add(Put(name, sprite, order));

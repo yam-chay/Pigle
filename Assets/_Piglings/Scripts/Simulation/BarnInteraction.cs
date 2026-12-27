@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace Piglings.Simulation
 {
     /// <summary>What can be pointed at in the barn room. Append only (MaterialsPileView saves one as a number).</summary>
-    public enum BarnSpot { None, Materials, PegShelf, Stones, Pig, Cord }
+    public enum BarnSpot { None, Materials, PegShelf, Stones, Pig, Cord, Tips }
 
     /// <summary>
     /// The barn room's input (M10.F; every spot since #107): hovering a spot leans the camera toward it, clicking it opens
@@ -32,6 +32,8 @@ namespace Piglings.Simulation
         [SerializeField] private Transform pig;
         [Tooltip("The cord with the small moon (#148 → the sky): every sprite under it counts, so its glow is not under it. Empty = not clickable.")]
         [SerializeField] private Transform cord;
+        [Tooltip("The TIPS sign (#162): every sprite under it counts. Touching it turns the little tags on and off. Empty = not clickable.")]
+        [SerializeField] private Transform tips;
         [Tooltip("The cord is thin: its hit area grows this much on every side (world units), for a finger.")]
         [SerializeField, Min(0f)] private float cordPadding = 0.05f;
         [Tooltip("Grows (or shrinks, if negative) the hit area beyond the sprite's bounds, in world units.")]
@@ -44,8 +46,9 @@ namespace Piglings.Simulation
         [SerializeField, Range(0f, 0.3f)] private float zoomIn = 0.05f;
 
         // The spots' bounds, read when the barn room is entered (the rug's stones exist by then) — not every frame.
-        private Bounds _pegShelf, _stones, _pig, _cord;
-        private bool _hasPegShelf, _hasStones, _hasPig, _hasCord, _measured;
+        private Bounds _pegShelf, _stones, _pig, _cord, _tips;
+        private bool _hasPegShelf, _hasStones, _hasPig, _hasCord, _hasTips, _measured;
+        private BarnSpot _fingerOn;      // where a finger came down: it opens as it lifts, so it can also rest there for a tag (#162)
 
         public BarnSpot Hovered { get; private set; }
         /// <summary>The player is in the barn room, so its things can be pointed at (their idle glow means "click me").</summary>
@@ -72,7 +75,10 @@ namespace Piglings.Simulation
                 if (Hovered != BarnSpot.None) HoverStarted?.Invoke(Hovered);
                 Lean(Hovered);
             }
-            if (Hovered != BarnSpot.None && pointer.press.wasPressedThisFrame)
+            bool finger = pointer is Touchscreen;
+            if (finger && pointer.press.wasPressedThisFrame) _fingerOn = Hovered;
+            bool chosen = Hovered != BarnSpot.None && (finger ? pointer.press.wasReleasedThisFrame && _fingerOn == Hovered : pointer.press.wasPressedThisFrame);
+            if (chosen)
             {
                 var spot = Hovered;
                 Hovered = BarnSpot.None;
@@ -89,6 +95,7 @@ namespace Piglings.Simulation
             _hasStones = BarnBounds.TryOf(stones, out _stones);
             _hasPig = BarnBounds.TryOf(pig, out _pig);
             _hasCord = BarnBounds.TryOf(cord, out _cord);
+            _hasTips = BarnBounds.TryOf(tips, out _tips);
         }
 
         private bool CanPoint => flow != null && flow.State == FlowState.BarnRoom && !flow.CameraMoving && !flow.GameplayInputBlocked
@@ -100,6 +107,7 @@ namespace Piglings.Simulation
             pointer = Pointer.current;
             if (!CanPoint || OverUi) return BarnSpot.None;
             Vector2 world = cam.ScreenToWorldPoint(pointer.position.ReadValue());
+            if (_hasTips && BarnBounds.Contains(_tips, world, hitPadding)) return BarnSpot.Tips;
             if (_hasCord && flow.HasSpot(BarnSpot.Cord) && BarnBounds.Contains(_cord, world, cordPadding)) return BarnSpot.Cord;
             // The pig sits in front of everything, so it wins an overlap.
             if (_hasPig && flow.HasSpot(BarnSpot.Pig) && BarnBounds.Contains(_pig, world, hitPadding)) return BarnSpot.Pig;
@@ -122,6 +130,7 @@ namespace Piglings.Simulation
                 case BarnSpot.Stones: bounds = _stones; return _hasStones;
                 case BarnSpot.Pig: bounds = _pig; return _hasPig;
                 case BarnSpot.Cord: bounds = _cord; return _hasCord;
+                case BarnSpot.Tips: bounds = _tips; return _hasTips;
                 default: bounds = default; return false;
             }
         }

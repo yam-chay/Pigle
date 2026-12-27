@@ -47,6 +47,20 @@ namespace Piglings.Presentation
             }
         }
 
+        /// <summary>All of him, as he stands now (world). False = he isn't there.</summary>
+        public bool TryBounds(out Bounds bounds)
+        {
+            bounds = default;
+            if (!_go.activeInHierarchy) return false;
+            bool any = false;
+            foreach (var look in _looks)
+            {
+                if (!look.enabled) continue;
+                if (any) bounds.Encapsulate(look.bounds); else { bounds = look.bounds; any = true; }
+            }
+            return any;
+        }
+
         public void Show(bool on) { if (_go.activeSelf != on) _go.SetActive(on); }
 
         /// <param name="feet">In the world.</param>
