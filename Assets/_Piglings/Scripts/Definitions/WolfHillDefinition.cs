@@ -117,6 +117,10 @@ namespace Piglings.Definitions
         [SerializeField] private Color eyeLit = new Color(1f, 0.42f, 0.30f);
         [Tooltip("Their light on the wolfbot that leads tonight; its strength is the A.")]
         [SerializeField] private Color leadLight = new Color(1f, 0.36f, 0.24f, 0.44f);
+        [Tooltip("How red the lead itself gets in that light (0 = its own colours).")]
+        [SerializeField, Range(0f, 1f)] private float leadRed = 0.375f;
+        [Tooltip("Behind those that hang inside the tower, so they read against its struts.")]
+        [SerializeField] private Color insideLight = new Color(0.62f, 0.68f, 0.90f, 0.55f);
         [Tooltip("Seconds the lamps stay lit after he presses, and red after a wolfbot is over the golden line.")]
         [SerializeField, Min(0.1f)] private float lampSeconds = 1.6f;
         [Tooltip("The night's sky over the game's pattern: its top, its bottom, how much.")]
@@ -173,6 +177,8 @@ namespace Piglings.Definitions
         public Color EyeRest => eyeRest;
         public Color EyeLit => eyeLit;
         public Color LeadLight => leadLight;
+        public float LeadRed => leadRed;
+        public Color InsideLight => insideLight;
         public float LampSeconds => lampSeconds;
         public Color SkyTop => skyTop;
         public Color SkyBottom => skyBottom;

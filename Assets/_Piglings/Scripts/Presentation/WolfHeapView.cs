@@ -15,7 +15,7 @@ namespace Piglings.Presentation
     {
         [SerializeField] private NightSession session;
         [SerializeField] private NightFlow flow;
-        [SerializeField] private Sprite wolfSprite;     // icon_wolf
+        [SerializeField] private Sprite wolfSprite;     // head_down
         [Tooltip("Sprite-Unlit-Default. Empty = the default.")]
         [SerializeField] private Material material;
 

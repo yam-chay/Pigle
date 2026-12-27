@@ -55,6 +55,10 @@ namespace Piglings.Definitions
             new QualityBand { minQuality = 1f,    colour = Color.white, look = QualityLook.Rainbow },               // a big chain, or more
         };
 
+        [Header("The wall")]
+        [Tooltip("Over the plain holds and the Plain pegs. White = as they are drawn. Piglings ▸ Visuals ▸ Darker plain pegs is a step to try.")]
+        [SerializeField] private Color plainPegTint = Color.white;
+
         [Header("Hours and gold")]
         [Tooltip("The night's hour colours, hour 1 first. Spread over each night's hours with the Gold as the last stop (dawn): " +
                  "hour 1 = the first colour, the hours between blend along the list (8 stops = 7 hours + dawn, one each). " +
@@ -131,6 +135,7 @@ namespace Piglings.Definitions
         public float RainbowSpeed => rainbowSpeed;
         public float RainbowSpread => rainbowSpread;
         public Color Gold => gold;
+        public Color PlainPegTint => plainPegTint;
         public float BigChainShare => bigChainShare;
         public float BigChainHourWeight => bigChainHourWeight;
         public float BigChainLongHour => bigChainLongHour;

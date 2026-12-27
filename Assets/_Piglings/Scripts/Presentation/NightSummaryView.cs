@@ -26,7 +26,7 @@ namespace Piglings.Presentation
         [Tooltip("The plank under the barn and the sentence on it.")]
         [SerializeField] private RectTransform plank;
         [SerializeField] private TMP_Text plankText;
-        [SerializeField] private Sprite wolfSprite;     // icon_wolf
+        [SerializeField] private Sprite wolfSprite;     // head_basic
 
         [Header("Colours")]
         [SerializeField] private Color cream = new Color(0.953f, 0.925f, 0.875f);

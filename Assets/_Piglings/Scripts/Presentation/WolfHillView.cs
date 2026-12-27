@@ -176,6 +176,9 @@ namespace Piglings.Presentation
             return true;
         }
 
+        /// <summary>The top of his tree, down the picture (points). Read it after MoonFoot said there is a hill.</summary>
+        public float TreeTop => TreeFoot.y - HillPlaces.TreeTall * definition.TreeScale;
+
         // Tonight's picture. Read again every frame: the barn can change in the day phase, and the numbers can be tuned in Play mode.
         private bool Aim()
         {
@@ -330,7 +333,7 @@ namespace Piglings.Presentation
             _root = new GameObject("Hill").transform;
             _root.SetParent(transform, worldPositionStays: false);
             Color bottom = definition.SkyBottom, top = definition.SkyTop;
-            _sky = Piece("Sky", _art.MakeColour(64, (x, y) => Color.Lerp(bottom, top, (y + 1f) / 2f)), SkyOrder, 0f);
+            _sky = Piece("Sky", _art.MakeColour(64, (x, y) => Color.Lerp(bottom, top, (y + 1f) / 2f)), SkyOrder, 0.2f);      // the night map's ground has this order too: that one is nearer, so it always wins (#183)
             for (int i = 0; i < _clouds.Length; i++) _clouds[i] = Piece("Cloud", definition.Cloud, LandOrder, 0.1f);
             _far = Piece("Far land", definition.FarLand, LandOrder, 0f);      // the nearer to the camera, in front of the clouds
             _dawn = Piece("Dawn", definition.Glow, GlowOrder, 0f);

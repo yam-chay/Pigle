@@ -114,9 +114,9 @@ namespace Piglings.Presentation
                     }
                     break;
                 case DishTrick dish:
-                    // In the antenna's place and on its bone, behind the ears. The dish turns about the end of the pole.
+                    // In the antenna's place and on its bone, behind the ears. The dish turns a little under the end of the pole.
                     Hang("Dish pole", dish.pole, "antenna", 450f, 320f, false);
-                    _dish = Hang("Dish", dish.dish, "antenna", 450f, 165f, false);
+                    _dish = Hang("Dish", dish.dish, "antenna", 450f, 190f, false);
                     if (_dish != null)
                     {
                         _dish.position += new Vector3(0f, 0f, -0.005f);   // over its pole
@@ -204,7 +204,7 @@ namespace Piglings.Presentation
         }
 
         /// <summary>The spring's length in its picture (canvas pixels), as it climbs.</summary>
-        private const float SpringPixels = 78f;
+        private const float SpringPixels = 105f;
 
         /// <summary>Each frame, after the Animator and after RobotView has set the parts' fades.</summary>
         public void Update(float seconds)

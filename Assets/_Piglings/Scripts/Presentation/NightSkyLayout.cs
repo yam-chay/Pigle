@@ -38,6 +38,16 @@ namespace Piglings.Presentation
             return (x + (footX - setX) * v * v, topY + (footY - topY) * v);
         }
 
+        /// <summary>
+        /// How much of the column's height its stars use when a tree stands under it (#183): 1 = all of it. Less = the last star would stand lower
+        /// than <paramref name="limitY"/>, so they all close up evenly and that one stands there. Multiply a star's way from the top with it, before OverHill.
+        /// </summary>
+        public static float AboveTree(float topY, float lastY, float limitY) =>
+            lastY <= limitY || lastY - topY < 1f ? 1f : Math.Max(0.2f, (limitY - topY) / (lastY - topY));
+
+        /// <summary>How much of the line shows this far down: it ends over the tree's top, and the moon goes on behind the tree without it.</summary>
+        public static float LineAt(float y, float treeTopY, float fades) => Math.Max(0f, Math.Min(1f, (treeTopY - y) / Math.Max(1f, fades)));
+
         /// <summary>A picture point in the world, in this frame.</summary>
         public static (float x, float y) World(float x, float y, CameraPose frame, float homeX, float aspect) =>
             (homeX + frame.X + (x / 1920f - 0.5f) * 2f * frame.Size * aspect, frame.Y + frame.Size - y / 1080f * 2f * frame.Size);
