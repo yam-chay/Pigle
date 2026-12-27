@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b19a70545a6d654ba3791c5c76b780c, type: 3}
+  m_Name: Robot_Dodger
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.RobotDefinition
+  id: wolfbot_dodger
+  displayName: dodgers
+  scoreValue: 10
+  climbSpeed: 0.5
+  breakDuration: 0.35
+  breakClip: {fileID: 7400000, guid: fa38233304adcf7459423e144a66a8a6, type: 2}
+  knockShare: 0.5
+  knockTangentRatio: 0.35
+  knockMinSpeed: 1
+  knockKneeSpeed: 3
+  knockCeilingSpeed: 8
+  knockSpinShare: 0.7
+  knockMaxSpin: 1080
+  randomSpinOnFall: 1
+  knockRandomSpinShare: 0.25
+  ballRadius: 0.174
+  ballMass: 1
+  ballMaterial: {fileID: 6200000, guid: 0480178cfe783694d99eff3656d98f5d, type: 2}
+  maxFallSeconds: 10
+  stuckSpeed: 0.1
+  stuckSeconds: 1.5
+  breachSeconds: 1.2
+  trick:
+    rid: 7878358704828449047
+  angerStartDistance: 2.4
+  angerFullDistance: 0.4
+  angerSeconds: 0.5
+  references:
+    version: 2
+    RefIds:
+    - rid: 7878358704828449047
+      type: {class: DodgerTrick, ns: Piglings.Definitions, asm: Piglings.Definitions}
+      data:
+        hop: 0.52
+        hopSeconds: 0.18
+        offBalanceSeconds: 1
+        offBalanceTarget: 1.5
+        seesSeconds: 0.32
+        near: 0.38
+        band: {fileID: 21300000, guid: 618300807e631f64eb8cdffbbf7367e4, type: 3}
+        tails: {fileID: 21300000, guid: a2a17d8ee10212e47ae05680527146a5, type: 3}
+        arrow: {fileID: 21300000, guid: dc0fbad9b4351164d8ab49f400689b0b, type: 3}
+        star: {fileID: 21300000, guid: 05393a264108bdc4fb2c57b87f50aec8, type: 3}
+        lean: 14
+        hopLean: 32
+        sway: 24

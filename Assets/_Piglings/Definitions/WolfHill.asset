@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c650267bb7dbab04a80379787e52ef2d, type: 3}
+  m_Name: WolfHill
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.WolfHillDefinition
+  wolfSheet: {fileID: 2800000, guid: 69ed5f4624c3de94c9760a19199c93e6, type: 3}
+  hill: {fileID: 21300000, guid: 97fad5f6819b2d0488da26293674cfab, type: 3}
+  farLand: {fileID: 21300000, guid: d691f0ffbcb0f2f4c80be252488c2dae, type: 3}
+  cloud: {fileID: 21300000, guid: a164f5bccf55e904d85bce2390566d89, type: 3}
+  tree: {fileID: 21300000, guid: a827c02936c7423479b5e2092ef81fac, type: 3}
+  lamp: {fileID: 21300000, guid: 992fb8c1c626638418e43d9851b3c052, type: 3}
+  glow: {fileID: 249708722312675996, guid: f19d31579f672714a801b731ba34c5fd, type: 3}
+  wolfbots:
+  - kind: wolfbot_basic
+    sprite: {fileID: 21300000, guid: 35e2c5b6acbdf7946805dc2a6fb32d0e, type: 3}
+  - kind: wolfbot_jumper
+    sprite: {fileID: 21300000, guid: 44f2608a3bb2f7848a5674a5d7b2f259, type: 3}
+  - kind: wolfbot_plungers
+    sprite: {fileID: 21300000, guid: 4d09a7c59aa01664e981efe263202f06, type: 3}
+  - kind: wolfbot_dish
+    sprite: {fileID: 21300000, guid: 9ee395fa2a9094f42a82e8369b8a0bdc, type: 3}
+  - kind: wolfbot_pathfinder
+    sprite: {fileID: 21300000, guid: d838761ab15de4748a0ad6907da02970, type: 3}
+  - kind: wolfbot_dodger
+    sprite: {fileID: 21300000, guid: a74ba4203dbc15d4d86ffcaa192561f1, type: 3}
+  crest: {x: 768, y: 859}
+  wolfScale: {x: 0.864, y: 0.7}
+  horizon: {x: 924, y: 986}
+  wolfFromRight: 306
+  treeFromRight: 122
+  treeScale: 0.95
+  moonFromRight: 222
+  moonUnder: -6
+  moonGrows: 1.6
+  lamps:
+  - {x: -84, y: 190}
+  - {x: -16, y: 250}
+  - {x: 92, y: 218}
+  hooks:
+  - {x: 48, y: 156, z: 6}
+  - {x: 94, y: 156, z: 10}
+  - {x: -40, y: 134, z: 6}
+  - {x: -78, y: 134, z: 22}
+  - {x: 96, y: 156, z: 72}
+  leadSize: 0.9
+  guestSize: 0.58
+  walkerSheet: {fileID: 2800000, guid: 66916eae2e86c254a864b15f749de569, type: 3}
+  walkSeconds: 6
+  dropGap: 0.44
+  mostInBatch: 8
+  sizeAtTree: 0.42
+  wolfAtRest: {r: 0.63, g: 0.6, b: 0.76, a: 1}
+  treeAtRest: {r: 0.68, g: 0.66, b: 0.81, a: 1}
+  lampOff: {r: 0.25, g: 0.44, b: 0.47, a: 1}
+  lampSent: {r: 0.5, g: 0.94, b: 0.89, a: 1}
+  lampLine: {r: 1, g: 0.42, b: 0.33, a: 1}
+  lampSeconds: 1.6
+  skyTop: {r: 0.114, g: 0.094, b: 0.188, a: 1}
+  skyBottom: {r: 0.235, g: 0.196, b: 0.376, a: 1}
+  skyStrength: 0.58
+  dawnLight: {r: 1, g: 0.77, b: 0.51, a: 0.22}
+  pressEvery: 10
+  winceAt: 3
+  worryAt: 5
+  rageAt: 7
+  rageGap: 12
+  gleeGap: 6
