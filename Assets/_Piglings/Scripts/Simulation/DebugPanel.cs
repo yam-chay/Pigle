@@ -15,6 +15,7 @@ namespace Piglings.Simulation
     ///  - SAVE: stones (and so the stone's level, reverting too), copies per peg type, nights won (unlocks follow), the night
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
     ///    save like any other load. Reset save starts over.
+    ///  - THE OAK: hang and take back each ability, 15 apples, everything back (#164). Saved. In the middle of a night it starts the night over.
     ///  - WOLFBOTS: which kind leads tonight (#163). From the next one that comes in, until the scene loads again. Not saved.
     ///  - WAVES / SPEED: groups or one by one tonight, and how fast they climb (#167). Live, also for those already on the wall (the speed).
     ///    Not saved: "Print to the log" writes the values with where they belong.
@@ -153,12 +154,20 @@ namespace Piglings.Simulation
             if (!_open || session == null) return;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _window = GUILayout.Window(WindowId, _window, DrawWindow, $"Debug ({toggleKey})");
+            if (_oakClick == null) return;
+            var click = _oakClick;
+            _oakClick = null;
+            // In a night it loads the scene again: closed first, so the time scale is back.
+            if (!session.Oak.CanChange) SetOpen(false);
+            click();
         }
 
         private void DrawWindow(int id)
         {
             _scroll = GUILayout.BeginScrollView(_scroll);
             DrawSave();
+            GUILayout.Space(8f);
+            DrawOak();
             GUILayout.Space(8f);
             DrawWolfbots();
             GUILayout.Space(8f);
@@ -231,15 +240,55 @@ namespace Piglings.Simulation
             SetOpen(false);
             session.DebugEditSave(profile =>
             {
-                // The balance log's label: an edited save is no longer the normal flow (a scenario keeps its name).
-                profile.Origin = string.IsNullOrEmpty(profile.Origin) ? "debug edit"
-                    : profile.Origin.EndsWith(" (edited)") ? profile.Origin : profile.Origin + " (edited)";
+                profile.Origin = ProfileEdits.EditedOrigin(profile.Origin);
                 if (rule != null) ProfileEdits.SetStones(profile, weapon, rule, stones);
                 ProfileEdits.SetNightsWon(profile, plan, nightsWon);
                 ProfileEdits.SetCurrentNight(profile, plan, night - 1);
                 foreach (var entry in copies) ProfileEdits.SetPegCopies(profile, entry.Key.Id, NightSession.ProgressionFor(entry.Key), entry.Value);
             }, startInNight, $"panel — {stones} stones, {nightsWon} nights won, night {night}");
         }
+
+        // What a click asked for: done after the whole panel is drawn, because it changes what the panel shows (IMGUI breaks when that happens halfway).
+        private System.Action _oakClick;
+
+        private void DrawOak()
+        {
+            var oak = session.Oak;
+            GUILayout.Label("<b>THE OAK</b>  (saved)", Rich());
+            if (oak == null || oak.Plan.Nodes.Count == 0) { GUILayout.Label("No oak. Run Piglings ▸ Oak ▸ Set up the oak."); return; }
+            int earned = oak.ApplesEarned, gift = session.Profile.GiftApples;
+            var hung = oak.Hung;
+            GUILayout.Label($"Apples: {oak.ApplesFree} free of {earned}{(gift > 0 ? $" ({gift} a gift)" : "")}");
+            GUILayout.Label(oak.CanChange ? "   → plays from the next night that begins" : "   → a click starts this night over with it");
+            GUILayout.BeginHorizontal();
+            // Fifteen in all: a gift of what is missing.
+            if (GUILayout.Button("15 apples")) Later(() => session.DebugOak(null, Mathf.Max(gift, gift + 15 - earned), "15 apples"));
+            if (GUILayout.Button("No gift")) Later(() => session.DebugOak(null, 0, "no gift apples"));
+            if (GUILayout.Button("Take all back")) Later(() => session.DebugOak(new List<string>(), gift, "the oak is empty"));
+            GUILayout.EndHorizontal();
+            foreach (var node in oak.Plan.Nodes)
+            {
+                var state = oak.Plan.StateOf(node.Id, hung);
+                var refusal = oak.Plan.CanHang(node.Id, hung, earned);
+                var back = oak.Plan.ComingBack(node.Id, hung);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(new GUIContent($"{(state == OakState.Hung ? "● " : "")}{node.Name} {node.Price}", node.Line), GUILayout.Width(150f));
+                string says = state == OakState.Hung ? (back.Count > 1 ? $"Take back ({back.Count})" : "Take back")
+                            : refusal == OakRefusal.None ? "Hang"
+                            : refusal == OakRefusal.NotEnoughApples ? "no apples" : refusal == OakRefusal.OtherHangs ? "the other one hangs" : "not yet";
+                GUI.enabled = state == OakState.Hung || refusal == OakRefusal.None;
+                if (GUILayout.Button(says))
+                {
+                    var next = new List<string>(hung);
+                    if (state == OakState.Hung) next.RemoveAll(back.Contains); else next.Add(node.Id);
+                    Later(() => session.DebugOak(next, gift, $"oak, {node.Id}"));
+                }
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        private void Later(System.Action click) => _oakClick = click;
 
         private void DrawWolfbots()
         {

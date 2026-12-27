@@ -13,6 +13,47 @@ namespace Piglings.Events
         public ThrowReleased(ChainId chain, GameId throwable, string weapon) { Chain = chain; Throwable = throwable; Weapon = weapon; }
     }
 
+    /// <summary>
+    /// The pig released a throw that starts no chain (the oak's ONE MORE, #164): it goes into one that is still falling. A stone off the pile and
+    /// a throw like any other. Depth: how deep the wolfbots it hits itself are, the deepest the chain had reached.
+    /// </summary>
+    public readonly struct StoneJoinedChain
+    {
+        public readonly ChainId Chain; public readonly GameId Throwable; public readonly string Weapon; public readonly int Depth;
+        public StoneJoinedChain(ChainId chain, GameId throwable, string weapon, int depth) { Chain = chain; Throwable = throwable; Weapon = weapon; Depth = depth; }
+    }
+
+    /// <summary>
+    /// A stone hit a wolfbot in the middle of its theft and he fell off the roof (the oak's STOP THIEF, #164). Published by the wolfbot right after
+    /// his RobotLostGrip. The Rules give the stone back if he took one (StonesChanged, Returned).
+    /// </summary>
+    public readonly struct ThiefCaught
+    {
+        public readonly GameId Robot; public readonly ChainId Chain;
+        public ThiefCaught(GameId robot, ChainId chain) { Robot = robot; Chain = chain; }
+    }
+
+    /// <summary>
+    /// A wolfbot knocked off past the golden line takes others with him (the oak's LANDSLIDE, #164). The Rules decide that it happens, once a
+    /// chain; the spawner, which knows where they are, knocks off the nearest Count climbers within Reach of X / Y. Depth: his own, theirs is one more.
+    /// </summary>
+    public readonly struct LandslideStarted
+    {
+        public readonly ChainId Chain; public readonly GameId Robot; public readonly int Depth; public readonly float X; public readonly float Y;
+        public readonly int Count; public readonly float Reach;
+        public LandslideStarted(ChainId chain, GameId robot, int depth, float x, float y, int count, float reach)
+        {
+            Chain = chain; Robot = robot; Depth = depth; X = x; Y = y; Count = count; Reach = reach;
+        }
+    }
+
+    /// <summary>The chain grew long enough and every used peg works again (the oak's SECOND WIND, #164). A recharged bomb also has its PegRecharged.</summary>
+    public readonly struct PegsReadyAgain
+    {
+        public readonly ChainId Chain;
+        public PegsReadyAgain(ChainId chain) { Chain = chain; }
+    }
+
     /// <summary>A robot joined the wall. RobotType = its definition id (RobotDefinition.Id), for per-type stats.</summary>
     public readonly struct RobotSpawned
     {
@@ -233,8 +274,8 @@ namespace Piglings.Events
     // the slot of Caught (a breach on an empty pile), which it replaced. Dawn: the last threshold was reached.
     public enum NightEndReason { OutOfStones, Dawn }
 
-    // Added: a refill (each hour reached, or AddStones).
-    public enum StoneChange { Thrown, Stolen, Added }
+    // Added: a refill (each hour reached, or AddStones). Returned: the thief (Robot) was hit and his stone comes back (#164).
+    public enum StoneChange { Thrown, Stolen, Added, Returned }
 
     /// <summary>
     /// The stone count changed (NightReferee, the one owner of the count). Count is the new total; Delta is

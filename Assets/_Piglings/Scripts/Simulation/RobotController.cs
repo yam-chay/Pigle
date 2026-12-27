@@ -69,7 +69,10 @@ namespace Piglings.Simulation
         public RobotDefinition Definition => _def;
 
         /// <summary>The breach sequence's length (RobotDefinition). StonePile times the stolen stone's hop from it.</summary>
-        public float BreachSeconds => _def != null ? _def.BreachSeconds : 0f;
+        public float BreachSeconds => _def == null ? 0f : _session != null && _session.Abilities.CatchesThieves ? _def.BreachSeconds * _session.Abilities.ThiefTimes : _def.BreachSeconds;
+
+        /// <summary>He is stealing on the roof and a stone can still knock him off (the oak's STOP THIEF, #164). Never without it.</summary>
+        public bool CanBeCaught => State == RobotState.Breaching && _session.Abilities.CatchesThieves && !_session.State.Ended;
 
         /// <summary>
         /// True when this ball was knocked loose by a hit and went straight to Falling with no hold (#83 round 2, Yam's
@@ -201,6 +204,24 @@ namespace Piglings.Simulation
             SetState(RobotState.Falling);
         }
 
+        /// <summary>
+        /// A stone hit him in the middle of his theft (#164): he falls like any other, in the stone's chain. The breach was counted already; the
+        /// Rules give the stone back (ThiefCaught). No line bonus and no landslide: those are for one who hasn't reached the roof.
+        /// </summary>
+        public void Catch(ChainId chain, Attribution cause, in RobotImpact impact)
+        {
+            if (!CanBeCaught) return;
+            Chain = chain;
+            Depth = cause.Depth;
+            _knock = KnockFor(impact);
+            BreaksInFlight = true;
+            if (_breachZone != null) _breachZone.Release(Id);
+            _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
+            _session.Bus.Publish(new ThiefCaught(Id, chain));
+            _session.Bus.Publish(new RobotKnocked(Id, chain, _knock.ImpactSpeed, _knock.Speed, impact.Point.x, impact.Point.y, false));
+            SetState(RobotState.Falling);
+        }
+
         /// <summary>It touched the warning line (DangerZone). <paramref name="toRoof"/>: the climb left from here to the roof.</summary>
         public void TouchLine(float toRoof)
         {
@@ -328,7 +349,8 @@ namespace Piglings.Simulation
                 case RobotState.Breaching:
                     // Collider off: it can't be hit, can't hit anything and touches no zone, so it can never start
                     // or join a chain. Kinematic: FixedUpdate moves it along the breach path (BreachTiming).
-                    ballCollider.enabled = false;
+                    // Except with the oak's STOP THIEF: then he stays a target, on the climbers' layer, until he jumps off.
+                    ballCollider.enabled = CanBeCaught;
                     body.bodyType = RigidbodyType2D.Kinematic;
                     body.linearVelocity = Vector2.zero;
                     _breachElapsed = 0f;
@@ -404,6 +426,7 @@ namespace Piglings.Simulation
                 if (_group != null) _group.Step();
                 float share = _group != null ? _group.ClimbShare : Jump != null ? Jump.Step(Time.fixedDeltaTime) : 1f;
                 float climb = _climbSpeed * _session.ClimbSpeedMultiplier;
+                if (PastLine) climb *= _session.Abilities.GreaseShare;   // the oak's GREASE (#164); 1 without it
                 if (Dodge != null)
                 {
                     // Hopping and off balance it doesn't climb.
@@ -457,7 +480,7 @@ namespace Piglings.Simulation
         private void StepBreach()
         {
             _breachElapsed += Time.fixedDeltaTime;
-            float phase = BreachTiming.Phase(_breachElapsed, _def.BreachSeconds);
+            float phase = BreachTiming.Phase(_breachElapsed, BreachSeconds);
 
             var pos = Vector2.Lerp(_breachFrom, _perch, BreachTiming.ClimbProgress(phase));
             BreachTiming.JumpOffset(BreachTiming.JumpProgress(phase), _jumpAway, _def.BallRadius, out float dx, out float dy);

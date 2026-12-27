@@ -16,6 +16,7 @@ namespace Piglings.Simulation
         public string NightId = "";
         public float ClimbMult = 1f;    // the Balance Knobs in force
         public float SpawnMult = 1f;
+        public string Oak = "none";     // the abilities hung that night (#164): "goggles+wind"
     }
 
     /// <summary>The night's end, for its summary row.</summary>
@@ -25,6 +26,7 @@ namespace Piglings.Simulation
         public float Seconds;
         public int Score, Banked, Throws, Stolen, HoursReached, Sweep;
         public float AverageWall;
+        public string Falls = "", Swept = "";   // by kind, "wolfbot_basic:34 wolfbot_jumper:12": knocked off in play, and by the night's end
     }
 
     /// <summary>
@@ -36,13 +38,13 @@ namespace Piglings.Simulation
     {
         public static readonly string[] Columns =
         {
-            "when", "run", "scenario", "profile", "night", "night_id", "climb_mult", "spawn_mult", "row",
+            "when", "run", "scenario", "profile", "night", "night_id", "climb_mult", "spawn_mult", "oak", "row",
             // chain
             "hour", "chain", "t", "score", "mult", "hour_mult", "total", "wolves", "depth", "miss", "wall", "stones_left",
             // hour
             "seconds", "chains", "miss_total", "miss_share", "breaches",
             // night
-            "result", "reason", "night_score", "banked", "throws", "stolen", "hours_reached", "sweep", "avg_wall",
+            "result", "reason", "night_score", "banked", "throws", "stolen", "hours_reached", "sweep", "avg_wall", "falls", "falls_swept",
         };
 
         public static string Header => string.Join(",", Columns);
@@ -74,13 +76,14 @@ namespace Piglings.Simulation
             row["seconds"] = Num(s.Seconds); row["result"] = s.Result; row["reason"] = s.Reason; row["night_score"] = Int(s.Score);
             row["banked"] = Int(s.Banked); row["throws"] = Int(s.Throws); row["stolen"] = Int(s.Stolen);
             row["hours_reached"] = Int(s.HoursReached); row["sweep"] = Int(s.Sweep); row["avg_wall"] = Num(s.AverageWall);
+            row["falls"] = s.Falls; row["falls_swept"] = s.Swept;
             return Line(row);
         }
 
         private static Dictionary<string, string> Start(BalanceContext c, string kind) => new Dictionary<string, string>
         {
             ["when"] = c.When, ["run"] = c.Run, ["scenario"] = c.Scenario, ["profile"] = c.Profile, ["night"] = Int(c.Night),
-            ["night_id"] = c.NightId, ["climb_mult"] = Num(c.ClimbMult), ["spawn_mult"] = Num(c.SpawnMult), ["row"] = kind,
+            ["night_id"] = c.NightId, ["climb_mult"] = Num(c.ClimbMult), ["spawn_mult"] = Num(c.SpawnMult), ["oak"] = c.Oak, ["row"] = kind,
         };
 
         private static string Line(Dictionary<string, string> row)

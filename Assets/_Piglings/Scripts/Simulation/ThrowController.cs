@@ -20,8 +20,21 @@ namespace Piglings.Simulation
         public readonly float Duration;     // seconds of arc worth drawing
         public readonly bool InRange;       // false = drawn as refused (the peg thrower: no valid socket); the stone is always true
 
-        public ThrowAim(Vector2 from, Vector2 target, Vector2 velocity, float gravity, float duration, bool inRange)
+        // The oak (#164). All of it "nothing" without the ability.
+        public readonly bool Joins;             // ONE MORE: thrown now it goes into the chain that is falling
+        public readonly bool HasBounce;         // GOGGLES: the line ends at the first thing it hits and goes on from there
+        public readonly Vector2 BounceFrom;
+        public readonly Vector2 BounceVelocity;
+        public readonly float BounceDuration;
+
+        public ThrowAim(Vector2 from, Vector2 target, Vector2 velocity, float gravity, float duration, bool inRange, bool joins = false,
+                        bool hasBounce = false, Vector2 bounceFrom = default, Vector2 bounceVelocity = default, float bounceDuration = 0f)
         {
+            Joins = joins;
+            HasBounce = hasBounce;
+            BounceFrom = bounceFrom;
+            BounceVelocity = bounceVelocity;
+            BounceDuration = bounceDuration;
             IsAiming = true;
             From = from;
             Target = target;
@@ -93,7 +106,21 @@ namespace Piglings.Simulation
         /// <summary>The current aim, for TrajectoryView. Default (IsAiming false) when not aiming.</summary>
         public ThrowAim CurrentAim { get; private set; }
 
+        private float _wound;   // seconds the aim has been held with a stone in the hand (WIND-UP, #164); 0 = not aiming
+
+        /// <summary>WIND-UP: 0 to 1, how far the stone in the hand has grown; at 1 it leaves big. Always 0 without the ability.</summary>
+        public float WindUp => session.Abilities.WindUpSeconds > 0f ? Mathf.Clamp01(_wound / session.Abilities.WindUpSeconds) : 0f;
+
         private void Update()
+        {
+            float held = _wound;
+            _wound = 0f;
+            Aim(held);
+            // The aim ended without a throw (cancelled, a round, the night's end): the stone shrinks again.
+            if (held > 0f && _wound <= 0f && pile != null) pile.SwellHeld(1f);
+        }
+
+        private void Aim(float held)
         {
             CurrentAim = default;
 
@@ -115,6 +142,12 @@ namespace Piglings.Simulation
             if (_cancelled) return;   // cancelled with the right button: nothing until the left one is let go
 
             Vector2 target = cam.ScreenToWorldPoint(pointer.position.ReadValue());
+            if (session.Abilities.WindUpSeconds > 0f)
+            {
+                // Game time, so a hit-stop holds it too. It grows half way while he waits and jumps to full: that is the moment to let go.
+                _wound = held + Time.deltaTime;
+                if (pile != null) pile.SwellHeld(WindUp >= 1f ? session.Abilities.WindUpSize : 1f + (session.Abilities.WindUpSize - 1f) * 0.5f * WindUp);
+            }
             CurrentAim = Solve(origin.position, target);
 
             if (released) Throw(CurrentAim);
@@ -132,7 +165,10 @@ namespace Piglings.Simulation
             var t = pile != null ? pile.ReleaseHeld(container) : Instantiate(throwablePrefab, aim.From, Quaternion.identity, container);
             if (t == null) return;
             t.transform.position = aim.From;
-            t.Launch(session, session.Weapon, launch);
+            bool big = WindUp >= 1f;
+            session.ChainToJoin(out var joins, out int depth);
+            t.Launch(session, session.Weapon, launch, big ? session.Abilities.WindUpSize : 1f, big ? session.Abilities.WindUpMass : 1f, joins, depth);
+            _wound = 0f;
             t.Scatter(session.Weapon.StonesPerThrowAt(session.WeaponLevel), session.Weapon.HandfulDegrees, session.Weapon.HandfulSpeedSpread);
             Thrown?.Invoke(aim.Velocity.normalized);
             readyAt = Time.time + throwCooldown;
@@ -272,7 +308,20 @@ namespace Piglings.Simulation
             float duration = ThrowSolver.TimeToCross(vx, delta.x);
             if (duration <= 0f) duration = Mathf.Max(0.1f, vy / Mathf.Max(0.0001f, gravity));
 
-            return new ThrowAim(from, target, new Vector2(vx, vy), gravity, duration, true);
+            var velocity = new Vector2(vx, vy);
+            bool joins = session.ChainToJoin(out _, out _);
+            // GOGGLES (#164): up to the first thing in the way, as it stands now, and on from there.
+            if (session.Abilities.BounceSeconds > 0f)
+            {
+                float radius = session.Weapon.RadiusAt(session.WeaponLevel) * (WindUp >= 1f ? session.Abilities.WindUpSize : 1f);
+                if (BounceSight.Look(from, velocity, gravity, radius, 3f, session.Weapon.Material, out var at, out float reached, out var after))
+                {
+                    float left = session.Abilities.BounceSeconds;
+                    if (BounceSight.Look(at, after, gravity, radius, left, session.Weapon.Material, out _, out float next, out _)) left = next;
+                    return new ThrowAim(from, target, velocity, gravity, reached, true, joins, true, at, after, left);
+                }
+            }
+            return new ThrowAim(from, target, velocity, gravity, duration, true, joins);
         }
 
         [Tooltip("Seconds after a throw before the pig can aim again. Any value works — the pig's Animator restarts the throw on every release.")]

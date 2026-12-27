@@ -31,6 +31,8 @@ namespace Piglings.Meta
     /// ("debug" — M11.T3, written only when the save came from the debug panel — is one more of those additions.)
     /// ("shelf" — #107, the peg types picked for the night — and "seenPegs" are two more; a save without them gets
     /// the default pick, and its unlocked types show as new once.)
+    /// ("oak" — #164, the abilities hung, in order — is written once something hangs; the apples are counted from the dawns, so a save without it
+    /// has them all to spend. The one part that is read kindly: a broken list is an empty oak, never a lost save. "debug" may hold "apples".)
     /// ("weapon" — #149, the id of the weapon picked — is another; a save without it throws the campaign's own.)
     /// ("pegs", "triggers", "campaign", "tower" (R3; the per-night "towers" before it is ignored), and M10.E's "dropped", "swept", "startInNight" and "records" came later, inside
     /// version 1: an older build reads the file fine and ignores them — but would drop them if it then saved.)
@@ -98,7 +100,11 @@ namespace Piglings.Meta
                 root["lastNights"] = nights;
             }
             if (!string.IsNullOrEmpty(profile.EquippedWeapon)) root["weapon"] = profile.EquippedWeapon;
-            if (!string.IsNullOrEmpty(profile.Origin)) root["debug"] = new JObject { ["origin"] = profile.Origin };
+            if (profile.Oak.Count > 0) root["oak"] = new JArray(profile.Oak);
+            var note = new JObject();
+            if (!string.IsNullOrEmpty(profile.Origin)) note["origin"] = profile.Origin;
+            if (profile.GiftApples > 0) note["apples"] = profile.GiftApples;
+            if (note.Count > 0) root["debug"] = note;
             return root.ToString(Formatting.Indented);
         }
 
@@ -182,6 +188,11 @@ namespace Piglings.Meta
             if (!ReadIds(root, "shelf", result.Shelf, ref problem)) return ProfileReadResult.Corrupt;
             if (!ReadIds(root, "seenPegs", result.SeenPegs, ref problem)) return ProfileReadResult.Corrupt;
 
+            // #164: taking everything back is free, so a list we can't read costs a minute; refusing the whole save for it would cost it all.
+            if (root["oak"] is JArray oak)
+                foreach (var item in oak)
+                    if (item.Type == JTokenType.String && ((string)item).Length > 0 && !result.Oak.Contains((string)item)) result.Oak.Add((string)item);
+
             var weaponToken = root["weapon"];
             if (weaponToken != null && weaponToken.Type != JTokenType.String) { problem = "weapon isn't text"; return ProfileReadResult.Corrupt; }
             if (weaponToken != null) result.EquippedWeapon = (string)weaponToken;
@@ -216,6 +227,8 @@ namespace Piglings.Meta
                 var origin = debug["origin"];
                 if (origin != null && origin.Type != JTokenType.String) { problem = "debug.origin isn't text"; return ProfileReadResult.Corrupt; }
                 if (origin != null) result.Origin = (string)origin;
+                var gift = debug["apples"];
+                if (gift != null && TryCount(gift, out int apples)) result.GiftApples = apples;
             }
 
             profile = result;

@@ -11,6 +11,10 @@ namespace Piglings.Meta
     /// </summary>
     public static class ProfileEdits
     {
+        /// <summary>The balance log's label once a save was edited: no longer the normal flow (a scenario keeps its name).</summary>
+        public static string EditedOrigin(string origin) =>
+            string.IsNullOrEmpty(origin) ? "debug edit" : origin == "debug edit" || origin.EndsWith(" (edited)", StringComparison.Ordinal) ? origin : origin + " (edited)";
+
         /// <summary>
         /// The fewest total hits that give this many stones (StartStones or less = 0; past the cap — the last Levels entry —
         /// = the last that counts).

@@ -161,6 +161,7 @@ namespace Piglings.Presentation
                 var bus = session.Bus;
                 Hook<BodyImpact>(bus, on, OnImpact);
                 Hook<ThrowReleased>(bus, on, _ => Queue(SoundId.Throw));
+                Hook<StoneJoinedChain>(bus, on, _ => Queue(SoundId.Throw));
                 Hook<RobotLostGrip>(bus, on, OnLostGrip);
                 Hook<PegHit>(bus, on, OnPegHit);
                 // The gold peg's bonus: only when it gave one, so a second bounce off the same peg is the spring alone.
@@ -256,7 +257,7 @@ namespace Piglings.Presentation
         private void OnStonesChanged(StonesChanged e)
         {
             if (e.Cause == StoneChange.Stolen) Queue(SoundId.StoneStolen);
-            else if (e.Cause == StoneChange.Added)
+            else if (e.Cause == StoneChange.Added || e.Cause == StoneChange.Returned)
                 // One rising note per stone, one after another (TASKS M11.T7: the pile's regen pitched per stone).
                 for (int i = 0; i < e.Delta; i++)
                     _delayed.Add(new Pending { Id = SoundId.StoneAdded, Level = i + 1, Share = -1f,

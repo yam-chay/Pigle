@@ -241,6 +241,7 @@ namespace Piglings.Presentation
                     else HideLimbs();
                     break;
                 case RobotState.Breaching:
+                    if (r.CanBeCaught) break;   // the oak's STOP THIEF (#164): he is a target, so he looks like one
                     // "Not a target": the robot is already out of play (no collider); fading it says so.
                     _breachColors = new Color[_renderers.Length];
                     for (int i = 0; i < _renderers.Length; i++)

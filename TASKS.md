@@ -243,6 +243,10 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [x] ☁ #170 Stage 2, cloud half (Yam, 2026-12-27): on every night his wolfbots drop from the tree and walk down the path, each one before the real one of its kind comes up (`WolfbotWalk`, `HillWalkers`, `NightMix.Peek`). Groups off again on night 9, with its goals from before (#167). CoreCheck.
   - [ ] 🖥 #170 Copy art round 9 in (`hill_walkers.png`), run Piglings ▸ Test build ▸ Set up open scene, play nights 1, 9 and 15 with an hour break, a dawn and a loss, compare with F2 ▸ THE WOLF ▸ Hide the wolfbots on the path, check the frame rate, commit `Night_Wider`, `WolfHill.asset`, the picture and the new `.meta`.
   - [ ] #170 The robotic tree's own drawing comes from #164.
+- [x] ☁ #164 The oak, rules half (Yam: "build it", 2026-12-27): `OakPlan`, `OakTree`, `NightAbilities`, `Landslide`, `BounceSight`, ten abilities in play, `OakTool`, F2 ▸ THE OAK, the build and the falls by kind in the balance log. CoreCheck.
+  - [ ] 🖥 #164 Run Piglings ▸ Test build ▸ Set up open scene, try each ability (F2 ▸ THE OAK), commit `Oak`, `Oak_*`, `Campaign` and `.meta`.
+  - [ ] #164 The oak's screen in the barn, on `NightSession.Oak`.
+  - [ ] #164 The goals of the later nights, from playtests with builds (`oak`, `falls` in the balance log).
 - [x] ☁ #163 The first three special wolfbots and nights with a lead and guests, cloud half (Yam, 2026-12-26): `RobotTrick`, `WolfbotMoves`, `RobotGear`, `NightMix`, `WolfbotKindsTool`, WOLFBOTS in the F2 panel. CoreCheck.
   - [ ] 🖥 #163 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, play each kind (F2 ▸ WOLFBOTS), tune the `Robot_*` assets, commit them, the nights, the pictures and `.meta`, capture.
   - [ ] #163 The goals of the nights with a special lead, again (night 12 above all): simulated far too hard with today's.

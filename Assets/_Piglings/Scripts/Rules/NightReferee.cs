@@ -45,6 +45,8 @@ namespace Piglings.Rules
         private NightGoal _goal;    // both replaced only in Dusk (Prepare)
         private PegSetup _pegs;
         private bool _followUpGiven;   // this round's follow-up chain was already given (one chain per round)
+        private bool _opening;         // the round starting now is BAG's (#164): before anyone climbs, no hour and no refill
+        private readonly System.Collections.Generic.Dictionary<GameId, int> _thieves = new System.Collections.Generic.Dictionary<GameId, int>();   // who took a stone, and in which hour
 
         // True while Simulation sweeps the wall inside the Ended phase change; RobotSwept only counts then.
         private bool _sweeping;
@@ -75,6 +77,8 @@ namespace Piglings.Rules
             SetUp(goal, pegs);
 
             _bus.Subscribe<ThrowReleased>(OnThrow);
+            _bus.Subscribe<StoneJoinedChain>(OnJoined);
+            _bus.Subscribe<ThiefCaught>(OnThiefCaught);
             _bus.Subscribe<ChainGained>(OnChainGained);
             _bus.Subscribe<RobotBreached>(OnRobotBreached);
             _bus.Subscribe<ChainScored>(OnChainScored);
@@ -84,6 +88,8 @@ namespace Piglings.Rules
         public void Dispose()
         {
             _bus.Unsubscribe<ThrowReleased>(OnThrow);
+            _bus.Unsubscribe<StoneJoinedChain>(OnJoined);
+            _bus.Unsubscribe<ThiefCaught>(OnThiefCaught);
             _bus.Unsubscribe<ChainGained>(OnChainGained);
             _bus.Unsubscribe<RobotBreached>(OnRobotBreached);
             _bus.Unsubscribe<ChainScored>(OnChainScored);
@@ -126,7 +132,12 @@ namespace Piglings.Rules
         /// <summary>The night begins: Dusk → Running (the wall starts climbing, the pig may throw). Ignored in any other phase.</summary>
         public void Begin()
         {
-            if (_state.Phase == NightPhase.Dusk) SetPhase(NightPhase.Running);
+            if (_state.Phase != NightPhase.Dusk) return;
+            SetPhase(NightPhase.Running);
+            // BAG: straight into a round of its own. Through Running, so every view sees the night begin and a round start as always.
+            if (_pegs.OpeningThrows <= 0 || !AnyPegFits()) return;
+            _opening = true;
+            SetPhase(NightPhase.PegPlacement);
         }
 
         // ---------- pegs (called by Simulation during PegPlacement; ignored otherwise) ----------
@@ -159,15 +170,14 @@ namespace Piglings.Rules
         {
             get
             {
-                if (_state.Phase != NightPhase.PegPlacement || _state.PegThrowsLeft <= 0) return false;
-                foreach (var stack in _state.Shelf)
-                {
-                    if (stack.Count <= 0) continue;
-                    for (int i = 0; i < _state.Sockets.Length; i++)
-                        if (IsValidTarget(i, stack.PegId)) return true;
-                }
-                return false;
+                return _state.Phase == NightPhase.PegPlacement && _state.PegThrowsLeft > 0 && AnyPegFits();
             }
+        }
+
+        private bool AnyPegFits()
+        {
+            foreach (var stack in _state.Shelf) if (CanPlace(stack.PegId)) return true;
+            return false;
         }
 
         /// <summary>
@@ -301,11 +311,24 @@ namespace Piglings.Rules
 
         // ---------- stones ----------
 
-        private void OnThrow(ThrowReleased e)
+        private void OnThrow(ThrowReleased e) => UseStone();
+        private void OnJoined(StoneJoinedChain e) => UseStone();
+
+        private void UseStone()
         {
             HourStatsFor(_state.Hour).Throws++;
             if (_state.StonesLeft > 0) ChangeStones(-1, StoneChange.Thrown, GameId.None);
             else UpdateCanThrow();
+        }
+
+        // His theft is undone: the stone is back and isn't counted as stolen. The breach stays a breach. A thief who found nothing brings nothing.
+        private void OnThiefCaught(ThiefCaught e)
+        {
+            if (_state.Phase == NightPhase.Ended || !_thieves.TryGetValue(e.Robot, out int hour)) return;
+            _thieves.Remove(e.Robot);
+            _state.StonesStolen--;
+            HourStatsFor(hour).Stolen--;
+            ChangeStones(1, StoneChange.Returned, e.Robot);
         }
 
         /// <summary>Stones join the pile mid-run (a pickup, a reward). Ignored once the night is over.</summary>
@@ -376,6 +399,7 @@ namespace Piglings.Rules
             // flight decides the night). Taking the last stone with nothing in flight is the loss.
             if (_state.StonesLeft <= 0) return;
             _state.StonesStolen++;
+            _thieves[e.Robot] = _state.Hour;
             HourStatsFor(_state.Hour).Stolen++;
             ChangeStones(-1, StoneChange.Stolen, e.Robot);
             CheckSettled();
@@ -470,7 +494,15 @@ namespace Piglings.Rules
 
         private void EnterPhase(NightPhase phase)
         {
-            if (phase == NightPhase.PegPlacement)
+            if (phase == NightPhase.PegPlacement && _opening)
+            {
+                _opening = false;
+                _state.PegThrowsLeft = _pegs.OpeningThrows;
+                _state.PegFollowUp = null;
+                _state.PegFollowUpsLeft = 0;
+                _followUpGiven = true;   // the bag is what it says, however many copies there are
+            }
+            else if (phase == NightPhase.PegPlacement)
             {
                 _state.PendingPegRounds--;
                 _roundWaitsFor.Dequeue();

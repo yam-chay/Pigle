@@ -323,6 +323,26 @@ The campaign scene's progression; every rule is engine-free in Meta and checked 
 - **Night data** (`NightDefinition`, R3: ONE night's content): `id` (save key), robot + spawn interval, wall material, thresholds (any length; length = hours) + hour multipliers, refill pause, `towerHeight` (how many slices — the climb's length; which slices is the player's choice). **`CampaignDefinition`** (progression): nights in order, each with what its dawn unlocks (a peg type, slices); the starting loadout — peg types, slices (the first fills empty slots), the `weapon`, `pegThrowsPerRound`. *(Coming: a weapon-select screen. The peg types per night are picked since #107.)* The hour colours live in the one visual SO (`VisualsDefinition` ▸ Hour Colours + Gold, see "Hour colours"); `NightSession` warns (load + `OnValidate`) when a night has more hours than Hour Colours (7 colours = 7 hours; dawn is the Gold).
 - **Hour colours** (M10.E; one visual SO since R2): `VisualsDefinition.ColourAt(hour, hours)` spreads [Hour Colours…, Gold] over the night's hours **and its dawn** — hour 1 = the first colour, **dawn = the Gold** (`DawnColour`), the hours between blending along the stops (`PaletteSampling`, engine-free, CoreCheck; post_run_v5: 6 hours on 6 colours + gold = one each + gold for dawn). `NightSession.HourColour(hour)` / `DawnColour` use tonight's hour count, so the scoreboard (its DAWN too), the HOURS card and the post-run all follow it.
 
+## The oak, the pig's skill tree (#164)
+One apple for each campaign night won for the first time; apples hang abilities on the oak; taking one back is free. Changes only between nights (Dusk or Ended).
+- **Data**: `Campaign ▸ Oak` → `OakDefinition` (limbs with the hung apples that open them; per ability: id, step, price, either/or, needs, title, line) + one `OakAbilityDefinition` each, holding its `OakEffect` (`[SerializeReference]`, only its own numbers). Made by `Piglings ▸ Oak ▸ Set up the oak` (`OakTool`, starting data in `OakTable`); what is there is never overwritten. **A new ability**: an entry, an `OakEffect` class, a line in `OakAbilities`, its hook. The rules never change. An entry with no ability isn't on the oak.
+- **Rules (Meta)**: `OakPlan`, stateless: what is legal (`Keep`), open (`Open`, at most three choices, an either/or is one), why not (`CanHang`), what comes back (`ComingBack`). A limb's opening is a gate for hanging; it stays while something of its own hangs.
+- **For a screen: `NightSession.Oak` (`OakTree`), never null.** `Plan.Groups` / `Plan.Nodes` (id, group, step, price, name, line) · `StateOf(id)` Locked (never drawn) / Open / Hung / PassedOver · `Open` · `Hung` (in order) · `ApplesEarned / ApplesHung / ApplesFree` · `CanChange` · `CanHang(id)` (None = yes, else why not) · `Hang(id)` · `ComingBack(id)` (itself first) · `TakeBack(id)` · `TakeAllBack()` · `Changed` (already saved and in force). A dawn's apple is there after `NightEnded`; it raises no `Changed`.
+- **The save**: only the hung ids (`"oak"`, in order). The apples are counted from the dawns, so an older save has them all at once: no migration step and no new version. A list that can't be read is an empty oak, never a lost save; ids this build doesn't know stay in the file until the next change.
+- **In play**: `OakAbilities.For` → `NightSession.Abilities` (`Rules/NightAbilities`: every number starts at "nothing changes"), read at load and again when the oak changes in Dusk. CoreCheck plays 400 random nights to show that no apples = the night before.
+
+| Ability | Where |
+|---|---|
+| GOGGLES | `BounceSight` (casts against the real colliders) → `ThrowAim.HasBounce…` → `TrajectoryView` |
+| WIND-UP | `ThrowController` counts the hold (`WindUp` 0 to 1), `StonePile.SwellHeld`, `Throwable.Launch(size, mass)` |
+| ONE MORE | `ChainTracker.CanJoin` → `StoneJoinedChain` instead of `ThrowReleased` (**listen to both for "a stone was thrown"**); its own hits are as deep as the chain was; the aim line is gold |
+| BAG | `PegSetup.OpeningThrows`: `NightReferee.Begin` goes Running → a round with no hour and no refill → Running |
+| SECOND WIND | `PegEffects`: charges, bounces, splits and lifts given back once a chain; `PegsReadyAgain` |
+| SECOND / THIRD PEG | `PegSetup.ThrowsPerThreshold`; they add up, on top of the campaign's |
+| GREASE | × the climb once `PastLine` (`RobotController.StepClimb`) |
+| STOP THIEF | a breaching wolfbot keeps its collider; `RobotController.Catch` → `ThiefCaught` → `StonesChanged(Returned)` |
+| LANDSLIDE | `Rules/Landslide` on `RobotHitPastLine` → `LandslideStarted` → `RobotSpawner` knocks off the nearest |
+
 ## Campaign flow and camera (M10.C, campaign scene only)
 
 ```
@@ -490,6 +510,7 @@ Barn = 6 units wide. Wolf-bot ball radius = 58 px × 0.3 × 0.01 = 0.174.
 - Save edits go through `NightSession.DebugEditSave(edit, startInNight, why)` → save → reload; the edits are `Meta/ProfileEdits` (engine-free, CoreCheck): a result is written as its smallest cause (stones → hits, copies → level-1 triggers, nights won → dawns), so nothing derived is ever stored.
 - Board edit: `NightReferee.SetSocket(socket, pegId, level)` (any phase but Ended; only tonight's types; no shelf / throw / follow-up) publishes `PegSocketSet`; `PegBoardView` redraws and `PegBoard` re-applies the hold's material. Not saved.
 - WOLFBOTS: `NightSession.DebugLead`, the kind that leads from the next wolfbot on, with any guests; until the scene loads again, not saved (#163).
+- THE OAK (#164): `NightSession.DebugOak`: hang, take back, 15 apples (`PlayerProfile.GiftApples`, in the save's debug section), all back. Saved. In the middle of a night it saves and starts the night over.
 - WAVES and SPEED (#167): `NightSession.DebugGroups` (tonight, from the next group), `DebugGeneralClimb` and `DebugClimbForFloors` (at once, also for those on the wall). "Print to the log" names the field each value belongs in. Not saved. Turning WAVES on leaves the night's goals for one by one (too easy for groups).
 - End the night: `NightReferee.DebugEnd(dawn)` (Running / PegPlacement only) — a loss (out of stones) or a dawn (every hour reached, `DawnReached`); the end plays as usual (sweep, banking, the flow's beat / wolf / post-run). F2 ▸ THE NIGHT ▸ Lose night / Win night.
 - Scenarios: `DebugScenarioDefinition` assets; `NightSession.DebugLoadScenario` resets the profile, applies the scenario, saves, reloads.
@@ -499,4 +520,5 @@ Barn = 6 units wide. Wolf-bot ball radius = 58 px × 0.3 × 0.01 = 0.174.
 - `Simulation/BalanceCsv` (engine-free, in CoreCheck): one fixed column set for `chain` / `hour` / `night` rows; invariant numbers; quoting.
 - `Simulation/BalanceLog` (owned by NightSession, `Write Balance Log`): appends a night's rows on `NightEnded` to `persistentDataPath/BalanceLogs/balance_<profile>.csv`; never throws.
 - `PlayerProfile.Origin` (save: `"debug": { "origin" }`, written only when set): the label every row carries — set by the debug panel (scenario / edit), "" = normal flow. Not a cause; nothing in the game reads it.
+- **The build and the falls** (#164): every row has `oak` ("goggles+wind", "none"); the night's row ends with `falls` (by kind, knocked off in play: "wolfbot_basic:34 wolfbot_jumper:12") and `falls_swept` (what the night's end took).
 - `BalanceKnobsDefinition` (NightSession ▸ Balance Knobs): `ClimbSpeedMultiplier`, `SpawnRateMultiplier`, on top of the night and its wall. **`Climb By Floors`** (#167) is × every wolfbot's climb by how many floors the barn has, one table for all kinds (1, 1, 1.1, 1.15 for 2 to 5; a starting value). `NightSession.ClimbSpeedMultiplier` is both together (the balance log writes that), and `RobotController` reads it as it climbs. **They stack on purpose and are never tuned against each other** (R3): `WallMaterialDefinition.climbSpeedMultiplier` = "this material" (design data — straw climbs faster than brick); Balance Knobs = a **global test multiplier** for balance passes over every night. Tune a material on its asset; use the knobs only to try "everything faster / slower".
