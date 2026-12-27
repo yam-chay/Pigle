@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
+using Piglings.Runtime;
 using UnityEngine;
 
 namespace Piglings.Simulation
@@ -99,6 +100,22 @@ namespace Piglings.Simulation
             m = new PhysicsMaterial2D($"PegBouncy {bounciness:0.##}") { bounciness = bounciness, friction = plain != null ? plain.friction : 0.4f };
             _bouncy[(plain, bounciness)] = m;
             return m;
+        }
+
+        /// <summary>The empty socket nearest to a point, within reach and not under <paramref name="lowest"/> (#164: where a wolfbot leaves a peg). -1 = none.</summary>
+        public int NearestEmpty(Vector2 point, float reach, PegSocket[] sockets, float lowest)
+        {
+            int best = -1;
+            float least = reach * reach;
+            for (int i = 0; i < Holds.Length && i < sockets.Length; i++)
+            {
+                Vector2 at = Holds[i].transform.position;
+                float far = (at - point).sqrMagnitude;
+                if (!sockets[i].IsEmpty || at.y < lowest || far > least) continue;
+                least = far;
+                best = i;
+            }
+            return best;
         }
 
         /// <summary>

@@ -98,8 +98,10 @@ namespace Piglings.Rules
         /// Loadout entries with the same id are added together; types past ShelfCapacity, nulls and counts
         /// below 1 are dropped (DroppedTypes says how many types didn't fit, so the caller can warn).
         /// </summary>
-        public PegSetup(IEnumerable<(PegType type, int count)> loadout = null, int throwsPerThreshold = 1, int socketCount = 0, int openingThrows = 0)
+        public PegSetup(IEnumerable<(PegType type, int count)> loadout = null, int throwsPerThreshold = 1, int socketCount = 0, int openingThrows = 0,
+                        PegType lends = null)
         {
+            Lends = lends;
             OpeningThrows = openingThrows < 0 ? 0 : openingThrows;
             ThrowsPerThreshold = throwsPerThreshold < 0 ? 0 : throwsPerThreshold;
             SocketCount = socketCount < 0 ? 0 : socketCount;
@@ -116,10 +118,13 @@ namespace Piglings.Rules
 
         public int DroppedTypes { get; }
 
+        /// <summary>The peg a wolfbot may leave on the wall (#164). It needn't be on the shelf: the player can't throw it, only find it there. Null = none.</summary>
+        public PegType Lends { get; }
+
         public PegType Find(string id)
         {
             foreach (var (type, _) in _loadout) if (type.Id == id) return type;
-            return null;
+            return Lends != null && Lends.Id == id ? Lends : null;
         }
     }
 }

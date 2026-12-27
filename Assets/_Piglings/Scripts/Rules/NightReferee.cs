@@ -235,17 +235,55 @@ namespace Piglings.Rules
             var s = _state.Sockets[socket];
             if (string.IsNullOrEmpty(pegId))
             {
-                s.PegId = null; s.Level = 0; s.Recharge = 0f;
+                s.Clear();
                 _bus.Publish(new PegSocketSet(socket, null, 0));
                 return true;
             }
             var type = _pegs.Find(pegId);
             if (type == null) return false;
-            s.PegId = pegId;
-            s.Level = level < 1 ? 1 : level > type.MaxLevel ? type.MaxLevel : level;
-            s.Recharge = 0f;
+            SetPeg(s, type, level);
             _bus.Publish(new PegSocketSet(socket, pegId, s.Level));
             return true;
+        }
+
+        private static void SetPeg(PegSocket s, PegType type, int level)
+        {
+            s.PegId = type.Id;
+            s.Level = level < 1 ? 1 : level > type.MaxLevel ? type.MaxLevel : level;
+            s.Recharge = 0f;
+            s.Lent = false;
+        }
+
+        // The holds with a lent peg.
+        private readonly System.Collections.Generic.List<int> _lent = new System.Collections.Generic.List<int>();
+
+        /// <summary>
+        /// A wolfbot that was knocked off leaves a peg on an empty hold (the PLUNGERS' gift, #164): PegSetup.Lends, at this level. Lent: every
+        /// lent peg goes when the next hour's round starts, so it never takes a place from the player. With <paramref name="atMost"/> of them up
+        /// nobody leaves another: they stay where they are, and the player can aim at them. It works like any peg but gives no mastery. Only while the night runs. False = nothing changed.
+        /// </summary>
+        public bool LendPeg(int socket, int level, int atMost)
+        {
+            var type = _pegs.Lends;
+            if (type == null || atMost < 1 || level < 1 || _state.Phase != NightPhase.Running || _state.Dawn) return false;
+            if (socket < 0 || socket >= _state.Sockets.Length || !_state.Sockets[socket].IsEmpty) return false;
+            _lent.RemoveAll(i => !_state.Sockets[i].Lent);   // the debug board edit may have changed one
+            if (_lent.Count >= atMost) return false;
+            var s = _state.Sockets[socket];
+            SetPeg(s, type, level);
+            s.Lent = true;
+            _lent.Add(socket);
+            _bus.Publish(new PegSocketSet(socket, s.PegId, s.Level));
+            return true;
+        }
+
+        private void TakeLent(int at)
+        {
+            int socket = _lent[at];
+            _lent.RemoveAt(at);
+            if (!_state.Sockets[socket].Lent) return;
+            _state.Sockets[socket].Clear();
+            _bus.Publish(new PegSocketSet(socket, null, 0));
         }
 
         /// <summary>
@@ -494,6 +532,8 @@ namespace Piglings.Rules
 
         private void EnterPhase(NightPhase phase)
         {
+            // Before anyone asks where a peg can go.
+            if (phase == NightPhase.PegPlacement) while (_lent.Count > 0) TakeLent(_lent.Count - 1);
             if (phase == NightPhase.PegPlacement && _opening)
             {
                 _opening = false;

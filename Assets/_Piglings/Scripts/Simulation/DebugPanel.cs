@@ -16,6 +16,7 @@ namespace Piglings.Simulation
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
     ///    save like any other load. Reset save starts over.
     ///  - THE OAK: hang and take back each ability, 15 apples, everything back (#164). Saved. In the middle of a night it starts the night over.
+    ///  - THE WOLF'S TREE: each kind's level, who is invited tonight, reset (#164). Saved. A level loads the scene again.
     ///  - WOLFBOTS: which kind leads tonight (#163). From the next one that comes in, until the scene loads again. Not saved.
     ///  - WAVES / SPEED: groups or one by one tonight, and how fast they climb (#167). Live, also for those already on the wall (the speed).
     ///    Not saved: "Print to the log" writes the values with where they belong.
@@ -158,7 +159,8 @@ namespace Piglings.Simulation
             var click = _oakClick;
             _oakClick = null;
             // In a night it loads the scene again: closed first, so the time scale is back.
-            if (!session.Oak.CanChange) SetOpen(false);
+            if (!session.Oak.CanChange || _clickReloads) SetOpen(false);
+            _clickReloads = false;
             click();
         }
 
@@ -168,6 +170,8 @@ namespace Piglings.Simulation
             DrawSave();
             GUILayout.Space(8f);
             DrawOak();
+            GUILayout.Space(8f);
+            DrawWolfTree();
             GUILayout.Space(8f);
             DrawWolfbots();
             GUILayout.Space(8f);
@@ -288,7 +292,52 @@ namespace Piglings.Simulation
             }
         }
 
-        private void Later(System.Action click) => _oakClick = click;
+        private void Later(System.Action click, bool reloads = false) { _oakClick = click; _clickReloads = reloads; }
+        private bool _clickReloads;   // the click loads the scene again, whenever it comes
+
+        private void DrawWolfTree()
+        {
+            var tree = session.WolfTree;
+            GUILayout.Label("<b>THE WOLF'S TREE</b>  (saved)", Rich());
+            if (tree == null || tree.Plan.Kinds.Count == 0) { GUILayout.Label("No tree. Run Piglings ▸ Wolfbots ▸ Set up the wolf's tree."); return; }
+            GUILayout.Label($"Tonight is played with: {session.LevelsTonight}");
+            var invited = tree.Invited;
+            bool any = GUILayout.Toggle(tree.InviteAnyNight, " A tyre on every night (until the scene loads again)");
+            if (any != tree.InviteAnyNight) Later(() => { tree.InviteAnyNight = any; tree.Refresh(); });
+            GUILayout.Label(tree.IsInviteNight ? $"The tyre: {invited.Count} of {tree.Places}" : "No tyre tonight");
+            foreach (var kind in tree.Plan.Kinds)
+            {
+                string id = kind.Id;
+                int level = tree.LevelOf(id), next = tree.NextLevelAt(id);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(new GUIContent($"{(tree.Leader == id ? "► " : "")}{kind.Name} L{level}  {tree.FallsOf(id)}{(next > 0 ? "/" + next : "")}",
+                                               $"{tree.KnockHimOff(id)} / {tree.LetHimClimb(id)}"), GUILayout.Width(170f));
+                for (int l = 1; l <= kind.Levels.Count; l++)
+                {
+                    int falls = kind.Levels[l - 1].Falls;
+                    if (GUILayout.Button("L" + l)) Later(() => session.DebugWolfTree(p => WolfTree.SetFalls(p, id, falls), $"wolf's tree, {id} at {falls} falls"), true);
+                }
+                var may = tree.CanInvite(id);
+                GUI.enabled = may == InviteRefusal.None || may == InviteRefusal.Full || may == InviteRefusal.AlreadyInvited && tree.CanChange;
+                if (GUILayout.Button(may == InviteRefusal.AlreadyInvited ? "Home" : "Invite", GUILayout.Width(55f)))
+                {
+                    if (may == InviteRefusal.AlreadyInvited) Later(() => tree.SendHome(id));
+                    else Later(() => tree.Invite(id, may == InviteRefusal.Full ? invited[0] : null));
+                }
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Reset: all level 1, nobody invited"))
+                Later(() => session.DebugWolfTree(p =>
+                {
+                    foreach (var kind in tree.Plan.Kinds) WolfTree.SetFalls(p, kind.Id, 0);
+                    p.Wolf.Guests.Clear();
+                }, "wolf's tree reset"), true);
+            if (GUILayout.Button("As a save from before it"))
+                Later(() => session.DebugWolfTree(p => { p.Wolf.Begun = false; p.Wolf.Before.Clear(); p.Wolf.Guests.Clear(); }, "wolf's tree, an older save"), true);
+            GUILayout.EndHorizontal();
+        }
 
         private void DrawWolfbots()
         {

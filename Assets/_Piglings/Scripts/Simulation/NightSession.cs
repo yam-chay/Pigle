@@ -214,6 +214,81 @@ namespace Piglings.Simulation
             Save($"oak ({(Oak.Hung.Count == 0 ? "nothing hangs" : string.Join(" ", Oak.Hung))}, {Oak.ApplesFree} apples left)");
         }
 
+        // ---------- the wolf's tree (#164) ----------
+
+        /// <summary>
+        /// The kinds of wolfbots with their levels, and the tyre: who leads tonight, who is invited, Invite and SendHome. For the tree's screen and
+        /// the debug panel. Never null.
+        /// </summary>
+        public WolfTree WolfTree { get; private set; }
+
+        /// <summary>What a kind's level changes tonight. Fixed as the scene loads: a level reached tonight plays from the next night. Never null.</summary>
+        public KindPowers PowersOf(string kind) => _powers.TryGetValue(kind ?? "", out var powers) ? powers : _noPowers;
+        private readonly Dictionary<string, KindPowers> _powers = new Dictionary<string, KindPowers>();
+        private readonly KindPowers _noPowers = new KindPowers();
+        /// <summary>The levels tonight is played with, for the balance log: "wolfbot_basic:2 wolfbot_jumper:3". "all 1" = nothing above 1.</summary>
+        public string LevelsTonight { get; private set; } = "all 1";
+
+        /// <summary>The kinds the player invited to tonight (ids). The same list until it changes, and fixed once the night begins.</summary>
+        public IReadOnlyList<string> InvitedTonight { get; private set; } = System.Array.Empty<string>();
+        /// <summary>Each invited kind's part of the swarm.</summary>
+        public float GuestShare => campaign.WolfTree != null ? campaign.WolfTree.GuestShare : 0f;
+
+        // Right after the save and before anything copies it: a save from before the tree gets its start here. It is written with the next save.
+        private void ReadWolfTree()
+        {
+            var plan = WolfKindPowers.PlanOf(campaign);
+            foreach (var problem in plan.Problems()) Debug.LogWarning($"{campaign.WolfTree.name}: {problem}.", campaign.WolfTree);
+            if (WolfTree.Begin(_progression.Profile, plan) && _progression.Profile.Robots.Count > 0)
+                Debug.Log("Piglings wolf's tree: a save from before it. Its falls give each kind a start on level 1, not levels.", this);
+            WolfTree = new WolfTree(plan, () => _progression.Profile, Tonight, () => OakCanChange);
+            WolfTree.Changed += OnWolfTreeChanged;
+            ReadPowers();
+
+            WolfTonight Tonight()
+            {
+                var lead = DebugLead != null ? DebugLead : _night != null ? _night.Lead : null;
+                return new WolfTonight(_night != null ? _night.Id : null, NightIndex, lead != null ? lead.Id : null);
+            }
+        }
+
+        private void ReadPowers()
+        {
+            _powers.Clear();
+            var above = new List<string>();
+            foreach (var kind in WolfTree.Plan.Kinds)
+            {
+                int level = WolfTree.LevelOf(kind.Id);
+                _powers[kind.Id] = WolfKindPowers.For(campaign.WolfTree, kind.Id, level);
+                if (level > 1) above.Add($"{kind.Id}:{level}");
+            }
+            LevelsTonight = above.Count == 0 ? "all 1" : string.Join(" ", above);
+        }
+
+        private void ReadInvited() => InvitedTonight = WolfTree.Invited;
+
+        // Before the night: tonight already plays with it (the spawner asks for InvitedTonight). After it, only the save changes.
+        private void OnWolfTreeChanged()
+        {
+            if (State.Phase == NightPhase.Dusk) ReadInvited();
+            var invited = WolfTree.Invited;
+            Save($"wolf's tree (invited to night {NightIndex + 1}: {(invited.Count == 0 ? "nobody" : string.Join(" ", invited))})");
+        }
+
+        /// <summary>A wolfbot that was knocked off here leaves a peg (the PLUNGERS' gift). Only on a hold that is in the picture and near him.</summary>
+        public void LendPeg(Vector2 from, KindPowers powers)
+        {
+            if (board == null) return;
+            float lowest = _picture != null ? _picture.NightBottomY : float.NegativeInfinity;
+            int socket = board.NearestEmpty(from, LendReach, State.Sockets, lowest);
+            if (socket >= 0) _referee.LendPeg(socket, powers.PegLevel, powers.PegsAtMost);
+        }
+        private const float LendReach = 1.3f;   // about one row of holds away
+
+        private CameraDirector _picture;
+        /// <summary>The peg thrower says which camera frames the night (its own Awake): no peg under the picture, thrown or lent.</summary>
+        internal void SetPicture(CameraDirector director) => _picture = director;
+
         // For views (Presentation can't reference Rules): the hours as plain numbers.
         public int NextThreshold => _referee.NextThreshold;
         public int ThresholdCount => _referee.Goal.ThresholdCount;
@@ -387,7 +462,8 @@ namespace Piglings.Simulation
         public PegDefinition FindPeg(string id)
         {
             foreach (var peg in _pegDefs) if (peg.Id == id) return peg;
-            return null;
+            var lent = campaign.WolfTree != null ? campaign.WolfTree.LeavesPeg : null;   // not on the shelf, but a wolfbot may leave one (#164)
+            return lent != null && lent.Id == id ? lent : null;
         }
 
         private void Awake()
@@ -405,8 +481,10 @@ namespace Piglings.Simulation
             Ids = new IdAllocator();
             // The profile first: in campaign mode it decides tonight's night, its tower, the stones and the pegs.
             _progression = new Progression(Bus, LoadProfile());
+            ReadWolfTree();   // the save's start on the tree, and tonight's levels
             ProfileBeforeTonight = ProfileJson.Copy(_progression.Profile);
             ChooseNight();
+            ReadInvited();    // after the night: who may come depends on who leads it
             _weapon = campaign.FindWeapon(_progression.Profile.EquippedWeapon);
             ReadOak();   // after the plan (the apples), before the Rules (the abilities)
             FixStone();
@@ -464,6 +542,7 @@ namespace Piglings.Simulation
             DebugGroups = null;            // both were tried for the night before, and its floors
             DebugClimbForFloors = null;
             ChooseNight();
+            ReadInvited();
             // The Rules first: they size the sockets, and the board's views read them as soon as the tower is rebuilt.
             PrepareRules();
             BuildTower();
@@ -969,6 +1048,20 @@ namespace Piglings.Simulation
             }
         }
 
+        /// <summary>
+        /// Debug: change the wolf's tree from the F2 panel. Levels are read as the scene loads, so it saves and loads it again: before the night
+        /// back into the barn, in the middle of one the night starts over.
+        /// </summary>
+        public void DebugWolfTree(System.Action<PlayerProfile> edit, string why)
+        {
+            if (_progression == null) return;
+            DebugEditSave(profile =>
+            {
+                profile.Origin = ProfileEdits.EditedOrigin(profile.Origin);
+                edit(profile);
+            }, State.Phase == NightPhase.Running || State.Phase == NightPhase.PegPlacement, why);
+        }
+
         /// <summary>A debug scenario: the save replaced by its state (records too), then saved and reloaded.</summary>
         public void DebugLoadScenario(DebugScenarioDefinition scenario)
         {
@@ -1027,7 +1120,8 @@ namespace Piglings.Simulation
             int pegsAnHour = campaign.PegThrowsPerRound + Abilities.MorePegs;
             Debug.Log($"Piglings campaign: {pegsAnHour} peg throw(s) per round; same-type follow-ups: " +
                       (followUps.Count == 0 ? "none yet" : string.Join(", ", followUps)), this);
-            var pegs = new PegSetup(loadout, pegsAnHour, sockets, Abilities.OpeningPegs);
+            var lent = campaign.WolfTree != null ? campaign.WolfTree.LeavesPeg : null;
+            var pegs = new PegSetup(loadout, pegsAnHour, sockets, Abilities.OpeningPegs, lent != null ? ToPegType(lent) : null);
             if (pegs.DroppedTypes > 0)
                 Debug.LogWarning($"NightSession: the shelf got more than {PegSetup.ShelfCapacity} peg types; " +
                                  $"{pegs.DroppedTypes} ignored (the shelf holds {PegSetup.ShelfCapacity}).", campaign);

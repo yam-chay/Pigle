@@ -56,6 +56,8 @@ namespace Piglings.Simulation
                 ClimbMult = _session.ClimbSpeedMultiplier,
                 SpawnMult = _session.SpawnRateMultiplier,
                 Oak = _session.Abilities.Build,
+                Invited = _session.InvitedTonight.Count == 0 ? "none" : string.Join(" ", _session.InvitedTonight),
+                Levels = _session.LevelsTonight,
             };
             var summary = new BalanceNightSummary
             {
@@ -73,7 +75,7 @@ namespace Piglings.Simulation
             string written = Append(lines.ToString());
             var shares = new System.Collections.Generic.List<string>();
             foreach (var hour in hours) shares.Add($"h{hour.Hour} {hour.MissShare:P0}");
-            Debug.Log($"[Balance] {context.Scenario} · night {context.Night} · oak {context.Oak} · fell {summary.Falls} · {summary.Result} in {summary.Seconds:0}s · " +
+            Debug.Log($"[Balance] {context.Scenario} · night {context.Night} · oak {context.Oak} · invited {context.Invited} · levels {context.Levels} · fell {summary.Falls} · {summary.Result} in {summary.Seconds:0}s · " +
                       $"{_tally.Chains.Count} chains · avg wall {summary.AverageWall:0.#} · miss share {string.Join(", ", shares)} · " +
                       (written == null ? $"appended to {FilePath}" : $"NOT written: {written}"));
         }

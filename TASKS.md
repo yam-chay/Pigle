@@ -249,6 +249,10 @@ Every tunable value gets **one owner** (ARCHITECTURE.md ▸ "Who owns a tunable 
   - [x] ☁ #164 The oak's screen, on the night map left of the barn: `OakGarden`, `OakView`, `OakScreenTool`, ten demos, art round 13. CoreCheck.
   - [ ] 🖥 #164 Copy art round 13 in, run Test build ▸ Set up open scene, play the screen (the PR has the list), commit the scene, `oak_sheet.png` and `.meta`.
   - [ ] #164 The goals of the later nights, from playtests with builds (`oak`, `falls` in the balance log).
+- [x] ☁ #164 The wolf's tree, rules half: `WolfTreePlan`, `WolfTree`, `KindPowers`, `KindGifts`, guests in `NightMix`, the lent peg, the old save's gentle start, `WolfTreeTool`, F2 ▸ THE WOLF'S TREE, `invited` and `levels` in the balance log. CoreCheck.
+  - [ ] 🖥 #164 Run Test build ▸ Set up open scene, try each kind's levels 2 and 3 and a guest from F2 (the PR has the list), commit `WolfTree`, `Campaign` and `.meta`.
+  - [ ] ☁ #164 The wolf's tree's screen on `NightSession.WolfTree`: the tower, the tyre, the drag.
+  - [ ] #164 The falls each level takes, from the balance log (`levels`, `falls`).
 - [x] ☁ #163 The first three special wolfbots and nights with a lead and guests, cloud half (Yam, 2026-12-26): `RobotTrick`, `WolfbotMoves`, `RobotGear`, `NightMix`, `WolfbotKindsTool`, WOLFBOTS in the F2 panel. CoreCheck.
   - [ ] 🖥 #163 Copy art round 6 in, run Piglings ▸ Test build ▸ Set up open scene, play each kind (F2 ▸ WOLFBOTS), tune the `Robot_*` assets, commit them, the nights, the pictures and `.meta`, capture.
   - [ ] #163 The goals of the nights with a special lead, again (night 12 above all): simulated far too hard with today's.

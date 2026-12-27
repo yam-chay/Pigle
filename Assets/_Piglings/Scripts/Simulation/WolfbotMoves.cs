@@ -122,9 +122,12 @@ namespace Piglings.Simulation
     {
         private readonly float _distance, _seconds, _safe;
         private float _since = -1f;   // seconds since the hand came off; under 0 = both still hold
+        private int _more;            // hits it still takes without falling
 
-        public PlungerGrip(float slipDistance, float slipSeconds, float safeSeconds)
+        /// <param name="hits">Hits it takes, the one that drops it included (its level on the wolf's tree, #164).</param>
+        public PlungerGrip(float slipDistance, float slipSeconds, float safeSeconds, int hits = 2)
         {
+            _more = Math.Max(1, hits) - 1;
             _distance = Math.Max(0f, slipDistance);
             _seconds = Math.Max(0.02f, slipSeconds);
             _safe = Math.Max(0f, safeSeconds);
@@ -140,8 +143,11 @@ namespace Piglings.Simulation
         public bool Holds(bool blast)
         {
             if (blast) return false;
-            if (!Slipped) { _since = 0f; return true; }
-            return _since < _safe;
+            if (Slipped && _since < _safe) return true;
+            if (_more <= 0) return false;
+            _more--;
+            _since = 0f;   // it slides again
+            return true;
         }
 
         /// <summary>One step on. Returns how far down it slides in this step (world units): fast at first, then it catches itself.</summary>

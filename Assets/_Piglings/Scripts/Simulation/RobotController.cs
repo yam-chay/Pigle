@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
+using Piglings.Rules;
 using UnityEngine;
 
 namespace Piglings.Simulation
@@ -118,6 +119,10 @@ namespace Piglings.Simulation
         private float _lineY, _lineToRoof;   // where it touched the warning line, and the climb from there to the roof
         private float _fallOut;        // landed: seconds it still falls, out of play (GroundZone); 0 = gone at once
         private bool _swept;           // counted by the end-of-night sweep (RobotSwept); may still be holding on (LetGo)
+        private KindPowers _powers;    // what his kind's level changes tonight (#164)
+        private bool _gives;           // knocked off, not swept: his fall has his level's gift
+        private Vector2 _fallSpeed;    // as the physics step began: a hit has already changed the body's own by the time it is told
+        private PegAim _aim;           // a pathfinder's way down; null = he just falls
         private float _climbSpeed;     // without the session's multiplier, which can change while it climbs (the debug panel)
         private WolfbotGroup _group;   // the ones it climbs with (#167); null = it came alone
         private float _groupSide;      // its place in the group, to the side of the middle
@@ -146,17 +151,18 @@ namespace Piglings.Simulation
         {
             _group = group; _groupSide = groupSide;
             _session = session; _def = def;
+            _powers = session.PowersOf(def.Id);
             _wall = wall;
             _startY = transform.position.y;
             HandLost = 0;
-            Jump = group != null ? group.Jump : def.Trick is JumperTrick j ? new JumpClock(j.climbSeconds, j.climbShare, j.crouchSeconds, j.leapSeconds, j.leapShare) : null;
-            Grip = def.Trick is PlungerTrick p ? new PlungerGrip(p.slipDistance, p.slipSeconds, p.safeSeconds) : null;
+            Jump = group != null ? group.Jump : def.Trick is JumperTrick j ? ClockOf(j, _powers) : null;
+            Grip = def.Trick is PlungerTrick p ? new PlungerGrip(p.slipDistance * _powers.SlipTimes, p.slipSeconds, p.safeSeconds, _powers.Hits) : null;
             Ear = group == null && def.Trick is DishTrick d ? new DishEar(d.listenSeconds) : null;
-            Way = def.Trick is PathfinderTrick w ? new PathClimb(w.runSpeed, w.restSeconds, w.restsUnder, w.keepsAway, w.startleSeconds) : null;
+            Way = def.Trick is PathfinderTrick w ? new PathClimb(w.runSpeed, w.restSeconds * _powers.RestTimes, w.restsUnder, w.keepsAway, w.startleSeconds) : null;
             Dodge = def.Trick is DodgerTrick h
                 ? new HopDodge(UnityEngine.Random.value < 0.5f ? -1 : 1, transform.position.x, h.leapNearest, h.leapFarthest, h.crouchSeconds, h.leapSeconds,
-                               h.offBalanceSeconds, wall.Left, wall.Right) : null;
-            _climbSpeed = def.ClimbSpeed * climbSpeedMultiplier;
+                               h.offBalanceSeconds * _powers.OffBalanceTimes, wall.Left, wall.Right, _powers.LeapsInARow) : null;
+            _climbSpeed = def.ClimbSpeed * climbSpeedMultiplier * _powers.ClimbTimes;
             Id = session.Ids.Next();
             _targetSize = 0f;   // whatever the prefab has
             BeTarget(1f);
@@ -166,6 +172,10 @@ namespace Piglings.Simulation
             session.Bus.Publish(new RobotSpawned(Id, def.Id));
             SetState(RobotState.Climbing);
         }
+
+        /// <summary>A jumper's clock, with his level's leaps and waits. A group has one for all of them.</summary>
+        public static JumpClock ClockOf(JumperTrick j, KindPowers powers) =>
+            new JumpClock(j.climbSeconds * powers.WaitTimes, j.climbShare, j.crouchSeconds, j.leapSeconds * powers.LeapTimes, j.leapShare);
 
         /// <summary>
         /// Called by whatever hit this robot (a throwable, another robot's ball, a bomb). <paramref name="impact"/> is only
@@ -204,7 +214,9 @@ namespace Piglings.Simulation
             // Straight to the ball. Usually called from the hitter's OnCollisionEnter2D, which Unity runs after the physics
             // step, so changing the body type here is safe. Through an impact freeze (time scale 0) the ball waits at the
             // contact with its velocity set and leaves on the first physics step after it.
+            _gives = true;
             SetState(RobotState.Falling);
+            if (_powers.PegLevel > 0) _session.LendPeg(body.position, _powers);   // after the fall began: the peg is there for his own ball too
         }
 
         /// <summary>
@@ -222,6 +234,7 @@ namespace Piglings.Simulation
             _session.Bus.Publish(new RobotLostGrip(Id, chain, cause));
             _session.Bus.Publish(new ThiefCaught(Id, chain));
             _session.Bus.Publish(new RobotKnocked(Id, chain, _knock.ImpactSpeed, _knock.Speed, impact.Point.x, impact.Point.y, false));
+            _gives = true;
             SetState(RobotState.Falling);
         }
 
@@ -347,7 +360,9 @@ namespace Piglings.Simulation
                     _stuckTimer = 0f;
                     gameObject.layer = LayerMask.NameToLayer(PhysicsLayers.RobotBall);
                     body.bodyType = RigidbodyType2D.Dynamic;
+                    if (_gives) BecomeBall();
                     StartFall();
+                    if (_gives) Launch();
                     break;
                 case RobotState.Breaching:
                     // Collider off: it can't be hit, can't hit anything and touches no zone, so it can never start
@@ -366,6 +381,36 @@ namespace Piglings.Simulation
                     body.linearVelocity = Vector2.zero;
                     break;
             }
+        }
+
+        // His level's gifts to the player (#164). At level 1 nothing here changes anything. The drawing hangs under this object, so it grows with the ball.
+        private void BecomeBall()
+        {
+            if (_powers.MassTimes != 1f) body.mass = _def.BallMass * _powers.MassTimes;
+            if (_powers.SizeTimes != 1f) transform.localScale *= _powers.SizeTimes;
+            if (_powers.Bounce > 0f) ballCollider.sharedMaterial = _wall.Bouncy(_def.BallMaterial, _powers.Bounce);
+            _aim = _powers.PegsHeHits > 0 ? new PegAim(_powers.PegsHeHits) : null;
+        }
+
+        private void Launch()
+        {
+            Vector2 speed = body.linearVelocity;
+            float x = speed.x, y = speed.y;
+            KindLaunch.Apply(ref x, ref y, _powers.HopUp, _powers.Swing, Dodge != null ? Dodge.Side : 0);
+            if (x != speed.x || y != speed.y) body.linearVelocity = new Vector2(x, y);
+            _fallSpeed = new Vector2(x, y);
+        }
+
+        private void StepFall()
+        {
+            _lift.Step(_session, PegHitter.Ball, Id, Chain);
+            if (_aim != null && !_lift.IsActive)
+            {
+                Vector2 at = body.position, speed = body.linearVelocity;
+                float x = _aim.Step(Time.fixedDeltaTime, at.x, at.y, speed.x, speed.y, -Physics2D.gravity.y * body.gravityScale, _wall.Pegs);
+                if (x != speed.x) body.linearVelocity = new Vector2(x, speed.y);
+            }
+            _fallSpeed = body.linearVelocity;
         }
 
         // The ball leaves the wall with the hit's push and spin (KnockPush, #83 round 2). Without a hitter (the sweep, a
@@ -411,7 +456,7 @@ namespace Piglings.Simulation
                 return;
             }
 
-            if (State == RobotState.Falling) _lift.Step(_session, PegHitter.Ball, Id, Chain);
+            if (State == RobotState.Falling) StepFall();
 
             if (State == RobotState.Climbing) StepClimb();
         }
@@ -502,7 +547,12 @@ namespace Piglings.Simulation
             if (State != RobotState.Falling) return;
             ReportImpact(c);
             if (c.collider.TryGetComponent(out RobotController other) && other.CanLoseGrip)
+            {
                 other.LoseGrip(Chain, Attribution.FromRobotBall(Id, Depth), RobotImpact.FromCollision(c, body.position, body.mass));
+                // A heavy one goes on through whoever let go; one that still holds on (the plungers) stops him like a wall.
+                if (_gives && _powers.GoesThrough > 0f && !other.CanLoseGrip)
+                    body.linearVelocity = Vector2.Lerp(body.linearVelocity, _fallSpeed, _powers.GoesThrough);
+            }
         }
 
         // The sound of the hit (#109), one report per contact pair: a stone reports its own hits on balls, and of two

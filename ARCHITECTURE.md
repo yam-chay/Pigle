@@ -353,6 +353,20 @@ Not a panel: the oak stands in the map's world, and going to it is a camera move
 - **New apples** come down from their nights' stars, once: the save's `seenApples` (`OakTree.ApplesNew`, `NightSession.SeeApples`). The first one plants the oak; before it there's a mound.
 - `OakScreenTool` makes and wires it (Test build runs it); it has a way back. With the oak there the map's wolfbots wait on the right.
 
+## The wolf's tree (#164): levels for each kind, and guests
+
+Every kind of wolfbot has three levels. They rise only by falls of that kind; each level gives the player something when he is knocked off and the wolf something when he is left to climb. **Level 1 changes nothing**: he is as his `RobotDefinition` says. On invite nights the player drags one met kind into the tyre, and he comes as a guest.
+
+- **Data**: `WolfTree.asset` (`WolfTreeDefinition`, on Campaign ▸ Wolf Tree): per kind its levels (falls, the two lines, a `WolfLevelEffect`: one class per kind, only "× his own" numbers), the nights with a tyre, places, a guest's share, the peg PLUNGERS leave. Made by `WolfTreeTool` (Piglings ▸ Wolfbots, and Test build) from `WolfTreeTable`; what is there stays.
+- **The rules** are Meta's `WolfTreePlan` + `WolfTree`. They know no kind by name.
+- **For a screen: `NightSession.WolfTree`, never null.** `Plan.Kinds` (id, name, place, climbs, levels) · `IsMet(id)`, `NextToMeet` · `LevelOf` / `FallsOf` / `NextLevelAt` / `ProgressOf(id)` · `KnockHimOff(id, level)` / `LetHimClimb(id, level)` (0 = his level now) · `Leader` · `IsInviteNight`, `Places`, `Invited`, `CanChange` · `CanInvite(id)` (None = yes, Full = only in somebody's place, else why not) · `Invite(id, instead)` · `SendHome(id)` · `Changed` (already saved and in force). A night's falls are there after `NightEnded`; they raise no `Changed`.
+- **The save**: no levels. The falls are the ones it already had (`robots`: dropped − swept). `"wolfTree"` holds `before` (falls that don't count for the tree) and `guests` (by night id). A save without it gets its start once, at load (`WolfTree.Begin`): old falls count up to half of the way to level 2, so nobody starts above level 1.
+- **In play**: `WolfKindPowers.For` → `NightSession.PowersOf(kind)` (`Rules/KindPowers`: every number starts at "nothing changes"), read once at load: a level reached tonight plays from the next night. `RobotController` uses them; the maths of the gifts is `KindGifts` (engine-free, CoreCheck). Only a wolfbot that was knocked off gives; the night's end sweep doesn't.
+- **PLUNGERS' peg** is `NightReferee.LendPeg`: `PegSocket.Lent`, published as `PegSocketSet`, gone before the next hour's round, no mastery. `PegSetup.Lends` makes its type known without it being on the shelf.
+- **Guests** go into the `NightMix` (`invited`): each is about `guestShare` of the pack, off the leader's part, who keeps at least half; he takes a random guest's place. Nobody invited = the very same mix as before (CoreCheck plays the old one beside it). `RobotSpawner` keeps the night's seed when an invitation changes, so the hill's walkers and `Peek` stay right.
+- **TWO GUESTS** isn't on the oak yet: `places` on the asset is the count.
+- **F2 ▸ THE WOLF'S TREE** sets levels, invites and resets; the balance log has `invited` and `levels` on every row.
+
 ## Campaign flow and camera (M10.C, campaign scene only)
 
 ```

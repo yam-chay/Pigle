@@ -22,6 +22,8 @@ namespace Piglings.Simulation
         private NightMix _mix;                   // who comes tonight (#163); made as the first wolfbot does, or when the tree on the hill asks
         private RobotDefinition _mixLead;        // the lead it was made for: the debug panel can change it
         private NightDefinition _mixNight;       // and the night: another one can be chosen before it begins
+        private IReadOnlyList<string> _mixGuests;   // and who was invited (#164)
+        private int _seed;                       // kept while the lead and the night stay: inviting somebody and sending him home gives the same night back
         private readonly List<RobotDefinition> _tonight = new List<RobotDefinition>();   // the lead, then the guests
         private WolfbotGroup _coming;            // the group that is coming in, one wolfbot a frame; null = all of it came
         private bool _announced;                 // the wolf pressed for the next group (WolfSends)
@@ -209,7 +211,8 @@ namespace Piglings.Simulation
                     int size = GroupSchedule.Size(groups.Seconds, interval, groups.size);
                     if (_places == null) _places = new GroupPlaces(Random.Range(0, int.MaxValue));
                     float x = _places.Next(left, right, GroupShape.HalfWidth(size));
-                    _coming = new WolfbotGroup(NextKind(night), size, x, transform.position.y, left, right, groups, _wall.Stones);
+                    var kind = NextKind(night);
+                    _coming = new WolfbotGroup(kind, size, x, transform.position.y, left, right, groups, _wall.Stones, session.PowersOf(kind.Id));
                 }
             }
             if (_coming == null) Spawn(night, NextKind(night), new Vector2(Random.Range(left, right), transform.position.y), left, right, null, 0f);
@@ -251,7 +254,11 @@ namespace Piglings.Simulation
         private void MixFor(NightDefinition night)
         {
             var lead = session.DebugLead != null ? session.DebugLead : night.Lead;
-            if (_mix != null && lead == _mixLead && night == _mixNight) return;
+            var invited = session.InvitedTonight;
+            bool same = _mix != null && lead == _mixLead && night == _mixNight;
+            if (same && ReferenceEquals(invited, _mixGuests)) return;
+            if (!same) _seed = Random.Range(0, int.MaxValue);
+            _mixGuests = invited;
             _mixLead = lead;
             _mixNight = night;
             _kinds.Clear();
@@ -260,12 +267,18 @@ namespace Piglings.Simulation
             if (lead != null && !_kinds.Contains(lead)) _kinds.Add(lead);
             var ids = new List<string>();
             foreach (var kind in _kinds) ids.Add(kind.Id);
-            int seed = Random.Range(0, int.MaxValue);
-            _mix = new NightMix(lead != null ? lead.Id : null, ids, night.LeadShare, night.FewestGuests, night.MostGuests, seed);
+            // An invited one may be a kind that is met on a later night than this: the player met him, and that is enough.
+            foreach (string id in invited)
+            {
+                var kind = session.Campaign.FindKind(id);
+                if (kind != null && !_kinds.Contains(kind)) _kinds.Add(kind);
+            }
+            _mix = new NightMix(lead != null ? lead.Id : null, ids, night.LeadShare, night.FewestGuests, night.MostGuests, _seed, invited, session.GuestShare);
             _tonight.Clear();
             if (lead != null) _tonight.Add(lead);
             foreach (string guest in _mix.Guests) _tonight.Add(KindOf(guest, night));
-            Debug.Log($"Piglings wolfbots: {_mix.Lead} leads, guests: {(_mix.Guests.Count == 0 ? "none" : string.Join(", ", _mix.Guests))} (seed {seed})", this);
+            Debug.Log($"Piglings wolfbots: {_mix.Lead} leads, guests: {(_mix.Guests.Count == 0 ? "none" : string.Join(", ", _mix.Guests))}" +
+                      $"{(invited.Count == 0 ? "" : $", invited: {string.Join(", ", invited)}")} (seed {_seed})", this);
         }
 
         private RobotDefinition NextKind(NightDefinition night)

@@ -100,6 +100,8 @@ namespace Piglings.Runtime
         public float Recharge; // Bomb: seconds until it can go off again; 0 = charged. Counts down only while the night is Running.
         public bool IsEmpty => string.IsNullOrEmpty(PegId);
         public bool IsSpent => Recharge > 0f;
+        public bool Lent;      // left by a wolfbot (#164), not the player's: gone with the next hour, and no mastery
+        public void Clear() { PegId = null; Level = 0; Recharge = 0f; Lent = false; }
     }
 
     /// <summary>How many pegs of one type are left on the shelf.</summary>

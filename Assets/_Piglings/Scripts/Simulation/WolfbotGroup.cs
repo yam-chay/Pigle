@@ -30,13 +30,13 @@ namespace Piglings.Simulation
         private float _steppedAt = -1f;
 
         public WolfbotGroup(RobotDefinition kind, int size, float x, float startY, float left, float right,
-                            WolfbotGroups numbers, IReadOnlyList<Throwable> stones)
+                            WolfbotGroups numbers, IReadOnlyList<Throwable> stones, KindPowers powers)
         {
             Kind = kind; Size = size;
             _x = x; _startY = startY; _left = left; _right = right;
             _numbers = numbers; _stones = stones;
             _half = GroupShape.HalfWidth(size);
-            if (kind.Trick is JumperTrick j) Jump = new JumpClock(j.climbSeconds, j.climbShare, j.crouchSeconds, j.leapSeconds, j.leapShare);
+            if (kind.Trick is JumperTrick j) Jump = RobotController.ClockOf(j, powers);
             if (kind.Trick is DishTrick) Fan = new GroupFan(numbers.listenSeconds, numbers.openSeconds, numbers.staySeconds, numbers.closeSeconds);
         }
 

@@ -77,6 +77,8 @@
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/BarnWidth.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Definitions/ClimbByFloors.cs" /><!-- the climb by the barn's floors (#167) -->
     <Compile Include="../../Assets/_Piglings/Editor/OakTable.cs" /><!-- the oak's starting tree (#164) -->
+    <Compile Include="../../Assets/_Piglings/Editor/WolfTreeTable.cs" /><!-- the wolf's tree's starting data, and what a kind gives as he falls (#164) -->
+    <Compile Include="../../Assets/_Piglings/Scripts/Simulation/KindGifts.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakStage.cs" /><!-- and its screen: places, springs, apples, demos, the picture -->
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakShape.cs" />
     <Compile Include="../../Assets/_Piglings/Scripts/Simulation/OakPlay.cs" />

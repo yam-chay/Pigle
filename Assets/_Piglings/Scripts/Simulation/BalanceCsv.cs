@@ -17,6 +17,8 @@ namespace Piglings.Simulation
         public float ClimbMult = 1f;    // the Balance Knobs in force
         public float SpawnMult = 1f;
         public string Oak = "none";     // the abilities hung that night (#164): "goggles+wind"
+        public string Invited = "none"; // the kinds the player invited (#164): "wolfbot_dodger"
+        public string Levels = "all 1"; // the kinds above level 1: "wolfbot_basic:2 wolfbot_jumper:3"
     }
 
     /// <summary>The night's end, for its summary row.</summary>
@@ -38,7 +40,7 @@ namespace Piglings.Simulation
     {
         public static readonly string[] Columns =
         {
-            "when", "run", "scenario", "profile", "night", "night_id", "climb_mult", "spawn_mult", "oak", "row",
+            "when", "run", "scenario", "profile", "night", "night_id", "climb_mult", "spawn_mult", "oak", "invited", "levels", "row",
             // chain
             "hour", "chain", "t", "score", "mult", "hour_mult", "total", "wolves", "depth", "miss", "wall", "stones_left",
             // hour
@@ -83,7 +85,8 @@ namespace Piglings.Simulation
         private static Dictionary<string, string> Start(BalanceContext c, string kind) => new Dictionary<string, string>
         {
             ["when"] = c.When, ["run"] = c.Run, ["scenario"] = c.Scenario, ["profile"] = c.Profile, ["night"] = Int(c.Night),
-            ["night_id"] = c.NightId, ["climb_mult"] = Num(c.ClimbMult), ["spawn_mult"] = Num(c.SpawnMult), ["oak"] = c.Oak, ["row"] = kind,
+            ["night_id"] = c.NightId, ["climb_mult"] = Num(c.ClimbMult), ["spawn_mult"] = Num(c.SpawnMult), ["oak"] = c.Oak, ["invited"] = c.Invited,
+            ["levels"] = c.Levels, ["row"] = kind,
         };
 
         private static string Line(Dictionary<string, string> row)

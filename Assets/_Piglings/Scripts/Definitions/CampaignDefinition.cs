@@ -50,6 +50,10 @@ namespace Piglings.Definitions
         [SerializeField] private OakDefinition oak;
         public OakDefinition Oak => oak;
 
+        [Tooltip("The wolf's tree (#164): each kind's levels, and the nights with a tyre. Empty = nobody has levels and nobody is invited.")]
+        [SerializeField] private WolfTreeDefinition wolfTree;
+        public WolfTreeDefinition WolfTree => wolfTree;
+
         /// <summary>A kind of wolfbot that leads no night, and whether it comes at all.</summary>
         [System.Serializable]
         public struct KindAside
@@ -129,6 +133,13 @@ namespace Piglings.Definitions
             var kinds = KindsUpTo(int.MaxValue);
             foreach (var aside in kindsAside) if (aside.kind != null && !kinds.Contains(aside.kind)) kinds.Add(aside.kind);
             return kinds;
+        }
+
+        /// <summary>A kind of wolfbot by id. Null if the campaign doesn't have it.</summary>
+        public RobotDefinition FindKind(string id)
+        {
+            foreach (var kind in AllKinds()) if (kind.Id == id) return kind;
+            return null;
         }
 
         /// <summary>A slice by id: the starting ones, then every night's unlocks. Null if the campaign doesn't have it.</summary>
