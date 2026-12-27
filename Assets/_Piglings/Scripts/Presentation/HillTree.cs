@@ -15,14 +15,14 @@ namespace Piglings.Presentation
         public const int Most = 5;      // hooks
 
         // In the hill's order of things (WolfHillView): over the hill (-82), under the wolf (-74).
-        private const int BehindOrder = -81, TreeOrder = -80, GearOrder = -79, GlowOrder = -78, LampOrder = -77, BotOrder = -76;
+        private const int BehindOrder = -81, TreeOrder = -80, GearOrder = -79 /* and the light behind those inside */, GlowOrder = -78, LampOrder = -77, BotOrder = -76;
         private static readonly Color Ink = new Color(0.16f, 0.13f, 0.2f);
 
         private readonly WolfHillDefinition _definition;
         private readonly Transform _root;
         private readonly Material _material;
         private readonly SpriteRenderer _tower, _beam, _leadGlow;
-        private readonly SpriteRenderer[] _arms = new SpriteRenderer[Most], _cables = new SpriteRenderer[Most], _bots = new SpriteRenderer[Most];
+        private readonly SpriteRenderer[] _arms = new SpriteRenderer[Most], _cables = new SpriteRenderer[Most], _bots = new SpriteRenderer[Most], _behind = new SpriteRenderer[Most];
         private readonly SpriteRenderer[] _gears, _lamps, _lampGlows, _eyes, _eyeGlows;
 
         // Tonight's picture, for the pieces: the tree's foot in the world, a unit of the tree, how much of the land is there.
@@ -40,8 +40,11 @@ namespace Piglings.Presentation
             });
             _beam = Piece("Eyes' light", beam, BehindOrder, 0.02f);
             _leadGlow = Piece("Lead's light", definition.Glow, BehindOrder, 0.01f);
+            // Strong in the middle and gone at its edge.
+            var soft = art.Make(64, (x, y) => { float h = Mathf.Clamp01(1.25f * (1f - Mathf.Sqrt(x * x + y * y))); return h * h * (3f - 2f * h); });
             for (int i = 0; i < Most; i++)
             {
+                _behind[i] = Piece("Light behind", soft, GearOrder, 0.01f);
                 _arms[i] = Piece("Arm", definition.TreeArm, BehindOrder, 0f);
                 _cables[i] = Piece("Cable", art.Square, LampOrder, 0f);
                 _bots[i] = Piece("Wolfbot", null, BotOrder, -0.01f * i);
@@ -90,6 +93,7 @@ namespace Piglings.Presentation
                 bool arm = hook && i < _definition.Arms.Count && _definition.TreeArm != null;
                 _bots[i].enabled = _cables[i].enabled = picture != null;
                 _arms[i].enabled = arm;
+                _behind[i].enabled = picture != null && !arm;
                 if (!hook) continue;
 
                 var rest = _definition.Hooks[i];
@@ -114,14 +118,21 @@ namespace Piglings.Presentation
                 if (_bots[i].sprite != picture) _bots[i].sprite = picture;
                 // One just dropped from here: the tree has the next one ready in a moment.
                 float big = SizeAt(_definition, i) * Mathf.SmoothStep(0f, 1f, (dropped[i] - 0.1f) / 0.25f);
-                var own = Color.Lerp(light, Color.white, 0.3f);
+                var own = Color.Lerp(light, Color.white, arm ? 0.3f : 0.8f);
+                if (!arm)
+                {
+                    // It hangs among the tower's dark struts: brighter itself, and a pale light behind it (#183).
+                    var behind = _definition.InsideLight;
+                    behind.a *= Mathf.Lerp(1f, 0.4f, dawn);
+                    Put(_behind[i], end + Vector2.down * (45f * _definition.GuestSize), new Vector2(136f, 144f) * _definition.GuestSize, 0f, behind);
+                }
                 if (i == 0)
                 {
                     leads = true;
                     // The eyes' light on it
                     var glow = _definition.LeadLight;
                     float strong = glow.a * night * (0.85f + 0.15f * Mathf.Sin(Time.time * 1.7f)) * Mathf.Lerp(1f, 1.5f, on);
-                    own = Color.Lerp(own, new Color(1f, 0.62f, 0.55f), Mathf.Clamp01(0.75f * night));
+                    own = Color.Lerp(own, new Color(1f, 0.62f, 0.55f), Mathf.Clamp01(_definition.LeadRed * night));
                     glow.a = strong;
                     var middle = end + Vector2.down * (45f * _definition.LeadSize);
                     Put(_leadGlow, middle, Vector2.one * (150f / Wide(_definition.Glow)), 0f, glow);

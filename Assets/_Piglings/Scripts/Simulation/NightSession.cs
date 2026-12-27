@@ -152,6 +152,7 @@ namespace Piglings.Simulation
         public IdAllocator Ids { get; private set; }
 
         private ChainTracker _chains;
+        private ChainSizes _sizes;
         private Landslide _landslide;
         private NightReferee _referee;
         private MasteryTally _tally;
@@ -298,13 +299,20 @@ namespace Piglings.Simulation
         public int ThresholdAt(int n) => _referee.Goal.ScoreAtThreshold(n);
         /// <summary>The points hour n takes to get through (T(n) − T(n−1)).</summary>
         public int HourGap(int hour) => _referee.Goal.HourGap(hour);
-        /// <summary>How good a throw was: points ÷ the gap of the hour it was thrown in (1 = a whole hour's worth).</summary>
-        public float ThrowQuality(int points, int hour) => _referee.Goal.ThrowQuality(points, hour);
+        /// <summary>A throw's points as a part of the hour it was thrown in (1 = a whole hour's worth).</summary>
+        public float HourShare(int points, int hour) => _referee.Goal.ThrowQuality(points, hour);
+        /// <summary>How good a throw was: points ÷ a big chain of the hour it was thrown in (#185). The throws' colours and the shake go by this.</summary>
+        public float ThrowQuality(int points, int hour) => points <= 0 ? 0f : points / (float)_sizes.BigAt(hour);
+        /// <summary>How big this chain is for tonight (#185). Good while it falls and inside ChainClosed.</summary>
+        public ChainSize ChainSizeOf(ChainId chain) => _sizes != null ? _sizes.Of(chain) : default;
+        /// <summary>The points of a good and of a big chain thrown in this hour, tonight.</summary>
+        public int GoodChainAt(int hour) => _sizes.GoodAt(hour);
+        public int BigChainAt(int hour) => _sizes.BigAt(hour);
         /// <summary>A stone or Splitter piece started flying (its chain is set). For views that follow it, like RobotSpawner.Spawned.</summary>
         public event System.Action<Throwable> StoneLaunched;
         internal void AnnounceStone(Throwable stone) => StoneLaunched?.Invoke(stone);
 
-        /// <summary>How many robots an open chain has knocked loose so far (0 if closed): the combo flash's count. Reads only.</summary>
+        /// <summary>How many robots an open chain has knocked loose so far (0 if closed). Reads only.</summary>
         public int ChainDropped(ChainId chain) => _chains != null ? _chains.DroppedIn(chain) : 0;
         /// <summary>A robot's multiplier at this depth (×1, ×1.5, ×2…): the tutorial card shows the real numbers.</summary>
         public float DepthMultiplier(int depth) => _chains.Curve.Multiplier(depth);
@@ -497,6 +505,7 @@ namespace Piglings.Simulation
             _referee = new NightReferee(Bus, State, _chains, BuildGoal(), BuildPegs(board != null ? board.SocketCount : 0), startImmediately);
             _pegEffects = new PegEffects(Bus, State, _chains, _referee.Pegs, Ids, Abilities.PegsReadyAt);
             _landslide = new Landslide(Bus, State, _chains, Abilities.SlideRobots, Abilities.SlideReach);
+            _sizes = new ChainSizes(Bus, _chains, _referee.Goal, BuildSizes());
             if (board != null) board.Bind(this);
             _tally = new MasteryTally(Bus, State);
             _points = new PointsTally(Bus, State);
@@ -620,6 +629,26 @@ namespace Piglings.Simulation
             Save(on ? "tips on" : "tips off");
         }
 
+        /// <summary>
+        /// How loud the whole game and its music are (#182), 0..100; 100 = the mix as it was made. AudioDirector reads both every frame, so a change
+        /// is heard at once; SaveSound writes it, once the hand is off the slider.
+        /// </summary>
+        public int SoundLevel => _progression != null ? _progression.Profile.SoundLevel : 100;
+        public int MusicLevel => _progression != null ? _progression.Profile.MusicLevel : 100;
+        public void SetSound(int all, int music) => _progression?.SetSound(all, music);
+        public void SaveSound() { if (_progression != null) Save($"sound {SoundLevel}, music {MusicLevel}"); }
+
+        /// <summary>After a fast Retry: which time through its tunes the night's music was at, and the second in it (#182). 0 seconds = from the start.</summary>
+        public int MusicPassAtStart { get; private set; }
+        public float MusicSecondsAtStart { get; private set; }
+        /// <summary>The sound says where the music is as a fast Retry begins. Saved with the Retry itself, a moment later.</summary>
+        public void KeepMusicAt(int pass, float seconds) => _progression?.SetMusicAt(pass, Mathf.RoundToInt(seconds * 1000f));
+
+        /// <summary>The player has found this way on by himself before (Ways, #181).</summary>
+        public bool Knows(string way) => _progression == null || Ways.Knows(_progression.Profile, way);
+        /// <summary>He just did it: its tag is gone for good. Saves the first time only.</summary>
+        public void Learn(string way) { if (_progression != null && _progression.Learn(way)) Save($"learned: {way}"); }
+
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
             if (!result.Changed) return result;
@@ -657,6 +686,7 @@ namespace Piglings.Simulation
             }
             _chains.Prepare(BuildCurve(), Abilities.JoinsPerChain);
             _referee.Prepare(BuildGoal(), BuildPegs(sockets));
+            _sizes.Prepare(_referee.Goal, BuildSizes());
             _pegEffects.Prepare(_referee.Pegs, Abilities.PegsReadyAt);
             _landslide.Prepare(Abilities.SlideRobots, Abilities.SlideReach);
         }
@@ -738,6 +768,9 @@ namespace Piglings.Simulation
         {
             if (!_progression.Profile.StartInNight) return;
             _progression.SetStartInNight(false);
+            MusicPassAtStart = _progression.Profile.MusicPass;
+            MusicSecondsAtStart = _progression.Profile.MusicMilliseconds / 1000f;
+            _progression.SetMusicAt(0, 0);
             StartsInNight = IsCampaign;
             Save("fast Retry: straight into the night (flag used)");
         }
@@ -988,18 +1021,20 @@ namespace Piglings.Simulation
         public bool DebugEndNight(bool dawn) => _referee.DebugEnd(dawn);
 
         /// <summary>
-        /// Debug: play the chain-end moment for a chain of this many robots, without playing one (#110). It publishes what a
+        /// Debug: play the chain-end moment for a chain worth this many times a big one of this hour, without playing one (#110). It publishes what a
         /// real chain publishes at its end (its last body leaving, then ChainClosed), so every view and sound takes its
         /// normal path. Under a chain id of its own that the Rules never opened: no score, no records, no log row, and the
         /// night's phase isn't touched. <paramref name="x"/>: where its last body falls out (world units).
         /// </summary>
-        public void DebugPlayChainEnd(int robots, float x)
+        public void DebugPlayChainEnd(float bigs, float x)
         {
             if (Bus == null) return;
             var chain = new ChainId(Ids.Next());
+            _sizes.Pretend(chain, bigs, State.Hour);
             // Straight down, so its exit is exactly x whatever the camera frames; far below the screen, like the ground.
             Bus.Publish(new ChainBodyLeft(Ids.Next(), chain, true, x, -1000f, 0f, -1f));
-            Bus.Publish(new ChainClosed(chain, robots, 0));
+            Bus.Publish(new ChainClosed(chain, 1, 0));
+            _sizes.Forget(chain);
         }
 
         /// <summary>Debug: no wolf on the hill (#170), to see how much he takes the eye from the wall. Gone with the scene.</summary>
@@ -1183,6 +1218,10 @@ namespace Piglings.Simulation
             return a;
         }
 
+        // How big a big chain is (#185): the Visuals asset's numbers; what they come to is the night's own (its goals).
+        private ChainSizeRule BuildSizes() => new ChainSizeRule(Visuals.BigChainShare, Visuals.BigChainHourWeight, Visuals.BigChainLongHour,
+                                                                Visuals.BigChainLongHourEase, Visuals.GoodChainPart);
+
         // Each number from its owner (R2): the stone's base from tonight's level (fixed when the night starts), the wolf
         // value from the night's robot, the plain hold's score and cooldown from Peg_Plain, the depth step from the Scoring
         // asset, the hour multipliers from the night. A missing owner falls back to ScoreCurve's default for that number
@@ -1224,6 +1263,7 @@ namespace Piglings.Simulation
             _progression?.Dispose();
             _pegEffects?.Dispose();
             _landslide?.Dispose();
+            _sizes?.Dispose();
             _tally?.Dispose();
             _points?.Dispose();
             _referee?.Dispose();

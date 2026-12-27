@@ -16,7 +16,11 @@ MonoBehaviour:
   robot: {fileID: 11400000, guid: ee37ff9b637829446aa9eb6fed6a8e64, type: 2}
   wall: {fileID: 11400000, guid: ce9cccee93d7cf04d865dd675bc6bb58, type: 2}
   spawnInterval: 0.8
-  thresholds: dc050000ac0d0000401f000068420000a08c0000a0090100
+  lead: {fileID: 0}
+  leadShare: 0.8
+  fewestGuests: 2
+  mostGuests: 3
+  thresholds: 52030000d007000094110000162600001450000058980000
   firstHourMultiplier: 1
   hourMultiplierStep: 0.5
   refillPauseSeconds: 1.5

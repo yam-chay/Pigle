@@ -1,0 +1,650 @@
+fileFormatVersion: 2
+guid: 69ed5f4624c3de94c9760a19199c93e6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5614453514946598455
+    second: wolf_sheet_0
+  - first:
+      213: 2271812233684713458
+    second: wolf_sheet_1
+  - first:
+      213: -8678596296079209135
+    second: wolf_sheet_2
+  - first:
+      213: -4385095277135878174
+    second: wolf_sheet_3
+  - first:
+      213: 3418719692137291518
+    second: wolf_sheet_4
+  - first:
+      213: 8084586140717242333
+    second: wolf_sheet_5
+  - first:
+      213: 164964302934013595
+    second: wolf_sheet_6
+  - first:
+      213: -8147615972240258124
+    second: wolf_sheet_7
+  - first:
+      213: 4141517634637984647
+    second: wolf_sheet_8
+  - first:
+      213: 870359296419638028
+    second: wolf_sheet_9
+  - first:
+      213: -943578879632297010
+    second: wolf_sheet_10
+  - first:
+      213: -4177905868185360555
+    second: wolf_sheet_11
+  - first:
+      213: 952171527296788922
+    second: wolf_sheet_12
+  - first:
+      213: 7230889668013372778
+    second: wolf_sheet_13
+  - first:
+      213: 6352121889139840864
+    second: wolf_sheet_14
+  - first:
+      213: 6032828305676743582
+    second: wolf_sheet_15
+  - first:
+      213: 2857171925297958068
+    second: wolf_sheet_16
+  - first:
+      213: 7874063794388364991
+    second: wolf_sheet_17
+  - first:
+      213: 2092777618132407524
+    second: wolf_sheet_18
+  - first:
+      213: 5673677636691659385
+    second: wolf_sheet_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: wolf_sheet_0
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 232
+        width: 103
+        height: 242
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c92aa956447512b0800000000000000
+      internalID: -5614453514946598455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_1
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 232
+        width: 128
+        height: 272
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fff921a039178f10800000000000000
+      internalID: 2271812233684713458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_2
+      rect:
+        serializedVersion: 2
+        x: 275
+        y: 247
+        width: 221
+        height: 260
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15d8d2f56ae6f8780800000000000000
+      internalID: -8678596296079209135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_3
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 274
+        width: 54
+        height: 218
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e7a21424130523c0800000000000000
+      internalID: -4385095277135878174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_4
+      rect:
+        serializedVersion: 2
+        x: 585
+        y: 322
+        width: 319
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efed974627bb17f20800000000000000
+      internalID: 3418719692137291518
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_5
+      rect:
+        serializedVersion: 2
+        x: 914
+        y: 358
+        width: 89
+        height: 149
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd75f71d248323070800000000000000
+      internalID: 8084586140717242333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_6
+      rect:
+        serializedVersion: 2
+        x: 581
+        y: 250
+        width: 140
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b967005d8221a4200800000000000000
+      internalID: 164964302934013595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_7
+      rect:
+        serializedVersion: 2
+        x: 727
+        y: 247
+        width: 130
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bb0250f07addee80800000000000000
+      internalID: -8147615972240258124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_8
+      rect:
+        serializedVersion: 2
+        x: 914
+        y: 244
+        width: 98
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 783fc939850a97930800000000000000
+      internalID: 4141517634637984647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_9
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 40
+        width: 203
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0b2d023b23241c00800000000000000
+      internalID: 870359296419638028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_10
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 115
+        width: 194
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec3b4fd120cb7e2f0800000000000000
+      internalID: -943578879632297010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_11
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 103
+        width: 62
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 557aac59fb81506c0800000000000000
+      internalID: -4177905868185360555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_12
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 160
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab924c195fac63d00800000000000000
+      internalID: 952171527296788922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_13
+      rect:
+        serializedVersion: 2
+        x: 582
+        y: 163
+        width: 48
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a65baf797d7495460800000000000000
+      internalID: 7230889668013372778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_14
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 193
+        width: 78
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 067d9240435472850800000000000000
+      internalID: 6352121889139840864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_15
+      rect:
+        serializedVersion: 2
+        x: 749
+        y: 195
+        width: 24
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93b8c67169e8b350800000000000000
+      internalID: 6032828305676743582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_16
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 195
+        width: 24
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bc8a956ab6b6a720800000000000000
+      internalID: 2857171925297958068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_17
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 195
+        width: 24
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbe684b6d4b464d60800000000000000
+      internalID: 7874063794388364991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_18
+      rect:
+        serializedVersion: 2
+        x: 826
+        y: 195
+        width: 24
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e49baad72a0b0d10800000000000000
+      internalID: 2092777618132407524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: wolf_sheet_19
+      rect:
+        serializedVersion: 2
+        x: 218
+        y: 39
+        width: 122
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97a851900c3fcbe40800000000000000
+      internalID: 5673677636691659385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      wolf_sheet_0: -5614453514946598455
+      wolf_sheet_1: 2271812233684713458
+      wolf_sheet_10: -943578879632297010
+      wolf_sheet_11: -4177905868185360555
+      wolf_sheet_12: 952171527296788922
+      wolf_sheet_13: 7230889668013372778
+      wolf_sheet_14: 6352121889139840864
+      wolf_sheet_15: 6032828305676743582
+      wolf_sheet_16: 2857171925297958068
+      wolf_sheet_17: 7874063794388364991
+      wolf_sheet_18: 2092777618132407524
+      wolf_sheet_19: 5673677636691659385
+      wolf_sheet_2: -8678596296079209135
+      wolf_sheet_3: -4385095277135878174
+      wolf_sheet_4: 3418719692137291518
+      wolf_sheet_5: 8084586140717242333
+      wolf_sheet_6: 164964302934013595
+      wolf_sheet_7: -8147615972240258124
+      wolf_sheet_8: 4141517634637984647
+      wolf_sheet_9: 870359296419638028
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

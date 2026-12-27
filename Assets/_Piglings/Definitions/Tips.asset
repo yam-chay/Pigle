@@ -1,0 +1,221 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45396c42898ef404e812e3dd3cbc3aa8, type: 3}
+  m_Name: Tips
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.TipsDefinition
+  restSeconds: 1.5
+  holdSeconds: 0.5
+  nextSeconds: 0.2
+  nextFor: 0.8
+  staySeconds: 5
+  tips:
+  - id: sign
+    title: NIGHT {night}
+    line: Tonight, and how many hours it has till dawn.
+  - id: signStars
+    title: STARS
+    line: One star for each hour. They turn gold once you reach dawn.
+  - id: cord
+    title: MOON CORD
+    line: Pull it to go out and choose a night.
+  - id: drum
+    title: PEG DRUM
+    line: Choose the pegs you take into the night.
+  - id: shelf
+    title: PEG SHELF
+    line: These pegs go with you into the night.
+  - id: materials
+    title: MATERIALS
+    line: Choose what each floor of the barn is made of.
+  - id: pile
+    title: STONES
+    line: Choose what the pig throws.
+  - id: refill
+    title: PER HOUR
+    line: Stones you get back at every new hour.
+  - id: pig
+    title: THE PIG
+    line: He throws the stones and defends the barn.
+  - id: tips
+    title: TIPS
+    line: Turn these little tags on or off.
+  - id: pegPlain
+    title: PLAIN PEG
+    line: Adds a few points each time something hits it.
+  - id: pegBouncy
+    title: BOUNCY PEG
+    line: "Bounces things hard and raises the chain\u2019s multiplier."
+  - id: pegBomb
+    title: BOMB PEG
+    line: Blows up when hit and knocks nearby wolfbots off.
+  - id: pegSplitter
+    title: SPLITTER PEG
+    line: Splits a stone in two. Higher levels split it into more.
+  - id: pegGravity
+    title: GRAVITY PEG
+    line: What hits it falls up, as far as the golden line.
+  - id: pegLocked
+    title: LOCKED
+    line: Unlocks at dawn, night {night}.
+  - id: drumRoll
+    title: PEG DRUM
+    line: Roll it to see the other pegs.
+  - id: wallStraw
+    title: STRAW WALL
+    line: A bomb peg here burns every wolfbot off this floor.
+  - id: wallWood
+    title: WOOD WALL
+    line: Splinters fly when something hits a splitter peg here.
+  - id: wallBrick
+    title: BRICK WALL
+    line: A gravity peg here also throws up a brick.
+  - id: wallRed
+    title: RED WALL
+    line: A plain wall. Pegs do nothing extra on it.
+  - id: crate
+    title: CRATE
+    line: The last wall you took off. Drag it back anytime.
+  - id: stoneOn
+    title: '{name}'
+    line: The pig throws this one. Touch it to look closer.
+  - id: stoneOther
+    title: '{name}'
+    line: Pull it to the middle and the pig throws it.
+  - id: stoneLocked
+    title: LOCKED
+    line: "You don\u2019t have this one yet."
+  - id: stoneBar
+    title: EVOLUTION
+    line: Hit wolfbots with it. Every notch is one more stone.
+  - id: stoneNow
+    title: NOW
+    line: "What the pig\u2019s throw looks like today."
+  - id: stoneNext
+    title: NEXT EVOLUTION
+    line: Fill the bar and your throw becomes this.
+  - id: stoneLater
+    title: LATER EVOLUTION
+    line: It comes after the next one.
+  - id: stonePast
+    title: PASSED
+    line: What your throw looked like before.
+  - id: statPieces
+    title: PIECES
+    line: How many pieces fly in one throw.
+  - id: statPoints
+    title: POINTS
+    line: "The points every throw\u2019s chain starts with."
+  - id: statSize
+    title: SIZE
+    line: Bigger is easier to hit with.
+  - id: statWeight
+    title: WEIGHT
+    line: Heavier pushes wolfbots harder.
+  - id: statPile
+    title: PILE
+    line: How many stones you start the night with.
+  - id: statPerHour
+    title: PER HOUR
+    line: Stones you get back at every new hour.
+  - id: back
+    title: BACK
+    line: Back to the barn.
+  - id: mapMoon
+    title: MOON
+    line: Hold it to start the night.
+  - id: mapStar
+    title: NIGHT {night}
+    line: Move the moon here to choose this night.
+  - id: mapLocked
+    title: NIGHT {night}
+    line: Locked. Reach dawn on the night before it.
+  - id: mapSign
+    title: NIGHT {night}
+    line: The night under the moon. One star for each hour.
+  - id: mapGift
+    title: DAWN GIFT
+    line: "Reach dawn on this night and it\u2019s yours."
+  - id: mapBarn
+    title: THE BARN
+    line: Touch it to go back in.
+  - id: hour
+    title: HOUR {hour}
+    line: "Every chain\u2019s points are multiplied by {mult} this hour."
+  - id: toHour
+    title: TO HOUR {hour}
+    line: Score this many more points to reach the next hour.
+  - id: toDawn
+    title: TO DAWN
+    line: Score this many more points and you made it.
+  - id: nextHour
+    title: NEXT HOUR
+    line: It brings a bigger multiplier, stones and pegs.
+  - id: laterHour
+    title: HOUR {hour}
+    line: The points this hour takes, and its multiplier.
+  - id: passedHour
+    title: HOUR {hour}
+    line: You already got through this one.
+  - id: dawn
+    title: DAWN
+    line: Get through every hour and the night is won.
+  - id: dawnGift
+    title: DAWN GIFT
+    line: "Reach dawn and it\u2019s yours."
+  - id: best
+    title: BEST THROW
+    line: Your best one so far tonight.
+  - id: moon
+    title: MOON
+    line: It goes down from star to star as you earn points.
+  - id: star
+    title: HOUR {hour}
+    line: The moon gets here when this hour begins.
+  - id: nightPile
+    title: YOUR STONES
+    line: Run out of stones and the night is lost.
+  - id: nightPegs
+    title: YOUR PEGS
+    line: You throw one onto the wall at every new hour.
+  - id: line
+    title: GOLDEN LINE
+    line: Wolfbots over it are close to your stones, but worth more.
+  - id: heap
+    title: WOLFBOT HEAP
+    line: The wolfbots you knocked off tonight, and in all.
+  - id: wolf
+    title: THE WOLF
+    line: He sends the wolfbots. Reach dawn and he runs.
+  - id: tree
+    title: "THE WOLF\u2019S TREE"
+    line: "Tonight\u2019s wolfbots hang here. Most are the kind in the red light."
+  - id: wolfbot
+    title: WOLFBOT
+    line: Knock it off before it steals a stone.
+  - id: jumper
+    title: JUMPER
+    line: Crouches, then leaps. Hit it while it crouches.
+  - id: plungers
+    title: PLUNGERS
+    line: Holds on after the first hit. Hit it twice.
+  - id: listener
+    title: LISTENER
+    line: Climbs away from the wolfbot nearest to it.
+  - id: pathfinder
+    title: PATHFINDER
+    line: Keeps away from your special pegs. The dots show its way.
+  - id: dodger
+    title: DODGER
+    line: Leaps away once, then loses its balance. Hit it then.
+  signTitle: TIPS
+  signOn: ON
+  signOff: OFF

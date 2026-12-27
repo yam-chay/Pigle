@@ -123,6 +123,16 @@ namespace Piglings.Presentation
             return p < minPitch ? minPitch : p > maxPitch ? maxPitch : p;
         }
 
+        /// <summary>
+        /// The player's level, 0..100, as × every sound (#182). Squared, because the ear hears half the volume as nearly as loud: this way the
+        /// slider's middle sounds like the middle. 100 = the mix as it was made, never more.
+        /// </summary>
+        public static float LevelVolume(int level)
+        {
+            float share = Clamp01(level / 100f);
+            return share * share;
+        }
+
         /// <summary>A 0..1 volume as mixer decibels (−80 dB = silent).</summary>
         public static float ToDecibels(float volume) => volume <= 0.0001f ? -80f : 20f * (float)Math.Log10(Math.Min(volume, 1f));
 

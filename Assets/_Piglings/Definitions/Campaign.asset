@@ -76,3 +76,8 @@ MonoBehaviour:
   pegThrowsPerRound: 1
   pegTypesOnShelf: 3
   wideBarn: {fileID: 11400000, guid: cee277b9dd6e8c34c8edff7b1afb6c70, type: 2}
+  oak: {fileID: 11400000, guid: d3ddff6551362d44682387b9e7cf3c0d, type: 2}
+  kindsAside:
+  - kind: {fileID: 11400000, guid: 0b29fff69cb7b1d478502d6ce26ad7d9, type: 2}
+    comes: 0
+    fromNight: 10

@@ -283,7 +283,7 @@ namespace Piglings.Presentation
             float h = size.y, w = size.x;
             Line(_night, Mathf.Lerp(0.20f, 0.13f, up) * h, w * 0.86f, Mathf.Lerp(0.46f, 0.60f, up) * h);
             Line(_hoursText, -0.33f * h, w * 0.86f, 0.25f * h);
-            float starSize = Mathf.Min(0.24f * h, w * 0.86f / Mathf.Max(1, _hours)), starY = Mathf.Lerp(-0.09f, -0.28f, up) * h;
+            float starSize = Mathf.Min(0.24f * h, w * 0.86f / Mathf.Max(1, _hours)), starY = Mathf.Lerp(-0.12f, -0.28f, up) * h;
             for (int i = 0; i < _stars.Count; i++) Shape(_stars[i], new Vector2((i - (_stars.Count - 1) / 2f) * starSize * 1.12f, starY), Vector2.one * starSize);
         }
 

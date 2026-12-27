@@ -120,6 +120,20 @@ with the chain's size and so can happen often without wearing out.
 | barn room → a corner of the barn (the tower, a picker) | a book opening, a bit of leather | `uiOpen` | UI | 3 | 6 | 2 |
 | back to the barn room | a book closing | `uiBack` | UI | 3 | 6 | 2 |
 
+## The slots (#182)
+
+Silent until they have clips; the asset's tooltips say when each plays. **Filled** = Yam's choices on the listening page, 2026-12-27, built by `Tools/Audio/build_slots.py`
+(run it after `build_sfx.py`, which writes the licence log anew).
+
+| Group | Filled (clips) | Still empty |
+|---|---|---|
+| The wolf | `wolfPress` 5, `wolfThrowsRemote` 3, `treeDrop` 5 | `wolfHops`, `wolfRuns`, `wolfHowls` |
+| Special wolfbots | `jumperCrouch` 3, `jumperLeap` 3, `plungerOff` 3 (instead of `bodyOnRobot`) | `dodgerLeap`, `pathfinderMark` |
+| The oak's abilities | `landslide` 3, `thiefCaught` 3 (instead of `highDrop` and the returned stone's `stoneAdded`) | `windUpStretch`, `windUpReady`, `heavyThrow` (Yam: as today), `oneMore`, `pegsReady` |
+| The walls | `wallBurns` 3, `wallSplinters` 3, `wallBricks` 3 | |
+| The barn | | `pegPicked`, `pegTakenBack`, `pegRefused`, `tipsSign` |
+| The oak's screen | `oakHung` 5 | `oakLooked`, `oakTakenBack`, `oakRefused`, `oakLanded`, `oakPlanted` (each borrows a sound until then) |
+
 ## Music
 
 | When | What | Field | P |
@@ -162,5 +176,4 @@ All three are arrangements of one CC0 track (`Tools/Audio/build_music.py`), so t
 - **Web limits (Unity 6 manual, "Audio in Web"):** the mixer works for group volume only (no effects, no snapshots) — so the
   tiers are done in code (`Tier Steps` and the rest of the asset's Mix section, `mix.md`);
   pitch must be positive (`AudioMath.Pitch` clamps to ≥ Min Pitch).
-- **Volumes and the settings menu (#111):** the asset holds the defaults. The player's volumes must live in the profile (the
-  save) and be applied at load — in the editor's Play mode, writing the asset would change it for good.
+- **Volumes (#182):** the asset holds the mix. The player's two levels, everything and the music, are in the profile (`NightSession.SoundLevel`, `MusicLevel`).

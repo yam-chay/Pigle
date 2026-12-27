@@ -38,6 +38,9 @@ namespace Piglings.Meta
     /// count for the tree, and who was invited to which night. Written once a save has met the tree; one without it gets its start then
     /// (WolfTree.Begin). Read as kindly as the oak.)
     /// ("tipsOff" — #162, true once the TIPS sign was turned off; without it they are on.)
+    /// ("sound" — #182, how loud, 0..100: { "all": 80, "music": 50 }, only when one isn't full; "musicAt": where the night's music goes on after a
+    /// fast Retry, gone once it is used. Both read kindly, like the oak.)
+    /// ("learned" — #181, the ways on the player has taken himself, by Ways' ids; written once there is one, read as kindly as the oak.)
     /// ("weapon" — #149, the id of the weapon picked — is another; a save without it throws the campaign's own.)
     /// ("pegs", "triggers", "campaign", "tower" (R3; the per-night "towers" before it is ignored), and M10.E's "dropped", "swept", "startInNight" and "records" came later, inside
     /// version 1: an older build reads the file fine and ignores them — but would drop them if it then saved.)
@@ -116,6 +119,11 @@ namespace Piglings.Meta
                 root["wolfTree"] = new JObject { ["before"] = before, ["guests"] = guests };
             }
             if (profile.TipsOff) root["tipsOff"] = true;
+            if (profile.SoundLevel != 100 || profile.MusicLevel != 100)
+                root["sound"] = new JObject { ["all"] = profile.SoundLevel, ["music"] = profile.MusicLevel };
+            if (profile.MusicMilliseconds > 0)
+                root["musicAt"] = new JObject { ["pass"] = profile.MusicPass, ["ms"] = profile.MusicMilliseconds };
+            if (profile.Learned.Count > 0) root["learned"] = new JArray(profile.Learned);
             var note = new JObject();
             if (!string.IsNullOrEmpty(profile.Origin)) note["origin"] = profile.Origin;
             if (profile.GiftApples > 0) note["apples"] = profile.GiftApples;
@@ -229,6 +237,22 @@ namespace Piglings.Meta
             }
             // #162: a switch, never worth a lost save. Anything but true = the tags are on.
             result.TipsOff = root["tipsOff"] is JValue tips && tips.Type == JTokenType.Boolean && (bool)tips;
+            // #181: the worst a broken list does is show a small tag once more.
+            if (root["learned"] is JArray learned)
+                foreach (var item in learned)
+                    if (item.Type == JTokenType.String && ((string)item).Length > 0) result.Learned.Add((string)item);
+
+            // #182: how loud, and where the music was: never worth a lost save. What can't be read is full, and from the start.
+            if (root["sound"] is JObject sound)
+            {
+                if (sound["all"] != null && TryCount(sound["all"], out int all)) result.SoundLevel = Math.Min(100, all);
+                if (sound["music"] != null && TryCount(sound["music"], out int music)) result.MusicLevel = Math.Min(100, music);
+            }
+            if (root["musicAt"] is JObject at && at["pass"] != null && at["ms"] != null && TryCount(at["pass"], out int pass) && TryCount(at["ms"], out int ms))
+            {
+                result.MusicPass = pass;
+                result.MusicMilliseconds = ms;
+            }
 
             var weaponToken = root["weapon"];
             if (weaponToken != null && weaponToken.Type != JTokenType.String) { problem = "weapon isn't text"; return ProfileReadResult.Corrupt; }

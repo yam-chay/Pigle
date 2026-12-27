@@ -1,0 +1,598 @@
+fileFormatVersion: 2
+guid: 66916eae2e86c254a864b15f749de569
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5819103826031557376
+    second: hill_walkers_0
+  - first:
+      213: 8073948213352594012
+    second: hill_walkers_1
+  - first:
+      213: -4363845403003546015
+    second: hill_walkers_2
+  - first:
+      213: -4594523705377382592
+    second: hill_walkers_3
+  - first:
+      213: -1102430523635545446
+    second: hill_walkers_4
+  - first:
+      213: 1626785610195581150
+    second: hill_walkers_5
+  - first:
+      213: 6517672307011136568
+    second: hill_walkers_6
+  - first:
+      213: 7085125193168690260
+    second: hill_walkers_7
+  - first:
+      213: 7619650988538297347
+    second: hill_walkers_8
+  - first:
+      213: 2447896441233250174
+    second: hill_walkers_9
+  - first:
+      213: -1237394210240066142
+    second: hill_walkers_10
+  - first:
+      213: -3981112058788297964
+    second: hill_walkers_11
+  - first:
+      213: 5049334824979349086
+    second: hill_walkers_12
+  - first:
+      213: 7084801089090070967
+    second: hill_walkers_13
+  - first:
+      213: -2109476405320009803
+    second: hill_walkers_14
+  - first:
+      213: 2662656007715133475
+    second: hill_walkers_15
+  - first:
+      213: -7553777878276100340
+    second: hill_walkers_16
+  - first:
+      213: 1814804518350769570
+    second: hill_walkers_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: hill_walkers_0
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 1269
+        width: 150
+        height: 184
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 005c542b6e36e3fa0800000000000000
+      internalID: -5819103826031557376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_1
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 1268
+        width: 150
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5af7c75f1d6c0070800000000000000
+      internalID: 8073948213352594012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_2
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 1269
+        width: 150
+        height: 184
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16690430ab18073c0800000000000000
+      internalID: -4363845403003546015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_3
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 1015
+        width: 150
+        height: 194
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04f9ed46809fc30c0800000000000000
+      internalID: -4594523705377382592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_4
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 1016
+        width: 150
+        height: 193
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9ac729974163b0f0800000000000000
+      internalID: -1102430523635545446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_5
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 1015
+        width: 150
+        height: 194
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed8bc65b4e0839610800000000000000
+      internalID: 1626785610195581150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_6
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 765
+        width: 174
+        height: 200
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83caccd5e6c637a50800000000000000
+      internalID: 6517672307011136568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_7
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 764
+        width: 176
+        height: 195
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45c9df713db635260800000000000000
+      internalID: 7085125193168690260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_8
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 765
+        width: 174
+        height: 200
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30c774414307eb960800000000000000
+      internalID: 7619650988538297347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_9
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 513
+        width: 150
+        height: 239
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7796a208dca8f120800000000000000
+      internalID: 2447896441233250174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_10
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 512
+        width: 150
+        height: 240
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ad04839584e3dee0800000000000000
+      internalID: -1237394210240066142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_11
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 513
+        width: 150
+        height: 239
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41346e4ecaf30c8c0800000000000000
+      internalID: -3981112058788297964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_12
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 261
+        width: 150
+        height: 197
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5e37e25547d21640800000000000000
+      internalID: 5049334824979349086
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_13
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 260
+        width: 150
+        height: 198
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b9a38bbd05425260800000000000000
+      internalID: 7084801089090070967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_14
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 261
+        width: 150
+        height: 197
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b735d6c262a9b2e0800000000000000
+      internalID: -2109476405320009803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_15
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 9
+        width: 173
+        height: 184
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3289bea1887a3f420800000000000000
+      internalID: 2662656007715133475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_16
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 8
+        width: 180
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0f26259a079b2790800000000000000
+      internalID: -7553777878276100340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hill_walkers_17
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 9
+        width: 187
+        height: 184
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ad421d181b7f2910800000000000000
+      internalID: 1814804518350769570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      hill_walkers_0: -5819103826031557376
+      hill_walkers_1: 8073948213352594012
+      hill_walkers_10: -1237394210240066142
+      hill_walkers_11: -3981112058788297964
+      hill_walkers_12: 5049334824979349086
+      hill_walkers_13: 7084801089090070967
+      hill_walkers_14: -2109476405320009803
+      hill_walkers_15: 2662656007715133475
+      hill_walkers_16: -7553777878276100340
+      hill_walkers_17: 1814804518350769570
+      hill_walkers_2: -4363845403003546015
+      hill_walkers_3: -4594523705377382592
+      hill_walkers_4: -1102430523635545446
+      hill_walkers_5: 1626785610195581150
+      hill_walkers_6: 6517672307011136568
+      hill_walkers_7: 7085125193168690260
+      hill_walkers_8: 7619650988538297347
+      hill_walkers_9: 2447896441233250174
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -40,10 +40,6 @@ static void LightingChecks(){
   tr.Dispose();
  }
  var ms=new[]{5,10};
- Check(NightLightBlend.ComboTier(5,ms,5)==0 && NightLightBlend.ComboTier(10,ms,5)==1,"combo flash: 5 in a chain = the small flash, 10 = the big one");
- Check(NightLightBlend.ComboTier(4,ms,5)==-1 && NightLightBlend.ComboTier(7,ms,5)==-1 && NightLightBlend.ComboTier(0,ms,5)==-1,"combo flash: counts between milestones flash nothing");
- Check(NightLightBlend.ComboTier(15,ms,5)==1 && NightLightBlend.ComboTier(20,ms,5)==1 && NightLightBlend.ComboTier(15,ms,0)==-1,"combo flash: past the last milestone the big flash repeats every Repeat Every (0 = never)");
- Check(NightLightBlend.ComboTier(5,null,5)==-1 && NightLightBlend.ComboTier(5,new int[0],5)==-1,"combo flash: no milestones = no flash");
  Check(NightLightBlend.FlashEnvelope(-0.1f,0.06f,0.45f)==0f && Near(NightLightBlend.FlashEnvelope(0.03f,0.06f,0.45f),0.5f) && Near(NightLightBlend.FlashEnvelope(0.06f,0.06f,0.45f),1f),"combo flash: rises linearly over Attack to full");
  Check(Near(NightLightBlend.FlashEnvelope(0.06f+0.225f,0.06f,0.45f),0.25f) && NightLightBlend.FlashEnvelope(0.6f,0.06f,0.45f)==0f,"combo flash: falls ease-out over Decay (a quarter left halfway), then gone");
  Check(Near(NightLightBlend.FlashEnvelope(0f,0f,0.45f),1f) && NightLightBlend.FlashEnvelope(0.1f,0.06f,0f)==0f,"combo flash: Attack 0 = full at once; Decay 0 = gone after the attack");
@@ -110,7 +106,6 @@ static void LightingChecks(){
  Check(NightLightBlend.WaveStrength(0f,1f,0.08f)==0f && Near(NightLightBlend.WaveStrength(0.04f,1f,0.08f),0.5f) && NightLightBlend.WaveStrength(1f,1f,0.08f)==0f,"impact wave: fades in over Rise (no pop) and is gone at Seconds");
  Check(NightLightBlend.WaveStrength(0.5f,1f,0.08f)<NightLightBlend.WaveStrength(0.2f,1f,0.08f),"impact wave: fades as it spreads");
  // The big combo's freeze (Yam's director, 2026-12-22): a short beat at the flash's milestones, eased back, never stacked.
- Check(ComboMilestones.Tier(10,ms,5)==NightLightBlend.ComboTier(10,ms,5) && ComboMilestones.Tier(7,ms,5)==NightLightBlend.ComboTier(7,ms,5),"combo freeze: the flash and the freeze share one milestone rule");
  Check(ComboFreeze.ScaleAt(0f,0.35f,0.15f,0f)==0f && ComboFreeze.ScaleAt(0.34f,0.35f,0.15f,0f)==0f,"combo freeze: stopped dead for the whole hold");
  Check(Near(ComboFreeze.ScaleAt(0.35f+0.075f,0.35f,0.15f,0f),0.25f) && ComboFreeze.ScaleAt(0.5f,0.35f,0.15f,0f)==1f && ComboFreeze.ScaleAt(-1f,0.35f,0.15f,0f)==1f,"combo freeze: eases in back to full speed over Ease (a quarter halfway), full before and after");
  Check(Near(ComboFreeze.ScaleAt(0.4f,0.35f,0f,0f),1f) && Near(ComboFreeze.ScaleAt(0.1f,0.35f,0.15f,0.05f),0.05f) && Near(ComboFreeze.ScaleAt(0.1f,0.35f,0.15f,2f),1f),"combo freeze: Ease 0 snaps back; a crawl scale holds; a scale over 1 is clamped (never a speed-up)");

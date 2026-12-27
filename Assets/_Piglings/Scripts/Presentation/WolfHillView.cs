@@ -49,10 +49,16 @@ namespace Piglings.Presentation
         private CameraPose _frame;
         private HillLayout _place;
 
+        /// <summary>For the sound (#182).</summary>
+        public event System.Action<WolfBeat> Beat;
+
         private void Awake()
         {
             _art = new ShapeArt();
-            if (definition != null) _mind = new WolfMind(Temper());
+            if (definition == null) return;
+            _mind = new WolfMind(Temper());
+            // Hidden from the debug panel he makes no sound either.
+            _mind.Actor.Beat += beat => { if (session == null || !session.DebugHideWolf) Beat?.Invoke(beat); };
         }
 
         // Start, not Awake: the session's bus is created in its Awake.
@@ -89,8 +95,8 @@ namespace Piglings.Presentation
         // ---------- what he hears ----------
 
         private void OnThrown(ThrowReleased e) => _mind?.Thrown(e.Chain.Id.Value);
-        private void OnKnocked(RobotLostGrip e) { if (!e.Chain.IsNone) _mind?.Knocked(session.ChainDropped(e.Chain)); }
-        private void OnChainClosed(ChainClosed e) => _mind?.ChainEnded(e.Chain.Id.Value, e.RobotsDropped);
+        private void OnKnocked(RobotLostGrip e) { if (!e.Chain.IsNone) _mind?.Knocked(session.ChainSizeOf(e.Chain).Step); }
+        private void OnChainClosed(ChainClosed e) => _mind?.ChainEnded(e.Chain.Id.Value, session.ChainSizeOf(e.Chain).Step);
         private void OnLine(RobotEnteredDangerZone e)
         {
             _mind?.Line();
@@ -130,7 +136,6 @@ namespace Piglings.Presentation
         private WolfTemper Temper() => new WolfTemper
         {
             RageGap = definition.RageGap, GleeGap = definition.GleeGap,
-            WinceAt = definition.WinceAt, WorryAt = definition.WorryAt, RageAt = definition.RageAt,
         };
 
         // ---------- what a tag points at (#162) ----------
@@ -176,6 +181,9 @@ namespace Piglings.Presentation
             grows = definition.MoonGrows;
             return true;
         }
+
+        /// <summary>The top of his tree, down the picture (points). Read it after MoonFoot said there is a hill.</summary>
+        public float TreeTop => TreeFoot.y - HillPlaces.TreeTall * definition.TreeScale;
 
         // Tonight's picture. Read again every frame: the barn can change in the day phase, and the numbers can be tuned in Play mode.
         private bool Aim()
@@ -238,7 +246,9 @@ namespace Piglings.Presentation
             // Before the night begins they are on their way already: the first one gets there as the camera does.
             float rise = phase == NightPhase.Dusk ? director.SecondsLeft : 0f;
             bool goes = phase == NightPhase.Dusk ? rise > 0f : phase != NightPhase.PegPlacement;
-            if (_walk.Step(goes ? Time.deltaTime : 0f, spawner.Came, rise + spawner.NextIn, spawner.Every, _mind.Clear && phase != NightPhase.Dusk) <= 0) return;
+            int sent = _walk.Step(goes ? Time.deltaTime : 0f, spawner.Came, rise + spawner.NextIn, spawner.Every, _mind.Clear && phase != NightPhase.Dusk);
+            if (_walk.LetGo > 0 && !session.DebugHideWalkers) Beat?.Invoke(WolfBeat.WolfbotDrops);
+            if (sent <= 0) return;
             _mind.Sent();       // the tree lights as his thumb goes down
             if (_mind.Actor.Mood != WolfMood.Presses) _lit = definition.LampSeconds;     // he is throwing his remote: they come all the same
         }
@@ -331,7 +341,7 @@ namespace Piglings.Presentation
             _root = new GameObject("Hill").transform;
             _root.SetParent(transform, worldPositionStays: false);
             Color bottom = definition.SkyBottom, top = definition.SkyTop;
-            _sky = Piece("Sky", _art.MakeColour(64, (x, y) => Color.Lerp(bottom, top, (y + 1f) / 2f)), SkyOrder, 0f);
+            _sky = Piece("Sky", _art.MakeColour(64, (x, y) => Color.Lerp(bottom, top, (y + 1f) / 2f)), SkyOrder, 0.2f);      // the night map's ground has this order too: that one is nearer, so it always wins (#183)
             for (int i = 0; i < _clouds.Length; i++) _clouds[i] = Piece("Cloud", definition.Cloud, LandOrder, 0.1f);
             _far = Piece("Far land", definition.FarLand, LandOrder, 0f);      // the nearer to the camera, in front of the clouds
             _dawn = Piece("Dawn", definition.Glow, GlowOrder, 0f);

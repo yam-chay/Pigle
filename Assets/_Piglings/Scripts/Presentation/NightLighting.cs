@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Piglings.Definitions;
 using Piglings.Events;
+using Piglings.Runtime;
 using Piglings.Simulation;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -235,13 +236,14 @@ namespace Piglings.Presentation
                 _exits.See(b.Chain, b.Id, p.x, p.y, bottom);
             }
             foreach (var b in _bodies)
-                if (_exits.Gone(b.Chain, out float x)) ShowFountain(b.Chain, session.ChainDropped(b.Chain), x);
+                if (_exits.Gone(b.Chain, out float x)) ShowFountain(b.Chain, x);
         }
 
         // Once per chain. A chain still too small isn't marked: a wolfbot it hits below the edge can still take it there.
-        private void ShowFountain(ChainId chain, int robots, float exitX)
+        private void ShowFountain(ChainId chain, float exitX)
         {
             if (_fountain == null || !definition.ComboFlashOn || !definition.HasFountain || _shown.Contains(chain.Id)) return;
+            int robots = LookOf(session.ChainSizeOf(chain));
             float ramp = NightLightBlend.ComboCloseRamp(robots, definition.ComboMilestones, definition.ComboCloseRisePower);
             if (ramp < 0f) return;
             _shown.Add(chain.Id);
@@ -253,30 +255,34 @@ namespace Piglings.Presentation
             LaunchFountain(exitX, robots, ramp, growth, glow);
         }
 
-        // The chain is over: one flash, sized by how many wolfbots it knocked loose (ChainTracker's own count, the same the
-        // popups and the post-run use) — nothing below the first milestone, gentle at it, big at the last, then slowly a
-        // little more, capped. Like the chain-close camera shake: it scales with the chain, it never strobes mid-chain.
+        // How big it is for this night (#185), as the count of wolfbots the look was tuned by.
+        private int LookOf(ChainSize size) => ComboMilestones.For(size, definition.ComboMilestones);
+
+        // The chain is over: one flash, sized by how big the chain is for this night — nothing for an ordinary one, gentle
+        // at a good one, big at a big one, then slowly a little more, capped. Like the chain-close camera shake: it scales with the chain, it never strobes mid-chain.
         private void OnChainClosed(ChainClosed e)
         {
             bool known = _lastKnock.TryGetValue(e.Chain.Id, out var last);
             _lastKnock.Remove(e.Chain.Id);
             // Normally the fountain has already burst (WatchExits). Not yet when the last link ended on screen, or fell from
             // the screen to the ground within one frame, or the chain is the F2 panel's.
-            if (definition != null && _exits.Gone(e.Chain, out float exitX)) ShowFountain(e.Chain, e.RobotsDropped, exitX);
+            if (definition != null && _exits.Gone(e.Chain, out float exitX)) ShowFountain(e.Chain, exitX);
             _exits.Forget(e.Chain);
             _shown.Remove(e.Chain.Id);
             if (definition == null || !definition.ComboFlashOn) return;
             var milestones = definition.ComboMilestones;
-            float ramp = NightLightBlend.ComboCloseRamp(e.RobotsDropped, milestones, definition.ComboCloseRisePower);
+            var size = session.ChainSizeOf(e.Chain);
+            int robots = LookOf(size);
+            float ramp = NightLightBlend.ComboCloseRamp(robots, milestones, definition.ComboCloseRisePower);
             if (ramp < 0f) return;
-            float growth = NightLightBlend.ComboCloseGrowth(e.RobotsDropped, milestones, definition.ComboCloseGrowthCap,
+            float growth = NightLightBlend.ComboCloseGrowth(robots, milestones, definition.ComboCloseGrowthCap,
                 definition.ComboCloseGrowthRobots);
             // Photosensitivity (#110): never more than 3 pulses a second. A chain closing inside the gap starts nothing new;
             // if it is bigger it takes over the running pulse without restarting it (blended over Combo Tier Blend Seconds).
             bool newPulse = NightLightBlend.ComboPulseAllowed(Time.unscaledTime, _flashAt, definition.ComboPulseMinGap);
             // For Yam's "did I reach it?" (#110): in the editor and Development builds, every chain big enough says so.
             if (Debug.isDebugBuild)
-                Debug.Log($"[Combo] a chain of {e.RobotsDropped} ended ({definition.ChainEndStyle}): danger warning {_warning:P0}, " +
+                Debug.Log($"[Combo] {size.Step}: a chain of {e.RobotsDropped} for {size.Worth} points, big is {size.Big} ({definition.ChainEndStyle}): danger warning {_warning:P0}, " +
                           $"edge glow and fountain at {ChainEndStrength(_night, _day):P0}{(newPulse ? "" : ", inside the pulse gap")}.");
             if (!newPulse)
             {

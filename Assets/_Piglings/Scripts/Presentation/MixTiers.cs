@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 
 namespace Piglings.Presentation
 {
     /// <summary>
     /// Who steps back for whom (#123, Docs/Audio/mix.md). Every sound effect has a tier, 0 = the most important. While a sound
-    /// plays its attack, every tier below it is turned down, further for a tier further below, and comes back right after.
+    /// plays its attack, every tier below it is turned down, further for a tier further below, and comes back right after. At once, not over
+    /// a few frames (#182): what starts in the same frame is loudest right then. So a frame's sounds play most important first.
     /// Sounds of the same tier never touch each other, so a chain's knocks stay a melody. The idea of an HDR mix (loud,
     /// important sounds push the rest down) without its hardware: the Web mixer does volumes only, so it is done per voice.
     /// Engine-free, checked by CoreCheck.
@@ -39,15 +41,25 @@ namespace Piglings.Presentation
                 if (held && _to[t] < to) continue;   // someone more important already asked for more
                 _to[t] = to;
                 _until[t] = now + hold;
+                if (to < _gain[t]) _gain[t] = to;
             }
         }
 
-        public void Step(float now, float deltaTime, float attack, float release)
+        /// <summary>A frame on: the tiers whose hold is over come back.</summary>
+        public void Step(float now, float deltaTime, float release)
         {
-            for (int t = 0; t < Count; t++)
+            for (int t = 0; t < Count; t++) _gain[t] = AudioMath.Approach(_gain[t], now < _until[t] ? _to[t] : 1f, release, deltaTime);
+        }
+
+        /// <summary>Puts a frame's sounds in order: by tier, 0 first; those of one tier stay as they came.</summary>
+        public static void MostImportantFirst<T>(List<T> sounds, Func<T, int> tier)
+        {
+            for (int i = 1; i < sounds.Count; i++)
             {
-                float to = now < _until[t] ? _to[t] : 1f;
-                _gain[t] = AudioMath.Approach(_gain[t], to, to < _gain[t] ? attack : release, deltaTime);
+                var one = sounds[i];
+                int rank = tier(one), k = i;
+                for (; k > 0 && tier(sounds[k - 1]) > rank; k--) sounds[k] = sounds[k - 1];
+                sounds[k] = one;
             }
         }
 

@@ -14,46 +14,48 @@ MonoBehaviour:
   m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.NightStarsDefinition
   sets:
   - stars:
-    - {x: 512, y: 152}
-    - {x: 1136, y: 72}
-    - {x: 1766, y: 140}
+    - {x: 1776, y: 110}
+    - {x: 1817, y: 410}
+    - {x: 1817, y: 710}
   - stars:
-    - {x: 512, y: 152}
-    - {x: 930, y: 74}
-    - {x: 1348, y: 100}
-    - {x: 1766, y: 140}
+    - {x: 1776, y: 110}
+    - {x: 1810, y: 335}
+    - {x: 1822, y: 560}
+    - {x: 1810, y: 785}
   - stars:
-    - {x: 512, y: 152}
-    - {x: 826, y: 72}
-    - {x: 1136, y: 98}
-    - {x: 1452, y: 64}
-    - {x: 1766, y: 140}
+    - {x: 1776, y: 110}
+    - {x: 1805, y: 290}
+    - {x: 1820, y: 470}
+    - {x: 1820, y: 650}
+    - {x: 1805, y: 830}
   - stars:
-    - {x: 512, y: 156}
-    - {x: 756, y: 78}
-    - {x: 1010, y: 100}
-    - {x: 1264, y: 62}
-    - {x: 1514, y: 104}
-    - {x: 1768, y: 140}
+    - {x: 1776, y: 110}
+    - {x: 1802, y: 260}
+    - {x: 1817, y: 410}
+    - {x: 1822, y: 560}
+    - {x: 1817, y: 710}
+    - {x: 1802, y: 860}
   - stars:
-    - {x: 512, y: 156}
-    - {x: 716, y: 82}
-    - {x: 926, y: 104}
-    - {x: 1140, y: 62}
-    - {x: 1352, y: 98}
-    - {x: 1560, y: 66}
-    - {x: 1768, y: 142}
-  moonSetsAt: {x: 1802, y: 880}
-  moonSetsBy: {x: 1866, y: 500}
+    - {x: 1776, y: 110}
+    - {x: 1799, y: 239}
+    - {x: 1814, y: 367}
+    - {x: 1821, y: 496}
+    - {x: 1821, y: 624}
+    - {x: 1814, y: 753}
+    - {x: 1799, y: 881}
+  moonSetsAt: {x: 1776, y: 1010}
+  moonSetsBy: {x: 1800, y: 930}
   moonRadius: 46
-  haloSize: 210
-  haloGrows: 90
+  haloSize: 170
+  haloGrows: 60
   starRadius: 17
   nextStarRadius: 21
   lineWidth: 3
+  overTree: 60
   passed: {r: 1, g: 0.85, b: 0.42, a: 0.9}
   next: {r: 0.95, g: 0.93, b: 0.87, a: 1}
   ahead: {r: 0.58, g: 0.56, b: 0.72, a: 1}
   lineAhead: {r: 0.95, g: 0.93, b: 0.87, a: 0.34}
-  haloStrength: 0.6
+  haloStrength: 0.45
+  moonStepsBack: 0
   dawnFadeSeconds: 1.2

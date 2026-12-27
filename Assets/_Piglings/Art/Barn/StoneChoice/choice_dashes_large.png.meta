@@ -1,0 +1,1950 @@
+fileFormatVersion: 2
+guid: a4c84e64fa7c84244bdc297c3b1f80bd
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 47924703504659084
+    second: choice_dashes_large_0
+  - first:
+      213: -999915144217852930
+    second: choice_dashes_large_1
+  - first:
+      213: -1594524768101542066
+    second: choice_dashes_large_2
+  - first:
+      213: 8661454468044367945
+    second: choice_dashes_large_3
+  - first:
+      213: 7863988967696254787
+    second: choice_dashes_large_4
+  - first:
+      213: 4295426567851052743
+    second: choice_dashes_large_5
+  - first:
+      213: -9169981501041295193
+    second: choice_dashes_large_6
+  - first:
+      213: -8192500724217011630
+    second: choice_dashes_large_7
+  - first:
+      213: -6941103885340948724
+    second: choice_dashes_large_8
+  - first:
+      213: -6400307446607590397
+    second: choice_dashes_large_9
+  - first:
+      213: -1979605073623542972
+    second: choice_dashes_large_10
+  - first:
+      213: 4781511139694783783
+    second: choice_dashes_large_11
+  - first:
+      213: -5772924459192207584
+    second: choice_dashes_large_12
+  - first:
+      213: 9167581418677855827
+    second: choice_dashes_large_13
+  - first:
+      213: 7805377248135540537
+    second: choice_dashes_large_14
+  - first:
+      213: -9008469550301769028
+    second: choice_dashes_large_15
+  - first:
+      213: -4789134462133093887
+    second: choice_dashes_large_16
+  - first:
+      213: -1006849649020992706
+    second: choice_dashes_large_17
+  - first:
+      213: 6272723166399187089
+    second: choice_dashes_large_18
+  - first:
+      213: -1303380219563900160
+    second: choice_dashes_large_19
+  - first:
+      213: 3487751799467859723
+    second: choice_dashes_large_20
+  - first:
+      213: 6703143072600150824
+    second: choice_dashes_large_21
+  - first:
+      213: 1656301275681233302
+    second: choice_dashes_large_22
+  - first:
+      213: -1442091139008898099
+    second: choice_dashes_large_23
+  - first:
+      213: 1483059610222262187
+    second: choice_dashes_large_24
+  - first:
+      213: 2111008647130419881
+    second: choice_dashes_large_25
+  - first:
+      213: -2113864692981981494
+    second: choice_dashes_large_26
+  - first:
+      213: -5014549711682410985
+    second: choice_dashes_large_27
+  - first:
+      213: -8562364095854864840
+    second: choice_dashes_large_28
+  - first:
+      213: -9076080104513191280
+    second: choice_dashes_large_29
+  - first:
+      213: 9030795084267935355
+    second: choice_dashes_large_30
+  - first:
+      213: -442409556152027719
+    second: choice_dashes_large_31
+  - first:
+      213: 5382160137972164653
+    second: choice_dashes_large_32
+  - first:
+      213: -3881744753839923603
+    second: choice_dashes_large_33
+  - first:
+      213: 1350367869410315447
+    second: choice_dashes_large_34
+  - first:
+      213: -4852043006383793559
+    second: choice_dashes_large_35
+  - first:
+      213: -9137734701613652770
+    second: choice_dashes_large_36
+  - first:
+      213: -2191736156218689154
+    second: choice_dashes_large_37
+  - first:
+      213: 3658945024498851135
+    second: choice_dashes_large_38
+  - first:
+      213: -1400883689776677044
+    second: choice_dashes_large_39
+  - first:
+      213: 2131288056695610840
+    second: choice_dashes_large_40
+  - first:
+      213: 520133596746772685
+    second: choice_dashes_large_41
+  - first:
+      213: 1929062051783803297
+    second: choice_dashes_large_42
+  - first:
+      213: -3851319598336512132
+    second: choice_dashes_large_43
+  - first:
+      213: -2291841095872672627
+    second: choice_dashes_large_44
+  - first:
+      213: -6536290204533363248
+    second: choice_dashes_large_45
+  - first:
+      213: -1354545725599137039
+    second: choice_dashes_large_46
+  - first:
+      213: -5295999467670743108
+    second: choice_dashes_large_47
+  - first:
+      213: 3799716782412829377
+    second: choice_dashes_large_48
+  - first:
+      213: 5991329116228878046
+    second: choice_dashes_large_49
+  - first:
+      213: 6107380695770612315
+    second: choice_dashes_large_50
+  - first:
+      213: 9035154963833599402
+    second: choice_dashes_large_51
+  - first:
+      213: -7860167069670253238
+    second: choice_dashes_large_52
+  - first:
+      213: -355961541980856206
+    second: choice_dashes_large_53
+  - first:
+      213: -1467382647316427167
+    second: choice_dashes_large_54
+  - first:
+      213: 5187679044230620690
+    second: choice_dashes_large_55
+  - first:
+      213: 6770130422900699100
+    second: choice_dashes_large_56
+  - first:
+      213: 2064061241385488854
+    second: choice_dashes_large_57
+  - first:
+      213: 7548743872560136237
+    second: choice_dashes_large_58
+  - first:
+      213: -8307041422643837583
+    second: choice_dashes_large_59
+  - first:
+      213: -4760669423322199134
+    second: choice_dashes_large_60
+  - first:
+      213: -7465993738168968874
+    second: choice_dashes_large_61
+  - first:
+      213: 985656555194378754
+    second: choice_dashes_large_62
+  - first:
+      213: -6509569936151018071
+    second: choice_dashes_large_63
+  - first:
+      213: -7220240536757360333
+    second: choice_dashes_large_64
+  - first:
+      213: 8297425003843155127
+    second: choice_dashes_large_65
+  - first:
+      213: 931887614449110465
+    second: choice_dashes_large_66
+  - first:
+      213: 2054080735495935752
+    second: choice_dashes_large_67
+  - first:
+      213: 8377033960478894706
+    second: choice_dashes_large_68
+  - first:
+      213: 1169939165248849189
+    second: choice_dashes_large_69
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 2
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: choice_dashes_large_0
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 592
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c827c5093434aa000800000000000000
+      internalID: 47924703504659084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_1
+      rect:
+        serializedVersion: 2
+        x: 253
+        y: 599
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef38c5f59769f12f0800000000000000
+      internalID: -999915144217852930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_2
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 603
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e47debbeb2c1fd9e0800000000000000
+      internalID: -1594524768101542066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_3
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 606
+        width: 17
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9482106c2faa33870800000000000000
+      internalID: 8661454468044367945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_4
+      rect:
+        serializedVersion: 2
+        x: 331
+        y: 605
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34740290d40822d60800000000000000
+      internalID: 7863988967696254787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_5
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 601
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ce898f84bb6c9b30800000000000000
+      internalID: 4295426567851052743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_6
+      rect:
+        serializedVersion: 2
+        x: 382
+        y: 595
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a0c781d86eadb080800000000000000
+      internalID: -9169981501041295193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_7
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 572
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2522aee3ff36e4e80800000000000000
+      internalID: -8192500724217011630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_8
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 583
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c074b25bace3caf90800000000000000
+      internalID: -6941103885340948724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_9
+      rect:
+        serializedVersion: 2
+        x: 407
+        y: 587
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30ccaaf994a8d27a0800000000000000
+      internalID: -6400307446607590397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_10
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 577
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4439b178ca70784e0800000000000000
+      internalID: -1979605073623542972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_11
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 558
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72da41b4c075b5240800000000000000
+      internalID: 4781511139694783783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_12
+      rect:
+        serializedVersion: 2
+        x: 455
+        y: 565
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0273fa66ac372efa0800000000000000
+      internalID: -5772924459192207584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_13
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 551
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 356e3c57abac93f70800000000000000
+      internalID: 9167581418677855827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_14
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 526
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93fe805a045425c60800000000000000
+      internalID: 7805377248135540537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_15
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 543
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb217544cac7bf280800000000000000
+      internalID: -9008469550301769028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_16
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 534
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10ab9f2a493998db0800000000000000
+      internalID: -4789134462133093887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_17
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 508
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3380e72493f602f0800000000000000
+      internalID: -1006849649020992706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_18
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 517
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 198469b4c703d0750800000000000000
+      internalID: 6272723166399187089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_19
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 487
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0038f9d889679ede0800000000000000
+      internalID: -1303380219563900160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_20
+      rect:
+        serializedVersion: 2
+        x: 535
+        y: 497
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0fd20068cbf66030800000000000000
+      internalID: 3487751799467859723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_21
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 466
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 823d3f81c19560d50800000000000000
+      internalID: 6703143072600150824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_22
+      rect:
+        serializedVersion: 2
+        x: 551
+        y: 476
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 699910a1c3d5cf610800000000000000
+      internalID: 1656301275681233302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_23
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 443
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dcbd2a5efb9acfbe0800000000000000
+      internalID: -1442091139008898099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_24
+      rect:
+        serializedVersion: 2
+        x: 565
+        y: 454
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba7f600abd2e49410800000000000000
+      internalID: 1483059610222262187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_25
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 419
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a29cf11e2fcb4d10800000000000000
+      internalID: 2111008647130419881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_26
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 431
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ace919fe24b0aa2e0800000000000000
+      internalID: -2113864692981981494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_27
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 395
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 716e1aefa9db86ab0800000000000000
+      internalID: -5014549711682410985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_28
+      rect:
+        serializedVersion: 2
+        x: 588
+        y: 407
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 836130d583f5c2980800000000000000
+      internalID: -8562364095854864840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_29
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 370
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09240896b394b0280800000000000000
+      internalID: -9076080104513191280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_30
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 382
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b76522d2844d35d70800000000000000
+      internalID: 9030795084267935355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_31
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 344
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b5f1584ade3cd9f0800000000000000
+      internalID: -442409556152027719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_32
+      rect:
+        serializedVersion: 2
+        x: 601
+        y: 356
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d28291c212641ba40800000000000000
+      internalID: 5382160137972164653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_33
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 318
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6e92a676b5412ac0800000000000000
+      internalID: -3881744753839923603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_34
+      rect:
+        serializedVersion: 2
+        x: 605
+        y: 331
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7bc8d443c687db210800000000000000
+      internalID: 1350367869410315447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_35
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 292
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96a5399c7941aacb0800000000000000
+      internalID: -4852043006383793559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_36
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 304
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed4ee82e3be303180800000000000000
+      internalID: -9137734701613652770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_37
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 266
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e79743704936591e0800000000000000
+      internalID: -2191736156218689154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_38
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 278
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3ddfe52d1f27c230800000000000000
+      internalID: 3658945024498851135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_39
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 240
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4ff833d4bf0f8ce0800000000000000
+      internalID: -1400883689776677044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_40
+      rect:
+        serializedVersion: 2
+        x: 599
+        y: 252
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dddf5d023bd39d10800000000000000
+      internalID: 2131288056695610840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_41
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 215
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc076dd10c2e73700800000000000000
+      internalID: 520133596746772685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_42
+      rect:
+        serializedVersion: 2
+        x: 592
+        y: 227
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a1824a27b765ca10800000000000000
+      internalID: 1929062051783803297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_43
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 191
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7fe6a00b3d5d8ac0800000000000000
+      internalID: -3851319598336512132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_44
+      rect:
+        serializedVersion: 2
+        x: 582
+        y: 202
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8c0ede7aaeb130e0800000000000000
+      internalID: -2291841095872672627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_45
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 167
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dd6ce190be6a45a0800000000000000
+      internalID: -6536290204533363248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_46
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 178
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f2c3a9d6dfa33de0800000000000000
+      internalID: -1354545725599137039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_47
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 145
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb7d3d62b84d086b0800000000000000
+      internalID: -5295999467670743108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_48
+      rect:
+        serializedVersion: 2
+        x: 558
+        y: 156
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c29ec6284e4bb430800000000000000
+      internalID: 3799716782412829377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_49
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 125
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edef649761a752350800000000000000
+      internalID: 5991329116228878046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_50
+      rect:
+        serializedVersion: 2
+        x: 543
+        y: 134
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b524c7f6266c1c450800000000000000
+      internalID: 6107380695770612315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_51
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 106
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa5b8edb191536d70800000000000000
+      internalID: 9035154963833599402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_52
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 96
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4dd411f1b31be290800000000000000
+      internalID: -7860167069670253238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_53
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 114
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 270e7801dde5f0bf0800000000000000
+      internalID: -355961541980856206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_54
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 88
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16ec12db14fc2abe0800000000000000
+      internalID: -1467382647316427167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_55
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 73
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 216aa10fa965ef740800000000000000
+      internalID: 5187679044230620690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_56
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 80
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdfaf0cffb554fd50800000000000000
+      internalID: 6770130422900699100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_57
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 59
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d11f6f53c405ac10800000000000000
+      internalID: 2064061241385488854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_58
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 53
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d208a50ae8682c860800000000000000
+      internalID: 7548743872560136237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_59
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 65
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 175cbd4b6d577bc80800000000000000
+      internalID: -8307041422643837583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_60
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 48
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ab01d1f164beedb0800000000000000
+      internalID: -4760669423322199134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_61
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 38
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 659d52d6046736890800000000000000
+      internalID: -7465993738168968874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_62
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 34
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20a65ea2a61cdad00800000000000000
+      internalID: 985656555194378754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_63
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 43
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a5082bd1ac59a5a0800000000000000
+      internalID: -6509569936151018071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_64
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 31
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 339a3bd7c7d8ccb90800000000000000
+      internalID: -7220240536757360333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_65
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 27
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b4f3805410662370800000000000000
+      internalID: 8297425003843155127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_66
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 24
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cd43d519dabeec00800000000000000
+      internalID: 931887614449110465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_67
+      rect:
+        serializedVersion: 2
+        x: 317
+        y: 24
+        width: 18
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8075533cb8f818c10800000000000000
+      internalID: 2054080735495935752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_68
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 25
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27a6abde004314470800000000000000
+      internalID: 8377033960478894706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: choice_dashes_large_69
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 29
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5258971e8757c3010800000000000000
+      internalID: 1169939165248849189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      choice_dashes_large_0: 47924703504659084
+      choice_dashes_large_1: -999915144217852930
+      choice_dashes_large_10: -1979605073623542972
+      choice_dashes_large_11: 4781511139694783783
+      choice_dashes_large_12: -5772924459192207584
+      choice_dashes_large_13: 9167581418677855827
+      choice_dashes_large_14: 7805377248135540537
+      choice_dashes_large_15: -9008469550301769028
+      choice_dashes_large_16: -4789134462133093887
+      choice_dashes_large_17: -1006849649020992706
+      choice_dashes_large_18: 6272723166399187089
+      choice_dashes_large_19: -1303380219563900160
+      choice_dashes_large_2: -1594524768101542066
+      choice_dashes_large_20: 3487751799467859723
+      choice_dashes_large_21: 6703143072600150824
+      choice_dashes_large_22: 1656301275681233302
+      choice_dashes_large_23: -1442091139008898099
+      choice_dashes_large_24: 1483059610222262187
+      choice_dashes_large_25: 2111008647130419881
+      choice_dashes_large_26: -2113864692981981494
+      choice_dashes_large_27: -5014549711682410985
+      choice_dashes_large_28: -8562364095854864840
+      choice_dashes_large_29: -9076080104513191280
+      choice_dashes_large_3: 8661454468044367945
+      choice_dashes_large_30: 9030795084267935355
+      choice_dashes_large_31: -442409556152027719
+      choice_dashes_large_32: 5382160137972164653
+      choice_dashes_large_33: -3881744753839923603
+      choice_dashes_large_34: 1350367869410315447
+      choice_dashes_large_35: -4852043006383793559
+      choice_dashes_large_36: -9137734701613652770
+      choice_dashes_large_37: -2191736156218689154
+      choice_dashes_large_38: 3658945024498851135
+      choice_dashes_large_39: -1400883689776677044
+      choice_dashes_large_4: 7863988967696254787
+      choice_dashes_large_40: 2131288056695610840
+      choice_dashes_large_41: 520133596746772685
+      choice_dashes_large_42: 1929062051783803297
+      choice_dashes_large_43: -3851319598336512132
+      choice_dashes_large_44: -2291841095872672627
+      choice_dashes_large_45: -6536290204533363248
+      choice_dashes_large_46: -1354545725599137039
+      choice_dashes_large_47: -5295999467670743108
+      choice_dashes_large_48: 3799716782412829377
+      choice_dashes_large_49: 5991329116228878046
+      choice_dashes_large_5: 4295426567851052743
+      choice_dashes_large_50: 6107380695770612315
+      choice_dashes_large_51: 9035154963833599402
+      choice_dashes_large_52: -7860167069670253238
+      choice_dashes_large_53: -355961541980856206
+      choice_dashes_large_54: -1467382647316427167
+      choice_dashes_large_55: 5187679044230620690
+      choice_dashes_large_56: 6770130422900699100
+      choice_dashes_large_57: 2064061241385488854
+      choice_dashes_large_58: 7548743872560136237
+      choice_dashes_large_59: -8307041422643837583
+      choice_dashes_large_6: -9169981501041295193
+      choice_dashes_large_60: -4760669423322199134
+      choice_dashes_large_61: -7465993738168968874
+      choice_dashes_large_62: 985656555194378754
+      choice_dashes_large_63: -6509569936151018071
+      choice_dashes_large_64: -7220240536757360333
+      choice_dashes_large_65: 8297425003843155127
+      choice_dashes_large_66: 931887614449110465
+      choice_dashes_large_67: 2054080735495935752
+      choice_dashes_large_68: 8377033960478894706
+      choice_dashes_large_69: 1169939165248849189
+      choice_dashes_large_7: -8192500724217011630
+      choice_dashes_large_8: -6941103885340948724
+      choice_dashes_large_9: -6400307446607590397
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

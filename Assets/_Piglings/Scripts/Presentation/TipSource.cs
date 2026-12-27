@@ -39,6 +39,9 @@ namespace Piglings.Presentation
             return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
         }
 
+        /// <summary>The same rectangle for TipPlace.</summary>
+        public static TipBox Box(Rect r) => new TipBox(r.x, r.y, r.width, r.height);
+
         public Rect Of(Vector2 middle, float radius) => Of(new Bounds(middle, Vector3.one * (radius * 2f)));
 
         /// <summary>A thing on a canvas.</summary>

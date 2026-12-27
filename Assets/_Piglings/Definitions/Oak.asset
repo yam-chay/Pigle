@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e734aefc10bad8a48a0585cb16acad7a, type: 3}
+  m_Name: Oak
+  m_EditorClassIdentifier: Piglings.Definitions::Piglings.Definitions.OakDefinition
+  groups:
+  - id: aim
+    title: AIM
+    opensAtHung: 0
+  - id: build
+    title: BUILD
+    opensAtHung: 1
+  - id: dare
+    title: DARE
+    opensAtHung: 4
+  nodes:
+  - id: goggles
+    ability: {fileID: 11400000, guid: 0dfe937695e474940af4867e0f54b00d, type: 2}
+    group: aim
+    step: 1
+    price: 1
+    orElse: windup
+    needsAnyOf: []
+    title: GOGGLES
+    line: See where the stone goes after it bounces.
+  - id: windup
+    ability: {fileID: 11400000, guid: a7c03ce702dd7474eb6072488bf75662, type: 2}
+    group: aim
+    step: 1
+    price: 1
+    orElse: goggles
+    needsAnyOf: []
+    title: WIND-UP
+    line: Hold the throw for one big, heavy stone.
+  - id: onemore
+    ability: {fileID: 11400000, guid: f865a272c3d5a6c4c9ec4a51bf796520, type: 2}
+    group: aim
+    step: 2
+    price: 4
+    orElse: 
+    needsAnyOf:
+    - goggles
+    - windup
+    title: ONE MORE
+    line: Throw again while they fall. The chain goes on.
+  - id: bag
+    ability: {fileID: 11400000, guid: 9886079239e5c3c4580ba4b0a4222311, type: 2}
+    group: build
+    step: 1
+    price: 2
+    orElse: wind
+    needsAnyOf: []
+    title: BAG
+    line: One peg is up before they come.
+  - id: wind
+    ability: {fileID: 11400000, guid: 9c417bd8cfdeba44f940c34a75b350ab, type: 2}
+    group: build
+    step: 1
+    price: 2
+    orElse: bag
+    needsAnyOf: []
+    title: SECOND WIND
+    line: Four in a chain, and used pegs are ready again.
+  - id: peg2
+    ability: {fileID: 11400000, guid: a087280a16ccb35479611851b01d826e, type: 2}
+    group: build
+    step: 2
+    price: 3
+    orElse: 
+    needsAnyOf:
+    - bag
+    - wind
+    title: SECOND PEG
+    line: Throw 2 pegs every hour.
+  - id: peg3
+    ability: {fileID: 11400000, guid: e24b502391500dc46bccddf9278fbd76, type: 2}
+    group: build
+    step: 3
+    price: 5
+    orElse: 
+    needsAnyOf:
+    - peg2
+    title: THIRD PEG
+    line: Throw 3 pegs every hour.
+  - id: grease
+    ability: {fileID: 11400000, guid: 2a4e15488380412439effac513d32821, type: 2}
+    group: dare
+    step: 1
+    price: 1
+    orElse: thief
+    needsAnyOf: []
+    title: GREASE
+    line: They bunch up at the golden line. One throw takes them all.
+  - id: thief
+    ability: {fileID: 11400000, guid: cd28d060cc656dc489ed195e2361e5be, type: 2}
+    group: dare
+    step: 1
+    price: 1
+    orElse: grease
+    needsAnyOf: []
+    title: STOP THIEF
+    line: Hit the thief on the roof and get your stone back.
+  - id: slide
+    ability: {fileID: 11400000, guid: aaef9e4de86f99046a44f6521f8418fa, type: 2}
+    group: dare
+    step: 2
+    price: 4
+    orElse: 
+    needsAnyOf:
+    - grease
+    - thief
+    title: LANDSLIDE
+    line: Hit one above the line and 3 more fall with him.

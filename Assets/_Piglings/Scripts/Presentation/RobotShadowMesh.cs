@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.U2D;
@@ -14,6 +15,9 @@ namespace Piglings.Presentation
     ///
     /// Overlapping parts must not get darker, so each pixel is drawn once: the first part marks it in the stencil buffer and
     /// the next one skips it. A second, invisible draw of the same mesh then wipes the marks. That needs no shader of our own: Unity's UI/Default has the stencil settings (UI masks use them).
+    ///
+    /// What it costs (#183): about 550 points a robot, laid out and sent every frame. So a point is 24 bytes, and the triangles are only sent when
+    /// other parts are drawn than the frame before.
     /// </summary>
     public sealed class RobotShadowMesh
     {
@@ -27,9 +31,21 @@ namespace Piglings.Presentation
         // Added to the art's colour (and divided out again), so the shadow is one flat colour and not a dark robot.
         private const float Flatten = 50f;
 
-        // One sprite's outline in the space of the bone that carries it. Every part of this rig follows exactly one bone, so
-        // posing it is one matrix. Shared by all robots.
-        private sealed class Shape { public Vector3[] Points; public Vector2[] Uv; public ushort[] Triangles; public int Bone; }
+        // One sprite's outline in the space of what carries it: the bone of a skinned part (every part of this rig follows exactly one bone, so posing
+        // it is one matrix), or the part's own transform when it has no skin (the plain wolfbot, PlainWolfbotTool). Shared by all robots.
+        private sealed class Shape { public int Id; public Vector2[] Points; public ushort[] U, V, Triangles; public int Bone; }
+
+        // As it goes to the graphics card. The colour in half floats: it is far under 1/255 and its alpha goes over 1 (Flatten, EdgeCut), so bytes can't hold it.
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Point { public Vector3 At; public ushort R, G, B, A; public ushort U, V; }
+        private static readonly VertexAttributeDescriptor[] PointLayout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm16, 2),
+        };
+        private const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
+        private const int MostPoints = 65535;   // 16 bit triangles: more than a hundred robots
 
         private struct Part { public SpriteRenderer Look; public Transform Bone; public Shape Shape; }
 
@@ -52,8 +68,9 @@ namespace Piglings.Presentation
                     // The eyes lie inside the body's outline, and sparks are light.
                     if (look.sprite == null || look.name == "sparks" || look.name.StartsWith("eye_")) continue;
                     if (sheet != null && look.sprite.texture != sheet) continue;
-                    var shape = owner.ShapeOf(look.sprite);
-                    var bones = look.TryGetComponent(out SpriteSkin skin) ? skin.boneTransforms : null;
+                    bool hasSkin = look.TryGetComponent(out SpriteSkin skin);
+                    var shape = owner.ShapeOf(look.sprite, hasSkin);
+                    var bones = hasSkin ? skin.boneTransforms : null;
                     bool skinned = shape.Bone >= 0 && bones != null && shape.Bone < bones.Length && bones[shape.Bone] != null;
                     if (shape.Bone >= 0 && !skinned) continue;   // its points are in a bone's space: without the bone, no place for it
                     var part = new Part { Look = look, Bone = skinned ? bones[shape.Bone] : look.transform, Shape = shape };
@@ -78,11 +95,12 @@ namespace Piglings.Presentation
             }
         }
 
-        private readonly Dictionary<Sprite, Shape> _shapes = new Dictionary<Sprite, Shape>();
-        private readonly List<Vector3> _points = new List<Vector3>();
-        private readonly List<Vector2> _uv = new List<Vector2>();
-        private readonly List<Color> _colours = new List<Color>();
-        private readonly List<int> _triangles = new List<int>();
+        private readonly Dictionary<(Sprite, bool), Shape> _shapes = new Dictionary<(Sprite, bool), Shape>();
+        private Point[] _points = new Point[4096];
+        private ushort[] _triangles = new ushort[12288];
+        private int[] _drawn = new int[256];    // the shapes in the triangles, in order
+        private int _pointCount, _triangleCount, _drawnCount, _drawnBefore, _firstNew, _roomForPoints, _roomForTriangles;
+        private Vector2 _low, _high;
         private readonly Mesh _mesh;
         private readonly Material _material, _wipeMaterial;
         private readonly MeshRenderer _look, _wipe;
@@ -90,7 +108,7 @@ namespace Piglings.Presentation
 
         public RobotShadowMesh(Transform parent, string sortingLayer, int sortingOrder)
         {
-            _mesh = new Mesh { name = "Robot shadows (runtime)", indexFormat = IndexFormat.UInt32 };
+            _mesh = new Mesh { name = "Robot shadows (runtime)", indexFormat = IndexFormat.UInt16 };
             _mesh.MarkDynamic();
 
             _material = new Material(Graphic.defaultGraphicMaterial) { name = "Robot shadows (runtime)" };
@@ -150,7 +168,10 @@ namespace Piglings.Presentation
         /// <summary>Each frame: Begin, Draw for every robot, End.</summary>
         public void Begin()
         {
-            _points.Clear(); _uv.Clear(); _colours.Clear(); _triangles.Clear();
+            _drawnBefore = _drawnCount;
+            _pointCount = _triangleCount = _drawnCount = 0;
+            _firstNew = -1;
+            _low = new Vector2(float.MaxValue, float.MaxValue); _high = new Vector2(float.MinValue, float.MinValue);
             _toLocal = _look.transform.worldToLocalMatrix;
         }
 
@@ -164,48 +185,87 @@ namespace Piglings.Presentation
 
         public void End()
         {
-            bool any = _points.Count > 0;
+            bool any = _pointCount > 0;
             if (_look.enabled != any) _look.enabled = _wipe.enabled = any;
             if (!any) return;
-            _mesh.Clear();
-            _mesh.SetVertices(_points);
-            _mesh.SetUVs(0, _uv);
-            _mesh.SetColors(_colours);
-            _mesh.SetTriangles(_triangles, 0, calculateBounds: true);
+            if (_roomForPoints < _pointCount)
+            {
+                _roomForPoints = _points.Length;
+                _mesh.SetVertexBufferParams(_roomForPoints, PointLayout);
+            }
+            _mesh.SetVertexBufferData(_points, 0, 0, _pointCount, 0, Quiet);
+            if (_roomForTriangles < _triangleCount)
+            {
+                _roomForTriangles = _triangles.Length;
+                _mesh.SetIndexBufferParams(_roomForTriangles, IndexFormat.UInt16);
+                _firstNew = 0;
+            }
+            if (_firstNew >= 0) _mesh.SetIndexBufferData(_triangles, _firstNew, _firstNew, _triangleCount - _firstNew, Quiet);
+            var bounds = new Bounds((_low + _high) / 2f, _high - _low);
+            _mesh.SetSubMesh(0, new SubMeshDescriptor(0, _triangleCount) { firstVertex = 0, vertexCount = _pointCount, bounds = bounds }, Quiet);
+            _mesh.bounds = bounds;
         }
 
         private void Add(Shape shape, Matrix4x4 pose, Vector2 offset, Color colour)
         {
+            int count = shape.Points.Length, first = _pointCount;
+            if (count == 0 || first + count > MostPoints) return;
             pose.m03 += offset.x;
             pose.m13 += offset.y;
             pose = _toLocal * pose;
-            int first = _points.Count;
-            for (int i = 0; i < shape.Points.Length; i++)
+            // The outline is flat, so of the matrix only these six numbers matter.
+            float xx = pose.m00, xy = pose.m01, x0 = pose.m03, yx = pose.m10, yy = pose.m11, y0 = pose.m13;
+            if (first + count > _points.Length) System.Array.Resize(ref _points, Mathf.Min(MostPoints, Mathf.Max(first + count, _points.Length * 2)));
+            var point = new Point { R = Mathf.FloatToHalf(colour.r), G = Mathf.FloatToHalf(colour.g), B = Mathf.FloatToHalf(colour.b), A = Mathf.FloatToHalf(colour.a) };
+            for (int i = 0; i < count; i++)
             {
-                var p = pose.MultiplyPoint3x4(shape.Points[i]);
-                p.z = 0f;
-                _points.Add(p);
-                _uv.Add(shape.Uv[i]);
-                _colours.Add(colour);
+                var p = shape.Points[i];
+                float x = xx * p.x + xy * p.y + x0, y = yx * p.x + yy * p.y + y0;
+                point.At = new Vector3(x, y, 0f);
+                point.U = shape.U[i]; point.V = shape.V[i];
+                _points[first + i] = point;
+                if (x < _low.x) _low.x = x;
+                if (x > _high.x) _high.x = x;
+                if (y < _low.y) _low.y = y;
+                if (y > _high.y) _high.y = y;
             }
-            foreach (ushort t in shape.Triangles) _triangles.Add(first + t);
+            _pointCount += count;
+
+            // The same shape at the same place in the row as a frame ago, and all before it too: its triangles are there already.
+            int at = _drawnCount++;
+            if (at == _drawn.Length) System.Array.Resize(ref _drawn, at * 2);
+            if (_firstNew >= 0 || at >= _drawnBefore || _drawn[at] != shape.Id)
+            {
+                if (_firstNew < 0) _firstNew = _triangleCount;
+                _drawn[at] = shape.Id;
+                int need = _triangleCount + shape.Triangles.Length;
+                if (need > _triangles.Length) System.Array.Resize(ref _triangles, Mathf.Max(need, _triangles.Length * 2));
+                for (int i = 0; i < shape.Triangles.Length; i++) _triangles[_triangleCount + i] = (ushort)(first + shape.Triangles[i]);
+            }
+            _triangleCount += shape.Triangles.Length;
         }
 
         // Read once per sprite: Unity copies these arrays on every call.
-        private Shape ShapeOf(Sprite sprite)
+        private Shape ShapeOf(Sprite sprite, bool skinned)
         {
-            if (_shapes.TryGetValue(sprite, out var shape)) return shape;
+            if (_shapes.TryGetValue((sprite, skinned), out var shape)) return shape;
             var flat = sprite.vertices;
-            shape = new Shape { Points = new Vector3[flat.Length], Uv = sprite.uv, Triangles = sprite.triangles, Bone = -1 };
+            var uv = sprite.uv;
+            shape = new Shape { Id = _shapes.Count + 1, Points = new Vector2[flat.Length], U = new ushort[flat.Length], V = new ushort[flat.Length], Triangles = sprite.triangles, Bone = -1 };
             var toBone = Matrix4x4.identity;
             var binds = sprite.GetBindPoses();
-            if (flat.Length > 0 && binds.Length > 0 && sprite.HasVertexAttribute(VertexAttribute.BlendWeight))
+            if (skinned && flat.Length > 0 && binds.Length > 0 && sprite.HasVertexAttribute(VertexAttribute.BlendWeight))
             {
                 int bone = sprite.GetVertexAttribute<BoneWeight>(VertexAttribute.BlendWeight)[0].boneIndex0;
                 if (bone >= 0 && bone < binds.Length) { shape.Bone = bone; toBone = binds[bone]; }
             }
-            for (int i = 0; i < flat.Length; i++) shape.Points[i] = toBone.MultiplyPoint3x4(flat[i]);
-            _shapes[sprite] = shape;
+            for (int i = 0; i < flat.Length; i++)
+            {
+                shape.Points[i] = toBone.MultiplyPoint3x4(flat[i]);
+                shape.U[i] = (ushort)Mathf.RoundToInt(Mathf.Clamp01(uv[i].x) * 65535f);
+                shape.V[i] = (ushort)Mathf.RoundToInt(Mathf.Clamp01(uv[i].y) * 65535f);
+            }
+            _shapes[(sprite, skinned)] = shape;
             return shape;
         }
     }

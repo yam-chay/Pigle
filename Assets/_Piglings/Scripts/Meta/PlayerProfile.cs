@@ -56,6 +56,15 @@ namespace Piglings.Meta
         // The little wooden tags (#162) are switched off, by the TIPS sign in the barn. A setting; a new save starts with them on.
         public bool TipsOff;
 
+        // How loud the whole game and its music are (#182), 0..100. Settings; a new save starts with both full, which is the mix as it was made.
+        public int SoundLevel = 100, MusicLevel = 100;
+
+        // Fast Retry only (#182): where the night's music was when the scene was left, so it goes on from there. One-shot, like StartInNight.
+        public int MusicPass, MusicMilliseconds;
+
+        // What the player has done himself, so its tag doesn't come any more (#181): ids from Ways. Read it through Ways.Knows.
+        public readonly SortedSet<string> Learned = new SortedSet<string>(StringComparer.Ordinal);
+
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
         public bool StartInNight;

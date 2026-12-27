@@ -73,6 +73,14 @@ namespace Piglings.Simulation
         /// </summary>
         public System.Func<Vector3> NightMoon { get; set; }
 
+        /// <summary>
+        /// Set by the view that hangs a tag under the moon (WayTags, #181): half its width, and how far under the moon's middle it reaches (world units).
+        /// The arrow comes under it, and after a loss a touch on it is a touch on the moon. Zero = no tag.
+        /// </summary>
+        public Vector2 TagUnderMoon { get; set; }
+        /// <summary>The same for the tag over the barn's doors: its top (world y). 0 = no tag.</summary>
+        public float TagOverDoors { get; set; }
+
         /// <summary>The hand is on the night's moon, or over it.</summary>
         public bool OnNightMoon { get; private set; }
 
@@ -139,6 +147,7 @@ namespace Piglings.Simulation
                 Vector3 m = NightMoon();
                 // Never smaller than a finger: about a twelfth of the picture.
                 if ((point - new Vector2(m.x, m.y)).magnitude < Mathf.Max(m.z * 1.4f, cam.orthographicSize * 0.16f)) return Thing.Moon;
+                if (Mathf.Abs(point.x - m.x) < TagUnderMoon.x && point.y < m.y && point.y > m.y - TagUnderMoon.y) return Thing.Moon;
             }
             bool barn = tower != null && Mathf.Abs(point.x - tower.CentreX) < barnHalfWidth + tower.Width.Grow && point.y > 0f && point.y < tower.TopY + roofHeight;
             return barn ? Thing.Barn : Thing.None;
@@ -210,7 +219,7 @@ namespace Piglings.Simulation
                     if (NightMoon != null)
                     {
                         Vector3 m = NightMoon();
-                        _arrow.At = new Vector2(m.x, m.y - m.z * 1.5f - _arrow.Size * 0.6f);
+                        _arrow.At = new Vector2(m.x, m.y - Mathf.Max(m.z * 1.5f, TagUnderMoon.y) - _arrow.Size * 0.6f);
                         _arrow.Up = true;
                     }
                     else _arrow.Shown = false;
@@ -224,7 +233,7 @@ namespace Piglings.Simulation
                     // Under the moon, pointing up at it.
                     if (moon != null && moon.Path != null && moon.Fill <= 0f)
                     {
-                        _arrow.At = moon.PointAt(moon.Position) + Vector2.down * (moon.MoonRadius * 1.5f + _arrow.Size * 0.6f);
+                        _arrow.At = moon.PointAt(moon.Position) + Vector2.down * (Mathf.Max(moon.MoonRadius * 1.5f, TagUnderMoon.y) + _arrow.Size * 0.6f);
                         _arrow.Up = true;
                     }
                     else _arrow.Shown = false;
@@ -232,7 +241,7 @@ namespace Piglings.Simulation
             }
         }
 
-        private Vector2 OverDoors(float size) => new Vector2(tower != null ? tower.CentreX : 0f, 2.6f + size * 0.5f);
+        private Vector2 OverDoors(float size) => new Vector2(tower != null ? tower.CentreX : 0f, Mathf.Max(2.6f, TagOverDoors) + size * 0.5f);
 
         private Vector2 InPicture(Vector2 share) => cam.ViewportToWorldPoint(new Vector3(share.x, share.y, -cam.transform.position.z));
     }

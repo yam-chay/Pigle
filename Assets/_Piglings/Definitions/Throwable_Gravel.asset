@@ -25,29 +25,41 @@ MonoBehaviour:
     refill: 2
     baseScore: 10
     stonesPerThrow: 3
-    sprite: {fileID: 21300000, guid: 8e445264f84ab8a42934631555edab95, type: 3}
+    sprite: {fileID: 21300000, guid: 715d2cc4a4f205244a8ac81b5452707a, type: 3}
+    otherSprites:
+    - {fileID: 21300000, guid: 0fb2e0dd0f320ad4789148f42ffb5eb6, type: 3}
+    - {fileID: 21300000, guid: 31beebfa07f8cbb41a8ce727978b19c6, type: 3}
     radiusScale: 1
-    trailColour: {r: 0.7735849, g: 0.7735849, b: 0.7735849, a: 1}
+    trailColour: {r: 0.7254902, g: 0.7764706, b: 0.8235294, a: 1}
   - atLevel: 5
     refill: 2
     baseScore: 20
     stonesPerThrow: 4
-    sprite: {fileID: 21300000, guid: 186a92d2289c23c48bc8de00dcc7b412, type: 3}
+    sprite: {fileID: 21300000, guid: e79bc883e997054418ce499fc64553ba, type: 3}
+    otherSprites:
+    - {fileID: 21300000, guid: ea7099381509cb946aa0bb8e38e9ade0, type: 3}
+    - {fileID: 21300000, guid: 7ec428ffcc65c5d4480639e4af355f62, type: 3}
     radiusScale: 1
-    trailColour: {r: 0.56078434, g: 0.72156864, b: 0.41960785, a: 1}
+    trailColour: {r: 0.43529412, g: 0.827451, b: 0.76862746, a: 1}
   - atLevel: 10
     refill: 2
     baseScore: 30
     stonesPerThrow: 5
-    sprite: {fileID: 21300000, guid: 11d955fa517bb1646a448b6a3bfe9384, type: 3}
+    sprite: {fileID: 21300000, guid: e878b1d5e3d5b3c4ab6424d8732cdaca, type: 3}
+    otherSprites:
+    - {fileID: 21300000, guid: 1c6a9faca578c8040960efb8e19c9092, type: 3}
+    - {fileID: 21300000, guid: cc9c53737260eaa4194bcb459f902e29, type: 3}
     radiusScale: 1
-    trailColour: {r: 0.8, g: 0.36078432, b: 0.5803922, a: 1}
+    trailColour: {r: 1, g: 0.65882355, b: 0.30980393, a: 1}
   - atLevel: 15
     refill: 2
     baseScore: 40
     stonesPerThrow: 6
-    sprite: {fileID: 21300000, guid: b29cf6da34372ff4e8834e967703f0a4, type: 3}
+    sprite: {fileID: 21300000, guid: 8b008f33d3b582e438a1c62446005d68, type: 3}
+    otherSprites:
+    - {fileID: 21300000, guid: 1d26e1b6072a7264aa25248ef215fc53, type: 3}
+    - {fileID: 21300000, guid: 52e069dd2d2e89641840dd4afd172476, type: 3}
     radiusScale: 1
-    trailColour: {r: 0.9254902, g: 0.78431374, b: 0.09019608, a: 1}
+    trailColour: {r: 0.7764706, g: 0.8, b: 1, a: 1}
   startStones: 10
-  levels: 00000000280000005000000078000000a0000000c8000000fa0000002c0100005e01000090010000f401000058020000bc0200002003000084030000e8030000b0040000780500004006000008070000d0070000
+  levels: 00000000280000005a00000096000000dc0000002c01000090010000080200009402000034030000e8030000b0040000a0050000b8060000f807000060090000f00a0000a80c0000880e000090100000c0120000

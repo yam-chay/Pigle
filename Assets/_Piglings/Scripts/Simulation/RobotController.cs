@@ -128,6 +128,9 @@ namespace Piglings.Simulation
         private float _groupSide;      // its place in the group, to the side of the middle
         private float _startY;         // where it came in: a slide never takes it lower
         private WallAround _wall;      // the others, the stones and the pegs, and how far to the sides it may go: where wolfbots come in
+        private JumpPart _jumped;      // the parts already told (WolfbotTells)
+        private DodgePart _dodged;
+        private bool _marked;
         private float _targetSize = 1f;   // × its ball, for what hits it: a dodger off balance is easier to hit
         private float _breakTimer;
         private float _fallTimer;
@@ -162,6 +165,9 @@ namespace Piglings.Simulation
             Dodge = def.Trick is DodgerTrick h
                 ? new HopDodge(UnityEngine.Random.value < 0.5f ? -1 : 1, transform.position.x, h.leapNearest, h.leapFarthest, h.crouchSeconds, h.leapSeconds,
                                h.offBalanceSeconds * _powers.OffBalanceTimes, wall.Left, wall.Right, _powers.LeapsInARow) : null;
+            _jumped = Jump != null ? Jump.Part : JumpPart.Climb;
+            _dodged = DodgePart.Leans;
+            _marked = false;
             _climbSpeed = def.ClimbSpeed * climbSpeedMultiplier * _powers.ClimbTimes;
             Id = session.Ids.Next();
             _targetSize = 0f;   // whatever the prefab has
@@ -189,11 +195,15 @@ namespace Piglings.Simulation
             if (!CanLoseGrip) return;
             if (Grip != null)
             {
-                // The first hit only frees one hand (#163): it isn't in the chain, nothing is published, and the stone bounces off.
+                // The first hit only frees one hand (#163): it isn't in the chain, the Rules hear nothing, and the stone bounces off.
                 bool both = !Grip.Slipped;
                 if (Grip.Holds(impact.IsBlast))
                 {
-                    if (both) HandLost = impact.Point.x < body.position.x ? -1 : 1;
+                    if (both)
+                    {
+                        HandLost = impact.Point.x < body.position.x ? -1 : 1;
+                        _session.Bus.Publish(new PlungerPulled(Id, cause.Source, body.position.x, body.position.y));
+                    }
                     return;
                 }
             }
@@ -473,6 +483,12 @@ namespace Piglings.Simulation
             {
                 if (_group != null) _group.Step();
                 float share = _group != null ? _group.ClimbShare : Jump != null ? Jump.Step(Time.fixedDeltaTime) : 1f;
+                // The group's clock is stepped by whoever comes first; each of them sees the change once.
+                if (Jump != null && Jump.Part != _jumped)
+                {
+                    _jumped = Jump.Part;
+                    if (_jumped != JumpPart.Climb) Tell(_jumped == JumpPart.Crouch ? WolfbotTell.Crouches : WolfbotTell.Leaps);
+                }
                 float climb = _climbSpeed * _session.ClimbSpeedMultiplier;
                 if (PastLine) climb *= _session.Abilities.GreaseShare;   // the oak's GREASE (#164); 1 without it
                 if (Dodge != null)
@@ -484,6 +500,11 @@ namespace Piglings.Simulation
                         Dodge.Go(at.x, at.y, _wall.ClimbersBut(this));
                     to.x += Dodge.Step(Time.fixedDeltaTime, at.x);
                     if (Dodge.Part != DodgePart.Leans) share = 0f;
+                    if (Dodge.Part != _dodged)
+                    {
+                        _dodged = Dodge.Part;
+                        if (_dodged == DodgePart.Leaps) Tell(WolfbotTell.Dodges);
+                    }
                     BeTarget(Dodge.Part == DodgePart.OffBalance ? trick.offBalanceTarget : 1f);
                 }
                 if (Way != null)
@@ -493,6 +514,9 @@ namespace Piglings.Simulation
                     Way.Step(Time.fixedDeltaTime, at.x, at.y, climb, _wall.Pegs, out float moveX, out float moveY);
                     to.x += moveX;
                     to.y += moveY;
+                    bool marks = Way.HasWay && (Way.Runs || Way.GoesIn <= trick.showSeconds);   // as PathLine draws it
+                    if (marks && !_marked) Tell(WolfbotTell.MarksWay);
+                    _marked = marks;
                 }
                 else to.y += climb * share * Time.fixedDeltaTime;
                 if (_group != null && _group.Fan != null) to.x = _group.XFor(_groupSide);
@@ -504,6 +528,8 @@ namespace Piglings.Simulation
             }
             if (to.x != at.x || to.y != at.y) body.MovePosition(to);
         }
+
+        private void Tell(WolfbotTell what) => _session.Bus.Publish(new WolfbotTells(Id, what, body.position.x, body.position.y));
 
         // The side of the nearest wolfbot still climbing within reach: -1 left, 1 right, 0 = none. A loop over the spawner's own list, a
         // dozen or two, and only for a wolfbot with a dish.

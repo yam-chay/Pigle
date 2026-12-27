@@ -82,6 +82,8 @@ namespace Piglings.EditorTools
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+            // The plain wolfbot plays copies of these clips.
+            PlainWolfbotTool.Rebuild();
         }
 
         // source: which JSON to read (defaults to the clip's own). overlay: changes each sampled pose before it's written.

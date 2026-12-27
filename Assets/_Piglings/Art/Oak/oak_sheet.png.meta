@@ -1,0 +1,1586 @@
+fileFormatVersion: 2
+guid: 9f72c6759a0511c42b9700212b52d8f3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3183334884814035301
+    second: oak_sheet_0
+  - first:
+      213: -7126856603586125436
+    second: oak_sheet_1
+  - first:
+      213: 1275368108175013616
+    second: oak_sheet_2
+  - first:
+      213: -2414872500341859733
+    second: oak_sheet_3
+  - first:
+      213: 2246957140436824075
+    second: oak_sheet_4
+  - first:
+      213: 4282921137487097053
+    second: oak_sheet_5
+  - first:
+      213: -1663528176798972463
+    second: oak_sheet_6
+  - first:
+      213: 4054819383695838737
+    second: oak_sheet_7
+  - first:
+      213: -6953125304433426998
+    second: oak_sheet_8
+  - first:
+      213: 3678019688784056186
+    second: oak_sheet_9
+  - first:
+      213: -1779450162552623440
+    second: oak_sheet_10
+  - first:
+      213: 7949146438468136870
+    second: oak_sheet_11
+  - first:
+      213: 3116562634561136563
+    second: oak_sheet_12
+  - first:
+      213: -9168248459810756797
+    second: oak_sheet_13
+  - first:
+      213: 3312744996665150619
+    second: oak_sheet_14
+  - first:
+      213: 450880118573722340
+    second: oak_sheet_15
+  - first:
+      213: 5690945877987807521
+    second: oak_sheet_16
+  - first:
+      213: 9187429889666770881
+    second: oak_sheet_17
+  - first:
+      213: -4442166355894986404
+    second: oak_sheet_18
+  - first:
+      213: -7664322181945471744
+    second: oak_sheet_19
+  - first:
+      213: 6734912886654147484
+    second: oak_sheet_20
+  - first:
+      213: -2987849137428803679
+    second: oak_sheet_21
+  - first:
+      213: 2066251042285964332
+    second: oak_sheet_22
+  - first:
+      213: -7237137747245355051
+    second: oak_sheet_23
+  - first:
+      213: 2695952743033780615
+    second: oak_sheet_24
+  - first:
+      213: 2974909480559989929
+    second: oak_sheet_25
+  - first:
+      213: -5216492967100269192
+    second: oak_sheet_26
+  - first:
+      213: -8207663386549827408
+    second: oak_sheet_27
+  - first:
+      213: 7094625200663207242
+    second: oak_sheet_28
+  - first:
+      213: -3736699205749654072
+    second: oak_sheet_29
+  - first:
+      213: 1107696458936541189
+    second: oak_sheet_30
+  - first:
+      213: -1445435480637415661
+    second: oak_sheet_31
+  - first:
+      213: 6113791233993030813
+    second: oak_sheet_32
+  - first:
+      213: -8804965736302983217
+    second: oak_sheet_33
+  - first:
+      213: -751349657746076547
+    second: oak_sheet_34
+  - first:
+      213: 2164729422334563407
+    second: oak_sheet_35
+  - first:
+      213: 4404527655226109504
+    second: oak_sheet_36
+  - first:
+      213: -2783765056033773221
+    second: oak_sheet_37
+  - first:
+      213: -3167087741650292962
+    second: oak_sheet_38
+  - first:
+      213: -6673139738130788817
+    second: oak_sheet_39
+  - first:
+      213: 4284335021786930951
+    second: oak_sheet_40
+  - first:
+      213: -5168175805635347564
+    second: oak_sheet_41
+  - first:
+      213: 4292535615027496890
+    second: oak_sheet_42
+  - first:
+      213: 8005728472871836347
+    second: oak_sheet_43
+  - first:
+      213: 4587249481390448434
+    second: oak_sheet_44
+  - first:
+      213: -267336813166316591
+    second: oak_sheet_45
+  - first:
+      213: 8362567625397226829
+    second: oak_sheet_46
+  - first:
+      213: -6981716679170782207
+    second: oak_sheet_47
+  - first:
+      213: -2475240345909610656
+    second: oak_sheet_48
+  - first:
+      213: -8167747274413308586
+    second: oak_sheet_49
+  - first:
+      213: -3242336811221698474
+    second: oak_sheet_50
+  - first:
+      213: 1598314852153398492
+    second: oak_sheet_51
+  - first:
+      213: -8503726031118664151
+    second: oak_sheet_52
+  - first:
+      213: 4576129754484779597
+    second: oak_sheet_53
+  - first:
+      213: 8413425651340026804
+    second: oak_sheet_54
+  - first:
+      213: -2054609020424466848
+    second: oak_sheet_55
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: oak_sheet_0
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 713
+        width: 402
+        height: 302
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b96ec8dc9c582d3d0800000000000000
+      internalID: -3183334884814035301
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_1
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 850
+        width: 322
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4812a12cda1581d90800000000000000
+      internalID: -7126856603586125436
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_2
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 720
+        width: 274
+        height: 277
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f632a5898403b110800000000000000
+      internalID: 1275368108175013616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_3
+      rect:
+        serializedVersion: 2
+        x: 1087
+        y: 727
+        width: 284
+        height: 274
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6a93476146ac7ed0800000000000000
+      internalID: -2414872500341859733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_4
+      rect:
+        serializedVersion: 2
+        x: 1394
+        y: 725
+        width: 280
+        height: 273
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b00b3454d9bce2f10800000000000000
+      internalID: 2246957140436824075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_5
+      rect:
+        serializedVersion: 2
+        x: 1709
+        y: 728
+        width: 275
+        height: 276
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ddc2ee8251eff6b30800000000000000
+      internalID: 4282921137487097053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_6
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 411
+        width: 277
+        height: 279
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d54b0cdfe5f9e8e0800000000000000
+      internalID: -1663528176798972463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_7
+      rect:
+        serializedVersion: 2
+        x: 429
+        y: 541
+        width: 283
+        height: 289
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11e0f810fbc954830800000000000000
+      internalID: 4054819383695838737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_8
+      rect:
+        serializedVersion: 2
+        x: 742
+        y: 501
+        width: 275
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acd3776ff59818f90800000000000000
+      internalID: -6953125304433426998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_9
+      rect:
+        serializedVersion: 2
+        x: 1057
+        y: 508
+        width: 261
+        height: 174
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7fcdd28b63fa0330800000000000000
+      internalID: 3678019688784056186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_10
+      rect:
+        serializedVersion: 2
+        x: 1365
+        y: 591
+        width: 258
+        height: 106
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0be2a8d418f1e47e0800000000000000
+      internalID: -1779450162552623440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_11
+      rect:
+        serializedVersion: 2
+        x: 1659
+        y: 615
+        width: 214
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6af6474c19a015e60800000000000000
+      internalID: 7949146438468136870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_12
+      rect:
+        serializedVersion: 2
+        x: 1362
+        y: 491
+        width: 184
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b7a5413431404b20800000000000000
+      internalID: 3116562634561136563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_13
+      rect:
+        serializedVersion: 2
+        x: 1655
+        y: 516
+        width: 198
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 347257ce996d3c080800000000000000
+      internalID: -9168248459810756797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_14
+      rect:
+        serializedVersion: 2
+        x: 1884
+        y: 419
+        width: 140
+        height: 167
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9ccda5d50c39fd20800000000000000
+      internalID: 3312744996665150619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_15
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 236
+        width: 142
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ea6fd73419d14600800000000000000
+      internalID: 450880118573722340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_16
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 374
+        width: 101
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 121df65cf1d4afe40800000000000000
+      internalID: 5690945877987807521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_17
+      rect:
+        serializedVersion: 2
+        x: 501
+        y: 374
+        width: 101
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c7e46cbece408f70800000000000000
+      internalID: 9187429889666770881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_18
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 329
+        width: 148
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5910b32c314a52c0800000000000000
+      internalID: -4442166355894986404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_19
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 329
+        width: 148
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00d4ef4359bd2a590800000000000000
+      internalID: -7664322181945471744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_20
+      rect:
+        serializedVersion: 2
+        x: 1012
+        y: 329
+        width: 148
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9b983a5697377d50800000000000000
+      internalID: 6734912886654147484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_21
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 307
+        width: 148
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1af49113a070986d0800000000000000
+      internalID: -2987849137428803679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_22
+      rect:
+        serializedVersion: 2
+        x: 1372
+        y: 307
+        width: 148
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2c4c30206cccac10800000000000000
+      internalID: 2066251042285964332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_23
+      rect:
+        serializedVersion: 2
+        x: 1580
+        y: 339
+        width: 148
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5dfaed81095809b90800000000000000
+      internalID: -7237137747245355051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_24
+      rect:
+        serializedVersion: 2
+        x: 1762
+        y: 236
+        width: 140
+        height: 140
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 789b4cb6cb2f96520800000000000000
+      internalID: 2695952743033780615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_25
+      rect:
+        serializedVersion: 2
+        x: 1971
+        y: 356
+        width: 54
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a458bb2960094920800000000000000
+      internalID: 2974909480559989929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_26
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 178
+        width: 154
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87d3aaad84b4b97b0800000000000000
+      internalID: -5216492967100269192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_27
+      rect:
+        serializedVersion: 2
+        x: 366
+        y: 196
+        width: 136
+        height: 136
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b8c7b0d2a5881e80800000000000000
+      internalID: -8207663386549827408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_28
+      rect:
+        serializedVersion: 2
+        x: 1965
+        y: 325
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4d9014f70c257260800000000000000
+      internalID: 7094625200663207242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_29
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 184
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cdbec8ced3942cc0800000000000000
+      internalID: -3736699205749654072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_30
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 225
+        width: 130
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 500eed18f045f5f00800000000000000
+      internalID: 1107696458936541189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_31
+      rect:
+        serializedVersion: 2
+        x: 808
+        y: 194
+        width: 108
+        height: 108
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31f5cdea618c0fbe0800000000000000
+      internalID: -1445435480637415661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_32
+      rect:
+        serializedVersion: 2
+        x: 963
+        y: 208
+        width: 82
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9c3d0d2cbc88d450800000000000000
+      internalID: 6113791233993030813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_33
+      rect:
+        serializedVersion: 2
+        x: 1077
+        y: 192
+        width: 130
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc7cc24405a7ec580800000000000000
+      internalID: -8804965736302983217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_34
+      rect:
+        serializedVersion: 2
+        x: 1231
+        y: 165
+        width: 102
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7c0fe3977ba295f0800000000000000
+      internalID: -751349657746076547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_35
+      rect:
+        serializedVersion: 2
+        x: 1378
+        y: 206
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f44961db0f9aa0e10800000000000000
+      internalID: 2164729422334563407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_36
+      rect:
+        serializedVersion: 2
+        x: 1426
+        y: 205
+        width: 46
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04ee225f096002d30800000000000000
+      internalID: 4404527655226109504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_37
+      rect:
+        serializedVersion: 2
+        x: 1545
+        y: 193
+        width: 126
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5926f83e641e59d0800000000000000
+      internalID: -2783765056033773221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_38
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 149
+        width: 36
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1fa07a9a7e3c04d0800000000000000
+      internalID: -3167087741650292962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_39
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 107
+        width: 65
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2ecb2493ce3463a0800000000000000
+      internalID: -6673139738130788817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_40
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 95
+        width: 54
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70f1060c004057b30800000000000000
+      internalID: 4284335021786930951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_41
+      rect:
+        serializedVersion: 2
+        x: 267
+        y: 95
+        width: 54
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49b3658ac73f648b0800000000000000
+      internalID: -5168175805635347564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_42
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 121
+        width: 38
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab74d672666229b30800000000000000
+      internalID: 4292535615027496890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_43
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 123
+        width: 43
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bba91c141af0a1f60800000000000000
+      internalID: 8005728472871836347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_44
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 65
+        width: 80
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23f5f5a591f29af30800000000000000
+      internalID: 4587249481390448434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_45
+      rect:
+        serializedVersion: 2
+        x: 641
+        y: 76
+        width: 74
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d336d7b59a3a4cf0800000000000000
+      internalID: -267336813166316591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_46
+      rect:
+        serializedVersion: 2
+        x: 754
+        y: 73
+        width: 100
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4dcbf1d2fecd0470800000000000000
+      internalID: 8362567625397226829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_47
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 79
+        width: 98
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10c0b97cba5fb1f90800000000000000
+      internalID: -6981716679170782207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_48
+      rect:
+        serializedVersion: 2
+        x: 1510
+        y: 71
+        width: 80
+        height: 95
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 067b750150e26add0800000000000000
+      internalID: -2475240345909610656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_49
+      rect:
+        serializedVersion: 2
+        x: 1718
+        y: 105
+        width: 64
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6550e65e02556ae80800000000000000
+      internalID: -8167747274413308586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_50
+      rect:
+        serializedVersion: 2
+        x: 1856
+        y: 105
+        width: 75
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65835fc49d7e003d0800000000000000
+      internalID: -3242336811221698474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_51
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 72
+        width: 92
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd495d9c3ea5e2610800000000000000
+      internalID: 1598314852153398492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_52
+      rect:
+        serializedVersion: 2
+        x: 1004
+        y: 80
+        width: 61
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92efde7ba32bcf980800000000000000
+      internalID: -8503726031118664151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_53
+      rect:
+        serializedVersion: 2
+        x: 1103
+        y: 77
+        width: 54
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4a292e24cda18f30800000000000000
+      internalID: 4576129754484779597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_54
+      rect:
+        serializedVersion: 2
+        x: 1202
+        y: 80
+        width: 56
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b3284cbd0e72c470800000000000000
+      internalID: 8413425651340026804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: oak_sheet_55
+      rect:
+        serializedVersion: 2
+        x: 1294
+        y: 78
+        width: 68
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06e49415bff8c73e0800000000000000
+      internalID: -2054609020424466848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      oak_sheet_0: -3183334884814035301
+      oak_sheet_1: -7126856603586125436
+      oak_sheet_10: -1779450162552623440
+      oak_sheet_11: 7949146438468136870
+      oak_sheet_12: 3116562634561136563
+      oak_sheet_13: -9168248459810756797
+      oak_sheet_14: 3312744996665150619
+      oak_sheet_15: 450880118573722340
+      oak_sheet_16: 5690945877987807521
+      oak_sheet_17: 9187429889666770881
+      oak_sheet_18: -4442166355894986404
+      oak_sheet_19: -7664322181945471744
+      oak_sheet_2: 1275368108175013616
+      oak_sheet_20: 6734912886654147484
+      oak_sheet_21: -2987849137428803679
+      oak_sheet_22: 2066251042285964332
+      oak_sheet_23: -7237137747245355051
+      oak_sheet_24: 2695952743033780615
+      oak_sheet_25: 2974909480559989929
+      oak_sheet_26: -5216492967100269192
+      oak_sheet_27: -8207663386549827408
+      oak_sheet_28: 7094625200663207242
+      oak_sheet_29: -3736699205749654072
+      oak_sheet_3: -2414872500341859733
+      oak_sheet_30: 1107696458936541189
+      oak_sheet_31: -1445435480637415661
+      oak_sheet_32: 6113791233993030813
+      oak_sheet_33: -8804965736302983217
+      oak_sheet_34: -751349657746076547
+      oak_sheet_35: 2164729422334563407
+      oak_sheet_36: 4404527655226109504
+      oak_sheet_37: -2783765056033773221
+      oak_sheet_38: -3167087741650292962
+      oak_sheet_39: -6673139738130788817
+      oak_sheet_4: 2246957140436824075
+      oak_sheet_40: 4284335021786930951
+      oak_sheet_41: -5168175805635347564
+      oak_sheet_42: 4292535615027496890
+      oak_sheet_43: 8005728472871836347
+      oak_sheet_44: 4587249481390448434
+      oak_sheet_45: -267336813166316591
+      oak_sheet_46: 8362567625397226829
+      oak_sheet_47: -6981716679170782207
+      oak_sheet_48: -2475240345909610656
+      oak_sheet_49: -8167747274413308586
+      oak_sheet_5: 4282921137487097053
+      oak_sheet_50: -3242336811221698474
+      oak_sheet_51: 1598314852153398492
+      oak_sheet_52: -8503726031118664151
+      oak_sheet_53: 4576129754484779597
+      oak_sheet_54: 8413425651340026804
+      oak_sheet_55: -2054609020424466848
+      oak_sheet_6: -1663528176798972463
+      oak_sheet_7: 4054819383695838737
+      oak_sheet_8: -6953125304433426998
+      oak_sheet_9: 3678019688784056186
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
