@@ -6,12 +6,13 @@ using UnityEngine;
 namespace Piglings.EditorTools
 {
     /// <summary>
-    /// The first three special wolfbots (#163): the jumper, the one with the plungers, the one with the dish. Runs inside
-    /// Piglings ▸ Test build ▸ Set up open scene, or alone: Piglings ▸ Wolfbots ▸ Set up the first three.
+    /// The special wolfbots: the jumper, the one with the plungers, the one with the dish (#163), the pathfinder and the dodger (#173). Runs inside
+    /// Piglings ▸ Test build ▸ Set up open scene, or alone: Piglings ▸ Wolfbots ▸ Set up the kinds.
     /// The pictures come outside git (Art/WolfBot/Gear). This sets their import settings, makes one Robot_*.asset for each kind as a copy of
     /// Robot_WolfBot, and says which kind leads which night. No prefab and no scene: all kinds are the usual WolfBot prefab, dressed at play.
     /// Safe to run again: a kind that is there keeps its numbers (only a missing picture is filled in), and once any night has a lead, the
-    /// nights are yours and stay as they are.
+    /// nights are yours and stay as they are. One exception: while the dish rests, the two nights this tool gave it go to the new kinds.
+    /// The dish rests (Yam, 2026-12-27): Campaign ▸ Kinds Aside ▸ Comes is the one switch that brings it back, as a guest.
     /// </summary>
     internal static class WolfbotKindsTool
     {
@@ -22,6 +23,8 @@ namespace Piglings.EditorTools
         // Where each picture turns and hangs from: 0 to 1, from its bottom left.
         private static readonly (string file, float x, float y)[] Pictures =
         {
+            ("gear_lamp", 0.5f, 0.0543f), ("gear_map", 0.5f, 0.5f), ("gear_band", 0.5f, 0.5f), ("gear_tails", 0.9722f, 0.6471f), ("gear_lean", 0.5f, 0.5f),
+            ("gear_star", 0.5f, 0.5f), ("gear_way_dot", 0f, 0.5f), ("gear_way_cross", 0.5f, 0.5f), ("gear_way_ring", 0.5f, 0.5f),
             ("gear_spring", 0.5f, 0.8145f), ("gear_foot", 0.5f, 0.8077f), ("gear_plunger", 0.5f, 0.0549f),
             ("gear_pole", 0.5f, 0.0625f), ("gear_dish", 0.5f, 0.2414f),
         };
@@ -31,13 +34,15 @@ namespace Piglings.EditorTools
         {
             ("Night_Faster", "Robot_Jumper"),       // 6: the first jumpers
             ("Night_Splitter", "Robot_Jumper"),     // 8
-            ("Night_Wider", "Robot_Dish"),          // 9: the first dishes, on the first wide wall: there is room to get away
+            ("Night_Wider", "Robot_Dodger"),        // 9: the first dodgers: easy to read, one lesson
             ("Night_Crowd", "Robot_Jumper"),        // 11
             ("Night_03", "Robot_Plungers"),         // 12: the first plungers
-            ("Night_WiderStill", "Robot_Dish"),     // 14
+            ("Night_WiderStill", "Robot_Pathfinder"), // 14: the first pathfinders: by now there are pegs to steer them with
         };
+        private const string Resting = "Robot_Dish";
+        private const int RestingFromNight = 10;    // when it is switched on again: from the night after it first led
 
-        [MenuItem("Piglings/Wolfbots/Set up the first three")]
+        [MenuItem("Piglings/Wolfbots/Set up the kinds")]
         private static void Menu()
         {
             if (EditorApplication.isPlaying) { Debug.LogError("wolfbots: leave Play mode first."); return; }
@@ -57,7 +62,7 @@ namespace Piglings.EditorTools
                 so.ApplyModifiedProperties();
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("wolfbots: every night is plain wolfbots only. The kinds' assets stay; Set up the first three puts them back.");
+            Debug.Log("wolfbots: every night is plain wolfbots only. The kinds' assets stay; Set up the kinds puts them back.");
         }
 
         /// <summary>Everything. Returns how many things are missing (each one is logged).</summary>
@@ -74,9 +79,21 @@ namespace Piglings.EditorTools
             if (plungers.Trick is PlungerTrick p) Fill(ref p.plunger, "gear_plunger");
             var dish = Kind(plain, "Robot_Dish", "wolfbot_dish", "listeners", new DishTrick());
             if (dish.Trick is DishTrick d) { Fill(ref d.pole, "gear_pole"); Fill(ref d.dish, "gear_dish"); }
-            foreach (var kind in new[] { jumper, plungers, dish }) EditorUtility.SetDirty(kind);
+            var path = Kind(plain, "Robot_Pathfinder", "wolfbot_pathfinder", "pathfinders", new PathfinderTrick());
+            if (path.Trick is PathfinderTrick w)
+            {
+                Fill(ref w.lamp, "gear_lamp"); Fill(ref w.map, "gear_map");
+                Fill(ref w.dot, "gear_way_dot"); Fill(ref w.cross, "gear_way_cross"); Fill(ref w.ring, "gear_way_ring");
+            }
+            var dodger = Kind(plain, "Robot_Dodger", "wolfbot_dodger", "dodgers", new DodgerTrick());
+            if (dodger.Trick is DodgerTrick o)
+            {
+                Fill(ref o.band, "gear_band"); Fill(ref o.tails, "gear_tails"); Fill(ref o.arrow, "gear_lean"); Fill(ref o.star, "gear_star");
+            }
+            foreach (var kind in new[] { jumper, plungers, dish, path, dodger }) EditorUtility.SetDirty(kind);
 
-            return problems + GiveNights();
+            problems += PutAside(dish, out bool comes);
+            return problems + GiveNights(comes);
         }
 
         // The save counts by id: never change one that players have.
@@ -106,10 +123,35 @@ namespace Piglings.EditorTools
             return kind;
         }
 
-        private static int GiveNights()
+        // On the Campaign's list of kinds that lead no night, switched off. One that is there keeps its switch.
+        private static int PutAside(RobotDefinition dish, out bool comes)
         {
-            foreach (var night in Nights())
-                if (night.Lead != night.Robot) return 0;   // set up before, or chosen by hand: not ours any more
+            comes = false;
+            var campaign = AssetDatabase.LoadAssetAtPath<CampaignDefinition>(Defs + "Campaign.asset");
+            if (campaign == null) return Missing(Defs + "Campaign.asset");
+            var so = new SerializedObject(campaign);
+            var list = so.FindProperty("kindsAside");
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                var one = list.GetArrayElementAtIndex(i);
+                if (one.FindPropertyRelative("kind").objectReferenceValue != dish) continue;
+                comes = one.FindPropertyRelative("comes").boolValue;
+                return 0;
+            }
+            list.arraySize++;
+            var added = list.GetArrayElementAtIndex(list.arraySize - 1);
+            added.FindPropertyRelative("kind").objectReferenceValue = dish;
+            added.FindPropertyRelative("comes").boolValue = false;
+            added.FindPropertyRelative("fromNight").intValue = RestingFromNight;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("wolfbots: the dish rests. Campaign ▸ Kinds Aside ▸ Comes brings it back as a guest.", campaign);
+            return 0;
+        }
+
+        private static int GiveNights(bool dishComes)
+        {
+            // Set up before, or chosen by hand: not ours any more.
+            foreach (var night in Nights()) if (night.Lead != night.Robot) return dishComes ? 0 : TakeOver();
             // All of them or none: with only some given, the next run would take the rest for a choice.
             int problems = 0;
             foreach (var (file, _) in Leads)
@@ -124,6 +166,29 @@ namespace Piglings.EditorTools
                 so.FindProperty("lead").objectReferenceValue = kind;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 Debug.Log($"wolfbots: {kindFile} leads {file}.");
+            }
+            return 0;
+        }
+
+        // The nights this tool gave the dish before (#163) go to the kinds that take its place. Any other night it leads was chosen by hand.
+        private static int TakeOver()
+        {
+            var dish = AssetDatabase.LoadAssetAtPath<RobotDefinition>(Defs + Resting + ".asset");
+            foreach (var night in Nights())
+            {
+                if (dish == null || night.Lead != dish) continue;
+                string next = null;
+                foreach (var (file, kind) in Leads) if (file == night.name) next = kind;
+                var lead = next != null ? AssetDatabase.LoadAssetAtPath<RobotDefinition>(Defs + next + ".asset") : null;
+                if (lead == null || lead == dish)
+                {
+                    Debug.LogWarning($"wolfbots: {night.name} is led by the dish, chosen by hand. Left as it is.", night);
+                    continue;
+                }
+                var so = new SerializedObject(night);
+                so.FindProperty("lead").objectReferenceValue = lead;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                Debug.Log($"wolfbots: {next} leads {night.name} instead of the dish.", night);
             }
             return 0;
         }
@@ -149,11 +214,13 @@ namespace Piglings.EditorTools
         private static int Import(string path, Vector2 pivot)
         {
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) return Missing(path);
+            // The dot is tiled into a line, and that takes a full rectangle.
+            var mesh = path.EndsWith("gear_way_dot.png") ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
             var s = new TextureImporterSettings();
             importer.ReadTextureSettings(s);
             bool right = importer.textureType == TextureImporterType.Sprite && importer.spriteImportMode == SpriteImportMode.Single
                          && Mathf.Approximately(s.spritePixelsPerUnit, PixelsPerUnit) && s.spriteAlignment == (int)SpriteAlignment.Custom
-                         && s.spritePivot == pivot && s.mipmapEnabled && s.alphaIsTransparency && s.npotScale == TextureImporterNPOTScale.None;
+                         && s.spritePivot == pivot && s.spriteMeshType == mesh && s.mipmapEnabled && s.alphaIsTransparency && s.npotScale == TextureImporterNPOTScale.None;
             if (right) return 0;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
@@ -161,6 +228,7 @@ namespace Piglings.EditorTools
             s.spritePixelsPerUnit = PixelsPerUnit;
             s.spriteAlignment = (int)SpriteAlignment.Custom;
             s.spritePivot = pivot;
+            s.spriteMeshType = mesh;
             s.mipmapEnabled = true;
             s.alphaIsTransparency = true;
             s.filterMode = FilterMode.Bilinear;

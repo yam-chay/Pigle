@@ -6,8 +6,9 @@ using UnityEngine;
 namespace Piglings.Presentation
 {
     /// <summary>
-    /// What a special wolfbot wears (#163): springs, plungers or a dish, hung on the bones of the usual rig, and the tell before it acts:
-    /// the jumper crouches, the dish turns to a sound, the free arm hangs. A plain class owned by RobotView; the pictures and how far
+    /// What a special wolfbot wears (#163, #173): springs, plungers, a dish, a lamp and a map, or a headband, hung on the bones of the usual rig,
+    /// and the tell before it acts: the jumper crouches, the dish turns to a sound, the free arm hangs, the pathfinder shows his way (PathLine),
+    /// the dodger leans. A plain class owned by RobotView; the pictures and how far
     /// things move are on the kind's definition (RobotTrick). A plain wolfbot has none.
     ///
     /// Every piece follows one part of the art, its "host": the same alpha and the same on / off. So the Break clip, the breach and the
@@ -51,6 +52,20 @@ namespace Piglings.Presentation
         private float _springLength = 1f, _height = 1f;   // now, eased toward the part's own
         private float _dishAngle, _armAngle;
         private bool _handOff;
+        private readonly Vector3 _rigPlace;
+        private readonly Quaternion _rigTurn;
+        private readonly PathLine _line;
+        private readonly Transform _map, _tails;
+        private readonly Quaternion _mapTurn;
+        private readonly Vector3 _tailsScale;
+        private readonly SpriteRenderer _face;   // the body: its fade is everything's
+        private readonly SpriteRenderer _arrow, _dizzy;
+        private readonly SpriteRenderer[] _stars = new SpriteRenderer[3];
+        private readonly List<SpriteRenderer> _eyes = new List<SpriteRenderer>();   // the art's own, off while it is dizzy
+        private float _tip;
+
+        /// <summary>× the climb animation: some kinds rest and run.</summary>
+        public float Pace { get; private set; } = 1f;
 
         /// <summary>Null for a plain wolfbot, or when the rig isn't the one we know. Call it before the first clip plays (the rest pose).</summary>
         public static RobotGear For(RobotController robot, SpriteRenderer[] parts)
@@ -73,6 +88,9 @@ namespace Piglings.Presentation
             _rig = body;
             while (_rig.parent != null && _rig.parent != robot.transform) _rig = _rig.parent;
             _rigScale = _rig.localScale;
+            _rigPlace = _rig.localPosition;
+            _rigTurn = _rig.localRotation;
+            looks.TryGetValue("body", out _face);
 
             switch (trick)
             {
@@ -105,6 +123,61 @@ namespace Piglings.Presentation
                         Hide("antenna");
                     }
                     break;
+                case PathfinderTrick path:
+                    // The lamp in the antenna's place. The map in front of him; it goes with the antenna when he breaks.
+                    if (Hang("Lamp", path.lamp, "antenna", 450f, 310f, false) != null) Hide("antenna");
+                    _map = Wear("Map", path.map, 450f, 560f, 0.01f);
+                    if (_map != null) _mapTurn = _map.localRotation;
+                    _line = PathLine.For(robot, path);
+                    break;
+                case DodgerTrick dodger:
+                    Wear("Headband", dodger.band, 450f, 345f, 0.01f);
+                    _tails = Hang("Headband tails", dodger.tails, "antenna", 450f, 345f, false);
+                    if (_tails != null)
+                    {
+                        _tails.SetParent(body, true);   // on the head, not on the antenna's bone: it only fades with it
+                        _tailsScale = _tails.localScale;
+                    }
+                    _arrow = Beside("Lean arrow", dodger.arrow, 5);
+                    for (int i = 0; i < _stars.Length; i++) _stars[i] = Beside("Dizzy star", dodger.star, 5);
+                    foreach (string eyes in new[] { "eye_on", "eye_red" }) if (looks.TryGetValue(eyes, out var eye)) _eyes.Add(eye);
+                    if (looks.TryGetValue("eye_x", out var cross) && cross.sprite != null)
+                    {
+                        // The art's own X eyes, where the art has them (wolfbot_parts.json).
+                        _dizzy = Beside("Dizzy eyes", cross.sprite, 4);
+                        _dizzy.transform.position = body.position + robot.transform.TransformVector(-3f / PixelsPerUnit, 75f / PixelsPerUnit, 0f)
+                                                    - robot.transform.TransformVector(cross.sprite.bounds.center);
+                        _dizzy.transform.SetParent(body, true);
+                    }
+                    break;
+            }
+
+            // On the head or the belly, over the whole face, and gone with the antenna once he breaks.
+            Transform Wear(string name, Sprite sprite, float x, float y, float nearer)
+            {
+                var piece = Hang(name, sprite, "antenna", x, y, true);
+                if (piece == null) return null;
+                piece.SetParent(body, true);
+                piece.position += new Vector3(0f, 0f, -nearer);
+                if (looks.TryGetValue("eye_on", out var top)) piece.GetComponent<SpriteRenderer>().sortingOrder = top.sortingOrder;
+                return piece;
+            }
+
+            // Not on a bone: it stays upright beside him. Over everything he has, the angry face too (RobotView: 2 over the art).
+            SpriteRenderer Beside(string name, Sprite sprite, int over)
+            {
+                if (sprite == null || _face == null) return null;
+                int top = 0;
+                foreach (var part in looks.Values) top = Mathf.Max(top, part.sortingOrder);
+                var go = new GameObject(name);
+                go.transform.SetParent(robot.transform, false);
+                var look = go.AddComponent<SpriteRenderer>();
+                look.sprite = sprite;
+                look.sharedMaterial = _face.sharedMaterial;
+                look.sortingLayerID = _face.sortingLayerID;
+                look.sortingOrder = top + over;
+                look.enabled = false;
+                return look;
             }
 
             Transform Hang(string name, Sprite sprite, string part, float x, float y, bool inFront)
@@ -142,6 +215,8 @@ namespace Piglings.Presentation
                 case JumperTrick jumper: Jump(jumper, climbing, seconds); break;
                 case PlungerTrick plunger: Hold(plunger, climbing, seconds); break;
                 case DishTrick dish: Listen(dish, climbing, seconds); break;
+                case PathfinderTrick path: Follow(path, climbing, seconds); break;
+                case DodgerTrick dodger: Lean(dodger, climbing, seconds); break;
             }
             foreach (var piece in _pieces)
             {
@@ -215,5 +290,79 @@ namespace Piglings.Presentation
             // Its own bone lies along the antenna; the angle is the picture's, from upright.
             _dish.rotation = _robot.transform.rotation * Quaternion.Euler(0f, 0f, _dishAngle);
         }
+
+        // Nearly still while he rests, quick while he runs, and his way on the wall.
+        private void Follow(PathfinderTrick path, bool climbing, float seconds)
+        {
+            var way = _robot.Way;
+            if (way == null) return;
+            Pace = !climbing ? 1f : way.Runs ? path.runPace : way.HasWay ? path.restPace : 1f;
+            if (_map != null && climbing) _map.localRotation = _mapTurn * Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(Time.time * 3f + _robot.Id.Value));
+            _line?.Update(way, climbing, _face != null ? _face.color.a : 1f, seconds);
+        }
+
+        // Leans to the side he will hop to, far over in the hop, then sways with X eyes and stars round his head until he stands again.
+        private void Lean(DodgerTrick dodger, bool climbing, float seconds)
+        {
+            var dodge = _robot.Dodge;
+            if (dodge == null) return;
+            bool leans = climbing && dodge.Part == DodgePart.Leans, off = climbing && dodge.Part == DodgePart.OffBalance;
+            Pace = off ? 3f : 1f;
+            if (!climbing) Tip(0f);   // a ball is round at once
+            else if (off)
+            {
+                float left = dodge.OffLeft / Mathf.Max(0.05f, dodger.offBalanceSeconds);
+                Tip(-dodger.sway * Mathf.Sin(dodge.OffFor * 15f) * (0.4f + left));
+            }
+            else
+            {
+                // To the right is a turn to below 0.
+                float to = -dodge.Side * (dodge.Part == DodgePart.Hops ? dodger.hopLean : dodger.lean);
+                Tip(Mathf.Lerp(_tip, to, 1f - Mathf.Exp(-(leans ? 12f : 40f) * seconds)));
+            }
+            // The tails fly on the other side. Drawn to the left.
+            if (_tails != null && climbing)
+                _tails.localScale = new Vector3(_tailsScale.x * dodge.Side * (1f + 0.06f * Mathf.Sin(Time.time * 7f + _robot.Id.Value)), _tailsScale.y, _tailsScale.z);
+
+            float alpha = _face != null ? _face.color.a : 1f;
+            var white = new Color(1f, 1f, 1f, alpha);
+            if (_arrow != null)
+            {
+                _arrow.enabled = leans;
+                if (leans)
+                {
+                    _arrow.flipX = dodge.Side < 0;
+                    _arrow.color = white;
+                    AtWorld(_arrow, dodge.Side * (0.36f + 0.03f * Mathf.Sin(Time.time * 6f)), 0f);
+                }
+            }
+            foreach (var eye in _eyes) if (eye.enabled == off) eye.enabled = !off;
+            if (_dizzy != null) { _dizzy.enabled = off; _dizzy.color = white; }
+            for (int i = 0; i < _stars.Length; i++)
+            {
+                if (_stars[i] == null) continue;
+                _stars[i].enabled = off;
+                if (!off) continue;
+                float turn = dodge.OffFor * 7f + i * 2.1f;
+                _stars[i].color = white;
+                AtWorld(_stars[i], 0.23f * Mathf.Cos(turn), 0.3f - 0.07f * Mathf.Sin(turn));
+            }
+        }
+
+        // World units from the ball's middle, whatever the robot's scale.
+        private void AtWorld(SpriteRenderer look, float x, float y) => look.transform.position = _robot.transform.position + new Vector3(x, y, 0f);
+
+        // The whole drawing, about the middle of the ball. The ball that stones hit stays where it is.
+        private void Tip(float degrees)
+        {
+            if (degrees == _tip) return;
+            _tip = degrees;
+            var turn = Quaternion.Euler(0f, 0f, degrees);
+            _rig.localPosition = turn * _rigPlace;
+            _rig.localRotation = turn * _rigTurn;
+        }
+
+        /// <summary>With its robot: what it drew on the wall goes too.</summary>
+        public void Dispose() => _line?.Dispose();
     }
 }

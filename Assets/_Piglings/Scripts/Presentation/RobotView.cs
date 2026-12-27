@@ -80,7 +80,7 @@ namespace Piglings.Presentation
 
             if (animator == null || robot.Session == null) return;
             bool paused = !robot.Session.WallMoving && robot.State == RobotState.Climbing;
-            animator.speed = paused ? 0f : 1f;
+            animator.speed = paused ? 0f : _gear != null ? _gear.Pace : 1f;
         }
 
         // After the Animator: the climb clips animate every part's colour (alpha, red eyes), so a fade set once would
@@ -94,6 +94,8 @@ namespace Piglings.Presentation
             Fade();
             _gear?.Update(Time.deltaTime);   // last: every piece takes its limb's fade
         }
+
+        private void OnDestroy() => _gear?.Dispose();
 
         private void Fade()
         {

@@ -46,6 +46,21 @@ namespace Piglings.Definitions
         [Tooltip("A taller tower is also wider (#129). Its own On switch turns it off. Empty = the narrow barn.")]
         [SerializeField] private WideBarnDefinition wideBarn;
 
+        /// <summary>A kind of wolfbot that leads no night, and whether it comes at all.</summary>
+        [System.Serializable]
+        public struct KindAside
+        {
+            public RobotDefinition kind;
+            [Tooltip("On = it may come as a guest. Off = it rests: its asset and code stay.")]
+            public bool comes;
+            [Tooltip("From this night on (1 = the first).")]
+            [Min(1)] public int fromNight;
+        }
+
+        [Header("Wolfbots")]
+        [Tooltip("Kinds that lead no night. Comes is the one switch that brings one back as a guest (#173: the dish rests).")]
+        [SerializeField] private List<KindAside> kindsAside = new List<KindAside>();
+
         /// <summary>The wide barn's data. Null = the narrow barn.</summary>
         public WideBarnDefinition WideBarn => wideBarn;
         /// <summary>Seconds between a night's wolfbots, for the width its tower has. Ask this, not the night.</summary>
@@ -87,6 +102,7 @@ namespace Piglings.Definitions
 
         /// <summary>
         /// The kinds of wolfbots met up to and including a night (#163), plain ones first: a kind is met on the first night it leads.
+        /// One that leads no night only comes with its own switch (Kinds Aside).
         /// </summary>
         public List<RobotDefinition> KindsUpTo(int nightIndex)
         {
@@ -98,6 +114,16 @@ namespace Piglings.Definitions
                 if (night.Robot != null && !kinds.Contains(night.Robot)) kinds.Insert(0, night.Robot);
                 if (night.Lead != null && !kinds.Contains(night.Lead)) kinds.Add(night.Lead);
             }
+            foreach (var aside in kindsAside)
+                if (aside.comes && aside.kind != null && nightIndex >= aside.fromNight - 1 && !kinds.Contains(aside.kind)) kinds.Add(aside.kind);
+            return kinds;
+        }
+
+        /// <summary>Every kind there is, also one that rests: for the debug panel.</summary>
+        public List<RobotDefinition> AllKinds()
+        {
+            var kinds = KindsUpTo(int.MaxValue);
+            foreach (var aside in kindsAside) if (aside.kind != null && !kinds.Contains(aside.kind)) kinds.Add(aside.kind);
             return kinds;
         }
 

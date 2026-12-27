@@ -17,7 +17,7 @@ namespace Piglings.Presentation
         private const float Early = 1.5f, Shortest = 2.5f;
 
         // The sheet (Tools/Art/wolf_hill.py): a row for each kind, three steps in it. In units of the wolfbot's own drawing (900 to its canvas).
-        public const int Rows = 4, Steps = 3;
+        public const int Rows = 6, Steps = 3;
         public const float CellWide = 700f, CellTall = 840f, FeetUnder = 800f;
         /// <summary>A unit of that drawing on the wall, in the world.</summary>
         public const float RigUnit = 0.001f;
@@ -25,7 +25,8 @@ namespace Piglings.Presentation
 
         /// <summary>The kind's row on the sheet. A kind without one walks as the plain one.</summary>
         public static int RowOf(string kind) =>
-            kind == "wolfbot_jumper" ? 1 : kind == "wolfbot_plungers" ? 2 : kind == "wolfbot_dish" ? 3 : 0;
+            kind == "wolfbot_jumper" ? 1 : kind == "wolfbot_plungers" ? 2 : kind == "wolfbot_dish" ? 3
+            : kind == "wolfbot_pathfinder" ? 4 : kind == "wolfbot_dodger" ? 5 : 0;
 
         private struct Walker
         {

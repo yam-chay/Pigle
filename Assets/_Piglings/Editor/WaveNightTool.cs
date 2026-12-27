@@ -60,7 +60,7 @@ namespace Piglings.EditorTools
             var row = BaselineTable.Nights.First(n => n.File == BaselineTable.GroupNight);
             int[] from = groups ? row.After : BaselineTable.GroupGoals, to = groups ? BaselineTable.GroupGoals : row.After;
             // The goals from before the baseline are a tool's too: the groups' goals can go straight over them.
-            if (groups && BaselineTable.StepFor(now, row.Before, to) == BaselineStep.Write) from = row.Before;
+            if (groups && (row.IsEarlier(now) || BaselineTable.StepFor(now, row.Before, to) == BaselineStep.Write)) from = now;
             var step = BaselineTable.StepFor(now, from, to);
             if (step == BaselineStep.Write)
             {

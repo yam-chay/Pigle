@@ -35,7 +35,7 @@ namespace Piglings.EditorTools
         {
             int problems = 0, written = 0, kept = 0;
             foreach (var night in BaselineTable.Nights)
-                problems += Set<NightDefinition>(night.File, "thresholds", night.Before, night.After, back, ref written, ref kept);
+                problems += Set<NightDefinition>(night.File, "thresholds", night.Before, night.After, back, ref written, ref kept, night.IsEarlier);
             problems += Set<ThrowableDefinition>("Throwable_Stone", "levels", BaselineTable.StoneBefore, BaselineTable.StoneAfter, back, ref written, ref kept);
             problems += Set<ThrowableDefinition>("Throwable_Gravel", "levels", BaselineTable.GravelBefore, BaselineTable.GravelAfter, back, ref written, ref kept);
             WideBarnGoals();
@@ -43,7 +43,8 @@ namespace Piglings.EditorTools
             return problems;
         }
 
-        private static int Set<T>(string file, string field, int[] before, int[] after, bool back, ref int written, ref int kept) where T : ScriptableObject
+        private static int Set<T>(string file, string field, int[] before, int[] after, bool back, ref int written, ref int kept,
+                                  System.Func<int[], bool> isEarlier = null) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>($"{Defs}{file}.asset");
             if (asset == null) { Debug.LogError($"baseline: missing {Defs}{file}.asset"); return 1; }
@@ -53,7 +54,7 @@ namespace Piglings.EditorTools
             var to = back ? before : after;
             bool groups = BaselineTable.IsGroupGoals(file, now);   // WaveNightTool's, not somebody's own
             if (groups && !back) return 0;
-            switch (BaselineTable.StepFor(now, groups ? now : back ? after : before, to))
+            switch (BaselineTable.StepFor(now, groups || (isEarlier != null && isEarlier(now)) ? now : back ? after : before, to))
             {
                 case BaselineStep.HandTuned:
                     kept++;

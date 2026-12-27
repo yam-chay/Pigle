@@ -35,6 +35,11 @@ namespace Piglings.Simulation
         /// <summary>Thrown and flying (not on the pile, in the hand, or riding a thief). Views start the trail on it.</summary>
         public bool InFlight => _launched && !_removed;
 
+        /// <summary>It comes straight from the pig: it has touched nothing yet (#173, the dodger only sees one that has not).</summary>
+        public bool Untouched { get; private set; }
+        public Vector2 Position => body.position;
+        public Vector2 Velocity => body.linearVelocity;
+
         /// <summary>The stone's sprite, for views that tint it (the pile's gold pulse). Never resized by a view.</summary>
         public SpriteRenderer Look => look != null ? look : (look = GetComponent<SpriteRenderer>());
 
@@ -95,6 +100,7 @@ namespace Piglings.Simulation
         {
             _session = session;
             _launched = true;
+            Untouched = true;
             body.simulated = true;
             circle.enabled = true;
             Id = session.Ids.Next();
@@ -161,6 +167,7 @@ namespace Piglings.Simulation
         {
             _session = parent._session;
             _launched = true;
+            Untouched = socket < 0;   // a handful leaves the pig together; a splitter's pieces come off its needle
             body.simulated = true;
             circle.enabled = true;
             Id = _session.Ids.Next();
@@ -199,6 +206,7 @@ namespace Piglings.Simulation
         private void OnCollisionEnter2D(Collision2D c)
         {
             if (!InFlight) return;   // landed in this same physics step: out of play
+            Untouched = false;
             // The sound of the hit (#109) is reported first, so it's on the bus before any knock it causes.
             ImpactReport.Publish(_session, c, Id, Chain, ImpactBody.Stone, body.mass);
             // The impact is physics only (#83): where and how hard this hit decides the robot's push, spin and hit-stop.

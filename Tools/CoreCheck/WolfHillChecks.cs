@@ -89,7 +89,7 @@ static void WolfHillChecks(){
    w.Reset(); w.Step(0f,0,0f,0.8f,false); w.NightOver(false); a=w.Way(1); for(int i=0;i<30;i++) w.Step(1f/60f,0,0f,0.8f,false); b=w.Way(0); for(int i=0;i<420;i++) w.Step(1f/60f,0,0f,0.8f,false); Check(b>a&&w.Count==0,"the path: a lost night, they go on to the barn"); }
  { var w=new WolfbotWalk(); int came=0; float next=0f; bool fine=true; for(int f=0;f<6000;f++){ float every=f<2000?0.1f:f<4000?3f:0.3f; next=MathF.Min(next-1f/60f,every); if(next<=0f){ next=every; came++; } w.Step(1f/60f,came,MathF.Max(0f,next),every,true); fine&=w.Count<=WolfbotWalk.Most; for(int i=0;i<w.Count;i++) fine&=w.Way(i)>=0f&&w.Way(i)<=1f&&w.Number(i)>=came; }
    Check(fine,"the path: any rate, also one changed in the middle, stays within the most there can be"); }
- Check(WolfbotWalk.RowOf("wolfbot_jumper")==1&&WolfbotWalk.RowOf("a new kind")==0&&WolfbotWalk.RowOf("wolfbot_dish")==WolfbotWalk.Rows-1,"the path: a row on the sheet for each kind, the plain one for a kind without");
+ Check(WolfbotWalk.RowOf("wolfbot_jumper")==1&&WolfbotWalk.RowOf("a new kind")==0&&WolfbotWalk.RowOf("wolfbot_dish")==3,"the path: a row on the sheet for each kind, the plain one for a kind without");
 
  // --- The sheet ---
  { bool inside=true,apart=true; for(int i=0;i<WolfParts.Count;i++){ var a=WolfParts.Of((WolfPart)i); inside&=a.SheetX>=1f&&a.SheetY>=1f&&(a.SheetX+a.Width)*WolfParts.Pixels<=WolfParts.SheetWidth&&(a.SheetY+a.Height)*WolfParts.Pixels<=WolfParts.SheetHeight;

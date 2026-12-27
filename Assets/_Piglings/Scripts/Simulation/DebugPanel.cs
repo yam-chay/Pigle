@@ -245,8 +245,8 @@ namespace Piglings.Simulation
         {
             GUILayout.Label("<b>WOLFBOTS</b>  (who leads tonight, not saved)", Rich());
             if (session.Campaign == null) return;
-            var kinds = session.Campaign.KindsUpTo(int.MaxValue);
-            if (kinds.Count < 2) { GUILayout.Label("Only one kind. Run Piglings ▸ Wolfbots ▸ Set up the first three."); return; }
+            var kinds = session.Campaign.AllKinds();
+            if (kinds.Count < 2) { GUILayout.Label("Only one kind. Run Piglings ▸ Wolfbots ▸ Set up the kinds."); return; }
             if (GUILayout.Toggle(session.DebugLead == null, $" The night's own ({(session.Night.Lead != null ? session.Night.Lead.Id : "none")})")) session.DebugLead = null;
             foreach (var kind in kinds)
             {

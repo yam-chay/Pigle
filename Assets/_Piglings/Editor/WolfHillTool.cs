@@ -32,12 +32,14 @@ namespace Piglings.EditorTools
             ("hill_land", 1.5f, 524f / 584f, 40f / 376f), ("hill_far", 0.8f, 0.5f, 196f / 280f), ("hill_cloud", 1f, 0.5f, 0.5f),
             ("hill_tree", 1.5f, 108f / 232f, 20f / 272f), ("hill_tree_lamp", 1.5f, 0.5f, 0.5f),
             ("hill_bot_basic", 2.16f, 0.5f, 0.95f), ("hill_bot_jumper", 2.16f, 0.5f, 0.95f), ("hill_bot_plungers", 2.16f, 0.5f, 0.95f), ("hill_bot_dish", 2.16f, 0.5f, 0.95f),
+            ("hill_bot_pathfinder", 2.16f, 0.5f, 0.95f), ("hill_bot_dodger", 2.16f, 0.5f, 0.95f),
         };
 
         // Which picture hangs for which kind (the Robot Definitions' ids).
         private static readonly (string kind, string file)[] Kinds =
         {
             ("wolfbot_basic", "hill_bot_basic"), ("wolfbot_jumper", "hill_bot_jumper"), ("wolfbot_plungers", "hill_bot_plungers"), ("wolfbot_dish", "hill_bot_dish"),
+            ("wolfbot_pathfinder", "hill_bot_pathfinder"), ("wolfbot_dodger", "hill_bot_dodger"),
         };
 
         [MenuItem("Piglings/Night/Set up the wolf's hill")]
@@ -62,6 +64,7 @@ namespace Piglings.EditorTools
             foreach (var (file, pixels, x, y) in Pictures) problems += Import(Art + file + ".png", pixels, new Vector2(x, y), true);
             problems += Import(Art + "wolf_sheet.png", 100f, new Vector2(0.5f, 0.5f), false);
             problems += Import(Art + "hill_walkers.png", 100f, new Vector2(0.5f, 0.5f), false);
+            problems += RightWalkers();
             var definition = Definition(ref problems);
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
             if (unlit == null) problems += Missing(UnlitMaterial);
@@ -195,6 +198,16 @@ namespace Piglings.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
             return asset;
+        }
+
+        // A sheet from before a kind was added has fewer rows, and would be cut in the wrong places.
+        private static int RightWalkers()
+        {
+            var sheet = AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "hill_walkers.png");
+            if (sheet == null) return 0;   // said already
+            float shape = WolfbotWalk.Rows * WolfbotWalk.CellTall / (WolfbotWalk.Steps * WolfbotWalk.CellWide);
+            return Mathf.Abs(sheet.height / (float)sheet.width - shape) < 0.02f ? 0
+                : Missing($"the newest hill_walkers.png: this one doesn't have {WolfbotWalk.Rows} rows (art round 10)");
         }
 
         private static Sprite Picture(string file) => AssetDatabase.LoadAssetAtPath<Sprite>(Art + file + ".png");

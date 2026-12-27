@@ -25,7 +25,7 @@ def boxes():
     return dict(zip(names, rows))
 
 
-KINDS = ('basic', 'jumper', 'plungers', 'dish')
+KINDS = ('basic', 'jumper', 'plungers', 'dish', 'pathfinder', 'dodger')   # the rows of hill_walkers, in WolfbotWalk.RowOf's order
 # A joint and how far it swings in a step (radians), from the approved sketch: the tail, the legs, the arms.
 SWING = {'tail': (450, 606, .18), 'leg_L': (378, 618, .14), 'leg_R': (522, 618, .14), 'arm_L': (312, 450, .17), 'arm_R': (588, 450, .17)}
 # The walkers' cell and where the feet stand in it: WolfbotWalk's numbers, in the canvas's units.
@@ -104,11 +104,19 @@ def rig(gear):
         if kind == 'dish':
             hang(c, 'gear_pole', 450, 320, (0.5, 0.0625))
             hang(c, 'gear_dish', 450, 165, (0.5, 0.2414))
+        elif kind == 'pathfinder':
+            hang(c, 'gear_lamp', 450, 310, (0.5, 0.0543))
         else:
             part(c, 'antenna')
+        if kind == 'dodger':
+            hang(c, 'gear_tails', 450, 345, (0.9722, 0.6471))
         for n in ('ear_B', 'body', 'ear_F'):
             part(c, n)
         part(c, 'eye_on', eyes)
+        if kind == 'pathfinder':
+            hang(c, 'gear_map', 450, 560, (0.5, 0.5))
+        if kind == 'dodger':
+            hang(c, 'gear_band', 450, 345, (0.5, 0.5))
         return c
 
     return draw
@@ -118,7 +126,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('--gear', required=True)
     a.add_argument('--out', required=True)
-    a.add_argument('--walkers', action='store_true', help='only hill_walkers.png (needs no Chrome)')
+    a.add_argument('--walkers', action='store_true', help='only the wolfbots: hill_walkers.png and hill_bot_*.png (needs no Chrome)')
     a = a.parse_args()
     out = os.path.join(a.out, 'Assets/_Piglings/Art/WolfHill')
     os.makedirs(out, exist_ok=True)
@@ -128,6 +136,8 @@ def main():
         print(name, image.size, os.path.getsize(os.path.join(out, name + '.png')) // 1024, 'KB')
 
     save('hill_walkers', walkers(a.gear))
+    for kind, image in bots(a.gear):
+        save('hill_bot_' + kind, image)
     if a.walkers:
         return
     picture = lambda url: Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA')
@@ -141,8 +151,6 @@ def main():
         for name, call in (('hill_land', 'hill(1.5)'), ('hill_far', 'far(.8)'), ('hill_cloud', 'cloud(1)'), ('hill_tree', 'tree(1.5)'), ('hill_tree_lamp', 'lamp(1.5)')):
             save(name, picture(page.evaluate(call)))
         b.close()
-    for kind, image in bots(a.gear):
-        save('hill_bot_' + kind, image)
 
 
 if __name__ == '__main__':
