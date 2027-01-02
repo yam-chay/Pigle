@@ -36,8 +36,8 @@ namespace Piglings.EditorTools
             int problems = 0, written = 0, kept = 0;
             foreach (var night in BaselineTable.Nights)
                 problems += Set<NightDefinition>(night.File, "thresholds", night.Before, night.After, back, ref written, ref kept, night.IsEarlier);
-            problems += Set<ThrowableDefinition>("Throwable_Stone", "levels", BaselineTable.StoneBefore, BaselineTable.StoneAfter, back, ref written, ref kept);
-            problems += Set<ThrowableDefinition>("Throwable_Gravel", "levels", BaselineTable.GravelBefore, BaselineTable.GravelAfter, back, ref written, ref kept);
+            problems += Set<ThrowableDefinition>("Throwable_Stone", "levels", BaselineTable.StoneBefore, BaselineTable.StoneAfter, back, ref written, ref kept, BaselineTable.IsEarlierStone);
+            problems += Set<ThrowableDefinition>("Throwable_Gravel", "levels", BaselineTable.GravelBefore, BaselineTable.GravelAfter, back, ref written, ref kept, BaselineTable.IsEarlierGravel);
             WideBarnGoals();
             Debug.Log($"baseline: {written} asset(s) changed, {kept} left as tuned by hand." + (back ? " Back to before." : " A starting point from a simulation, not the final balance."));
             return problems;

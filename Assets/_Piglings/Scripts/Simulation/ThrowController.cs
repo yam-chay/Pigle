@@ -299,6 +299,11 @@ namespace Piglings.Simulation
             SetPhysicsStep(1f);
         }
 
+        /// <summary>Where the stone leaves from.</summary>
+        public Vector2 Hand => origin != null ? (Vector2)origin.position : Vector2.zero;
+        /// <summary>The aim a hand at this point would have. Shows only: nothing is thrown (the lessons' ghost hand, #190).</summary>
+        public ThrowAim AimAt(Vector2 target) => Solve(origin.position, target);
+
         private ThrowAim Solve(Vector2 from, Vector2 target)
         {
             // The gravity the stone will actually feel: world gravity times the prefab's scale.

@@ -65,6 +65,13 @@ namespace Piglings.Meta
         // What the player has done himself, so its tag doesn't come any more (#181): ids from Ways. Read it through Ways.Knows.
         public readonly SortedSet<string> Learned = new SortedSet<string>(StringComparer.Ordinal);
 
+        // The onboarding (#190). Begun = this save has had its start (Lessons.Begin): false in a save from before it, and in a brand new one.
+        // Again = the player asked to learn it all once more, so nothing is inferred from old nights. Read both through Lessons.
+        public bool LessonsBegun, LessonsAgain;
+        // What a save from before #190 already had, and the new order gives later: slices by id, and the shelf's last place.
+        public readonly SortedSet<string> KeptSlices = new SortedSet<string>(StringComparer.Ordinal);
+        public bool KeptShelfPlace;
+
         // Fast Retry (M10.E): the next scene load starts straight in the night — no barn room. Navigation like CurrentNight,
         // one-shot: the scene that reads it clears it (and saves) as it boots.
         public bool StartInNight;

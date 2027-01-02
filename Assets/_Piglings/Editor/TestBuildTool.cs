@@ -12,8 +12,8 @@ namespace Piglings.EditorTools
     /// Everything the second test build needs in the editor, in one click, so nothing is set by hand:
     ///   Piglings ▸ Test build ▸ Set up open scene
     /// First copy in the new art and sound files (they come outside git). Then this sets their import settings, makes the gravity
-    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), makes the oak's and the wolf's tree's assets (#164), runs the
-    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147), oak's and wolf's tree's screens (#164), tooltip (#162) and audio scene tools, corrects the texts of #181, sets up the picture fixes and the plain wolfbot (#183), and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
+    /// peg's asset (#120), gives each wall its other side and the stones their new trails (#128), refills the sounds (#123), sets the balance baseline (#160), makes the oak's and the wolf's tree's assets (#164), puts the first nights in the onboarding's order (#190), runs the
+    /// lighting, barn, night board (#139), night picture (#168), wolf's hill (#170), night loop (#148), materials (#147), oak's and wolf's tree's screens (#164), tooltip (#162), lesson (#190) and audio scene tools, corrects the texts of #181, sets up the picture fixes and the plain wolfbot (#183), and puts the game's font on every text (#127). Values already right are left alone; safe to run again.
     /// It does not save the scene: look first, then Ctrl+S.
     /// </summary>
     internal static class TestBuildTool
@@ -37,6 +37,7 @@ namespace Piglings.EditorTools
             problems += WaveNightTool.SetUp();      // night 9 one by one again, and a faster climb on tall barns (#167); after the goals and the kinds
             problems += OakTool.SetUp();            // the oak: its tree and its abilities' numbers (#164); what is there stays
             problems += WolfTreeTool.SetUp();       // the wolf's tree: each kind's levels and the nights with a tyre (#164); after the kinds
+            problems += OnboardingTool.SetUp();     // the order of nights 1 to 4, each floor with its own peg, the shelf's places (#190); after the wolf's tree
             AssetDatabase.SaveAssets();
 
             // The scene tools build their own roots again. The audio last: it looks for the buttons the barn tool made.
@@ -59,6 +60,7 @@ namespace Piglings.EditorTools
             problems += OakScreenTool.SetUp();   // the oak on the night map (#164); after its assets, the loop's parts and the audio
             problems += WolfTreeScreenTool.SetUp();   // the wolf's tree, on the other side (#164); after the oak, whose sheet it needs
             problems += TipsTool.SetUp();        // the little wooden tags and the TIPS sign (#162); after everything they point at
+            problems += LessonsTool.SetUp();     // the onboarding's lessons (#190); after the tags, whose wood they use
             AudioTools.LinkLate();       // the hill, the shelf and the oak are there by now (#182)
             problems += UiFixTool.SetUp();       // round 1 of the text and board fixes (#181); after the board, the sign and the tags are there
             problems += VisualFixesTool.SetUp();     // the big sun, the real wolfbots' heads, mipmaps, atlases (#183); after the tools that give the old pictures

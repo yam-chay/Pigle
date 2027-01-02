@@ -42,6 +42,26 @@ namespace Piglings.Definitions
                  "the types they own. 2 to 5: with 1 there would be nothing to take off first (ShelfPick), 5 is the shelf's own limit " +
                  "(PegSetup.ShelfCapacity).")]
         [SerializeField, Range(2, 5)] private int pegTypesOnShelf = 2;
+        [Tooltip("The last of those places opens with a dawn on this night; until then there is one less (#190). Empty = all of them from the start.")]
+        [SerializeField] private NightDefinition lastShelfPlaceOnDawn;
+
+        /// <summary>A slice as it was given before the order changed.</summary>
+        [System.Serializable]
+        public struct SliceBefore
+        {
+            public WallSliceDefinition slice;
+            [Tooltip("The night whose dawn gave it. Empty = it was there from the start.")]
+            public NightDefinition onDawn;
+        }
+
+        [Tooltip("How the slices were given before each came together with its own peg (#190). A save from then keeps the ones it already had. " +
+                 "Written once by the onboarding tool.")]
+        [SerializeField] private List<SliceBefore> slicesBefore = new List<SliceBefore>();
+        public IReadOnlyList<SliceBefore> SlicesBefore => slicesBefore;
+        public NightDefinition LastShelfPlaceOnDawn => lastShelfPlaceOnDawn;
+
+        // Which rounds of the onboarding tool have written here, so that it never writes the same thing twice.
+        [SerializeField, HideInInspector] private int onboardingRound;
 
         [Tooltip("A taller tower is also wider (#129). Its own On switch turns it off. Empty = the narrow barn.")]
         [SerializeField] private WideBarnDefinition wideBarn;

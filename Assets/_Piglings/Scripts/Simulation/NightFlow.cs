@@ -347,11 +347,11 @@ namespace Piglings.Simulation
         /// <summary>The moon is full: the night falls.</summary>
         public void StartNight() { if (!CanStartNight) return; session.Learn(Meta.Ways.HoldMoon); SetState(FlowState.Rising); }
         /// <summary>The cord: out of the barn, to the night's sky.</summary>
-        public void OpenSky() { if (CanOpenSky) SetState(FlowState.NightMap); }
+        public void OpenSky() { if (!CanOpenSky) return; session.Learn(Meta.Lessons.PullCord); SetState(FlowState.NightMap); }
         /// <summary>The oak was touched on the night map: the camera goes to it.</summary>
-        public void OpenOak() { if (CanOpenOak) SetState(FlowState.Oak); }
+        public void OpenOak() { if (!CanOpenOak) return; session.Learn(Meta.Lessons.ToOak); SetState(FlowState.Oak); }
         /// <summary>The wolf's tree, or the wolfbots before it, was touched on the night map.</summary>
-        public void OpenWolfTree() { if (CanOpenWolfTree) SetState(FlowState.WolfTree); }
+        public void OpenWolfTree() { if (!CanOpenWolfTree) return; session.Learn(Meta.Lessons.ToWolfTree); SetState(FlowState.WolfTree); }
         public void OpenTower() { if (CanOpenTower) SetState(FlowState.Tower); }
         public void LeaveTower() { if (CanLeaveTower) SetState(FlowState.BarnRoom); }
         /// <summary>

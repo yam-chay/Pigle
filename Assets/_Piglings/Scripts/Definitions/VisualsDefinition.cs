@@ -79,6 +79,8 @@ namespace Piglings.Definitions
         [SerializeField, Min(1f)] private float bigChainLongHour = 7000f;
         [Tooltip("…by this power: 0 = the same part, 0.5 = four times the points, half the part.")]
         [SerializeField, Range(0f, 1f)] private float bigChainLongHourEase = 0.5f;
+        [Tooltip("A big chain never brings less than this, however small the hours are (#190: nights 1 to 5). 250 = what a deep chain of 5 to 7 brings in hour 1.")]
+        [SerializeField, Min(0)] private int bigChainLeast = 250;
         [Tooltip("A good chain (the gentle glow and the sting), as a part of a big one.")]
         [SerializeField, Range(0.1f, 1f)] private float goodChainPart = 0.5f;
 
@@ -140,6 +142,7 @@ namespace Piglings.Definitions
         public float BigChainHourWeight => bigChainHourWeight;
         public float BigChainLongHour => bigChainLongHour;
         public float BigChainLongHourEase => bigChainLongHourEase;
+        public int BigChainLeast => bigChainLeast;
         public float GoodChainPart => goodChainPart;
         public float PegMultScale => pegMultScale;
         public PickFeedback Picking => picking;

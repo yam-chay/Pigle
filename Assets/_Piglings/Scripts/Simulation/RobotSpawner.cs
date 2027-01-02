@@ -75,6 +75,15 @@ namespace Piglings.Simulation
             }
         }
 
+        /// <summary>The highest climbing robot that this is true for. Null = none. For the lessons (#190).</summary>
+        public RobotController Highest(System.Predicate<RobotController> which)
+        {
+            RobotController best = null;
+            foreach (var robot in _wall.Others)
+                if (robot != null && robot.CanLoseGrip && which(robot) && (best == null || robot.transform.position.y > best.transform.position.y)) best = robot;
+            return best;
+        }
+
         /// <summary>
         /// True while a climbing robot touches the warning line or is past it (#143): the line is lit. Knocked off, swept or
         /// already breaching = no longer.

@@ -20,6 +20,8 @@ namespace Piglings.EditorTools
     /// together; the goals alone would be too low for today's pile. Night 13 came out as it is.
     /// Night 12 (plungers lead) is lowered again to a half, for the first special wolfbots (#163). Nights 9 (dodgers lead) and 14 (pathfinders
     /// lead) are lowered for them (#173), and again when those two began to break chains: what they were before is in Earlier, and is replaced as ours.
+    /// Nights 1 to 6 are the onboarding's (#190): a beginner who throws early wins about 90% of his first tries on nights 1 to 3, 80% on 4 and half on
+    /// 5 and 6. He comes to nights 7 and 8 with fewer stones than before, and with one place less on the shelf, so those two are lower as well.
     /// </summary>
     internal static class BaselineTable
     {
@@ -36,14 +38,14 @@ namespace Piglings.EditorTools
 
         internal static readonly Goals[] Nights =
         {
-            new Goals("Night_First", new[] { 400, 900, 1500 }, new[] { 275, 600, 1050 }),
-            new Goals("Night_FourthHour", new[] { 500, 1000, 1800, 3000 }, new[] { 275, 550, 950, 1600 }),
-            new Goals("Night_01", new[] { 500, 1000, 2000, 5000, 10000 }, new[] { 150, 275, 550, 1400, 2750 }),
-            new Goals("Night_Bomb", new[] { 500, 1250, 3000, 6500, 12500 }, new[] { 150, 350, 800, 1750, 3500 }),
-            new Goals("Night_ThirdFloor", new[] { 750, 2000, 4500, 9500, 18000 }, new[] { 250, 650, 1450, 3000, 5750 }),
-            new Goals("Night_Faster", new[] { 1000, 2500, 5500, 12000, 25000 }, new[] { 450, 1100, 2500, 5250, 11000 }),
-            new Goals("Night_02", new[] { 1000, 2500, 5000, 10000, 20000, 50000 }, new[] { 450, 1100, 2250, 4500, 9000, 22500 }),
-            new Goals("Night_Splitter", new[] { 1000, 2500, 6000, 13000, 28000, 55000 }, new[] { 475, 1200, 2750, 6000, 13000, 26000 }),
+            new Goals("Night_First", new[] { 400, 900, 1500 }, new[] { 75, 150, 275 }, new[] { 275, 600, 1050 }),
+            new Goals("Night_FourthHour", new[] { 500, 1000, 1800, 3000 }, new[] { 75, 150, 250, 450 }, new[] { 275, 550, 950, 1600 }),
+            new Goals("Night_01", new[] { 500, 1000, 2000, 5000, 10000 }, new[] { 75, 125, 200, 350, 650 }, new[] { 150, 275, 550, 1400, 2750 }),
+            new Goals("Night_Bomb", new[] { 500, 1250, 3000, 6500, 12500 }, new[] { 75, 225, 475, 1000, 2000 }, new[] { 150, 350, 800, 1750, 3500 }),
+            new Goals("Night_ThirdFloor", new[] { 750, 2000, 4500, 9500, 18000 }, new[] { 100, 300, 650, 1350, 2750 }, new[] { 250, 650, 1450, 3000, 5750 }),
+            new Goals("Night_Faster", new[] { 1000, 2500, 5500, 12000, 25000 }, new[] { 175, 450, 1050, 2250, 4750 }, new[] { 450, 1100, 2500, 5250, 11000 }),
+            new Goals("Night_02", new[] { 1000, 2500, 5000, 10000, 20000, 50000 }, new[] { 200, 450, 950, 1900, 3750, 9000 }, new[] { 450, 1100, 2250, 4500, 9000, 22500 }),
+            new Goals("Night_Splitter", new[] { 1000, 2500, 6000, 13000, 28000, 55000 }, new[] { 150, 400, 900, 2000, 4250, 9250 }, new[] { 475, 1200, 2750, 6000, 13000, 26000 }),
             new Goals("Night_Wider", new[] { 1000, 2750, 6500, 14000, 30000, 57000 }, new[] { 325, 825, 1875, 4250, 9250, 18000 }, new[] { 450, 1150, 2600, 6000, 12750, 25250 }, new[] { 475, 1200, 2750, 6250, 13500, 26500 }),
             new Goals("Night_FourthFloor", new[] { 1500, 3500, 8000, 17000, 36000, 68000 }, new[] { 850, 2000, 4500, 9750, 20500, 39000 }),
             new Goals("Night_Crowd", new[] { 1500, 4000, 9000, 19000, 40000, 75000 }, new[] { 1250, 3250, 7500, 16000, 33000, 62000 }),
@@ -68,10 +70,15 @@ namespace Piglings.EditorTools
         /// </summary>
         internal static readonly float[] ClimbByFloors = { 1f, 1f, 1.1f, 1.15f };
 
-        /// <summary>The direct hits (in all) each stone level takes; the first is free. The start is as it was, then every stone takes longer:
-        /// the pile no longer grows faster than the pegs and the walls.</summary>
+        /// <summary>The direct hits (in all) each stone level takes; the first is free. The onboarding gives about two levels (#190), then every stone
+        /// takes longer: the pile no longer grows faster than the pegs and the walls.</summary>
         internal static readonly int[] StoneBefore = { 0, 20, 40, 60, 80, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000 };
-        internal static readonly int[] StoneAfter = { 0, 20, 45, 75, 110, 150, 200, 260, 330, 410, 500, 600, 720, 860, 1020, 1200, 1400, 1620, 1860, 2120, 2400 };
+        internal static readonly int[] StoneAfter = { 0, 10, 22, 50, 90, 140, 200, 260, 330, 410, 500, 600, 720, 860, 1020, 1200, 1400, 1620, 1860, 2120, 2400 };
+
+        /// <summary>What this tool wrote before #190: the same, but for its first five steps.</summary>
+        internal static readonly int[] StoneEarlier = { 0, 20, 45, 75, 110, 150, 200, 260, 330, 410, 500, 600, 720, 860, 1020, 1200, 1400, 1620, 1860, 2120, 2400 };
+        internal static bool IsEarlierStone(IReadOnlyList<int> now) => Same(now, StoneEarlier);
+        internal static bool IsEarlierGravel(IReadOnlyList<int> now) => Same(now, Twice(StoneEarlier));
 
         /// <summary>The gravel gets about twice the hits a night, so its levels stand twice as far apart (GravelTool). Not simulated.</summary>
         internal static readonly int[] GravelBefore = Twice(StoneBefore), GravelAfter = Twice(StoneAfter);

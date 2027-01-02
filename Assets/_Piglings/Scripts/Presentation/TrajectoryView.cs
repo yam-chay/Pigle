@@ -16,6 +16,8 @@ namespace Piglings.Presentation
         [SerializeField] private ThrowController thrower;
         [Tooltip("Optional: the peg thrower. Only one of the two ever aims at a time (stones can't be thrown in a placement round).")]
         [SerializeField] private PegThrower pegThrower;
+        [Tooltip("The lessons (#190): while nobody aims, the line of the ghost hand's throw is drawn the same way. Empty = no ghost.")]
+        [SerializeField] private LessonGuide lessons;
         [SerializeField] private LineRenderer line;
 
         [Tooltip("Points sampled along the arc. More = smoother line.")]
@@ -47,6 +49,7 @@ namespace Piglings.Presentation
         {
             ThrowAim aim = thrower.CurrentAim;
             if (!aim.IsAiming && pegThrower != null) aim = pegThrower.CurrentAim;
+            if (!aim.IsAiming && lessons != null) aim = lessons.GhostAim;
             if (!aim.IsAiming)
             {
                 line.positionCount = 0;

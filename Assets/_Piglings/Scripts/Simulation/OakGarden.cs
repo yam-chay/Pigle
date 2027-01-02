@@ -57,6 +57,38 @@ namespace Piglings.Simulation
         /// <summary>The trunk's foot in the world.</summary>
         public Vector2 Foot => new Vector2(_trunkX, groundY);
         public Vector2 ToStage(Vector2 world) => new Vector2(OakStage.TreeX + (world.x - _trunkX) / OakStage.Pixel, OakStage.GroundY - (world.y - groundY) / OakStage.Pixel);
+        private Vector2 ToWorld(float x, float y) => new Vector2(_trunkX + (x - OakStage.TreeX) * OakStage.Pixel, groundY - (y - OakStage.GroundY) * OakStage.Pixel);
+
+        // ---------- for the lessons (#190) ----------
+
+        /// <summary>It shines by itself, as under a hand: this is where to go.</summary>
+        public bool Glow { get; set; }
+        /// <summary>An apple lies in the basket, and there is a flower it can hang on.</summary>
+        public bool HasAppleToHang => Shown && _play != null && _play.Waiting == 0 && _play.Lying > 0 && _play.AnyReady;
+        /// <summary>The basket, in the world.</summary>
+        public Bounds BasketPlace
+        {
+            get
+            {
+                _play.Basket(out float x, out float y);
+                return new Bounds(ToWorld(x, y - 32f), new Vector3(100f, 70f, 0f) * OakStage.Pixel);
+            }
+        }
+        /// <summary>A flower that hangs, in the world. False = none does.</summary>
+        public bool TryHung(out Bounds place)
+        {
+            place = default;
+            if (!Shown || _play == null) return false;
+            foreach (var node in _play.Shape.Nodes)
+            {
+                if (!node.Own) continue;
+                _play.Spot(node, out float x, out float y);
+                place = new Bounds(ToWorld(x, y), Vector3.one * (56f * OakStage.Pixel));
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>The oak is part of this campaign: the map keeps its place free.</summary>
         public bool Stands => isActiveAndEnabled && session != null && session.Oak != null && session.Oak.Plan.Nodes.Count > 0;
         /// <summary>For the sound, and whoever wants to answer.</summary>
@@ -147,6 +179,8 @@ namespace Piglings.Simulation
                 bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
                 if (map) FromMap(pointer, at, overUi); else AtOak(pointer, at, overUi);
             }
+
+            if (map && Glow) _play.WantLit = true;
 
             _stillFor = map || near ? _stillFor + Time.deltaTime : 0f;
             if (_play.Waiting > 0 && _stillFor >= newAppleAfter) NewApples(near);

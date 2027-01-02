@@ -5,6 +5,7 @@ When a task is done, delete its line here and say it in the PR. ☁ = cloud, �
 
 ## Waiting for Yam's playtest (build 10, `studio/test-8`)
 #162 tooltips · #164 the oak and the wolf's tree · #170 wolf's hill and path · #173 pathfinder and dodger · #181 UI fixes · #182 audio round 4 · #183 picture fixes · #185 big chain.
+#190 the onboarding, nights 1 to 4 (`studio/onboarding-01`): the door to play it again (a click on the pig) comes later.
 Don't start changes on these before his notes: they are on the office board.
 
 ## Next

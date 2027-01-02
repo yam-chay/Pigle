@@ -237,6 +237,24 @@ namespace Piglings.Definitions
         [Tooltip("On the night map, under the moon, until the first night has started. After a loss: buttonRetry and buttonToBarn.")]
         public string wayHoldMoon = "Hold the moon";
 
+        [Header("The lessons: one at a time, until the player has done it (#190)")]
+        public string lessonCord = "Pull to go out";
+        public string lessonThrow = "Drag to aim, let go to throw";
+        public string lessonPoints = "Points bring the dawn";
+        public string lessonSteals = "It steals stones";
+        public string lessonPeg = "Throw a peg on the wall";
+        public string lessonSamePeg = "Same peg, same place: level up";
+        public string lessonJumper = "This one jumps";
+        public string lessonApple = "A night won, an apple earned";
+        public string lessonTakeBack = "Take it back anytime";
+        [Tooltip("In the barn room, at the materials; then at the hoist, on the new floor itself.")]
+        public string lessonFloor = "A new floor for the barn";
+        public string lessonFloorDrag = "Drag it onto the barn";
+        public string lessonHangPeg = "Hang the new peg";
+        public string lessonBomb = "A bomb on straw burns the floor";
+        [Tooltip("More peg types than places: {count} places.")]
+        public string lessonSwap = "Only {count} go. Swap one";
+
         [Header("Tutorial cards (depth, hours)")]
         [Tooltip("A depth row's multiplier: {mult}")]
         public string depthCardMult = "×{mult}";

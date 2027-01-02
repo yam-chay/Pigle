@@ -50,8 +50,20 @@ namespace Piglings.Simulation
         public bool Near => Shown && flow != null && flow.State == FlowState.WolfTree;
         /// <summary>The tower's foot in the world.</summary>
         public Vector2 Foot => new Vector2(_trunkX, groundY);
-        /// <summary>It is part of this campaign.</summary>
-        public bool Stands => isActiveAndEnabled && session != null && session.WolfTree != null && session.WolfTree.Plan.Kinds.Count > 0;
+        /// <summary>It shines by itself, as under a hand: a lesson shows the way to it (#190).</summary>
+        public bool Glow { get; set; }
+        /// <summary>The tyre, in the world: what the lesson's arrow points at. False = not in the picture, or no tyre tonight.</summary>
+        public bool TryTyre(out Bounds place)
+        {
+            place = default;
+            if (!Shown || _play == null || _play.Tyres == 0) return false;
+            _play.TyreAt(0, out float x, out float y);
+            place = new Bounds(new Vector3(_trunkX + (x - WolfStage.TreeX) * OakStage.Pixel, groundY - (y - WolfStage.GroundY) * OakStage.Pixel, 0f), Vector3.one * (60f * OakStage.Pixel));
+            return true;
+        }
+
+        /// <summary>It is part of this campaign, and open (#190: from the first night with a tyre).</summary>
+        public bool Stands => isActiveAndEnabled && session != null && session.WolfTree != null && session.WolfTree.Plan.Kinds.Count > 0 && session.WolfTreeOpen;
         /// <summary>For the sound, and whoever wants to answer.</summary>
         public event System.Action<WolfTreeBeat> Beat;
 
@@ -115,6 +127,8 @@ namespace Piglings.Simulation
                 bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
                 if (map) FromMap(pointer, world, overUi); else AtTree(pointer, ToStage(world), overUi);
             }
+
+            if (map && Glow) _play.WantLit = true;
 
             // Small steps: the springs feel the same at any frame rate.
             for (float left = Mathf.Min(Time.deltaTime, 0.1f); left > 1e-5f; left -= 1f / 60f) _play.Step(Mathf.Min(left, 1f / 60f));

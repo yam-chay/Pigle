@@ -12,13 +12,13 @@ using Piglings.Simulation;
 partial class P{
 // #185: how big a chain is, for this night and its score. One rule, and everything that answers a big chain reads it.
 static void ChainSizeChecks(){
- var rule=new ChainSizeRule(); var nights=BaselineTable.Nights.Select(n=>new NightGoal(n.After,1,0)).ToArray();
+ const int least=250; var rule=new ChainSizeRule(); var tuned=new ChainSizeRule(least:least); var nights=BaselineTable.Nights.Select(n=>new NightGoal(n.After,1,0)).ToArray();
 
  // ---------- the bar, on the fifteen nights ----------
- { bool rises=true,sane=true; string bad=""; for(int n=0;n<nights.Length;n++){ var g=nights[n]; for(int h=1;h<=g.ThresholdCount;h++){ int big=rule.Big(g,h); float part=big/(float)g.HourGap(h);
-     if(h>1&&g.HourGap(h)>=g.HourGap(h-1)&&big<rule.Big(g,h-1)) rises=false; if(part<0.4f||part>1.6f){ sane=false; bad+=$" n{n+1} h{h} {part:0.00}"; } } }
-   Check(rises,"big chain: an hour that takes more points never asks for a smaller big chain"); Check(sane,"big chain: always about an hour's points, from 0.4 to 1.6 of it"+bad); }
- { var g=nights[0]; int big=rule.Big(g,1); Check(big>240&&big<340,$"big chain, night 1: {big} points in the first hour, what a deep chain of 5 to 7 brings");
+ { bool rises=true,sane=true; string bad=""; for(int n=0;n<nights.Length;n++){ var g=nights[n]; for(int h=1;h<=g.ThresholdCount;h++){ int big=tuned.Big(g,h); float part=big/(float)g.HourGap(h);
+     if(h>1&&g.HourGap(h)>=g.HourGap(h-1)&&big<tuned.Big(g,h-1)) rises=false; if(big>least&&(part<0.4f||part>1.6f)){ sane=false; bad+=$" n{n+1} h{h} {part:0.00}"; } } }
+   Check(rises,"big chain: an hour that takes more points never asks for a smaller big chain"); Check(sane,"big chain: always about an hour's points, from 0.4 to 1.6 of it, or the floor of the small nights"+bad); }
+ { var g=nights[0]; int big=tuned.Big(g,1); Check(rule.Big(g,1)<least&&big>240&&big<340,$"big chain, night 1: {big} points in the first hour, what a deep chain of 5 to 7 brings");
    Check(rule.Big(nights[14],1)<nights[14].HourGap(1)&&rule.Big(nights[14],7)<nights[14].HourGap(7)/2,"big chain, night 15: its hours are so long that a part of one is already big"); }
  Check(rule.Big(new NightGoal(new[]{1},1,0),1)==1&&new ChainSizeRule(0f,5f,0f,-1f,0f).Big(new NightGoal(new[]{int.MaxValue-1,int.MaxValue},1,0),2)>=1,"big chain: strange numbers never give a bar of 0");
 

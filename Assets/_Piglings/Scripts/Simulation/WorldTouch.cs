@@ -85,6 +85,13 @@ namespace Piglings.Simulation
         /// <summary>The same for the tag over the barn's doors: its top (world y). 0 = no tag.</summary>
         public float TagOverDoors { get; set; }
 
+        /// <summary>A lesson shows the way (LessonGuide, #190): the arrow comes at once, without waiting for a quiet moment.</summary>
+        public bool ArrowAtOnce { get; set; }
+        /// <summary>What the lesson points at in the barn room or on the night map (world), instead of the way on. Null = the way on, as always.</summary>
+        public Bounds? LessonAt { get; set; }
+        /// <summary>Set by the view that hangs the lesson's tag on it: the tag's top (world y), so the arrow stands past it. 0 = it isn't over the thing.</summary>
+        public float LessonTagTop { get; set; }
+
         /// <summary>The hand is on the night's moon, or over it.</summary>
         public bool OnNightMoon { get; private set; }
 
@@ -201,9 +208,17 @@ namespace Piglings.Simulation
             float tall = cam.orthographicSize * 2f;
             _arrow.Size = arrowHeight * tall;
             var when = FlowSteps.Arrow(flow.State, flow.Lost);
-            _arrow.Shown = !flow.CameraMoving && !flow.TowerChanging && FlowSteps.ArrowShows(when, Time.unscaledTime - _quietSince, arrowAfterSeconds);
+            _arrow.Shown = !flow.CameraMoving && !flow.TowerChanging && FlowSteps.ArrowShows(when, ArrowAtOnce ? float.MaxValue : Time.unscaledTime - _quietSince, arrowAfterSeconds);
             if (flow.State == FlowState.Summary && !flow.CanGoIn) _arrow.Shown = false;      // still being written
             _small.Shown = _arrow.Shown && flow.State == FlowState.Summary && flow.Lost;
+            if (LessonAt.HasValue && (flow.State == FlowState.BarnRoom || flow.State == FlowState.NightMap))
+            {
+                var thing = LessonAt.Value;
+                _arrow.Shown = !flow.CameraMoving && !flow.TowerChanging && (moon == null || moon.Fill <= 0f);
+                _arrow.Up = false;
+                _arrow.At = new Vector2(thing.center.x, Mathf.Max(thing.max.y, LessonTagTop) + _arrow.Size * 0.65f);
+                return;
+            }
             if (when == ArrowWhen.Never) return;      // it fades where it stood
             _arrow.Up = false;
             switch (flow.State)

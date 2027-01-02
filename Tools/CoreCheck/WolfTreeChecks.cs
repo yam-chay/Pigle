@@ -7,7 +7,7 @@ using Piglings.Events; using Piglings.Meta; using Piglings.Rules; using Piglings
 // The wolf's tree (#164): levels from falls, the tyre, the save's start, the guests in the night's mix, the lent peg, and what a kind gives as he falls.
 partial class P{
 const string KPlain="wolfbot_basic", KSprings="wolfbot_jumper", KDodger="wolfbot_dodger", KPlungers="wolfbot_plungers", KPath="wolfbot_pathfinder";
-static readonly Dictionary<string,int> FirstLeads=new Dictionary<string,int>{[KPlain]=0,[KSprings]=5,[KDodger]=8,[KPlungers]=11,[KPath]=13};
+static readonly Dictionary<string,int> FirstLeads=new Dictionary<string,int>{[KPlain]=0,[KSprings]=2,[KDodger]=8,[KPlungers]=11,[KPath]=13};
 static WolfTreePlan TheWolfTree(int places=1)=>new WolfTreePlan(WolfTreeTable.Kinds.Select(k=>new WolfKind(k.Id,k.Title,k.Place,k.Climbs,FirstLeads[k.Id],k.Levels.Select(l=>new WolfLevel(l.Falls,l.KnockHimOff,l.LetHimClimb)).ToList())),
  new[]{"night_8","night_10","night_13","night_15"},places);
 

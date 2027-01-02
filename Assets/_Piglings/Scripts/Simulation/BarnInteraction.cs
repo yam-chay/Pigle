@@ -54,6 +54,12 @@ namespace Piglings.Simulation
         /// <summary>The player is in the barn room, so its things can be pointed at (their idle glow means "click me").</summary>
         public bool InRoom => flow == null || flow.State == FlowState.BarnRoom;
 
+        /// <summary>The one spot that glows by itself (#190): the cord, until it was pulled for the first time. None = all of them do. The others still
+        /// answer a hand.</summary>
+        public BarnSpot OnlyGlows { get; set; }
+        /// <summary>This spot glows by itself now.</summary>
+        public bool Glows(BarnSpot spot) => InRoom && (OnlyGlows == BarnSpot.None || OnlyGlows == spot);
+
         /// <summary>The pointer started hovering a spot (the material sound plays here, later).</summary>
         public event System.Action<BarnSpot> HoverStarted;
         /// <summary>A spot was pressed: its view answers (the pig hops, the cord is pulled).</summary>
