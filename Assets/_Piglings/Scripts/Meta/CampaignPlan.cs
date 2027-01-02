@@ -147,7 +147,7 @@ namespace Piglings.Meta
         /// himself (#190): until then only the starting ones are there.
         /// </summary>
         public List<string> ShelfFor(PlayerProfile profile, int capacity) =>
-            ShelfPick.For(profile.Shelf.Count == 0 && profile.LessonsBegun && _starting.Count > 0 && !Lessons.Knows(profile, Lessons.HangPeg) ? _starting : UnlockedPegs(profile),
+            ShelfPick.For(profile.Shelf.Count == 0 && profile.LessonsBegun && !profile.LessonsAgain && _starting.Count > 0 && !Lessons.Knows(profile, Lessons.HangPeg) ? _starting : UnlockedPegs(profile),
                           profile.Shelf, capacity);
 
         /// <summary>

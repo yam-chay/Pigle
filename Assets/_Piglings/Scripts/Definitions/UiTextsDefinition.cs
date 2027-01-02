@@ -245,6 +245,15 @@ namespace Piglings.Definitions
         public string lessonPeg = "Throw a peg on the wall";
         public string lessonSamePeg = "Same peg, same place: level up";
         public string lessonJumper = "This one jumps";
+        public string lessonApple = "A night won, an apple earned";
+        public string lessonTakeBack = "Take it back anytime";
+        [Tooltip("In the barn room, at the materials; then at the hoist, on the new floor itself.")]
+        public string lessonFloor = "A new floor for the barn";
+        public string lessonFloorDrag = "Drag it onto the barn";
+        public string lessonHangPeg = "Hang the new peg";
+        public string lessonBomb = "A bomb on straw burns the floor";
+        [Tooltip("More peg types than places: {count} places.")]
+        public string lessonSwap = "Only {count} go. Swap one";
 
         [Header("Tutorial cards (depth, hours)")]
         [Tooltip("A depth row's multiplier: {mult}")]

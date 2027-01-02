@@ -42,7 +42,8 @@ static void OnboardingChecks(){
  { string bad=""; for(int d=0;d<=15;d++){ var p=Save(d,true); var s=plan.UnlockedSlices(p); int places=plan.ShelfPlacesOpen(p,most);
      bool ok=s.Contains("Slice_barn_straw")==(d>=3)&&s.Contains("Slice_barn_wood")==(d>=7)&&s.Contains("Slice_barn_brick")==(d>=12)&&places==(d>=8?3:2)&&gifts.All(g=>s.Contains(g.now)==plan.IsUnlocked(p,g.peg)); if(!ok) bad+=" "+d; }
    Check(bad=="","onboarding: straw at dawn 3, wood at 7, brick at 12, and the shelf's third place at 8"+bad); }
- { var p=Save(3,true); Check(string.Join(",",plan.ShelfFor(p,2))=="peg_bouncy"||string.Join(",",plan.ShelfFor(p,2))==c.startPegs[0],"onboarding: after dawn 3 the Bomb waits to be hung"); Ways.Learn(p,Lessons.HangPeg); Check(plan.ShelfFor(p,2).Count==2,"onboarding: who has hung one before finds the default shelf as it always was"); }
+ { var p=Save(3,true); Check(string.Join(",",plan.ShelfFor(p,2))=="peg_bouncy"||string.Join(",",plan.ShelfFor(p,2))==c.startPegs[0],"onboarding: after dawn 3 the Bomb waits to be hung"); Ways.Learn(p,Lessons.HangPeg); Check(plan.ShelfFor(p,2).Count==2,"onboarding: who has hung one before finds the default shelf as it always was");
+   var q=Save(3,false); Lessons.Begin(q,plan,most); Lessons.Again(q); Check(plan.ShelfFor(q,2).Count==2,"onboarding: learning it all again takes no peg off the shelf"); }
 
  // ---------- a save from before ----------
  { string bad=""; for(int d=0;d<=15;d++){ var p=Save(d,false); var had=old.UnlockedSlices(p); var shelf=old.ShelfFor(p,most); ProfileJson.Read(ProfileJson.Write(p),out p,out _);
@@ -75,8 +76,7 @@ static void OnboardingChecks(){
    var words=File.ReadAllLines(Path.Combine(scripts,"Definitions","UiTextsDefinition.cs")).Select(l=>Regex.Match(l,"public string (lesson\\w+) = \"(.*)\";")).Where(m=>m.Success).ToDictionary(m=>m.Groups[1].Value,m=>m.Groups[2].Value);
    string view=File.ReadAllText(Path.Combine(scripts,"Presentation","LessonTags.cs")),guide=File.ReadAllText(Path.Combine(scripts,"Simulation","LessonGuide.cs")); var wrong=new List<string>();
    foreach(var w in words){ if(w.Value.Length>42||w.Value!=UiWording.Fix(w.Value)||w.Value.EndsWith(".")) wrong.Add(w.Key); if(!view.Contains("t."+w.Key)) wrong.Add(w.Key+" is never said"); }
-   var later=new[]{"ToOak","HangApple","TakeBack","ToWolfTree","PlaceFloor","HangPeg","BombOnStraw","SwapPeg"};
-   foreach(var f in typeof(Lessons).GetFields().Where(f=>f.IsLiteral&&!later.Contains(f.Name))) if(!guide.Contains("case Lessons."+f.Name+":")) wrong.Add(f.Name+" has no moment");
+   foreach(var f in typeof(Lessons).GetFields().Where(f=>f.IsLiteral)) if(!guide.Contains("case Lessons."+f.Name+":")) wrong.Add(f.Name+" has no moment");
    Check(words.Count>0&&wrong.Count==0,"lessons: short words, all of them used, and every lesson has its moment"+(wrong.Count>0?": "+string.Join(", ",wrong):"")); }
 }
 static bool _same=true; static void Check2(bool ok)=>_same&=ok;

@@ -17,6 +17,9 @@ namespace Piglings.Presentation
         [SerializeField] private LessonGuide lessons;
         [SerializeField] private TipsView tips;
         [SerializeField] private NightScoreboard board;
+        [Tooltip("Its arrow stands past a tag that is over the lesson's thing.")]
+        [SerializeField] private WorldTouch touch;
+        [SerializeField] private NightFlow flow;
         [SerializeField] private Camera cam;
 
         [Header("The tag")]
@@ -38,7 +41,7 @@ namespace Piglings.Presentation
 
         private WoodTag _tag;
         private string _lesson, _words;
-        private float _letters, _gone = 1f;
+        private float _letters, _gone = 1f, _top;
         private ShapeArt _art;
         private SpriteRenderer _hand;
         private float _pressed;
@@ -50,6 +53,7 @@ namespace Piglings.Presentation
             _gone = 1f;
             _lesson = null;
             if (_hand != null) _hand.enabled = false;
+            if (touch != null) touch.LessonTagTop = 0f;
         }
 
         // After the things it hangs on have moved.
@@ -72,9 +76,25 @@ namespace Piglings.Presentation
                 case Lessons.ThrowPeg: return t.lessonPeg;
                 case Lessons.SamePeg: return t.lessonSamePeg;
                 case Lessons.Jumper: return t.lessonJumper;
+                case Lessons.ToOak: return t.lessonApple;
+                case Lessons.TakeBack: return t.lessonTakeBack;
+                case Lessons.PlaceFloor: return flow != null && flow.State == FlowState.Tower ? t.lessonFloorDrag : t.lessonFloor;
+                case Lessons.HangPeg: return t.lessonHangPeg;
+                case Lessons.BombOnStraw: return t.lessonBomb;
+                case Lessons.SwapPeg: return SwapWords(t.lessonSwap);
                 default: return null;      // one without words here: an arrow, or somebody else's tag
             }
         }
+
+        // Asked every frame: written again only when the number of places changes.
+        private string SwapWords(string text)
+        {
+            if (_swap != null && _places == session.ShelfPlaces) return _swap;
+            _places = session.ShelfPlaces;
+            return _swap = UiText.Fill(text, ("count", _places.ToString()));
+        }
+        private string _swap;
+        private int _places;
 
         // ---------- the tag ----------
 
@@ -103,9 +123,11 @@ namespace Piglings.Presentation
                 if (on)
                 {
                     _tag.Lay(place);
+                    _top = place.Box.Top;
                     if (_gone >= 1f) _tag.Start(swing);
                 }
             }
+            if (touch != null) touch.LessonTagTop = on && lessons.Above ? cam.ScreenToWorldPoint(new Vector3(0f, _top + _letters * 0.6f, 0f)).y : 0f;
             if (_tag == null) return;
             _gone = on ? 0f : Mathf.MoveTowards(_gone, 1f, Time.unscaledDeltaTime / goSeconds);
             if (_gone >= 1f) { _tag.Show(false); return; }

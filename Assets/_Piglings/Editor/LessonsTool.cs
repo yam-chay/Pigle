@@ -63,10 +63,10 @@ namespace Piglings.EditorTools
             var guide = Part<LessonGuide>(root);
             Set(guide, ("session", session), ("flow", flow), ("spawner", One<RobotSpawner>()), ("thrower", One<ThrowController>()), ("pegThrower", One<PegThrower>()), ("shelf", One<PegShelf>()), ("director", director),
                 ("interaction", One<BarnInteraction>()),
-                ("moon", One<NightMoon>()), ("touch", One<WorldTouch>()), ("pig", pig != null ? pig.transform : null));
+                ("moon", One<NightMoon>()), ("oak", One<OakGarden>()), ("wolfTree", One<WolfGarden>()), ("hoist", One<SliceHoist>()), ("touch", One<WorldTouch>()), ("pig", pig != null ? pig.transform : null));
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
             if (unlit == null) Missing(UnlitMaterial);
-            Set(Part<LessonTags>(root), ("session", session), ("lessons", guide), ("tips", tips), ("board", One<NightScoreboard>()), ("cam", cam), ("material", unlit));
+            Set(Part<LessonTags>(root), ("session", session), ("lessons", guide), ("tips", tips), ("board", One<NightScoreboard>()), ("touch", One<WorldTouch>()), ("flow", flow), ("cam", cam), ("material", unlit));
             var line = One<TrajectoryView>();
             if (line != null) Set(line, ("lessons", guide));
             var ways = One<WayTags>();
