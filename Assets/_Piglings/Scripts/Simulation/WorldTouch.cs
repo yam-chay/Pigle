@@ -85,6 +85,9 @@ namespace Piglings.Simulation
         /// <summary>The same for the tag over the barn's doors: its top (world y). 0 = no tag.</summary>
         public float TagOverDoors { get; set; }
 
+        /// <summary>A lesson shows the way (LessonGuide, #190): the arrow comes at once, without waiting for a quiet moment.</summary>
+        public bool ArrowAtOnce { get; set; }
+
         /// <summary>The hand is on the night's moon, or over it.</summary>
         public bool OnNightMoon { get; private set; }
 
@@ -201,7 +204,7 @@ namespace Piglings.Simulation
             float tall = cam.orthographicSize * 2f;
             _arrow.Size = arrowHeight * tall;
             var when = FlowSteps.Arrow(flow.State, flow.Lost);
-            _arrow.Shown = !flow.CameraMoving && !flow.TowerChanging && FlowSteps.ArrowShows(when, Time.unscaledTime - _quietSince, arrowAfterSeconds);
+            _arrow.Shown = !flow.CameraMoving && !flow.TowerChanging && FlowSteps.ArrowShows(when, ArrowAtOnce ? float.MaxValue : Time.unscaledTime - _quietSince, arrowAfterSeconds);
             if (flow.State == FlowState.Summary && !flow.CanGoIn) _arrow.Shown = false;      // still being written
             _small.Shown = _arrow.Shown && flow.State == FlowState.Summary && flow.Lost;
             if (when == ArrowWhen.Never) return;      // it fades where it stood

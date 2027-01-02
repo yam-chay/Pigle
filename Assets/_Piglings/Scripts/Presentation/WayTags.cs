@@ -8,7 +8,7 @@ namespace Piglings.Presentation
     /// The way on in a few words, for whoever hasn't been there (#181): "Hold the moon" under the night map's moon until the first night has started;
     /// after a loss "Try again" under the moon and "To the barn" over its doors, as soon as the camera stands. Small wooden tags like the ones a
     /// resting hand brings out (TipsView makes them), but nobody has to ask for these. Each is gone for good once the player has done the thing
-    /// (NightSession.Learn, in the save), makes room for a tag under the hand, and is off with the TIPS sign. They are signs, not buttons: the moon and the barn are what's
+    /// (NightSession.Learn, in the save) and makes room for a tag under the hand. They are lessons, not tips, so the TIPS sign doesn't hide them (#190). They are signs, not buttons: the moon and the barn are what's
     /// touched. WorldTouch is told how much room they take, so its arrow, which still comes when nobody touches anything, stands past them.
     /// Words: UI Texts. Reads only.
     /// </summary>
@@ -20,6 +20,8 @@ namespace Piglings.Presentation
         [SerializeField] private WorldTouch touch;
         [SerializeField] private TipsView tips;
         [SerializeField] private Camera cam;
+        [Tooltip("The lessons (#190): \"Hold the moon\" is one of them, and there is only ever one. Empty = it asks nobody.")]
+        [SerializeField] private LessonGuide lessons;
 
         [Tooltip("The barn's open doors, that \"To the barn\" stands on: width and height (world units, from the barn's middle on the ground).")]
         [SerializeField] private Vector2 doors = new Vector2(1.7f, 2.5f);
@@ -51,8 +53,8 @@ namespace Piglings.Presentation
         private void LateUpdate()
         {
             if (session == null || flow == null || moon == null || touch == null || tips == null || cam == null || session.State == null) return;
-            bool on = session.TipsOn && !session.PanelOpen;
-            bool hold = on && moon.Path != null && moon.Asks && !session.Knows(Ways.HoldMoon);
+            bool on = !session.PanelOpen;
+            bool hold = on && moon.Path != null && moon.Asks && !session.Knows(Ways.HoldMoon) && (lessons == null || lessons.Showing == Ways.HoldMoon);
             bool lost = on && flow.Lost && flow.State == FlowState.Summary && !flow.CameraMoving;
             bool again = lost && touch.NightMoon != null && !session.Knows(Ways.TryAgain), home = lost && session.Tower != null && !session.Knows(Ways.ToBarn);
 

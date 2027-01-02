@@ -4,7 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Piglings.EditorTools;
+using Piglings.Definitions;
 using Piglings.Meta;
+using Piglings.Presentation;
+using Piglings.Simulation;
 
 // The onboarding (#190): the order of the first nights as OnboardingTool writes it, what an old save keeps, and each lesson once.
 partial class P{
@@ -61,6 +64,20 @@ static void OnboardingChecks(){
  { var p=Save(4,false); p.Peg("peg_bouncy").Triggers.AddRange(new[]{5,2}); p.Peg("peg_bomb").Triggers.Add(1); p.Robot("wolfbot_jumper").Dropped=3; Lessons.Begin(p,plan,most);
    var left=Lessons.All.Where(l=>!Ways.Knows(p,l)).ToArray(); Check(left.SequenceEqual(new[]{Lessons.HangApple,Lessons.TakeBack,Lessons.ToOak,Lessons.ToWolfTree,Lessons.PlaceFloor,Lessons.SwapPeg}),"old save: it isn't taught what it did; only what it never touched is left: "+string.Join(" ",left)); }
  { var p=new PlayerProfile(); Lessons.Begin(p,plan,most); var broken=ProfileJson.Read(ProfileJson.Write(p).Replace("\"lessons\": {","\"lessons\": { \"keptSlices\": [3, \"\", null, \"x\"], \"keptShelfPlace\": 7,"),out var back,out _); Check(broken==ProfileReadResult.Ok&&back.LessonsBegun&&back.KeptSlices.SequenceEqual(new[]{"x"})&&!back.KeptShelfPlace,"lessons: a broken part never costs the save"); }
+
+ // ---------- the ghost hand ----------
+ { var g=new GhostDrag(); float last=-1f; bool smooth=true,there=true,line=true; int rounds=0; for(int i=0;i<60*20;i++){ float a=g.Along; bool again=a<last; if(again) rounds++; smooth&=again||a-last<0.06f||last<0f; there&=!g.Down||g.Seen>=1f; line&=!(a>0f&&a<1f)||g.Down; last=a; g.Step(1f/60f); }
+   g.Restart(); Check(g.Seen==0f&&!g.Down&&rounds>=5&&smooth&&there&&line,"ghost hand: it comes, presses, drags with the line all the way, lets go and comes again"); g.Step(1e6f); Check(g.Seen>=0f&&g.Seen<=1f,"ghost hand: a long wait does it no harm"); }
+ Check(LessonShapes.Hand(LessonShapes.TipX,LessonShapes.TipY-0.05f)<0f&&LessonShapes.Hand(LessonShapes.TipX,LessonShapes.TipY+0.03f)>0f&&LessonShapes.Hand(0.1f,-0.4f)<0f&&LessonShapes.Hand(0.7f,0.7f)>0.2f,"ghost hand: the finger's tip is where it says");
+
+ // ---------- the words ----------
+ { var dir=new DirectoryInfo(AppContext.BaseDirectory); while(dir!=null&&!Directory.Exists(Path.Combine(dir.FullName,"Assets"))) dir=dir.Parent; string scripts=Path.Combine(dir.FullName,"Assets","_Piglings","Scripts");
+   var words=File.ReadAllLines(Path.Combine(scripts,"Definitions","UiTextsDefinition.cs")).Select(l=>Regex.Match(l,"public string (lesson\\w+) = \"(.*)\";")).Where(m=>m.Success).ToDictionary(m=>m.Groups[1].Value,m=>m.Groups[2].Value);
+   string view=File.ReadAllText(Path.Combine(scripts,"Presentation","LessonTags.cs")),guide=File.ReadAllText(Path.Combine(scripts,"Simulation","LessonGuide.cs")); var wrong=new List<string>();
+   foreach(var w in words){ if(w.Value.Length>42||w.Value!=UiWording.Fix(w.Value)||w.Value.EndsWith(".")) wrong.Add(w.Key); if(!view.Contains("t."+w.Key)) wrong.Add(w.Key+" is never said"); }
+   var later=new[]{"ToOak","HangApple","TakeBack","ThrowPeg","SamePeg","ToWolfTree","Jumper","PlaceFloor","HangPeg","BombOnStraw","SwapPeg"};
+   foreach(var f in typeof(Lessons).GetFields().Where(f=>f.IsLiteral&&!later.Contains(f.Name))) if(!guide.Contains("case Lessons."+f.Name+":")) wrong.Add(f.Name+" has no moment");
+   Check(words.Count>0&&wrong.Count==0,"lessons: short words, all of them used, and every lesson has its moment"+(wrong.Count>0?": "+string.Join(", ",wrong):"")); }
 }
 static bool _same=true; static void Check2(bool ok)=>_same&=ok;
 }

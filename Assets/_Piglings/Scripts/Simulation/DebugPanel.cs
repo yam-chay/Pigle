@@ -14,7 +14,7 @@ namespace Piglings.Simulation
     /// state; turn it off when players shouldn't see it). IMGUI, so it needs no Canvas and works in WebGL.
     ///  - SAVE: stones (and so the stone's level, reverting too), copies per peg type, nights won (unlocks follow), the night
     ///    to play. "Apply & reload" writes them as causes (ProfileEdits), saves and reloads — the night is rebuilt from the
-    ///    save like any other load. Reset save starts over.
+    ///    save like any other load. Reset save starts over; Lessons again only forgets what was learned (#190).
     ///  - THE OAK: hang and take back each ability, 15 apples, everything back (#164). Saved. In the middle of a night it starts the night over.
     ///  - THE WOLF'S TREE: each kind's level, who is invited tonight, reset (#164). Saved. A level loads the scene again.
     ///  - WOLFBOTS: which kind leads tonight (#163). From the next one that comes in, until the scene loads again. Not saved.
@@ -239,6 +239,7 @@ namespace Piglings.Simulation
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Apply & reload")) Apply();
             if (GUILayout.Button("Reset save")) { SetOpen(false); session.DebugResetSave(); }
+            if (GUILayout.Button("Lessons again")) { SetOpen(false); session.LearnAgain(); }      // #190: from the first one; nothing that was won is touched
             GUILayout.EndHorizontal();
         }
 

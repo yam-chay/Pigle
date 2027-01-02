@@ -237,6 +237,12 @@ namespace Piglings.Definitions
         [Tooltip("On the night map, under the moon, until the first night has started. After a loss: buttonRetry and buttonToBarn.")]
         public string wayHoldMoon = "Hold the moon";
 
+        [Header("The lessons: one at a time, until the player has done it (#190)")]
+        public string lessonCord = "Pull to go out";
+        public string lessonThrow = "Drag to aim, let go to throw";
+        public string lessonPoints = "Points bring the dawn";
+        public string lessonSteals = "It steals stones";
+
         [Header("Tutorial cards (depth, hours)")]
         [Tooltip("A depth row's multiplier: {mult}")]
         public string depthCardMult = "×{mult}";

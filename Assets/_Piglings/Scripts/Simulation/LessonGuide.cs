@@ -1,0 +1,231 @@
+using Piglings.Events;
+using Piglings.Meta;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Piglings.Simulation
+{
+    /// <summary>
+    /// The onboarding (#190): which lesson this moment is for, what it points at, and when the player has done it. There is never more than one, it never
+    /// stops the game, and it is gone for good once the thing is done (the save's "learned"). The TIPS sign has no say here.
+    /// The order, and what an old save already knows, are Meta's Lessons. The words and the ghost hand are drawn by LessonTags, the ghost's line by TrajectoryView.
+    /// A new lesson: its id in Lessons.All, when it fits (Fits), what it points at (Point), when it is done (an event, or Done), its words in UI Texts.
+    /// </summary>
+    [DefaultExecutionOrder(40)]   // after the hands of the game: what they did this frame counts
+    public sealed class LessonGuide : MonoBehaviour
+    {
+        [SerializeField] private NightSession session;
+        [SerializeField] private NightFlow flow;
+        [SerializeField] private RobotSpawner spawner;
+        [SerializeField] private ThrowController thrower;
+        [SerializeField] private BarnInteraction interaction;
+        [SerializeField] private NightMoon moon;
+        [SerializeField] private WorldTouch touch;
+        [Tooltip("The pig on the roof: what the throw's lesson hangs beside.")]
+        [SerializeField] private Transform pig;
+
+        [Header("Feel")]
+        [Tooltip("A lesson that only says something (points, the thief) stays at least this long (seconds), so it can be read.")]
+        [SerializeField, Min(0f)] private float readSeconds = 2f;
+        [Tooltip("The ghost hand starts its drag this far from the pig's hand (world units).")]
+        [SerializeField] private Vector2 ghostStarts = new Vector2(0.55f, -0.35f);
+
+        private readonly GhostDrag _ghost = new GhostDrag();
+        private System.Func<string, bool> _fits;
+        private RobotController _who;          // the wolfbot the lesson is about
+        private Bounds _pig;
+        private bool _hasPig;
+        private float _pigReadAt = float.NegativeInfinity, _shownFor;
+        private bool _ghostOn;
+        private Vector2 _ghostFrom, _ghostTo;
+
+        // ---------- what the views read ----------
+
+        /// <summary>The lesson that shows now (Lessons' id). Null = none.</summary>
+        public string Showing { get; private set; }
+        /// <summary>There is something in the world to hang it on.</summary>
+        public bool HasPlace { get; private set; }
+        /// <summary>That thing (world units).</summary>
+        public Bounds Place { get; private set; }
+        /// <summary>The tag stands on it. False = it hangs under it.</summary>
+        public bool Above { get; private set; }
+        /// <summary>The tag goes beside it, wherever there is room: on the wall, where under and over are in the way.</summary>
+        public bool Beside { get; private set; }
+
+        /// <summary>The ghost hand: how much of it is there, and the point it touches.</summary>
+        public float GhostSeen => _ghostOn ? _ghost.Seen : 0f;
+        public bool GhostDown => _ghostOn && _ghost.Down;
+        public Vector2 GhostAt => Vector2.Lerp(_ghostFrom, _ghostTo, _ghost.Along);
+        /// <summary>The line of the ghost's throw: the game's own, to where the hand is. Nothing while it isn't pressed.</summary>
+        public ThrowAim GhostAim { get; private set; }
+
+        // ---------- set-up ----------
+
+        private void Awake() => _fits = Fits;
+
+        // Start: the session makes its bus in Awake.
+        private void Start()
+        {
+            if (session == null || session.Bus == null) return;
+            session.Bus.Subscribe<RobotLostGrip>(OnLostGrip);
+            session.Bus.Subscribe<HourReached>(OnHour);
+            session.Bus.Subscribe<DawnReached>(OnDawn);
+        }
+
+        private void OnDestroy()
+        {
+            if (session == null || session.Bus == null) return;
+            session.Bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
+            session.Bus.Unsubscribe<HourReached>(OnHour);
+            session.Bus.Unsubscribe<DawnReached>(OnDawn);
+        }
+
+        private void OnDisable() { Showing = null; Clear(); PointTheWay(); }
+
+        // ---------- every frame ----------
+
+        private void Update()
+        {
+            if (session == null || flow == null || session.State == null || session.Bus == null) return;
+            var next = session.PanelOpen ? null : Lessons.Next(session.Profile, Showing, _fits);
+            if (next != Showing)
+            {
+                Showing = next;
+                _shownFor = 0f;
+                _who = null;
+                _ghost.Restart();
+            }
+            Clear();
+            if (Showing != null)
+            {
+                _shownFor += Time.unscaledDeltaTime;
+                Point(Showing);
+                Ghost();
+                if (Done(Showing)) Learn(Showing);
+            }
+            PointTheWay();
+        }
+
+        private void Clear()
+        {
+            HasPlace = Above = Beside = _ghostOn = false;
+            GhostAim = default;
+        }
+
+        private bool Running => flow.State == FlowState.Night && session.State.Phase == NightPhase.Running && !session.State.Dawn;
+        private bool InRoom => flow.State == FlowState.BarnRoom && !flow.CameraMoving;
+        private bool Read => _shownFor >= readSeconds;
+
+        // Is this the moment for it? Asked for the one that shows as well: no longer = it goes, and comes back another time.
+        private bool Fits(string lesson)
+        {
+            bool shows = Showing == lesson;
+            switch (lesson)
+            {
+                case Lessons.PullCord: return InRoom && flow.CanOpenSky;
+                case Ways.HoldMoon: return moon != null && moon.Path != null && moon.Asks;
+                case Lessons.Throw: return Running && session.State.CanThrow && (shows || FirstInReach() != null);
+                case Lessons.Points: return Running && session.State.Score > 0 && session.Knows(Lessons.Throw);
+                case Lessons.Steals: return Running && spawner != null && (spawner.AnyPastLine || (shows && !Read));
+                default: return false;
+            }
+        }
+
+        // What it points at.
+        private void Point(string lesson)
+        {
+            switch (lesson)
+            {
+                case Lessons.PullCord: At(BarnSpot.Cord, above: false); break;
+                case Lessons.Throw:
+                    BesidePig();
+                    if (!Climbs(_who)) _who = FirstInReach();
+                    if (_who != null && thrower != null) Drag(_who.Position + Vector2.up * LeadsHimBy);
+                    break;
+                case Lessons.Steals:
+                    if (!Climbs(_who) || !_who.PastLine)
+                    {
+                        var thief = spawner.Highest(r => r.PastLine);
+                        if (thief != null) _who = thief;      // none: the tag stays where the last one was until it is read
+                    }
+                    BesideHim();
+                    break;
+                // Points: its place is on the board, and that is the view's (LessonTags).
+            }
+        }
+
+        // The ones that no event ends.
+        private bool Done(string lesson)
+        {
+            switch (lesson)
+            {
+                case Lessons.Steals: return Read && !(Climbs(_who) && _who.PastLine);      // he was knocked off, or he took his stone
+                default: return false;
+            }
+        }
+
+        // ---------- what ends them ----------
+
+        private void OnLostGrip(RobotLostGrip e) { if (Running) Learn(Lessons.Throw); }
+        private void OnHour(HourReached e) => PointsBroughtIt();
+        private void OnDawn(DawnReached e) => PointsBroughtIt();
+        // An hour that came before the tag could be read teaches nothing: then the next one ends it.
+        private void PointsBroughtIt() { if (Showing == Lessons.Points && _shownFor >= readSeconds * 0.5f) Learn(Lessons.Points); }
+
+        private void Learn(string lesson) { if (!session.Knows(lesson)) session.Learn(lesson); }
+
+        // ---------- pieces ----------
+
+        private const float LeadsHimBy = 0.15f;      // he climbs on while the stone flies
+        private static bool Climbs(RobotController robot) => robot != null && robot.CanLoseGrip;
+
+        // High enough on the wall to be hit. The highest one, so the hand always shows the one that matters.
+        private RobotController FirstInReach()
+        {
+            if (spawner == null || session.Tower == null) return null;
+            float from = session.Tower.SliceBottom(0) + 0.4f;
+            return spawner.Highest(r => r.Position.y > from);
+        }
+
+        private void Put(Bounds place, bool above = false, bool beside = false) { Place = place; Above = above; Beside = beside; HasPlace = true; }
+
+        private void At(BarnSpot spot, bool above) { if (interaction != null && interaction.TryBoundsOf(spot, out var bounds)) Put(bounds, above); }
+
+        private void BesideHim() { if (_who != null) Put(new Bounds(_who.transform.position, Vector3.one * 0.6f), beside: true); }
+
+        private void BesidePig()
+        {
+            // He stands still but for his arm: read now and then, not every frame.
+            if (Time.unscaledTime > _pigReadAt + 1f)
+            {
+                _pigReadAt = Time.unscaledTime;
+                _hasPig = BarnBounds.TryOf(pig, out _pig);
+            }
+            if (_hasPig) Put(_pig, beside: true);
+        }
+
+        private void Drag(Vector2 to)
+        {
+            _ghostOn = true;
+            _ghostFrom = thrower.Hand + ghostStarts;
+            _ghostTo = to;
+        }
+
+        private void Ghost()
+        {
+            if (!_ghostOn) return;
+            // While the player's own hand is down there is only his.
+            var pointer = Pointer.current;
+            if (pointer != null && (pointer.press.isPressed || pointer.press.wasReleasedThisFrame)) { _ghost.Restart(); _ghostOn = false; return; }
+            _ghost.Step(Time.unscaledDeltaTime);
+            if (_ghost.Down) GhostAim = thrower.AimAt(GhostAt);
+        }
+
+        // The cord glows alone until it was pulled, and the floating arrow doesn't wait.
+        private void PointTheWay()
+        {
+            if (interaction != null) interaction.OnlyGlows = isActiveAndEnabled && session != null && !session.Knows(Lessons.PullCord) ? BarnSpot.Cord : BarnSpot.None;
+            if (touch != null) touch.ArrowAtOnce = Showing == Lessons.PullCord;
+        }
+    }
+}

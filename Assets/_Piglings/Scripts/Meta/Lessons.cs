@@ -41,7 +41,7 @@ namespace Piglings.Meta
         public static string Next(PlayerProfile profile, string showing, Func<string, bool> fits)
         {
             if (showing != null && !Ways.Knows(profile, showing) && fits(showing)) return showing;
-            foreach (var lesson in All) if (!Ways.Knows(profile, lesson) && fits(lesson)) return lesson;
+            for (int i = 0; i < All.Count; i++) if (!Ways.Knows(profile, All[i]) && fits(All[i])) return All[i];      // every frame: no enumerator
             return null;
         }
 

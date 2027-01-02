@@ -158,7 +158,7 @@ namespace Piglings.Presentation
             {
                 var c = glowColour;
                 // Nothing else can be clicked from a close-up or the night map, so nothing glows there.
-                _calling = Mathf.MoveTowards(_calling, interaction == null || interaction.InRoom ? 1f : 0f, Time.deltaTime / 0.3f);
+                _calling = Mathf.MoveTowards(_calling, interaction == null || interaction.Glows(spot) || (interaction.InRoom && hovered) ? 1f : 0f, Time.deltaTime / 0.3f);
                 float called = Mathf.Clamp01(1f - (Time.time - _calledAt) / 0.6f);
                 c.a *= Mathf.Lerp(idleGlow, hoverGlow, Mathf.Max(_hover, called)) * _calling;
                 if (_arms != null) c.a *= 1f - _arms.Up;      // the glow is round arms that hang: it goes while they are up
