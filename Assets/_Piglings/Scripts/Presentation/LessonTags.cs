@@ -69,6 +69,9 @@ namespace Piglings.Presentation
                 case Lessons.Throw: return t.lessonThrow;
                 case Lessons.Points: return t.lessonPoints;
                 case Lessons.Steals: return t.lessonSteals;
+                case Lessons.ThrowPeg: return t.lessonPeg;
+                case Lessons.SamePeg: return t.lessonSamePeg;
+                case Lessons.Jumper: return t.lessonJumper;
                 default: return null;      // one without words here: an arrow, or somebody else's tag
             }
         }

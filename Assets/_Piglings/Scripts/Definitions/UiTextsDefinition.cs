@@ -242,6 +242,9 @@ namespace Piglings.Definitions
         public string lessonThrow = "Drag to aim, let go to throw";
         public string lessonPoints = "Points bring the dawn";
         public string lessonSteals = "It steals stones";
+        public string lessonPeg = "Throw a peg on the wall";
+        public string lessonSamePeg = "Same peg, same place: level up";
+        public string lessonJumper = "This one jumps";
 
         [Header("Tutorial cards (depth, hours)")]
         [Tooltip("A depth row's multiplier: {mult}")]

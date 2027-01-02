@@ -18,6 +18,9 @@ namespace Piglings.Simulation
         [SerializeField] private NightFlow flow;
         [SerializeField] private RobotSpawner spawner;
         [SerializeField] private ThrowController thrower;
+        [SerializeField] private PegThrower pegThrower;
+        [SerializeField] private PegShelf shelf;
+        [SerializeField] private CameraDirector director;
         [SerializeField] private BarnInteraction interaction;
         [SerializeField] private NightMoon moon;
         [SerializeField] private WorldTouch touch;
@@ -36,7 +39,8 @@ namespace Piglings.Simulation
         private Bounds _pig;
         private bool _hasPig;
         private float _pigReadAt = float.NegativeInfinity, _shownFor;
-        private bool _ghostOn;
+        private bool _ghostOn, _ghostPeg;
+        private int _socket = -1;              // the hold the lesson is about
         private Vector2 _ghostFrom, _ghostTo;
 
         // ---------- what the views read ----------
@@ -70,6 +74,8 @@ namespace Piglings.Simulation
             session.Bus.Subscribe<RobotLostGrip>(OnLostGrip);
             session.Bus.Subscribe<HourReached>(OnHour);
             session.Bus.Subscribe<DawnReached>(OnDawn);
+            session.Bus.Subscribe<PegPlaced>(OnPegPlaced);
+            session.Bus.Subscribe<PegMerged>(OnPegMerged);
         }
 
         private void OnDestroy()
@@ -78,6 +84,8 @@ namespace Piglings.Simulation
             session.Bus.Unsubscribe<RobotLostGrip>(OnLostGrip);
             session.Bus.Unsubscribe<HourReached>(OnHour);
             session.Bus.Unsubscribe<DawnReached>(OnDawn);
+            session.Bus.Unsubscribe<PegPlaced>(OnPegPlaced);
+            session.Bus.Unsubscribe<PegMerged>(OnPegMerged);
         }
 
         private void OnDisable() { Showing = null; Clear(); PointTheWay(); }
@@ -93,6 +101,7 @@ namespace Piglings.Simulation
                 Showing = next;
                 _shownFor = 0f;
                 _who = null;
+                _socket = -1;
                 _ghost.Restart();
             }
             Clear();
@@ -108,11 +117,13 @@ namespace Piglings.Simulation
 
         private void Clear()
         {
-            HasPlace = Above = Beside = _ghostOn = false;
+            HasPlace = Above = Beside = _ghostOn = _ghostPeg = false;
             GhostAim = default;
         }
 
         private bool Running => flow.State == FlowState.Night && session.State.Phase == NightPhase.Running && !session.State.Dawn;
+        /// <summary>The wall waits for a peg (it waits as long as he likes), and one is in the hand or on its way to the wall.</summary>
+        private bool PegRound => flow.State == FlowState.Night && session.State.Phase == NightPhase.PegPlacement && shelf != null && pegThrower != null;
         private bool InRoom => flow.State == FlowState.BarnRoom && !flow.CameraMoving;
         private bool Read => _shownFor >= readSeconds;
 
@@ -127,6 +138,9 @@ namespace Piglings.Simulation
                 case Lessons.Throw: return Running && session.State.CanThrow && (shows || FirstInReach() != null);
                 case Lessons.Points: return Running && session.State.Score > 0 && session.Knows(Lessons.Throw);
                 case Lessons.Steals: return Running && spawner != null && (spawner.AnyPastLine || (shows && !Read));
+                case Lessons.ThrowPeg: return PegRound && (shows || (shelf.HasPegInHand && FreeHold() >= 0));
+                case Lessons.SamePeg: return PegRound && (shows || (shelf.HasPegInHand && SameOnTheWall() >= 0));
+                case Lessons.Jumper: return Running && spawner != null && (shows || JumperInReach() != null);
                 default: return false;
             }
         }
@@ -150,6 +164,20 @@ namespace Piglings.Simulation
                     }
                     BesideHim();
                     break;
+                case Lessons.ThrowPeg:
+                    BesidePig();
+                    if (_socket < 0) _socket = FreeHold();
+                    DragPeg();
+                    break;
+                case Lessons.SamePeg:
+                    if (_socket < 0) _socket = SameOnTheWall();
+                    if (_socket >= 0) Put(new Bounds(session.Board.Position(_socket), Vector3.one * 0.5f), beside: true);
+                    DragPeg();
+                    break;
+                case Lessons.Jumper:
+                    if (!Climbs(_who) && !Read) { var next = JumperInReach(); if (next != null) _who = next; }
+                    BesideHim();
+                    break;
                 // Points: its place is on the board, and that is the view's (LessonTags).
             }
         }
@@ -160,6 +188,7 @@ namespace Piglings.Simulation
             switch (lesson)
             {
                 case Lessons.Steals: return Read && !(Climbs(_who) && _who.PastLine);      // he was knocked off, or he took his stone
+                case Lessons.Jumper: return Read && !Climbs(_who);
                 default: return false;
             }
         }
@@ -172,6 +201,9 @@ namespace Piglings.Simulation
         // An hour that came before the tag could be read teaches nothing: then the next one ends it.
         private void PointsBroughtIt() { if (Showing == Lessons.Points && _shownFor >= readSeconds * 0.5f) Learn(Lessons.Points); }
 
+        private void OnPegPlaced(PegPlaced e) => Learn(Lessons.ThrowPeg);
+        private void OnPegMerged(PegMerged e) { Learn(Lessons.ThrowPeg); Learn(Lessons.SamePeg); }
+
         private void Learn(string lesson) { if (!session.Knows(lesson)) session.Learn(lesson); }
 
         // ---------- pieces ----------
@@ -180,11 +212,29 @@ namespace Piglings.Simulation
         private static bool Climbs(RobotController robot) => robot != null && robot.CanLoseGrip;
 
         // High enough on the wall to be hit. The highest one, so the hand always shows the one that matters.
-        private RobotController FirstInReach()
+        private float ReachFrom => session.Tower != null ? session.Tower.SliceBottom(0) + 0.4f : float.PositiveInfinity;
+        private RobotController FirstInReach() => spawner != null ? spawner.Highest(r => r.Position.y > ReachFrom) : null;
+        private RobotController JumperInReach() => spawner.Highest(r => r.Jump != null && r.Position.y > ReachFrom);
+
+        private float LowestHold => director != null ? director.NightBottomY : float.NegativeInfinity;      // the peg thrower's own limit
+
+        // A hold in the middle of the wall that the peg in the hand can go on.
+        private int FreeHold()
         {
-            if (spawner == null || session.Tower == null) return null;
-            float from = session.Tower.SliceBottom(0) + 0.4f;
-            return spawner.Highest(r => r.Position.y > from);
+            if (session.Board == null || session.Tower == null) return -1;
+            var middle = new Vector2(session.Tower.CentreX, (session.Tower.SliceBottom(0) + session.Tower.TopY) / 2f);
+            return session.Board.NearestValid(middle, shelf.HeldPegId, 99f, session, LowestHold);
+        }
+
+        // A peg on the wall that the one in the hand can be thrown on.
+        private int SameOnTheWall()
+        {
+            var sockets = session.State.Sockets;
+            var board = session.Board;
+            string held = shelf.HeldPegId;
+            for (int i = 0; held != null && board != null && i < sockets.Length && i < board.SocketCount; i++)
+                if (!sockets[i].IsEmpty && sockets[i].PegId == held && session.IsValidPegTarget(i, held) && board.Position(i).y >= LowestHold) return i;
+            return -1;
         }
 
         private void Put(Bounds place, bool above = false, bool beside = false) { Place = place; Above = above; Beside = beside; HasPlace = true; }
@@ -211,6 +261,14 @@ namespace Piglings.Simulation
             _ghostTo = to;
         }
 
+        // Only while one is in the hand: the one that flies is the player's.
+        private void DragPeg()
+        {
+            if (_socket < 0 || !shelf.HasPegInHand || thrower == null) return;
+            Drag(session.Board.Position(_socket));
+            _ghostPeg = true;
+        }
+
         private void Ghost()
         {
             if (!_ghostOn) return;
@@ -218,7 +276,7 @@ namespace Piglings.Simulation
             var pointer = Pointer.current;
             if (pointer != null && (pointer.press.isPressed || pointer.press.wasReleasedThisFrame)) { _ghost.Restart(); _ghostOn = false; return; }
             _ghost.Step(Time.unscaledDeltaTime);
-            if (_ghost.Down) GhostAim = thrower.AimAt(GhostAt);
+            if (_ghost.Down) GhostAim = _ghostPeg ? pegThrower.AimAt(GhostAt) : thrower.AimAt(GhostAt);
         }
 
         // The cord glows alone until it was pulled, and the floating arrow doesn't wait.

@@ -61,7 +61,8 @@ namespace Piglings.EditorTools
             var cam = director.GetComponent<Camera>();
             var pig = One<PigView>();
             var guide = Part<LessonGuide>(root);
-            Set(guide, ("session", session), ("flow", flow), ("spawner", One<RobotSpawner>()), ("thrower", One<ThrowController>()), ("interaction", One<BarnInteraction>()),
+            Set(guide, ("session", session), ("flow", flow), ("spawner", One<RobotSpawner>()), ("thrower", One<ThrowController>()), ("pegThrower", One<PegThrower>()), ("shelf", One<PegShelf>()), ("director", director),
+                ("interaction", One<BarnInteraction>()),
                 ("moon", One<NightMoon>()), ("touch", One<WorldTouch>()), ("pig", pig != null ? pig.transform : null));
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterial);
             if (unlit == null) Missing(UnlitMaterial);

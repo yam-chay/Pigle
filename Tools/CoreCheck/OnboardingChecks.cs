@@ -75,7 +75,7 @@ static void OnboardingChecks(){
    var words=File.ReadAllLines(Path.Combine(scripts,"Definitions","UiTextsDefinition.cs")).Select(l=>Regex.Match(l,"public string (lesson\\w+) = \"(.*)\";")).Where(m=>m.Success).ToDictionary(m=>m.Groups[1].Value,m=>m.Groups[2].Value);
    string view=File.ReadAllText(Path.Combine(scripts,"Presentation","LessonTags.cs")),guide=File.ReadAllText(Path.Combine(scripts,"Simulation","LessonGuide.cs")); var wrong=new List<string>();
    foreach(var w in words){ if(w.Value.Length>42||w.Value!=UiWording.Fix(w.Value)||w.Value.EndsWith(".")) wrong.Add(w.Key); if(!view.Contains("t."+w.Key)) wrong.Add(w.Key+" is never said"); }
-   var later=new[]{"ToOak","HangApple","TakeBack","ThrowPeg","SamePeg","ToWolfTree","Jumper","PlaceFloor","HangPeg","BombOnStraw","SwapPeg"};
+   var later=new[]{"ToOak","HangApple","TakeBack","ToWolfTree","PlaceFloor","HangPeg","BombOnStraw","SwapPeg"};
    foreach(var f in typeof(Lessons).GetFields().Where(f=>f.IsLiteral&&!later.Contains(f.Name))) if(!guide.Contains("case Lessons."+f.Name+":")) wrong.Add(f.Name+" has no moment");
    Check(words.Count>0&&wrong.Count==0,"lessons: short words, all of them used, and every lesson has its moment"+(wrong.Count>0?": "+string.Join(", ",wrong):"")); }
 }

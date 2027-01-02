@@ -108,6 +108,9 @@ namespace Piglings.Simulation
             if (released && socket >= 0 && CurrentAim.InRange) Launch(socket);
         }
 
+        /// <summary>The aim a hand at this point would have, as if a hold were there. Shows only: nothing is thrown (the lessons' ghost hand, #190).</summary>
+        public ThrowAim AimAt(Vector2 target) => Solve(origin.position, target, true);
+
         private ThrowAim Solve(Vector2 from, Vector2 target, bool validSocket)
         {
             float gravity = Mathf.Abs(Physics2D.gravity.y) * gravityScale;
