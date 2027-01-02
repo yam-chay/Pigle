@@ -10,6 +10,11 @@ namespace Piglings.EditorTools
         /// <summary>Night 1 teaches the throw and nothing else.</summary>
         internal const string NightWithoutPegs = "Night_First";
 
+        /// <summary>Two of the first peg on these nights, earned or not: the second is thrown on the first. By the end of night 4 the second one is nearly
+        /// earned (7 to 8 of its 10), so it doesn't go missing for long.</summary>
+        internal static readonly string[] TwoPegNights = { "Night_FourthHour", "Night_01", "Night_Bomb" };
+        internal const int FirstPegs = 2;
+
         /// <summary>Night 4 is the first with three floors: the straw has just come.</summary>
         internal const string TallerNight = "Night_Bomb";
         internal const int FloorsWere = 2, FloorsNow = 3;

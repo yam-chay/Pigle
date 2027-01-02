@@ -27,7 +27,7 @@ static void OnboardingChecks(){
    string Field(string file,string field)=>Regex.Match(File.ReadAllText(Path.Combine(defs,file+".asset")),"^\\s+"+field+": (\\d+)",RegexOptions.Multiline).Groups[1].Value;
    Check(gifts.All(g=>Field(g.now,"partner")==Field(g.peg,"effect")&&Field(g.peg,"effect")!=""),"onboarding: and that peg is the one the floor answers, on their own assets"); }
  var start=OnboardingTable.StartingSlices; var tyre=WolfTreeTable.InviteNights;
- Check(c.nights.IndexOf(OnboardingTable.NightWithoutPegs)==0&&c.nights.IndexOf(OnboardingTable.JumperNight)==2&&c.nights.IndexOf(OnboardingTable.TallerNight)==3&&OnboardingTable.FloorsNow==3&&!start.Contains("Slice_barn_straw"),"onboarding: night 1 without pegs, the jumper on night 3, three floors on night 4, and no straw at the start");
+ Check(c.nights.IndexOf(OnboardingTable.NightWithoutPegs)==0&&c.nights.IndexOf(OnboardingTable.JumperNight)==2&&c.nights.IndexOf(OnboardingTable.TallerNight)==3&&OnboardingTable.FloorsNow==3&&OnboardingTable.TwoPegNights.SequenceEqual(c.nights.Skip(1).Take(3))&&!start.Contains("Slice_barn_straw"),"onboarding: night 1 without pegs, the jumper on night 3, three floors on night 4, and no straw at the start");
  Check(tyre.SequenceEqual(c.nights.Skip(2)),"onboarding: a tyre on every night from night 3");
  { var goals=BaselineTable.Nights.Take(6).Select(n=>n.After).ToArray(); Check(goals.Zip(goals.Skip(1),(a,b)=>b[^1]>a[^1]).All(x=>x)&&goals.All(g=>g[0]>=75),"onboarding: the night's goal rises from night to night, and no first hour is over at a single touch"); }
 

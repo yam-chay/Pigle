@@ -1186,7 +1186,8 @@ namespace Piglings.Simulation
                 var status = PegStatusFor(peg);
                 _pegDefs.Add(peg);
                 if (status.FollowUps > 0) followUps.Add($"{peg.Id} +{status.FollowUps}");
-                if (status.Copies > 0) loadout.Add((ToPegType(peg, status.FollowUps), status.Copies));
+                int copies = CopiesOwned(peg);
+                if (copies > 0) loadout.Add((ToPegType(peg, status.FollowUps), copies));
             }
             int pegsAnHour = _night.NoPegs ? 0 : campaign.PegThrowsPerRound + Abilities.MorePegs;
             Debug.Log($"Piglings campaign: {pegsAnHour} peg throw(s) per round; same-type follow-ups: " +
@@ -1214,8 +1215,16 @@ namespace Piglings.Simulation
             return ProgressionFor(peg).For(record != null ? record.Triggers : null);
         }
 
-        /// <summary>How many copies of this (unlocked) peg type the player owns, from its saved triggers.</summary>
-        public int CopiesOwned(PegDefinition peg) => PegStatusFor(peg).Copies;
+        /// <summary>
+        /// How many copies of this (unlocked) peg type the player has tonight: what its saved triggers give, and of the first type at least as many
+        /// as the night asks for (#190: on nights 2 to 4 there are two, so the second can be thrown on the first).
+        /// </summary>
+        public int CopiesOwned(PegDefinition peg)
+        {
+            int earned = PegStatusFor(peg).Copies;
+            bool first = _night != null && campaign.StartingPegs.Count > 0 && campaign.StartingPegs[0] == peg;
+            return first ? Mathf.Max(earned, _night.FewestFirstPegs) : earned;
+        }
 
         // The Rules' view of a peg: id, levels, effect, the per-level numbers the Rules use (physics stays here), and whether
         // how many same-type follow-up throws it has earned (campaign).

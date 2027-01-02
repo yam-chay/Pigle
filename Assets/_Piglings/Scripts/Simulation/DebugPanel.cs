@@ -111,7 +111,7 @@ namespace Piglings.Simulation
             _night = session.NightIndex + 1;
             _startInNight = false;
             _copies.Clear();
-            foreach (var peg in session.CampaignPegTypes()) _copies[peg] = session.CopiesOwned(peg);
+            foreach (var peg in session.CampaignPegTypes()) _copies[peg] = session.PegStatusFor(peg).Copies;
         }
 
         // ---------- board edit ----------

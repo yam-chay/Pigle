@@ -8,7 +8,7 @@ namespace Piglings.EditorTools
 {
     /// <summary>
     /// The first nights in the order that teaches the game (#190), on the assets: night 1 without pegs, the jumper on night 3, three floors on night 4, each
-    /// floor at the dawn that gives its own peg, the shelf's last place later, and a tyre every night from night 3.
+    /// floor at the dawn that gives its own peg, two of the first peg on nights 2 to 4, the shelf's last place later, and a tyre every night from night 3.
     ///   Piglings ▸ Nights ▸ Set up the onboarding order (Test build ▸ Set up open scene runs it too)
     /// It writes once (Campaign ▸ onboardingRound), and then only over what still is as it was before: anything set by hand stays, and the Console says so.
     /// The goals of these nights are the baseline's (BaselineTable). It touches no scene.
@@ -46,6 +46,7 @@ namespace Piglings.EditorTools
             var startNow = OnboardingTable.StartingSlices.Select(f => (Object)Load<WallSliceDefinition>(f)).ToList();
             var gifts = OnboardingTable.SliceOnDawn.Select(g => (night: Load<NightDefinition>(g.night), was: g.was != null ? Load<WallSliceDefinition>(g.was) : null,
                                                                  now: Load<WallSliceDefinition>(g.now))).ToList();
+            var twoPegs = OnboardingTable.TwoPegNights.Select(Load<NightDefinition>).ToList();
             if (_missing > 0) return _missing;
 
             // What a save from before keeps: read from the campaign as it is now, before anything changes.
@@ -68,6 +69,7 @@ namespace Piglings.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             Night(first, "noPegs", p => { p.boolValue = true; return true; });
+            foreach (var night in twoPegs) Night(night, "fewestFirstPegs", p => { if (p.intValue == 0) p.intValue = OnboardingTable.FirstPegs; return p.intValue == OnboardingTable.FirstPegs; });
             Night(taller, "towerHeight", p => { if (p.intValue != OnboardingTable.FloorsWere) return p.intValue == OnboardingTable.FloorsNow; p.intValue = OnboardingTable.FloorsNow; return true; });
             Night(jumpers, "lead", p => { if (p.objectReferenceValue == null) p.objectReferenceValue = jumper; return p.objectReferenceValue == jumper; });
             Tyres(campaign);
