@@ -31,6 +31,8 @@ namespace Piglings.EditorTools
             public bool Old => Id == null;   // its floors, spawns and targets below are only a copy, to read the steps
         }
 
+        // The run as #135 made it. Since then OnboardingTool changed the first nights (#190: night 4's third floor, each slice with its peg) and the
+        // goals are BaselineTable's.
         // Climb: × the usual speed, only where the wall is wider (it gives back the time a wide wall costs, #129).
         private static readonly Row[] Nights =
         {

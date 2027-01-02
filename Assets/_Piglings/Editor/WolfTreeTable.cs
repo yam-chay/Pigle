@@ -51,8 +51,14 @@ namespace Piglings.EditorTools
                 new Level(400, "He falls into three of your special pegs.", "He hardly rests.")),
         };
 
-        /// <summary>The nights with a tyre: 8, 10, 13 and 15.</summary>
-        internal static readonly string[] InviteNights = { "Night_Splitter", "Night_FourthFloor", "Night_Gravity", "Night_FifthFloor" };
+        /// <summary>The nights with a tyre: every one from night 3, which is also when the tree opens (#190).</summary>
+        internal static readonly string[] InviteNights =
+        {
+            "Night_01", "Night_Bomb", "Night_ThirdFloor", "Night_Faster", "Night_02", "Night_Splitter", "Night_Wider", "Night_FourthFloor", "Night_Crowd", "Night_03",
+            "Night_Gravity", "Night_WiderStill", "Night_FifthFloor",
+        };
+        /// <summary>Before #190: 8, 10, 13 and 15. OnboardingTool changes a list that still says this.</summary>
+        internal static readonly string[] InviteNightsWere = { "Night_Splitter", "Night_FourthFloor", "Night_Gravity", "Night_FifthFloor" };
 
         internal const string LeavesPeg = "Peg_Bouncy";
     }

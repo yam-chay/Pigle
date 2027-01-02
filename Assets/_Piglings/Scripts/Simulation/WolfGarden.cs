@@ -51,7 +51,7 @@ namespace Piglings.Simulation
         /// <summary>The tower's foot in the world.</summary>
         public Vector2 Foot => new Vector2(_trunkX, groundY);
         /// <summary>It is part of this campaign.</summary>
-        public bool Stands => isActiveAndEnabled && session != null && session.WolfTree != null && session.WolfTree.Plan.Kinds.Count > 0;
+        public bool Stands => isActiveAndEnabled && session != null && session.WolfTree != null && session.WolfTree.Plan.Kinds.Count > 0 && session.WolfTreeOpen;
         /// <summary>For the sound, and whoever wants to answer.</summary>
         public event System.Action<WolfTreeBeat> Beat;
 

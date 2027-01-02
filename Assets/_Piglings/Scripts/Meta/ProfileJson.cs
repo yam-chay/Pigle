@@ -40,6 +40,8 @@ namespace Piglings.Meta
     /// ("tipsOff" — #162, true once the TIPS sign was turned off; without it they are on.)
     /// ("sound" — #182, how loud, 0..100: { "all": 80, "music": 50 }, only when one isn't full; "musicAt": where the night's music goes on after a
     /// fast Retry, gone once it is used. Both read kindly, like the oak.)
+    /// ("lessons" — #190, the save had its start on the onboarding; "again" while it is being played once more, "keptSlices" and
+    /// "keptShelfPlace" what it had before the order changed.)
     /// ("learned" — #181, the ways on the player has taken himself, by Ways' ids; written once there is one, read as kindly as the oak.)
     /// ("weapon" — #149, the id of the weapon picked — is another; a save without it throws the campaign's own.)
     /// ("pegs", "triggers", "campaign", "tower" (R3; the per-night "towers" before it is ignored), and M10.E's "dropped", "swept", "startInNight" and "records" came later, inside
@@ -124,6 +126,13 @@ namespace Piglings.Meta
             if (profile.MusicMilliseconds > 0)
                 root["musicAt"] = new JObject { ["pass"] = profile.MusicPass, ["ms"] = profile.MusicMilliseconds };
             if (profile.Learned.Count > 0) root["learned"] = new JArray(profile.Learned);
+            if (profile.LessonsBegun)
+            {
+                var lessons = new JObject { ["again"] = profile.LessonsAgain };
+                if (profile.KeptSlices.Count > 0) lessons["keptSlices"] = new JArray(profile.KeptSlices);
+                if (profile.KeptShelfPlace) lessons["keptShelfPlace"] = true;
+                root["lessons"] = lessons;
+            }
             var note = new JObject();
             if (!string.IsNullOrEmpty(profile.Origin)) note["origin"] = profile.Origin;
             if (profile.GiftApples > 0) note["apples"] = profile.GiftApples;
@@ -238,6 +247,16 @@ namespace Piglings.Meta
             // #162: a switch, never worth a lost save. Anything but true = the tags are on.
             result.TipsOff = root["tipsOff"] is JValue tips && tips.Type == JTokenType.Boolean && (bool)tips;
             // #181: the worst a broken list does is show a small tag once more.
+            // #190: missing = a save from before the lessons; it gets its start once, at load (Lessons.Begin). Read as kindly as the oak.
+            if (root["lessons"] is JObject lessons)
+            {
+                result.LessonsBegun = true;
+                result.LessonsAgain = lessons["again"] is JValue again && again.Type == JTokenType.Boolean && (bool)again;
+                result.KeptShelfPlace = lessons["keptShelfPlace"] is JValue place && place.Type == JTokenType.Boolean && (bool)place;
+                if (lessons["keptSlices"] is JArray kept)
+                    foreach (var item in kept)
+                        if (item.Type == JTokenType.String && ((string)item).Length > 0) result.KeptSlices.Add((string)item);
+            }
             if (root["learned"] is JArray learned)
                 foreach (var item in learned)
                     if (item.Type == JTokenType.String && ((string)item).Length > 0) result.Learned.Add((string)item);

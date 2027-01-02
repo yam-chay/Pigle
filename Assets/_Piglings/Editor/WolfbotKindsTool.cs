@@ -32,7 +32,8 @@ namespace Piglings.EditorTools
         // Who leads which night. Not in the list = the plain wolfbot leads, and the kinds met so far come as guests.
         private static readonly (string night, string kind)[] Leads =
         {
-            ("Night_Faster", "Robot_Jumper"),       // 6: the first jumpers
+            ("Night_01", "Robot_Jumper"),           // 3: the first jumpers (#190; on a campaign from before, OnboardingTool says so)
+            ("Night_Faster", "Robot_Jumper"),       // 6
             ("Night_Splitter", "Robot_Jumper"),     // 8
             ("Night_Wider", "Robot_Dodger"),        // 9: the first dodgers: easy to read, one lesson
             ("Night_Crowd", "Robot_Jumper"),        // 11

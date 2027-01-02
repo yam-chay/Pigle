@@ -566,10 +566,13 @@ namespace Piglings.Simulation
 
         /// <summary>The peg types on tonight's shelf, by id, in campaign order.</summary>
         public IReadOnlyList<string> ShelfTypes =>
-            Plan != null ? (IReadOnlyList<string>)Plan.ShelfFor(Profile, campaign.PegTypesOnShelf) : System.Array.Empty<string>();
+            Plan != null ? (IReadOnlyList<string>)Plan.ShelfFor(Profile, ShelfOpen) : System.Array.Empty<string>();
+
+        // Peg Types On Shelf, less the last place until its dawn (#190).
+        private int ShelfOpen => Plan.ShelfPlacesOpen(Profile, campaign.PegTypesOnShelf);
 
         /// <summary>How many places the shelf has for this player: Peg Types On Shelf, or fewer while they own fewer types.</summary>
-        public int ShelfPlaces => Plan != null ? ShelfPick.Places(Plan.UnlockedPegs(Profile), campaign.PegTypesOnShelf) : 0;
+        public int ShelfPlaces => Plan != null ? ShelfPick.Places(Plan.UnlockedPegs(Profile), ShelfOpen) : 0;
 
         /// <summary>
         /// The peg picker: a click on a type (ShelfPick's rule: in → off, off → in if there's room). Only in Dusk. A changed pick is
@@ -579,7 +582,7 @@ namespace Piglings.Simulation
         {
             var shelf = ShelfTypes;
             if (peg == null || Plan == null || State.Phase != NightPhase.Dusk) return new ShelfPickResult(ShelfPickKind.Refused, shelf);
-            return ApplyShelf(ShelfPick.Pick(shelf, Plan.UnlockedPegs(Profile), peg.Id, campaign.PegTypesOnShelf));
+            return ApplyShelf(ShelfPick.Pick(shelf, Plan.UnlockedPegs(Profile), peg.Id, ShelfOpen));
         }
 
         /// <summary>
@@ -590,7 +593,7 @@ namespace Piglings.Simulation
         {
             var shelf = ShelfTypes;
             if (peg == null || Plan == null || State.Phase != NightPhase.Dusk) return new ShelfPickResult(ShelfPickKind.Refused, shelf);
-            return ApplyShelf(ShelfPick.Put(shelf, Plan.UnlockedPegs(Profile), peg.Id, instead, campaign.PegTypesOnShelf));
+            return ApplyShelf(ShelfPick.Put(shelf, Plan.UnlockedPegs(Profile), peg.Id, instead, ShelfOpen));
         }
 
         /// <summary>The drum (#125): the same types in another order (two of the shelf traded places). Only in Dusk.</summary>
@@ -648,6 +651,25 @@ namespace Piglings.Simulation
         public bool Knows(string way) => _progression == null || Ways.Knows(_progression.Profile, way);
         /// <summary>He just did it: its tag is gone for good. Saves the first time only.</summary>
         public void Learn(string way) { if (_progression != null && _progression.Learn(way)) Save($"learned: {way}"); }
+
+        /// <summary>The wolf's tree is open (#190): its first night with a tyre can be played.</summary>
+        public bool WolfTreeOpen
+        {
+            get
+            {
+                if (WolfTree == null || Plan == null) return false;
+                for (int i = 0; i < Plan.NightCount; i++) if (WolfTree.Plan.IsInviteNight(Plan.NightId(i))) return Plan.CanPlay(Profile, i);
+                return true;      // no night has a tyre: nothing to wait for
+            }
+        }
+
+        /// <summary>The onboarding once more, from its first lesson (#190). Nothing that was won is touched. For the door to it, later, and the F2 panel.</summary>
+        public void LearnAgain()
+        {
+            if (_progression == null) return;
+            _progression.LearnAgain();
+            Save("the lessons once more");
+        }
 
         private ShelfPickResult ApplyShelf(ShelfPickResult result)
         {
@@ -712,7 +734,19 @@ namespace Piglings.Simulation
             foreach (var slice in campaign.StartingSlices) if (slice != null) startingSlices.Add(slice.Id);
             var before = new List<string>();
             foreach (var night in campaign.NightsBefore) before.Add(night != null ? night.Id : null);
-            Plan = new CampaignPlan(ids, unlocks, starting, startingSlices, sliceUnlocks, before);
+            var slicesBefore = new List<(string, string)>();
+            foreach (var one in campaign.SlicesBefore) if (one.slice != null) slicesBefore.Add((one.slice.Id, one.onDawn != null ? one.onDawn.Id : null));
+            Plan = new CampaignPlan(ids, unlocks, starting, startingSlices, sliceUnlocks, before,
+                                    campaign.LastShelfPlaceOnDawn != null ? campaign.LastShelfPlaceOnDawn.Id : null, slicesBefore);
+
+            // A save's start on the onboarding (#190), once and before anything is built from it. "Before tonight" has it too, or what an old save
+            // kept would be given again at a dawn.
+            if (Lessons.Begin(_progression.Profile, Plan, campaign.PegTypesOnShelf))
+            {
+                ProfileBeforeTonight = ProfileJson.Copy(_progression.Profile);
+                if (_progression.Profile.KeptSlices.Count > 0)
+                    Debug.Log($"Piglings lessons: a save from before them. It keeps {string.Join(", ", _progression.Profile.KeptSlices)}.", this);
+            }
 
             NightIndex = Plan.CurrentNight(_progression.Profile);
             _night = campaign.NightAt(NightIndex);
@@ -1105,11 +1139,13 @@ namespace Piglings.Simulation
             DebugEditSave(profile =>
             {
                 profile.Origin = $"scenario {scenario.name}";
+                profile.LessonsBegun = true;      // not a save from before #190: the new order as it is
                 ProfileEdits.SetNightsWon(profile, Plan, scenario.NightsWon);
                 ProfileEdits.SetCurrentNight(profile, Plan, scenario.Night - 1);
                 ProfileEdits.SetStones(profile, Weapon.Id, _stones, scenario.Stones);
                 foreach (var entry in scenario.Pegs)
                     if (entry != null && entry.peg != null) ProfileEdits.SetPegCopies(profile, entry.peg.Id, ProgressionFor(entry.peg), entry.copies);
+                Lessons.FromDeeds(profile, Plan);
             }, scenario.StartInNight, $"scenario {scenario.name}");
         }
 
@@ -1146,17 +1182,17 @@ namespace Piglings.Simulation
             foreach (var id in ShelfTypes)
             {
                 var peg = campaign.FindPeg(id);
-                if (peg == null) continue;
+                if (peg == null || _night.NoPegs) continue;   // a night without pegs: nothing stands over the pig (#190)
                 var status = PegStatusFor(peg);
                 _pegDefs.Add(peg);
                 if (status.FollowUps > 0) followUps.Add($"{peg.Id} +{status.FollowUps}");
                 if (status.Copies > 0) loadout.Add((ToPegType(peg, status.FollowUps), status.Copies));
             }
-            int pegsAnHour = campaign.PegThrowsPerRound + Abilities.MorePegs;
+            int pegsAnHour = _night.NoPegs ? 0 : campaign.PegThrowsPerRound + Abilities.MorePegs;
             Debug.Log($"Piglings campaign: {pegsAnHour} peg throw(s) per round; same-type follow-ups: " +
                       (followUps.Count == 0 ? "none yet" : string.Join(", ", followUps)), this);
             var lent = campaign.WolfTree != null ? campaign.WolfTree.LeavesPeg : null;
-            var pegs = new PegSetup(loadout, pegsAnHour, sockets, Abilities.OpeningPegs, lent != null ? ToPegType(lent) : null);
+            var pegs = new PegSetup(loadout, pegsAnHour, sockets, _night.NoPegs ? 0 : Abilities.OpeningPegs, lent != null ? ToPegType(lent) : null);
             if (pegs.DroppedTypes > 0)
                 Debug.LogWarning($"NightSession: the shelf got more than {PegSetup.ShelfCapacity} peg types; " +
                                  $"{pegs.DroppedTypes} ignored (the shelf holds {PegSetup.ShelfCapacity}).", campaign);
@@ -1220,7 +1256,7 @@ namespace Piglings.Simulation
 
         // How big a big chain is (#185): the Visuals asset's numbers; what they come to is the night's own (its goals).
         private ChainSizeRule BuildSizes() => new ChainSizeRule(Visuals.BigChainShare, Visuals.BigChainHourWeight, Visuals.BigChainLongHour,
-                                                                Visuals.BigChainLongHourEase, Visuals.GoodChainPart);
+                                                                Visuals.BigChainLongHourEase, Visuals.GoodChainPart, Visuals.BigChainLeast);
 
         // Each number from its owner (R2): the stone's base from tonight's level (fixed when the night starts), the wolf
         // value from the night's robot, the plain hold's score and cooldown from Peg_Plain, the depth step from the Scoring

@@ -131,6 +131,9 @@ namespace Piglings.Meta
         /// <summary>The player has done this himself (Ways): its tag doesn't come again. False = he knew it.</summary>
         public bool Learn(string way) => Ways.Learn(Profile, way);
 
+        /// <summary>The onboarding once more (#190).</summary>
+        public void LearnAgain() => Lessons.Again(Profile);
+
         private void Apply(NightBanked e)
         {
             if (string.IsNullOrEmpty(e.Id) || e.Amount <= 0) return;

@@ -18,27 +18,31 @@ namespace Piglings.Rules
         public readonly float LongHourEase;
         /// <summary>A good chain, as a part of a big one.</summary>
         public readonly float Good;
+        /// <summary>A big chain never brings less than this, however small the night's hours are (#190). 0 = no floor.</summary>
+        public readonly int Least;
 
-        public ChainSizeRule(float share = 1f, float hourWeight = 0.8f, float longHour = 7000f, float longHourEase = 0.5f, float good = 0.5f)
+        public ChainSizeRule(float share = 1f, float hourWeight = 0.8f, float longHour = 7000f, float longHourEase = 0.5f, float good = 0.5f, int least = 0)
         {
             Share = Math.Max(0.01f, share);
             HourWeight = Math.Max(0f, Math.Min(1f, hourWeight));
             LongHour = Math.Max(1f, longHour);
             LongHourEase = Math.Max(0f, Math.Min(1f, longHourEase));
             Good = Math.Max(0.01f, Math.Min(1f, good));
+            Least = Math.Max(0, least);
         }
 
         /// <summary>
         /// The points that make a chain big in this hour: the points the hour takes, drawn a little toward the night's average hour (so the
         /// first hour isn't all big ones and the last still has some), and less of it on the nights with the very long hours. Only the
-        /// night's goals go in, never how the player does, so it can't move while the night is played.
+        /// night's goals go in, never how the player does, so it can't move while the night is played. The first nights ask for so few points that an
+        /// ordinary throw is an hour; the floor keeps the big moment for a chain that is one.
         /// </summary>
         public int Big(NightGoal goal, int hour)
         {
             double average = Math.Max(1.0, goal.ScoreAtThreshold(goal.ThresholdCount) / (double)goal.ThresholdCount);
             double points = Share * Math.Pow(goal.HourGap(hour), HourWeight) * Math.Pow(average, 1.0 - HourWeight);
             if (average > LongHour) points *= Math.Pow(LongHour / average, LongHourEase);
-            return points >= int.MaxValue ? int.MaxValue : Math.Max(1, (int)Math.Round(points));
+            return points >= int.MaxValue ? int.MaxValue : Math.Max(Math.Max(1, Least), (int)Math.Round(points));
         }
     }
 

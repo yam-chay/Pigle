@@ -19,17 +19,24 @@ namespace Piglings.Meta
         private readonly List<string> _startingSlices = new List<string>();
         private readonly List<string>[] _sliceUnlocks;   // per night: the slices a dawn on it unlocks
         private readonly string[] _before;               // the nights' old order, for saves that only have an index (#135)
+        private readonly string _lastPlaceNight;         // the night whose dawn opens the shelf's last place; null = open from the start (#190)
+        private readonly List<(string slice, string night)> _slicesBefore = new List<(string, string)>();   // how slices were given before (#190)
 
         public int NightCount => _nights.Length;
         public IReadOnlyList<string> StartingPegs => _starting;
 
         /// <param name="startingSlices">Slice ids owned from the start (R3).</param>
         /// <param name="nightsBefore">The night ids in the order they had before the campaign was reordered; null = never reordered.</param>
+        /// <param name="lastPlaceNight">The night whose dawn opens the last of the shelf's places (#190); null = all from the start.</param>
+        /// <param name="slicesBefore">How the slices were given before #190: the slice, and the night whose dawn gave it (null = the start).</param>
         /// <param name="slicesOnDawn">Per night (same order as the nights): the slice ids a dawn on it unlocks; null = none.</param>
         public CampaignPlan(IReadOnlyList<string> nightIds, IReadOnlyList<string> unlocksOnDawn = null, IReadOnlyList<string> startingPegs = null,
                             IReadOnlyList<string> startingSlices = null, IReadOnlyList<IReadOnlyList<string>> slicesOnDawn = null,
-                            IReadOnlyList<string> nightsBefore = null)
+                            IReadOnlyList<string> nightsBefore = null, string lastPlaceNight = null,
+                            IEnumerable<(string slice, string night)> slicesBefore = null)
         {
+            _lastPlaceNight = string.IsNullOrEmpty(lastPlaceNight) ? null : lastPlaceNight;
+            if (slicesBefore != null) foreach (var s in slicesBefore) if (!string.IsNullOrEmpty(s.slice)) _slicesBefore.Add(s);
             _before = new string[nightsBefore?.Count ?? 0];
             for (int i = 0; i < _before.Length; i++) _before[i] = nightsBefore[i];
             _nights = new string[nightIds?.Count ?? 0];
@@ -136,9 +143,12 @@ namespace Piglings.Meta
 
         /// <summary>
         /// The peg types on the shelf for the coming night, in campaign order (ShelfPick): the player's saved pick, kept to what's
-        /// owned and what fits; the first owned types if they never picked.
+        /// owned and what fits; the first owned types if they never picked. A player who is still to learn it hangs his first new type
+        /// himself (#190): until then only the starting ones are there.
         /// </summary>
-        public List<string> ShelfFor(PlayerProfile profile, int capacity) => ShelfPick.For(UnlockedPegs(profile), profile.Shelf, capacity);
+        public List<string> ShelfFor(PlayerProfile profile, int capacity) =>
+            ShelfPick.For(profile.Shelf.Count == 0 && profile.LessonsBegun && _starting.Count > 0 && !Lessons.Knows(profile, Lessons.HangPeg) ? _starting : UnlockedPegs(profile),
+                          profile.Shelf, capacity);
 
         /// <summary>
         /// The peg types a dawn unlocked that the player hasn't seen in the peg picker yet. They aren't put on a full shelf by
@@ -151,12 +161,30 @@ namespace Piglings.Meta
             return list;
         }
 
+        /// <summary>
+        /// How many places the shelf has for this player (#190): the last one opens with a dawn, or stayed open in a save that already had it.
+        /// Never under 2 (ShelfPick). <paramref name="most"/>: Campaign ▸ Peg Types On Shelf.
+        /// </summary>
+        public int ShelfPlacesOpen(PlayerProfile profile, int most) =>
+            _lastPlaceNight == null || most <= 2 || profile.KeptShelfPlace || profile.DawnsOn(_lastPlaceNight) > 0 ? most : most - 1;
+
+        /// <summary>
+        /// A save from before #190 keeps what it had and the new order gives later: its slices, and the shelf's last place once it had the types
+        /// to fill it. Called once for a save, by Lessons.Begin.
+        /// </summary>
+        public void KeepFromBefore(PlayerProfile profile, int most)
+        {
+            foreach (var (slice, night) in _slicesBefore)
+                if ((string.IsNullOrEmpty(night) || profile.DawnsOn(night) > 0) && !IsSliceUnlocked(profile, slice)) profile.KeptSlices.Add(slice);
+            if (UnlockedPegs(profile).Count >= most && ShelfPlacesOpen(profile, most) < most) profile.KeptShelfPlace = true;
+        }
+
         // ---------- slices (R3) ----------
 
         public bool IsSliceUnlocked(PlayerProfile profile, string sliceId)
         {
             if (string.IsNullOrEmpty(sliceId)) return false;
-            if (_startingSlices.Contains(sliceId)) return true;
+            if (_startingSlices.Contains(sliceId) || profile.KeptSlices.Contains(sliceId)) return true;
             for (int i = 0; i < _nights.Length; i++)
                 if (_sliceUnlocks[i].Contains(sliceId) && HasDawn(profile, i)) return true;
             return false;
@@ -169,6 +197,7 @@ namespace Piglings.Meta
             for (int i = 0; i < _nights.Length; i++)
                 if (HasDawn(profile, i))
                     foreach (var s in _sliceUnlocks[i]) if (!list.Contains(s)) list.Add(s);
+            foreach (var s in profile.KeptSlices) if (!list.Contains(s)) list.Add(s);
             return list;
         }
 

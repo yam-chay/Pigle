@@ -48,8 +48,8 @@ static void NightMixChecks(){
    var nights=Regex.Matches(Read("LinearNightsTool.cs"),"new Row\\(\"(\\w+)\"").Select(m=>m.Groups[1].Value).ToList();
    var leads=Regex.Matches(Read("WolfbotKindsTool.cs"),"\\(\"(Night_\\w+)\", \"(Robot_\\w+)\"\\)").Select(m=>(at:nights.IndexOf(m.Groups[1].Value)+1,kind:m.Groups[2].Value)).ToList();
    int First(string k)=>leads.Where(l=>l.kind==k).Select(l=>l.at).DefaultIfEmpty(0).Min();
-   Check(leads.Count>0 && leads.All(l=>l.at>=6) && leads.Select(l=>l.at).Distinct().Count()==leads.Count,"wolfbot nights: only plain ones before night 6, and one lead a night");
-   Check(First("Robot_Jumper")==6 && First("Robot_Dodger")==9 && First("Robot_Plungers")==12 && First("Robot_Pathfinder")==14 && First("Robot_Dish")==0,"wolfbot nights: springs from 6, dodgers from 9, plungers from 12, pathfinders on 14, and the dish leads none"); }
+   Check(leads.Count>0 && leads.All(l=>l.at==3||l.at>=6) && leads.Select(l=>l.at).Distinct().Count()==leads.Count,"wolfbot nights: only plain ones before night 6 but for the jumpers' night 3 (#190), and one lead a night");
+   Check(First("Robot_Jumper")==3 && First("Robot_Dodger")==9 && First("Robot_Plungers")==12 && First("Robot_Pathfinder")==14 && First("Robot_Dish")==0,"wolfbot nights: springs from 3, dodgers from 9, plungers from 12, pathfinders on 14, and the dish leads none"); }
 
  // --- The jumper ---
  { const float dt=0.02f; var c=new JumpClock(1.9f,0.7f,0.5f,0.35f,5f); float height=0f,t=0f; bool tell=true,still=true; var was=c.Part; float crouched=0f; int leaps=0;

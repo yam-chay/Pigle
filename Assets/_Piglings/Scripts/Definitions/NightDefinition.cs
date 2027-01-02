@@ -51,8 +51,15 @@ namespace Piglings.Definitions
                  "Which slices fill it is the player's choice in the day phase, from what the Campaign has unlocked.")]
         [SerializeField, Min(1)] private int towerHeight = 2;
 
+        [Header("Learning the game (#190)")]
+        [Tooltip("On = no pegs on this night: the shelf over the pig is empty and a new hour only brings stones. For the first night, which " +
+                 "teaches the throw and nothing else.")]
+        [SerializeField] private bool noPegs;
+
         public string Id => id;
         public int TowerHeight => towerHeight;
+        /// <summary>Nothing to place on this night (#190).</summary>
+        public bool NoPegs => noPegs;
         /// <summary>The plain wolfbot (its value is every wolfbot's). Who leads the night is Lead.</summary>
         public RobotDefinition Robot => robot;
         /// <summary>The kind that leads the night (#163).</summary>
